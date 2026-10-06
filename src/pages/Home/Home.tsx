@@ -9,23 +9,21 @@ export function Home() {
           <img
             src={greenHillLogo}
             alt="GreenHill Schools"
-            className="home-brand-logo"
-          />
-
+            className="home-brand-logo"/>
           <div className="home-brand-info">
             <h2 className="home-brand-name">GreenHill Schools</h2>
             <span className="home-brand-subtitle">ISMP</span>
           </div>
         </div>
-
         <button
           type="button"
           className="profile-button"
-          aria-label="Profile"
-        >
-          👤
-        </button>
+          aria-label="Profile">👤</button>
       </header>
+     <section className="welcome-section">
+       <p className="welcome-label">Hello, welcome back!</p>
+       <h1>What do you need help with today?</h1>
+     </section>
     </main>
   );
 }
