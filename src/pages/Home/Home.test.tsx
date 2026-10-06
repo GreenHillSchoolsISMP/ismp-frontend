@@ -1,10 +1,23 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { Home } from "./Home";
 
-describe("Home page", () => {
-  it("renders GreenHill Schools branding", () => {
+afterEach(() => {
+  cleanup();
+});
+
+describe("Home page branding", () => {
+  it("renders the GreenHill Schools logo", () => {
+    render(<Home />);
+
+    expect(
+      screen.getByRole("img", {
+        name: /greenhill schools/i,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("renders the GreenHill Schools name", () => {
     render(<Home />);
 
     expect(
@@ -12,7 +25,21 @@ describe("Home page", () => {
         name: /greenhill schools/i,
       })
     ).toBeInTheDocument();
+  });
+
+  it("renders the ISMP subtitle", () => {
+    render(<Home />);
 
     expect(screen.getByText("ISMP")).toBeInTheDocument();
+  });
+
+  it("renders the profile button", () => {
+    render(<Home />);
+
+    expect(
+      screen.getByRole("button", {
+        name: /profile/i,
+      })
+    ).toBeInTheDocument();
   });
 });

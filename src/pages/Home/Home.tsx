@@ -1,15 +1,30 @@
+import greenHillLogo from "../../assets/ISMPlog.jpeg";
+import "./Home.css";
+
 export function Home() {
   return (
-    <main>
-      <header>
-        <div>
-          
+    <main className="home-page">
+      <header className="home-header">
+        <div className="home-brand">
+          <img
+            src={greenHillLogo}
+            alt="GreenHill Schools"
+            className="home-brand-logo"
+          />
 
-          <div>
-            <h2>GreenHill Schools</h2>
-            <span>ISMP</span>
+          <div className="home-brand-info">
+            <h2 className="home-brand-name">GreenHill Schools</h2>
+            <span className="home-brand-subtitle">ISMP</span>
           </div>
         </div>
+
+        <button
+          type="button"
+          className="profile-button"
+          aria-label="Profile"
+        >
+          👤
+        </button>
       </header>
     </main>
   );
