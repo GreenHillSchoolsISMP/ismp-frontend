@@ -1,0 +1,117 @@
+.home-page {
+  min-height: 100vh;
+  background: #fdfbfb;
+  color: #17243a;
+  font-family: "Montserrat", system-ui, sans-serif;
+}
+
+.home-header {
+  width: min(100% - 32px, 1280px);
+  margin: 0 auto;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 20px 0;
+}
+
+.home-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-brand-logo {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 80%;
+  object-fit: cover;
+}
+
+
+.home-brand-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-brand-name {
+  margin: 0;
+
+  color: #0b1f3a;
+
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.home-brand-subtitle {
+  color: #66758a;
+
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+}
+
+.profile-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 42px;
+  height: 42px;
+
+  padding: 0;
+
+  border: 1px solid #d9e2ec;
+  border-radius: 50%;
+
+  background: #ffffff;
+  color: #0b1f3a;
+
+  font-size: 1.1rem;
+
+  cursor: pointer;
+
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.profile-button:hover {
+  background: #e8f2fb;
+  border-color: #5d84ad;
+}
+
+.profile-button:focus-visible {
+  outline: 3px solid #79b6e8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .home-header {
+    width: min(100% - 24px, 1280px);
+    padding: 16px 0;
+  }
+
+  .home-brand-logo {
+    height: 38px;
+  }
+
+  .home-brand-name {
+    font-size: 1rem;
+  }
+
+  .home-brand-subtitle {
+    font-size: 0.75rem;
+  }
+
+  .profile-button {
+    width: 38px;
+    height: 38px;
+  }
+}
