@@ -43,3 +43,16 @@ describe("Home page branding", () => {
     ).toBeInTheDocument();
   });
 });
+it("renders the welcome message", () => {
+  render(<Home />);
+
+  expect(
+    screen.getByText(/hello, welcome back/i)
+  ).toBeInTheDocument();
+
+  expect(
+    screen.getByRole("heading", {
+      name: /what do you need help with today/i,
+    })
+  ).toBeInTheDocument();
+});
