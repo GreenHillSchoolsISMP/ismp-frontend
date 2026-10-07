@@ -79,3 +79,25 @@ it("renders both main actions", () => {
     })
   ).toBeInTheDocument();
 });
+it("renders all Incident categories", () => {
+  render(<Home />);
+
+  expect(screen.getByText("ICT")).toBeInTheDocument();
+  expect(screen.getByText("Transport")).toBeInTheDocument();
+  expect(screen.getByText("Administration")).toBeInTheDocument();
+  expect(screen.getByText("Student Affairs")).toBeInTheDocument();
+  expect(screen.getByText("Security")).toBeInTheDocument();
+  expect(screen.getByText("Facilities Management")).toBeInTheDocument();
+  expect(screen.getByText("Human Resource Management")).toBeInTheDocument();
+  expect(screen.getByText("Marketing and Communication")).toBeInTheDocument();
+  expect(screen.getByText("Boarding and Pastoral")).toBeInTheDocument();
+});
+it("renders the View all action", () => {
+  render(<Home />);
+
+  expect(
+    screen.getByRole("button", {
+      name: /view all/i,
+    })
+  ).toBeInTheDocument();
+});
