@@ -3,7 +3,7 @@ import "./Home.css";
 
 export function Home() {
   return (
-    <main className="home-page">
+<main className="home-page">
       <header className="home-header">
         <div className="home-brand">
           <img
@@ -20,10 +20,19 @@ export function Home() {
           className="profile-button"
           aria-label="Profile">👤</button>
       </header>
-     <section className="welcome-section">
+    <section className="welcome-section">
        <p className="welcome-label">Hello, welcome back!</p>
        <h1>What do you need help with today?</h1>
-     </section>
-    </main>
+    </section>
+    <section
+     className="home-search"
+     aria-label="Search for an Incident">
+     <label htmlFor="incident-search">Search for an Incident </label>
+     <div className="search-wrapper">
+        <span className="search-icon" aria-hidden="true">⌕</span>
+        <input id="incident-search" type="search" placeholder="Search for a department..."/>
+     </div>
+    </section>
+</main>
   );
 }

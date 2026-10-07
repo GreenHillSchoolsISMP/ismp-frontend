@@ -56,3 +56,11 @@ it("renders the welcome message", () => {
     })
   ).toBeInTheDocument();
 });
+it("renders the search for an Incident ", () => {
+  render(<Home />);
+
+  expect(
+    screen.getByRole("searchbox", {
+      name: /search for an incident/i,})
+  ).toBeInTheDocument();
+});
