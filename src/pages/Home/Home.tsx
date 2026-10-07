@@ -1,5 +1,52 @@
 import greenHillLogo from "../../assets/ISMPlog.jpeg";
 import "./Home.css";
+const incidentCategories = [
+  {
+    name: "ICT",
+    description: "Report ICT and technology-related incidents.",
+    icon: "💻",
+  },
+  {
+    name: "Transport",
+    description: "Report transport-related incidents.",
+    icon: "🚌",
+  },
+  {
+    name: "Administration",
+    description: "Report administration-related incidents.",
+    icon: "📋",
+  },
+  {
+    name: "Student Affairs",
+    description: "Report student affairs-related incidents.",
+    icon: "🎓",
+  },
+  {
+    name: "Security",
+    description: "Report security-related incidents.",
+    icon: "🛡️",
+  },
+  {
+    name: "Facilities Management",
+    description: "Report facilities and maintenance incidents.",
+    icon: "🏢",
+  },
+  {
+    name: "Human Resource Management",
+    description: "Report HR-related incidents.",
+    icon: "👥",
+  },
+  {
+    name: "Marketing and Communication",
+    description: "Report marketing and communication incidents.",
+    icon: "📢",
+  },
+  {
+    name: "Boarding and Pastoral",
+    description: "Report boarding and pastoral incidents.",
+    icon: "🏠",
+  },
+];
 
 export function Home() {
   return (
@@ -56,6 +103,38 @@ export function Home() {
         </button>
      </div>
     </section>
+    <section className="categories-section">
+  <div className="section-heading">
+    <h2>Incident Categories</h2>
+
+    <button
+      type="button"
+      className="view-all-button"
+    >
+      View all
+    </button>
+  </div>
+
+  <div className="category-grid">
+    {incidentCategories.map((category) => (
+      <article
+        key={category.name}
+        className="category-card"
+      >
+        <div
+          className="category-image"
+          aria-hidden="true"
+        >
+          {category.icon}
+        </div>
+
+        <h3>{category.name}</h3>
+
+        <p>{category.description}</p>
+      </article>
+    ))}
+  </div>
+</section>
 </main>
   );
 }
