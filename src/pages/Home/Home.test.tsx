@@ -101,3 +101,12 @@ it("renders the View all action", () => {
     })
   ).toBeInTheDocument();
 });
+it("renders the main navigation", () => {
+  render(<Home />);
+
+  expect(
+    screen.getByRole("navigation", {
+      name: /main navigation/i,
+    })
+  ).toBeInTheDocument();
+});

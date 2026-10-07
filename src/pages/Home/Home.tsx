@@ -135,6 +135,11 @@ export function Home() {
     ))}
   </div>
 </section>
+<nav
+  className="bottom-navigation"
+  aria-label="Main navigation">
+  ...
+</nav>
 </main>
   );
 }
