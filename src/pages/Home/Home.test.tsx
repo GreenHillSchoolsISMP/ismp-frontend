@@ -64,3 +64,18 @@ it("renders the search for an Incident ", () => {
       name: /search for an incident/i,})
   ).toBeInTheDocument();
 });
+it("renders both main actions", () => {
+  render(<Home />);
+
+  expect(
+    screen.getByRole("button", {
+      name: /report incident/i,
+    })
+  ).toBeInTheDocument();
+
+  expect(
+    screen.getByRole("button", {
+      name: /request service/i,
+    })
+  ).toBeInTheDocument();
+});
