@@ -61,18 +61,100 @@
 .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #6b7280; font-size: 12px; padding: 8px 16px; }
 .nav-item.active { background-color: #1a2b4c; color: white; border-radius: 24px; padding: 8px 24px; }
 
-/* Desktop & Tablet Responsive Rules */
+   /* TABLET */
+
 @media (min-width: 768px) {
-  .home-wrapper { max-width: 1200px; padding: 24px 5vw 100px 5vw; }
-  .bottom-nav { max-width: 1200px; }
-  .track-section { max-width: 600px; }
-  .faqs-grid { grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  .faq-image-container { height: 140px; }
+  .home-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 40px 80px;
+  }
+
+  .track-section {
+    max-width: 760px;
+  }
+
+  .action-cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+
+  .card {
+    padding: 28px;
+  }
+
+  .faqs-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .faq-image-container {
+    height: 150px;
+  }
+
+  .bottom-nav {
+    max-width: 900px;
+    margin: 0 auto;
+  }
 }
+
+
+/* =========================================
+   LAPTOP / DESKTOP
+   ========================================= */
+
 @media (min-width: 1024px) {
-  .action-cards { gap: 24px; }
-  .card { padding: 32px; }
-  .faqs-grid { grid-template-columns: repeat(6, 1fr); gap: 24px; }
-  .faq-image-container { height: 160px; }
-  .faq-overlay span { font-size: 14px; }
+  .home-wrapper {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 48px 70px;
+  }
+
+  .track-section {
+    max-width: 800px;
+  }
+
+  .action-cards {
+    gap: 24px;
+  }
+
+  .card {
+    padding: 30px;
+    min-height: 190px;
+  }
+
+  .faqs-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .faq-image-container {
+    height: 160px;
+  }
+
+  .faq-overlay span {
+    font-size: 15px;
+  }
+
+  /* Hide mobile bottom navigation on laptops/desktops */
+  .bottom-nav {
+    display: none;
+  }
+}
+
+
+/* =========================================
+   LARGE DESKTOP
+   ========================================= */
+
+@media (min-width: 1400px) {
+  .home-wrapper {
+    max-width: 1320px;
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+
+  .faqs-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
