@@ -24,7 +24,7 @@ const Home: React.FC = () => {
       {/* Header */}
       <header className="header">
         <div className="brand">
-          <div className="logo">G</div>
+          <div className="logo"></div>
           <div className="brand-text">
             <h1>GreenHill Schools</h1>
             <p>ISMP</p>
