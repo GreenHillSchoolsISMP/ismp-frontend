@@ -1,112 +1,59 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { Home } from "./Home";
+import React from 'react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { describe, it, expect, afterEach } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import Home from './Home';
 
-afterEach(() => {
-  cleanup();
-});
-
-describe("Home page branding", () => {
-  it("renders the GreenHill Schools logo", () => {
-    render(<Home />);
-
-    expect(
-      screen.getByRole("img", {
-        name: /greenhill schools/i,
-      })
-    ).toBeInTheDocument();
+describe('Home Component', () => {
+  afterEach(() => {
+    cleanup();
   });
 
-  it("renders the GreenHill Schools name", () => {
-    render(<Home />);
-
-    expect(
-      screen.getByRole("heading", {
-        name: /greenhill schools/i,
-      })
-    ).toBeInTheDocument();
+  it('renders the main greeting text', () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    const greetingElement = screen.getByText(/What do you need help with today\?/i);
+    expect(greetingElement).toBeInTheDocument();
   });
 
-  it("renders the ISMP subtitle", () => {
-    render(<Home />);
-
-    expect(screen.getByText("ISMP")).toBeInTheDocument();
+  it('renders the school brand name', () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    expect(screen.getByText('GreenHill Schools')).toBeInTheDocument();
   });
 
-  it("renders the profile button", () => {
-    render(<Home />);
-
-    expect(
-      screen.getByRole("button", {
-        name: /profile/i,
-      })
-    ).toBeInTheDocument();
+  it('renders the Track Ticket section', () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    expect(screen.getByText('Track Ticket')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Enter ticket number...')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Track/i })).toBeInTheDocument();
   });
-});
-it("renders the welcome message", () => {
-  render(<Home />);
 
-  expect(
-    screen.getByText(/hello, welcome back/i)
-  ).toBeInTheDocument();
+  it('updates the track ticket input value on change', () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    const input = screen.getByPlaceholderText('Enter ticket number...') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'TICKET-123' } });
+    expect(input.value).toBe('TICKET-123');
+  });
 
-  expect(
-    screen.getByRole("heading", {
-      name: /what do you need help with today/i,
-    })
-  ).toBeInTheDocument();
-});
-it("renders the search for an Incident ", () => {
-  render(<Home />);
+  it('renders the action cards with learn more options', () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    expect(screen.getByText("Something isn't right? Let us know.")).toBeInTheDocument();
+    expect(screen.getByText("Need something done? Submit a request.")).toBeInTheDocument();
+    
+    const learnMoreElements = screen.getAllByText(/Learn more/i);
+    expect(learnMoreElements.length).toBe(2);
+  });
 
-  expect(
-    screen.getByRole("searchbox", {
-      name: /search for an incident/i,})
-  ).toBeInTheDocument();
-});
-it("renders both main actions", () => {
-  render(<Home />);
+  it('renders the FAQs section', () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    expect(screen.getByText('FAQs')).toBeInTheDocument();
+    expect(screen.getByText('How do I report an incident?')).toBeInTheDocument();
+  });
 
-  expect(
-    screen.getByRole("button", {
-      name: /report incident/i,
-    })
-  ).toBeInTheDocument();
-
-  expect(
-    screen.getByRole("button", {
-      name: /request service/i,
-    })
-  ).toBeInTheDocument();
-});
-it("renders all Incident categories", () => {
-  render(<Home />);
-
-  expect(screen.getByText("ICT")).toBeInTheDocument();
-  expect(screen.getByText("Transport")).toBeInTheDocument();
-  expect(screen.getByText("Administration")).toBeInTheDocument();
-  expect(screen.getByText("Student Affairs")).toBeInTheDocument();
-  expect(screen.getByText("Security")).toBeInTheDocument();
-  expect(screen.getByText("Facilities Management")).toBeInTheDocument();
-  expect(screen.getByText("Human Resource Management")).toBeInTheDocument();
-  expect(screen.getByText("Marketing and Communication")).toBeInTheDocument();
-  expect(screen.getByText("Boarding and Pastoral")).toBeInTheDocument();
-});
-it("renders the View all action", () => {
-  render(<Home />);
-
-  expect(
-    screen.getByRole("button", {
-      name: /view all/i,
-    })
-  ).toBeInTheDocument();
-});
-it("renders the main navigation", () => {
-  render(<Home />);
-
-  expect(
-    screen.getByRole("navigation", {
-      name: /main navigation/i,
-    })
-  ).toBeInTheDocument();
+  it('renders the bottom navigation', () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(screen.getByText('Requests')).toBeInTheDocument();
+    expect(screen.getByText('Notifications')).toBeInTheDocument();
+    expect(screen.getByText('Profile')).toBeInTheDocument();
+  });
 });
