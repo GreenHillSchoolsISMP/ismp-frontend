@@ -1,8 +1,13 @@
-import { Home } from "./pages/Home/Home";
-import { IncidentReportForm } from "./pages/Incident Report/IncidentReportForm";
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import Home from './pages/Home/Home';
 
-export function App() {
-  return <Home />;
+export default function App() {
+  return (
+    <div className="app-container">
+      <Routes>
+        <Route path="/" element={<Home />} />
+      </Routes>
+    </div>
+  );
 }
-
-
