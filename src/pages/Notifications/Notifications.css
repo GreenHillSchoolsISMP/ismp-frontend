@@ -1,0 +1,147 @@
+.notifications-head {
+  margin-bottom: 18px;
+}
+
+.notifications-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.notifications-actions .btn {
+  font-size: 13px;
+  padding: 9px 14px;
+}
+
+.notifications-actions .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notification-card {
+  display: flex;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: var(--shadow-1);
+}
+
+.notification-card.is-unread {
+  border-left: 3px solid var(--brand);
+  background: var(--surface-hover);
+}
+
+.notification-card__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.notification-card__icon--ticket {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.notification-card__icon--reminder {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.notification-card__icon--announcement {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.notification-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notification-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.notification-card__title {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.notification-card__time {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.notification-card__message {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+  margin: 0;
+}
+
+.notification-card__mark {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--info);
+  cursor: pointer;
+}
+
+.notification-card__mark:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 900px) {
+  .notification-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/* Wide screens: the page now spans the full viewport, so add a column
+   instead of stretching each card. */
+@media (min-width: 1440px) {
+  .notification-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1920px) {
+  .notification-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
