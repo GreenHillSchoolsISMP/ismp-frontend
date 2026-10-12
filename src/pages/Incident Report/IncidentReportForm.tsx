@@ -130,7 +130,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
           {/* Incident Type */}
           <div className="form-group">
             <label htmlFor="title" className="form-label">
-              Incident Type or Title{" "}
+              Incident Type {" "}
               <span className="required-asterisk">*</span>
             </label>
             <div className="input-wrapper">
