@@ -26,6 +26,12 @@ export interface Ticket {
   campus: string;
   status: TicketStatus;
   createdAt: string;
+  urgency?: 'Low' | 'Medium' | 'High' | 'Critical';
+  justification?: string;
+  quantity?: number;
+  requestedDate?: string;
+  accessRequirements?: string;
+  specifications?: string;
 }
 
 /** A ticket the user moved to the bin. Kept so it can be restored. */
@@ -53,6 +59,13 @@ export interface NewTicketInput {
   location: string;
   description: string;
   campus: string;
+  urgency?: 'Low' | 'Medium' | 'High' | 'Critical';
+  justification?: string;
+  quantity?: number;
+  requestedDate?: string;
+  accessRequirements?: string;
+  specifications?: string;
+  customId?: string;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -243,7 +256,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
       setTickets((prev) => {
         const ticket: Ticket = {
           ...input,
-          id: nextTicketId(input.kind, prev),
+          id: input.customId || nextTicketId(input.kind, prev),
           status: 'Received',
           createdAt: new Date().toISOString(),
         };
