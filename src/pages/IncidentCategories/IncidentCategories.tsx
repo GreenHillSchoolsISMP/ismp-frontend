@@ -68,7 +68,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
         <h1 className="page-title">{copy.title}</h1>
         <p className="page-subtitle">{copy.subtitle}</p>
 
-        <div className="categories-search">
+        <div className="search-Categories">
           <Search size={18} aria-hidden="true" />
           <input
             type="search"
