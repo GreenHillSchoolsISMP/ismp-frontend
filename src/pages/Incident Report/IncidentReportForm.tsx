@@ -1,23 +1,41 @@
 
 import "./IncidentReportForm.css";
-import React, { useState, ChangeEvent, FormEvent } from "react";
+import React, { ChangeEvent, FormEvent, useMemo, useState } from "react";
 import {
+  ArrowLeft,
+  Building2,
+  Camera,
+  CheckCircle2,
+  ChevronDown,
   FileText,
   Layers,
-  Building2,
   MapPin,
-  Camera,
   Send,
-  ChevronDown,
-  ArrowLeft,
   UserRound,
 } from "lucide-react";
 import type { IncidentFormData, IncidentFormErrors } from "./types";
+import type { Department } from "../../data/departments";
+import { DEPARTMENTS } from "../../data/departments";
+import type { Ticket } from "../../context/AppDataContext";
+import { Modal } from "../../components/Modal";
 import finalLogo from "../../assets/finalloggo.jpeg";
 
+export type FormMode = "incident" | "service";
+
 interface IncidentReportFormProps {
-  onSubmit?: (data: IncidentFormData) => void;
+  /** "incident" (default) or "service". */
+  mode?: FormMode;
+  /** Department whose categories populate the dropdown. Defaults to ICT. */
+  department?: Department;
+  /** Called with the validated form data. Return the created ticket (optional). */
+  onSubmit?: (data: IncidentFormData) => Ticket | void;
+  /** Invoked when the user finishes after a successful submission. */
+  onFinish?: () => void;
+  /** Header back button handler. */
+  onBack?: () => void;
 }
+
+const DEFAULT_DEPARTMENT_ID = "ict";
 
 const INITIAL_DATA: IncidentFormData = {
   title: "",
@@ -28,26 +46,72 @@ const INITIAL_DATA: IncidentFormData = {
   attachments: [],
 };
 
-const SUBCATEGORY_OPTIONS = [
-  { value: "hardware", label: "Hardware" },
-  { value: "software", label: "Software" },
-  { value: "network", label: "Network" },
-  { value: "power", label: "Power" },
-  { value: "classroom-tech", label: "Classroom Tech / A/V" },
-  { value: "email-account", label: "Email / Account Access" },
-  { value: "printer-copier", label: "Printer / Copier" },
-  { value: "internet", label: "Internet Connectivity" },
-  { value: "wifi", label: "Wi-Fi" },
-  { value: "phone-comms", label: "Phone / Communication" },
-  { value: "other-ict", label: "Other (ICT)" },
-] as const;
+interface FormCopy {
+  heading: string;
+  subtitle: string;
+  titleLabel: string;
+  titlePlaceholder: string;
+  submitLabel: string;
+  successTitle: string;
+  successBody: string;
+  titleError: string;
+}
+
+const COPY: Record<FormMode, FormCopy> = {
+  incident: {
+    heading: "Report Incident",
+    subtitle:
+      "Let us know what happened. Please provide as much detail as possible.",
+    titleLabel: "Incident Type or Title",
+    titlePlaceholder:
+      "e.g. Bullying incident, Facility issue, Medical concern...",
+    submitLabel: "Submit Incident",
+    successTitle: "Incident Submitted Successfully",
+    successBody:
+      "Your incident has been logged and routed to the right department.",
+    titleError: "Incident title is required",
+  },
+  service: {
+    heading: "Request Service",
+    subtitle:
+      "Tell us what you need and we will schedule it with the department.",
+    titleLabel: "Service Type or Title",
+    titlePlaceholder: "e.g. Extra chairs for assembly, new ID badge...",
+    submitLabel: "Submit Request",
+    successTitle: "Request Received!",
+    successBody:
+      "Your request has been received and will be handled shortly.",
+    titleError: "Request title is required",
+  },
+};
 
 export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
+  mode = "incident",
+  department,
   onSubmit,
+  onFinish,
+  onBack,
 }) => {
+  const copy = COPY[mode];
+  const activeDepartment =
+    department ??
+    (DEPARTMENTS.find(
+      (item) => item.id === DEFAULT_DEPARTMENT_ID
+    ) as Department);
+
+  const options = useMemo(
+    () =>
+      mode === "service"
+        ? activeDepartment.serviceTypes
+        : activeDepartment.incidentTypes,
+    [mode, activeDepartment]
+  );
+
   const [formData, setFormData] = useState<IncidentFormData>(INITIAL_DATA);
   const [errors, setErrors] = useState<IncidentFormErrors>({});
   const [charCount, setCharCount] = useState(0);
+  const [createdTicket, setCreatedTicket] = useState<Ticket | null>(null);
+  const [successOpen, setSuccessOpen] = useState(false);
 
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -75,7 +139,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
 
   const validate = (): boolean => {
     const next: IncidentFormErrors = {};
-    if (!formData.title.trim()) next.title = "Incident title is required";
+    if (!formData.title.trim()) next.title = copy.titleError;
     if (!formData.subcategory) next.subcategory = "Please select a subcategory";
     if (!formData.location.trim()) next.location = "Location is required";
     if (!formData.description.trim())
@@ -88,7 +152,22 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
-    onSubmit?.(formData);
+    const result = onSubmit?.(formData);
+    setCreatedTicket(result ?? null);
+    setSuccessOpen(true);
+  };
+
+  const closeSuccess = () => {
+    setSuccessOpen(false);
+    setCreatedTicket(null);
+    setFormData(INITIAL_DATA);
+    setCharCount(0);
+    setErrors({});
+  };
+
+  const finishAndClose = () => {
+    closeSuccess();
+    onFinish?.();
   };
 
   return (
@@ -99,6 +178,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
             type="button"
             className="header-back-button"
             aria-label="Go back"
+            onClick={onBack}
           >
             <ArrowLeft size={20} />
           </button>
@@ -119,19 +199,21 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
         </header>
 
         <div className="form-intro">
-          <h1 className="form-title">Report Incident</h1>
-          <p className="form-subtitle">
-            Let us know what happened. Please provide as much detail as
-            possible.
-          </p>
+          <h1 className="form-title">{copy.heading}</h1>
+          <p className="form-subtitle">{copy.subtitle}</p>
+          <div className="form-department">
+            <span className="form-department__label">Department</span>
+            <span className="form-department__value">
+              {activeDepartment.name}
+            </span>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="incident-form" noValidate>
           {/* Incident Type */}
           <div className="form-group">
             <label htmlFor="title" className="form-label">
-              Incident Type {" "}
-              <span className="required-asterisk">*</span>
+              {copy.titleLabel} <span className="required-asterisk">*</span>
             </label>
             <div className="input-wrapper">
               <span className="input-icon">
@@ -143,7 +225,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                 type="text"
                 value={formData.title}
                 onChange={handleChange}
-                placeholder="e.g. Bullying incident, Facility issue, Medical concern..."
+                placeholder={copy.titlePlaceholder}
                 className={`form-input ${errors.title ? "has-error" : ""}`}
               />
             </div>
@@ -168,8 +250,10 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                   errors.subcategory ? "has-error" : ""
                 }`}
               >
-                <option value="">Select a subcategory</option>
-                {SUBCATEGORY_OPTIONS.map((opt) => (
+                <option value="">
+                  Select a {mode === "service" ? "service type" : "subcategory"}
+                </option>
+                {options.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -295,11 +379,46 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
           <div className="submit-container">
             <button type="submit" className="submit-button">
               <Send size={18} />
-              Submit Incident
+              {copy.submitLabel}
             </button>
           </div>
         </form>
       </div>
+
+      <Modal open={successOpen} onClose={closeSuccess} variant="center">
+        <div className="form-success">
+          <span className="form-success__icon" aria-hidden="true">
+            <CheckCircle2 size={30} />
+          </span>
+          <h2 className="form-success__title">{copy.successTitle}</h2>
+          {createdTicket && (
+            <p className="form-success__ticket">
+              Ticket number <strong>{createdTicket.id}</strong>
+            </p>
+          )}
+          <p className="form-success__text">{copy.successBody}</p>
+          <p className="form-success__note">
+            A notification has been added to your Notifications page. You can
+            track this ticket any time from the home page.
+          </p>
+          <div className="form-success__actions">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={closeSuccess}
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={finishAndClose}
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };
