@@ -16,6 +16,8 @@ interface MoreMenuProps {
   align?: 'left' | 'right';
   label?: string;
   className?: string;
+  /** When provided, Settings navigates there instead of opening the quick sheet. */
+  onSettingsSelect?: () => void;
 }
 
 export const MoreMenu: React.FC<MoreMenuProps> = ({
@@ -23,6 +25,7 @@ export const MoreMenu: React.FC<MoreMenuProps> = ({
   align = 'right',
   label = 'More options',
   className = '',
+  onSettingsSelect,
 }) => {
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -91,7 +94,8 @@ export const MoreMenu: React.FC<MoreMenuProps> = ({
             className="more-menu__item"
             onClick={() => {
               setOpen(false);
-              setSettingsOpen(true);
+              if (onSettingsSelect) onSettingsSelect();
+              else setSettingsOpen(true);
             }}
           >
             <span className="more-menu__item-icon">
@@ -117,10 +121,12 @@ export const MoreMenu: React.FC<MoreMenuProps> = ({
         </div>
       )}
 
-      <SettingsDialog
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-      />
+      {!onSettingsSelect && (
+        <SettingsDialog
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
     </div>
   );
 };

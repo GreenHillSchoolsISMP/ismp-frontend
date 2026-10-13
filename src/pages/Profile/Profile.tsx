@@ -4,11 +4,9 @@ import {
   Building2,
   Camera,
   CheckCircle2,
-  LogOut,
   Mail,
   Pencil,
   Phone,
-  RotateCcw,
   Save,
   UserRound,
   X,
@@ -42,8 +40,7 @@ function validate(profile: UserProfile): FieldErrors {
 }
 
 export const Profile: React.FC = () => {
-  const { profile, initials, updateProfile, replaceProfile, resetProfile } =
-    useUser();
+  const { profile, initials, updateProfile, replaceProfile } = useUser();
   const { tickets } = useTickets();
 
   const [editing, setEditing] = useState(false);
@@ -103,12 +100,6 @@ export const Profile: React.FC = () => {
       if (!editing) updateProfile({ avatar: dataUrl });
     };
     reader.readAsDataURL(file);
-  };
-
-  const handleReset = () => {
-    resetProfile();
-    setSaved(false);
-    setEditing(false);
   };
 
   const avatarSrc = editing ? draft.avatar : profile.avatar;
@@ -360,17 +351,6 @@ export const Profile: React.FC = () => {
           />
         </div>
       </form>
-
-      <div className="profile-footer">
-        <button type="button" className="btn btn-ghost" onClick={handleReset}>
-          <RotateCcw size={15} aria-hidden="true" />
-          Reset to defaults
-        </button>
-        <button type="button" className="btn btn-danger">
-          <LogOut size={15} aria-hidden="true" />
-          Sign out
-        </button>
-      </div>
 
       <BottomNav />
     </div>

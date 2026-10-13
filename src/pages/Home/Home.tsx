@@ -54,7 +54,7 @@ const Home: React.FC = () => {
 
   return (
     <div className="home-wrapper">
-      <AppHeader />
+      <AppHeader showAvatar={false} />
 
       <h2 className="greeting">What do you need help with today?</h2>
 

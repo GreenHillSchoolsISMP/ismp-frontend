@@ -1,6 +1,7 @@
 import React from 'react';
 import { ThemeProvider } from './ThemeContext';
 import { UserProvider } from './UserContext';
+import { SettingsProvider } from './SettingsContext';
 import { AppDataProvider } from './AppDataContext';
 
 export const AppProviders: React.FC<{ children: React.ReactNode }> = ({
@@ -8,7 +9,9 @@ export const AppProviders: React.FC<{ children: React.ReactNode }> = ({
 }) => (
   <ThemeProvider>
     <UserProvider>
-      <AppDataProvider>{children}</AppDataProvider>
+      <SettingsProvider>
+        <AppDataProvider>{children}</AppDataProvider>
+      </SettingsProvider>
     </UserProvider>
   </ThemeProvider>
 );
