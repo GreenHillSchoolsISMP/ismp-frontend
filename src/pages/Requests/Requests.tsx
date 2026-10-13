@@ -95,7 +95,36 @@ export const Requests: React.FC = () => {
                 <dt>Campus</dt>
                 <dd>{ticket.campus}</dd>
               </div>
+              {ticket.urgency && (
+                <div>
+                  <dt>Urgency</dt>
+                  <dd>{ticket.urgency} Priority</dd>
+                </div>
+              )}
+              {ticket.quantity !== undefined && (
+                <div>
+                  <dt>Quantity</dt>
+                  <dd>{ticket.quantity} units</dd>
+                </div>
+              )}
+              {ticket.requestedDate && (
+                <div>
+                  <dt>Needed By</dt>
+                  <dd>{ticket.requestedDate}</dd>
+                </div>
+              )}
+              {ticket.accessRequirements && (
+                <div>
+                  <dt>Access Needed</dt>
+                  <dd>{ticket.accessRequirements}</dd>
+                </div>
+              )}
             </dl>
+            {ticket.justification && (
+              <p className="request-card__justification" style={{ fontSize: '0.825rem', color: 'var(--text-2)', marginTop: '0.5rem', background: 'var(--surface-alt)', padding: '0.5rem 0.75rem', borderRadius: '8px' }}>
+                <strong>Business Justification:</strong> {ticket.justification}
+              </p>
+            )}
 
             <div className="request-card__actions">
               <button
