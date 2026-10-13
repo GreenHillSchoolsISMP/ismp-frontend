@@ -1,0 +1,82 @@
+.more-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.more-menu__trigger {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.more-menu__trigger:hover {
+  background: var(--surface-alt);
+}
+
+.more-menu__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  min-width: 232px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-2);
+  padding: 6px;
+  z-index: 50;
+  animation: more-menu-in 0.16s ease;
+}
+
+.more-menu__panel--right {
+  right: 0;
+}
+
+.more-menu__panel--left {
+  left: 0;
+}
+
+.more-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.more-menu__item:hover {
+  background: var(--surface-alt);
+}
+
+.more-menu__item-icon {
+  display: inline-flex;
+  color: var(--text-3);
+}
+
+.more-menu__divider {
+  display: block;
+  height: 1px;
+  background: var(--border);
+  margin: 5px 8px;
+}
+
+@keyframes more-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

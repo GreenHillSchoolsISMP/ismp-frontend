@@ -1,0 +1,112 @@
+import React from 'react';
+import {
+  AlertTriangle,
+  Bell,
+  BellOff,
+  CheckCheck,
+  Megaphone,
+  Ticket as TicketIcon,
+  Trash2,
+} from 'lucide-react';
+import { AppHeader } from '../../components/AppHeader';
+import { BottomNav } from '../../components/BottomNav';
+import { useNotifications } from '../../context/AppDataContext';
+import type { NotificationKind } from '../../context/AppDataContext';
+import { formatRelative } from '../../utils/format';
+import './Notifications.css';
+
+const KIND_ICON: Record<NotificationKind, React.ReactNode> = {
+  ticket: <TicketIcon size={17} aria-hidden="true" />,
+  reminder: <AlertTriangle size={17} aria-hidden="true" />,
+  announcement: <Megaphone size={17} aria-hidden="true" />,
+};
+
+export const Notifications: React.FC = () => {
+  const {
+    notifications,
+    unreadCount,
+    markAsRead,
+    markAllAsRead,
+    clearAll,
+  } = useNotifications();
+
+  return (
+    <div className="page-shell notifications-page">
+      <AppHeader />
+
+      <header className="notifications-head">
+        <h1 className="page-title">Notifications</h1>
+        <p className="page-subtitle">
+          {unreadCount === 0
+            ? 'You are all caught up.'
+            : `${unreadCount} unread update${unreadCount === 1 ? '' : 's'}.`}
+        </p>
+
+        {notifications.length > 0 && (
+          <div className="notifications-actions">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={markAllAsRead}
+              disabled={unreadCount === 0}
+            >
+              <CheckCheck size={16} aria-hidden="true" />
+              Mark all as read
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={clearAll}>
+              <Trash2 size={16} aria-hidden="true" />
+              Clear all
+            </button>
+          </div>
+        )}
+      </header>
+
+      {notifications.length === 0 ? (
+        <div className="empty-state">
+          <BellOff size={26} aria-hidden="true" />
+          <h3>No notifications</h3>
+          <p>
+            Updates about your incidents and service requests will show up here.
+          </p>
+        </div>
+      ) : (
+        <ul className="notification-list">
+          {notifications.map((item) => (
+            <li
+              key={item.id}
+              className={`notification-card${item.read ? '' : ' is-unread'}`}
+            >
+              <span className={`notification-card__icon notification-card__icon--${item.kind}`}>
+                {KIND_ICON[item.kind]}
+              </span>
+
+              <div className="notification-card__body">
+                <div className="notification-card__top">
+                  <h2 className="notification-card__title">{item.title}</h2>
+                  <span className="notification-card__time">
+                    {formatRelative(item.createdAt)}
+                  </span>
+                </div>
+                <p className="notification-card__message">{item.message}</p>
+                {!item.read && (
+                  <button
+                    type="button"
+                    className="notification-card__mark"
+                    onClick={() => markAsRead(item.id)}
+                  >
+                    <Bell size={13} aria-hidden="true" />
+                    Mark as read
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <BottomNav />
+    </div>
+  );
+};
+
+export default Notifications;
