@@ -64,7 +64,7 @@ const COPY: Record<FormMode, FormCopy> = {
       "Let us know what happened. Please provide as much detail as possible.",
     titleLabel: "Incident Type ",
     titlePlaceholder:
-      "e.g. Bullying incident, Facility issue, Medical concern...",
+      "e.g. Classroom Technical Failure, Campus Outage, Individual Hardware Issue, etc.",
     submitLabel: "Submit Incident",
     successTitle: "Incident Submitted Successfully",
     successBody:
