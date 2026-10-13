@@ -383,7 +383,7 @@ export const Settings: React.FC = () => {
             <span className="settings-row__text">
               <span className="settings-row__label">This device</span>
               <span className="settings-row__desc">
-                Chrome · GreenHill Main Campus network
+                Chrome · GreenHill Kibuli Campus network
               </span>
             </span>
             <span className="settings-badge settings-badge--active">

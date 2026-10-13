@@ -107,7 +107,7 @@ describe("Incident Report Form", () => {
           expect.objectContaining({
             title: "Bullying in hallway",
             subcategory: "hardware",
-            campus: "GreenHill Main Campus",
+            campus: "GreenHill Kibuli Campus",
             location: "Hallway B",
             description: "Older student pushed younger student",
           })
