@@ -74,7 +74,7 @@ function seedTickets(): Ticket[] {
       location: 'Classroom 2A',
       description:
         'The ceiling-mounted projector in Classroom 2A does not switch on at all.',
-      campus: 'GreenHill Main Campus',
+      campus: 'GreenHill Kibuli ',
       status: 'In Progress',
       createdAt: new Date(now - 2 * DAY).toISOString(),
     },
@@ -87,7 +87,7 @@ function seedTickets(): Ticket[] {
       subcategory: 'furniture',
       location: 'Assembly Hall',
       description: 'We need 20 additional chairs for Friday morning assembly.',
-      campus: 'GreenHill Main Campus',
+      campus: 'GreenHill Buwate',
       status: 'Received',
       createdAt: new Date(now - 6 * 3_600_000).toISOString(),
     },
