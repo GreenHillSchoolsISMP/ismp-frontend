@@ -432,70 +432,72 @@ export const ServiceRequestForm: React.FC<ServiceRequestFormProps> = ({
      ======================================================================== */
   if (currentStep === 'submitted') {
     return (
-      <div className="service-form-container">
-        <div className="feedback-screen-wrapper">
-          <div className="feedback-success-icon">
-            <CheckCircle2 size={42} />
-          </div>
+      <div className="service-form-shell">
+        <div className="service-form-card">
+          <div className="feedback-screen-wrapper">
+            <div className="feedback-success-icon">
+              <CheckCircle2 size={40} />
+            </div>
 
-          <h2 className="feedback-title">Service Request Submitted!</h2>
-          <p className="feedback-subtitle">
-            Your request has been officially recorded and routed to the{' '}
-            <strong>{department?.name || 'Department'}</strong> team for scheduling and action.
-          </p>
+            <h2 className="feedback-title">Service Request Submitted!</h2>
+            <p className="feedback-subtitle">
+              Your request has been officially recorded and routed to the{' '}
+              <strong>{department?.name || 'Department'}</strong> team for scheduling and action.
+            </p>
 
-          <div className="ticket-number-box">
-            <span className="ticket-number-label">Reference Ticket Number</span>
-            <span className="ticket-number-code">{submittedTicketNumber}</span>
-          </div>
+            <div className="ticket-number-box">
+              <span className="ticket-number-label">Reference Ticket Number</span>
+              <span className="ticket-number-code">{submittedTicketNumber}</span>
+            </div>
 
-          <div className="feedback-next-steps">
-            <h4>
-              <Clock size={18} /> What happens next?
-            </h4>
-            <ul>
-              <li>
-                <strong>Estimated SLA Turnaround:</strong> {serviceDetail.turnaroundTime}.
-              </li>
-              <li>
-                A confirmation has been saved to your active requests list and notifications.
-              </li>
-              <li>
-                The department coordinator will review your specifications and contact you if
-                additional clarification or physical handover is needed.
-              </li>
-            </ul>
-          </div>
+            <div className="feedback-next-steps">
+              <h4>
+                <Clock size={16} /> What happens next?
+              </h4>
+              <ul>
+                <li>
+                  <strong>Estimated SLA Turnaround:</strong> {serviceDetail.turnaroundTime}.
+                </li>
+                <li>
+                  A confirmation has been saved to your active requests list and notifications.
+                </li>
+                <li>
+                  The department coordinator will review your specifications and contact you if
+                  additional clarification or physical handover is needed.
+                </li>
+              </ul>
+            </div>
 
-          <div className="feedback-actions">
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => {
-                if (onFinish) onFinish(submittedTicketNumber);
-                else navigate('/requests');
-              }}
-            >
-              <FileCheck2 size={18} /> View My Requests
-            </button>
+            <div className="feedback-actions">
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  if (onFinish) onFinish(submittedTicketNumber);
+                  else navigate('/requests');
+                }}
+              >
+                <FileCheck2 size={16} /> View My Requests
+              </button>
 
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => {
-                setFormData((prev) => ({
-                  ...prev,
-                  title: '',
-                  description: '',
-                  justification: '',
-                  attachments: [],
-                }));
-                setCurrentStep('fill');
-                setSubmittedTicketNumber('');
-              }}
-            >
-              Submit Another Request
-            </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setFormData((prev) => ({
+                    ...prev,
+                    title: '',
+                    description: '',
+                    justification: '',
+                    attachments: [],
+                  }));
+                  setCurrentStep('fill');
+                  setSubmittedTicketNumber('');
+                }}
+              >
+                Submit Another Request
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -509,32 +511,33 @@ export const ServiceRequestForm: React.FC<ServiceRequestFormProps> = ({
     const serviceLabel = selectedServiceOption?.label || serviceDetail.serviceName;
 
     return (
-      <div className="service-form-container review-screen-wrapper">
-        <div className="service-form-header">
-          <button
-            type="button"
-            className="service-back-btn"
-            onClick={() => setCurrentStep('fill')}
-          >
-            <ArrowLeft size={16} /> Edit Details
-          </button>
-          <span className="service-badge">
-            <ShieldCheck size={14} /> Review Step 2 of 2
-          </span>
-        </div>
+      <div className="service-form-shell">
+        <div className="service-form-card review-screen-wrapper">
+          <div className="service-nav-bar">
+            <button
+              type="button"
+              className="service-nav-back"
+              onClick={() => setCurrentStep('fill')}
+            >
+              <ArrowLeft size={16} /> Edit Details
+            </button>
+            <span className="service-category-tag">
+              <ShieldCheck size={13} /> Step 2 of 2: Review
+            </span>
+          </div>
 
-        {/* Progress Bar */}
-        <div className="service-steps-bar">
-          <div className="step-node completed">
-            <div className="step-circle">1</div>
-            <span className="step-label">Fill Details</span>
+          {/* Progress Bar */}
+          <div className="service-steps-bar">
+            <div className="step-node completed">
+              <div className="step-circle">1</div>
+              <span className="step-label">Fill Details</span>
+            </div>
+            <div className="step-line completed" />
+            <div className="step-node active">
+              <div className="step-circle">2</div>
+              <span className="step-label">Review & Confirm</span>
+            </div>
           </div>
-          <div className="step-line completed" />
-          <div className="step-node active">
-            <div className="step-circle">2</div>
-            <span className="step-label">Review & Confirm</span>
-          </div>
-        </div>
 
         <div className="review-hero">
           <div>
@@ -731,31 +734,33 @@ export const ServiceRequestForm: React.FC<ServiceRequestFormProps> = ({
           </button>
         </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
   /* ========================================================================
      STEP 1: FILL FORM SCREEN
      ======================================================================== */
   return (
-    <div className="service-form-container">
-      {/* Header */}
-      <div className="service-form-header">
-        <button
-          type="button"
-          className="service-back-btn"
-          onClick={() => {
-            if (onBack) onBack();
-            else navigate('/request-service');
-          }}
-        >
-          <ArrowLeft size={16} /> Categories
-        </button>
+    <div className="service-form-shell">
+      <div className="service-form-card">
+        {/* Navigation Bar */}
+        <div className="service-nav-bar">
+          <button
+            type="button"
+            className="service-nav-back"
+            onClick={() => {
+              if (onBack) onBack();
+              else navigate('/request-service');
+            }}
+          >
+            <ArrowLeft size={16} /> Categories
+          </button>
 
-        <span className="service-badge">
-          <Wrench size={14} /> Service Request
-        </span>
-      </div>
+          <span className="service-category-tag">
+            <Wrench size={13} /> Service Request
+          </span>
+        </div>
 
       {/* Progress Bar */}
       <div className="service-steps-bar">
@@ -993,19 +998,39 @@ export const ServiceRequestForm: React.FC<ServiceRequestFormProps> = ({
           <div className="form-grid-2">
             <div className="form-group">
               <label htmlFor="quantity-input" className="form-label">
-                <Hash size={14} /> {serviceDetail.quantityLabel || 'Quantity Required'}{' '}
-                <span className="required-star">*</span>
+                <span className="form-label-left">
+                  <Hash size={14} /> {serviceDetail.quantityLabel || 'Quantity Required'}
+                  <span className="required-star">*</span>
+                </span>
               </label>
-              <input
-                id="quantity-input"
-                type="number"
-                min={1}
-                max={500}
-                className={`form-input ${errors.quantity ? 'has-error' : ''}`}
-                value={formData.quantity}
-                onChange={(e) => handleChange('quantity', parseInt(e.target.value, 10) || 1)}
-                onBlur={() => handleBlur('quantity')}
-              />
+              <div className="quantity-stepper-wrap">
+                <button
+                  type="button"
+                  className="stepper-btn"
+                  aria-label="Decrease count"
+                  onClick={() => handleChange('quantity', Math.max(1, formData.quantity - 1))}
+                >
+                  −
+                </button>
+                <input
+                  id="quantity-input"
+                  type="number"
+                  min={1}
+                  max={500}
+                  className={`form-input quantity-input ${errors.quantity ? 'has-error' : ''}`}
+                  value={formData.quantity}
+                  onChange={(e) => handleChange('quantity', parseInt(e.target.value, 10) || 1)}
+                  onBlur={() => handleBlur('quantity')}
+                />
+                <button
+                  type="button"
+                  className="stepper-btn"
+                  aria-label="Increase count"
+                  onClick={() => handleChange('quantity', formData.quantity + 1)}
+                >
+                  +
+                </button>
+              </div>
               {errors.quantity && (
                 <div className="field-error-msg">
                   <AlertCircle size={13} /> {errors.quantity}
@@ -1208,6 +1233,7 @@ export const ServiceRequestForm: React.FC<ServiceRequestFormProps> = ({
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 };
