@@ -17,6 +17,7 @@ import { CAMPUS_OPTIONS, useUser } from '../../context/UserContext';
 import type { UserProfile } from '../../context/UserContext';
 import { DEPARTMENTS } from '../../data/departments';
 import { useTickets } from '../../context/AppDataContext';
+import { isOpenStatus } from '../../utils/status';
 import './Profile.css';
 
 const ROLE_OPTIONS = [
@@ -52,8 +53,8 @@ export const Profile: React.FC = () => {
   const stats = useMemo(
     () => ({
       total: tickets.length,
-      open: tickets.filter((ticket) => ticket.status !== 'Resolved').length,
-      resolved: tickets.filter((ticket) => ticket.status === 'Resolved').length,
+      open: tickets.filter((ticket) => isOpenStatus(ticket.status)).length,
+      completed: tickets.filter((ticket) => ticket.status === 'Completed').length,
     }),
     [tickets]
   );
@@ -166,8 +167,8 @@ export const Profile: React.FC = () => {
             <span>Open</span>
           </div>
           <div>
-            <strong>{stats.resolved}</strong>
-            <span>Resolved</span>
+            <strong>{stats.completed}</strong>
+            <span>Completed</span>
           </div>
         </div>
       </section>

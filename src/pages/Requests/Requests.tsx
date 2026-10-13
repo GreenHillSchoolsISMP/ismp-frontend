@@ -11,8 +11,9 @@ import {
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { useTickets } from '../../context/AppDataContext';
-import type { Ticket, TicketStatus } from '../../context/AppDataContext';
+import type { Ticket } from '../../context/AppDataContext';
 import { formatRelative } from '../../utils/format';
+import { statusModifier } from '../../utils/status';
 import './Requests.css';
 
 type FilterKey = 'all' | 'incident' | 'service';
@@ -22,10 +23,6 @@ const FILTERS: { key: FilterKey; label: string }[] = [
   { key: 'incident', label: 'Incidents' },
   { key: 'service', label: 'Service requests' },
 ];
-
-function statusModifier(status: TicketStatus): string {
-  return status.toLowerCase().replace(/\s+/g, '-');
-}
 
 export const Requests: React.FC = () => {
   const navigate = useNavigate();
