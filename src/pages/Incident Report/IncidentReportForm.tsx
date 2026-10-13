@@ -12,6 +12,7 @@ import {
   MapPin,
   Send,
   UserRound,
+  X,
 } from "lucide-react";
 import type { IncidentFormData, IncidentFormErrors } from "./types";
 import type { Department } from "../../data/departments";
@@ -62,9 +63,9 @@ const COPY: Record<FormMode, FormCopy> = {
     heading: "Report Incident",
     subtitle:
       "Let us know what happened. Please provide as much detail as possible.",
-    titleLabel: "Incident Type or Title",
+    titleLabel: "Incident Type ",
     titlePlaceholder:
-      "e.g. Bullying incident, Facility issue, Medical concern...",
+      "e.g. Classroom Technical Failure, Campus Outage, Individual Hardware Issue, etc.",
     submitLabel: "Submit Incident",
     successTitle: "Incident Submitted Successfully",
     successBody:
@@ -129,12 +130,22 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   };
 
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
+    const selected = Array.from(e.target.files ?? []);
+    if (selected.length > 0) {
       setFormData((prev) => ({
         ...prev,
-        attachments: [...prev.attachments, ...Array.from(e.target.files!)],
+        attachments: [...prev.attachments, ...selected],
       }));
     }
+    // Clear the native input so the same file can be re-selected after removal.
+    e.target.value = "";
+  };
+
+  const handleRemoveAttachment = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      attachments: prev.attachments.filter((_, i) => i !== index),
+    }));
   };
 
   const validate = (): boolean => {
@@ -373,6 +384,29 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                 </p>
               )}
             </div>
+            {formData.attachments.length > 0 && (
+              <ul className="file-upload-list" data-testid="file-upload-list">
+                {formData.attachments.map((file, index) => (
+                  <li
+                    key={`${file.name}-${index}`}
+                    className="file-upload-item"
+                  >
+                    <span className="file-upload-item__name" title={file.name}>
+                      {file.name}
+                    </span>
+                    <button
+                      type="button"
+                      className="file-upload-remove"
+                      onClick={() => handleRemoveAttachment(index)}
+                      aria-label={`Remove ${file.name}`}
+                      title={`Remove ${file.name}`}
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Submit */}

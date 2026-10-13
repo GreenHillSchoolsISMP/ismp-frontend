@@ -24,8 +24,8 @@ export function useMediaQuery(query: string): boolean {
       mql.addEventListener('change', onChange);
       return () => mql.removeEventListener('change', onChange);
     }
-
-    // Safari < 14 only implements the deprecated listener API.
+    
+    // Safari <  implements the deprecated listener API.
     if (typeof mql.addListener === 'function') {
       mql.addListener(onChange);
       return () => mql.removeListener(onChange);

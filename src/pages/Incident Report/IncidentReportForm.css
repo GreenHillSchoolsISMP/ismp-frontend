@@ -2,13 +2,20 @@
   min-height: 100vh;
   background: var(--bg-app);
   color: var(--text);
-  padding: 0 0 40px;
+  padding: 32px 16px 40px;
+  box-sizing: border-box;
 }
 
 .form-card {
   max-width: 480px;
+  width: 100%;
   margin: 0 auto;
-  padding: 18px 20px 28px;
+  padding: 24px 20px 28px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-1);
+  box-sizing: border-box;
 }
 
 /* Header: 3-column grid keeps the logo perfectly centred */
@@ -331,6 +338,62 @@
   font-weight: 600;
   color: var(--success);
   margin: 4px 0 0;
+}
+
+.file-upload-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.file-upload-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.file-upload-item__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-upload-remove {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--danger-soft);
+  color: var(--danger);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.file-upload-remove:hover {
+  background: var(--danger);
+  color: var(--surface);
+}
+
+.file-upload-remove:focus-visible {
+  outline: 2px solid var(--brand-2);
+  outline-offset: 2px;
 }
 
 /* Submit */
