@@ -274,7 +274,7 @@ export const Profile: React.FC = () => {
                 value={draft.phone}
                 onChange={handleChange}
                 disabled={!editing}
-                placeholder="+233 ..."
+                placeholder="+256 ..."
               />
             </div>
           </div>
