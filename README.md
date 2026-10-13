@@ -76,9 +76,12 @@ Stop the container with `Ctrl+C`, then run `docker compose down`.
 
 ## Deploy the static frontend
 
-For a Vite static deployment such as Netlify, use `npm run build` as the build command and `dist` as the publish directory. Configure `VITE_API_BASE_URL` in the deployment environment with the backend's public API base URL, then trigger a new build. The backend must allow the deployed frontend origin in its CORS settings.
-
-Deployment hosting and production environment values are not configured in this repository yet.
+This project includes a `render.yaml` blueprint configured for Render Static Sites:
+- **Build Command:** `npm install --include=dev && npm run build` (ensures `typescript` and `vite` in devDependencies are installed even when `NODE_ENV=production`).
+- **Publish Directory:** `./dist`
+- **Node Version:** Node 22 (`NODE_VERSION: 22.12.0`, enforced via `.node-version`, `.nvmrc`, and `render.yaml`).
+- **SPA Rewrites:** Catch-all rewrite (`/*` -> `/index.html`) so React Router subroutes (`/requests`, `/report-incident`, `/faqs`, etc.) do not 404 on page refresh or direct navigation.
+- **Environment Variables:** Set `VITE_API_BASE_URL` in the Render environment settings to the deployed backend API URL (e.g., `https://ismp-backend.onrender.com/api/v1`). The backend must also include the deployed frontend origin in its `CORS_ALLOWED_ORIGINS`.
 
 ## GitHub Actions
 
