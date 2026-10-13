@@ -21,7 +21,7 @@ const COPY = {
   },
   service: {
     title: 'Service Categories',
-    subtitle: 'Choose the department that provides the service.',
+    subtitle: 'Select the department responsible for providing the service.',
     searchPlaceholder: 'Search service categories...',
     basePath: '/request-service',
   },
