@@ -41,7 +41,7 @@ const DEFAULT_DEPARTMENT_ID = "ict";
 const INITIAL_DATA: IncidentFormData = {
   title: "",
   subcategory: "",
-  campus: "GreenHill Main Campus",
+  campus: "GreenHill Kibuli Campus",
   location: "",
   description: "",
   attachments: [],
