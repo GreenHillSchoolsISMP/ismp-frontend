@@ -22,18 +22,17 @@ export interface UserProfile {
 }
 
 export const CAMPUS_OPTIONS = [
-  'GreenHill Main Campus',
-  'GreenHill North Campus',
-  'GreenHill Ridge Campus',
-  'GreenHill Early Years Campus',
+  'GreenHill Kibuli Campus',
+  'GreenHill Buwate Campus',
+  'GreenHill International School ',
 ] as const;
 
 const DEFAULT_PROFILE: UserProfile = {
-  fullName: 'Ama Mensah',
-  username: 'ama.mensah',
-  email: 'ama.mensah@greenhill.edu',
-  phone: '+233 24 000 0000',
-  campus: 'GreenHill Main Campus',
+  fullName: 'Okello John',
+  username: 'okello.john',
+  email: 'okello.john@greenhill.edu',
+  phone: '+256 72 000 0000',
+  campus: 'GreenHill Kibuli Campus',
   department: 'Administration',
   role: 'Staff',
   bio: 'Front office coordinator at GreenHill Schools.',
