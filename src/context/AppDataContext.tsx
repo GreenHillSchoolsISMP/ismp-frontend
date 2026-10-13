@@ -28,6 +28,11 @@ export interface Ticket {
   createdAt: string;
 }
 
+/** A ticket the user moved to the bin. Kept so it can be restored. */
+export interface DeletedTicket extends Ticket {
+  deletedAt: string;
+}
+
 export type NotificationKind = 'ticket' | 'reminder' | 'announcement';
 
 export interface AppNotification {
@@ -150,12 +155,23 @@ function save<T>(key: string, value: T) {
 /* -------------------------------------------------------------------------- */
 
 const TICKETS_KEY = 'ismp.tickets';
+const BIN_KEY = 'ismp.bin';
 const NOTIFICATIONS_KEY = 'ismp.notifications';
 
 interface TicketsContextValue {
   tickets: Ticket[];
+  /** Tickets the user deleted — the "bin". Newest first. */
+  deletedTickets: DeletedTicket[];
   createTicket: (input: NewTicketInput) => Ticket;
   trackTicket: (query: string) => Ticket | undefined;
+  /** Move a ticket out of the active list and into the bin. */
+  deleteTicket: (id: string) => void;
+  /** Put a binned ticket back into the active list. */
+  restoreTicket: (id: string) => void;
+  /** Permanently remove a single ticket from the bin. */
+  purgeTicket: (id: string) => void;
+  /** Permanently remove everything in the bin. */
+  emptyBin: () => void;
 }
 
 interface NotificationsContextValue {
@@ -195,11 +211,15 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
   const [tickets, setTickets] = useState<Ticket[]>(() =>
     load(TICKETS_KEY, seedTickets)
   );
+  const [deletedTickets, setDeletedTickets] = useState<DeletedTicket[]>(() =>
+    load(BIN_KEY, () => [] as DeletedTicket[])
+  );
   const [notifications, setNotifications] = useState<AppNotification[]>(() =>
     load(NOTIFICATIONS_KEY, seedNotifications)
   );
 
   useEffect(() => save(TICKETS_KEY, tickets), [tickets]);
+  useEffect(() => save(BIN_KEY, deletedTickets), [deletedTickets]);
   useEffect(() => save(NOTIFICATIONS_KEY, notifications), [notifications]);
 
   const addNotification = useCallback(
@@ -255,6 +275,48 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
     [tickets]
   );
 
+  const deleteTicket = useCallback(
+    (id: string) => {
+      const target = tickets.find((ticket) => ticket.id === id);
+      if (!target) return;
+      setDeletedTickets((bin) => [
+        { ...target, deletedAt: new Date().toISOString() },
+        ...bin,
+      ]);
+      setTickets((prev) => prev.filter((ticket) => ticket.id !== id));
+    },
+    [tickets]
+  );
+
+  const restoreTicket = useCallback(
+    (id: string) => {
+      const target = deletedTickets.find((ticket) => ticket.id === id);
+      if (!target) return;
+      const restored: Ticket = {
+        id: target.id,
+        kind: target.kind,
+        categoryId: target.categoryId,
+        categoryName: target.categoryName,
+        title: target.title,
+        subcategory: target.subcategory,
+        location: target.location,
+        description: target.description,
+        campus: target.campus,
+        status: target.status,
+        createdAt: target.createdAt,
+      };
+      setTickets((prev) => [restored, ...prev]);
+      setDeletedTickets((prev) => prev.filter((ticket) => ticket.id !== id));
+    },
+    [deletedTickets]
+  );
+
+  const purgeTicket = useCallback((id: string) => {
+    setDeletedTickets((prev) => prev.filter((ticket) => ticket.id !== id));
+  }, []);
+
+  const emptyBin = useCallback(() => setDeletedTickets([]), []);
+
   const markAsRead = useCallback((id: string) => {
     setNotifications((prev) =>
       prev.map((item) => (item.id === id ? { ...item, read: true } : item))
@@ -268,8 +330,26 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
   const clearAll = useCallback(() => setNotifications([]), []);
 
   const ticketsValue = useMemo(
-    () => ({ tickets, createTicket, trackTicket }),
-    [tickets, createTicket, trackTicket]
+    () => ({
+      tickets,
+      deletedTickets,
+      createTicket,
+      trackTicket,
+      deleteTicket,
+      restoreTicket,
+      purgeTicket,
+      emptyBin,
+    }),
+    [
+      tickets,
+      deletedTickets,
+      createTicket,
+      trackTicket,
+      deleteTicket,
+      restoreTicket,
+      purgeTicket,
+      emptyBin,
+    ]
   );
 
   const notificationsValue = useMemo(

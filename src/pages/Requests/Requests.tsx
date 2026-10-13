@@ -5,6 +5,7 @@ import {
   ChevronDown,
   MapPin,
   Ticket as TicketIcon,
+  Trash2,
   Wrench,
 } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
@@ -28,7 +29,7 @@ function statusModifier(status: TicketStatus): string {
 
 export const Requests: React.FC = () => {
   const navigate = useNavigate();
-  const { tickets } = useTickets();
+  const { tickets, deleteTicket } = useTickets();
   const [filter, setFilter] = useState<FilterKey>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -95,6 +96,20 @@ export const Requests: React.FC = () => {
                 <dd>{ticket.campus}</dd>
               </div>
             </dl>
+
+            <div className="request-card__actions">
+              <button
+                type="button"
+                className="btn btn-danger request-card__delete"
+                onClick={() => {
+                  deleteTicket(ticket.id);
+                  setExpandedId(null);
+                }}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                Move to bin
+              </button>
+            </div>
           </div>
         )}
       </li>

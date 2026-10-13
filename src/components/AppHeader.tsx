@@ -10,9 +10,15 @@ import './AppHeader.css';
 interface AppHeaderProps {
   showBack?: boolean;
   onBack?: () => void;
+  /** Hide the profile avatar (used on the home page). */
+  showAvatar?: boolean;
 }
 
-export const AppHeader: React.FC<AppHeaderProps> = ({ showBack, onBack }) => {
+export const AppHeader: React.FC<AppHeaderProps> = ({
+  showBack,
+  onBack,
+  showAvatar = true,
+}) => {
   const navigate = useNavigate();
   const { profile, initials } = useUser();
 
@@ -41,15 +47,22 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ showBack, onBack }) => {
         </Link>
 
         <div className="app-header__side app-header__side--right">
-          <Link to="/profile" className="app-header__avatar" aria-label="Open profile">
-            {profile.avatar ? (
-              <img src={profile.avatar} alt="" />
-            ) : (
-              <span className="app-header__initials">{initials}</span>
-            )}
-          </Link>
+          {showAvatar && (
+            <Link
+              to="/profile"
+              className="app-header__avatar"
+              aria-label="Open profile"
+            >
+              {profile.avatar ? (
+                <img src={profile.avatar} alt="" />
+              ) : (
+                <span className="app-header__initials">{initials}</span>
+              )}
+            </Link>
+          )}
 
           <MoreMenu
+            onSettingsSelect={() => navigate('/settings')}
             items={[
               {
                 label: 'Profile',
