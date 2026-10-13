@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { IncidentReportForm } from './Incident Report/IncidentReportForm';
+import { ServiceRequestForm } from './ServiceRequest/ServiceRequestForm';
 import type { FormMode } from './Incident Report/IncidentReportForm';
 import type { IncidentFormData } from './Incident Report/types';
 import { getDepartment } from '../data/departments';
@@ -15,9 +16,8 @@ interface ReportFlowProps {
 }
 
 /**
- * Router glue for the report form. It resolves the department from the URL,
- * creates the ticket in app state and hands the new ticket back to the form
- * so it can show the "Request Received!" popup.
+ * Router glue for incident reporting and service requests.
+ * Renders ServiceRequestForm when mode is 'service', and IncidentReportForm when mode is 'incident'.
  */
 export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
   const navigate = useNavigate();
@@ -29,14 +29,12 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
 
   const basePath = mode === 'service' ? '/request-service' : '/report-incident';
 
-  const handleSubmit = (data: IncidentFormData): Ticket => {
-    const list: Option[] | undefined =
-      mode === 'service' ? department?.serviceTypes : department?.incidentTypes;
+  const handleIncidentSubmit = (data: IncidentFormData): Ticket => {
+    const list: Option[] | undefined = department?.incidentTypes;
     const match = list?.find((option) => option.value === data.subcategory);
-    const kind: TicketKind = mode === 'service' ? 'service' : 'incident';
 
     return createTicket({
-      kind,
+      kind: 'incident',
       categoryId: department?.id ?? FALLBACK_DEPARTMENT_ID,
       categoryName: department?.name ?? 'ICT / Technology',
       title: data.title,
@@ -47,11 +45,21 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
     });
   };
 
+  if (mode === 'service') {
+    return (
+      <ServiceRequestForm
+        department={department}
+        onBack={() => navigate(basePath)}
+        onFinish={() => navigate('/requests')}
+      />
+    );
+  }
+
   return (
     <IncidentReportForm
-      mode={mode}
+      mode="incident"
       department={department}
-      onSubmit={handleSubmit}
+      onSubmit={handleIncidentSubmit}
       onBack={() => navigate(basePath)}
       onFinish={() => navigate('/requests')}
     />
