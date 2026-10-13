@@ -21,7 +21,7 @@ const COPY = {
   },
   service: {
     title: 'Service Categories',
-    subtitle: 'Choose the department that provides the service.',
+    subtitle: 'Select the department responsible for providing the service.',
     searchPlaceholder: 'Search service categories...',
     basePath: '/request-service',
   },
@@ -68,7 +68,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
         <h1 className="page-title">{copy.title}</h1>
         <p className="page-subtitle">{copy.subtitle}</p>
 
-        <div className="categories-search">
+        <div className="search-Categories">
           <Search size={18} aria-hidden="true" />
           <input
             type="search"
