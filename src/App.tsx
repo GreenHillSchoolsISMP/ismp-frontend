@@ -9,6 +9,7 @@ import Notifications from './pages/Notifications/Notifications';
 import Profile from './pages/Profile/Profile';
 import Settings from './pages/Settings/Settings';
 import { FaqsIndex, FaqDetail } from './pages/Faqs/Faqs';
+import ServiceRequestPage from './pages/ServiceRequest/ServiceRequestPage';
 
 export default function App() {
   return (
@@ -25,6 +26,16 @@ export default function App() {
           <Route
             path="/request-service"
             element={<IncidentCategories mode="service" />}
+          />
+
+          {/* Service Request Direct Pages */}
+          <Route
+            path="/service-request"
+            element={<ServiceRequestPage />}
+          />
+          <Route
+            path="/service-request/:departmentId"
+            element={<ServiceRequestPage />}
           />
 
           {/* Forms */}
@@ -51,6 +62,5 @@ export default function App() {
         </Routes>
       </div>
     </AppProviders>
-
   );
 }
