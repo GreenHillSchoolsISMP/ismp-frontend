@@ -178,7 +178,7 @@
   position: relative;
   box-shadow: var(--shadow-1);
   overflow-wrap: anywhere;
-};
+}
 
 .card-dark {
   background-color: var(--brand);
