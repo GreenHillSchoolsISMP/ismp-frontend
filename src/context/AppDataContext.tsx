@@ -6,13 +6,17 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { type TicketStatus } from '../utils/status';
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
 /* -------------------------------------------------------------------------- */
 
 export type TicketKind = 'incident' | 'service';
-export type TicketStatus = 'Received' | 'In Progress' | 'Resolved';
+
+// The status vocabulary lives in `src/utils/status.ts` so the API layer, the
+// UI and the Django backend all speak the same strings.
+export type { TicketStatus };
 
 export interface Ticket {
   id: string;
@@ -88,7 +92,7 @@ function seedTickets(): Ticket[] {
       location: 'Assembly Hall',
       description: 'We need 20 additional chairs for Friday morning assembly.',
       campus: 'GreenHill Main Campus',
-      status: 'Received',
+      status: 'Submitted',
       createdAt: new Date(now - 6 * 3_600_000).toISOString(),
     },
   ];
@@ -244,7 +248,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         const ticket: Ticket = {
           ...input,
           id: nextTicketId(input.kind, prev),
-          status: 'Received',
+          status: 'Submitted',
           createdAt: new Date().toISOString(),
         };
         created = ticket;
