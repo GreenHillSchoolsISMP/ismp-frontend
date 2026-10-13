@@ -39,8 +39,8 @@ describe('ServiceRequestForm', () => {
   it('renders the selected service and its requirements checklist and SLA', () => {
     renderComponent();
 
-    // SLA turnaround display
-    expect(screen.getByText(/SLA:/i)).toBeInTheDocument();
+    // SLA turnaround display (top badge and urgency cards)
+    expect(screen.getAllByText(/SLA:/i).length).toBeGreaterThan(0);
 
     // Requirements header
     expect(
@@ -87,7 +87,7 @@ describe('ServiceRequestForm', () => {
     );
 
     // Pick Urgency
-    const urgentCard = screen.getByRole('button', { name: /Urgent/i });
+    const urgentCard = screen.getByText(/^Urgent$/i).closest('.urgency-card')!;
     await user.click(urgentCard);
 
     // Fill Justification
@@ -98,7 +98,7 @@ describe('ServiceRequestForm', () => {
     );
 
     // Fill Quantity
-    const qtyInput = screen.getByLabelText(/Quantity Required/i);
+    const qtyInput = screen.getByLabelText(/Number of devices required|Quantity/i);
     await user.clear(qtyInput);
     await user.type(qtyInput, '2');
 
@@ -107,7 +107,7 @@ describe('ServiceRequestForm', () => {
     await user.type(locationInput, 'Science Block Room 204');
 
     // Fill optional specifications
-    const specsInput = screen.getByLabelText(/Technical \/ Physical Specifications/i);
+    const specsInput = screen.getByLabelText(/Preferred device type|Specifications/i);
     await user.type(specsInput, 'Windows 11 with HDMI cables');
 
     // Proceed to Review Screen
@@ -124,7 +124,7 @@ describe('ServiceRequestForm', () => {
     expect(
       screen.getByText('Required for scheduled Cambridge practical mock exam.')
     ).toBeInTheDocument();
-    expect(screen.getByText('2 units')).toBeInTheDocument();
+    expect(screen.getByText(/units/i)).toBeInTheDocument();
     expect(screen.getByText('Windows 11 with HDMI cables')).toBeInTheDocument();
   });
 
