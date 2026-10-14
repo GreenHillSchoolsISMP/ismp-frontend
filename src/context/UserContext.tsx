@@ -21,19 +21,13 @@ export interface UserProfile {
   avatar: string;
 }
 
-export const CAMPUS_OPTIONS = [
-  'GreenHill Kibuli Campus',
-  'GreenHill Buwate Campus',
-  'GreenHill International School ',
-] as const;
-
 const DEFAULT_PROFILE: UserProfile = {
   fullName: 'Okello John',
   username: 'okello.john',
   email: 'okello.john@greenhill.edu',
   phone: '+256 72 000 0000',
-  campus: 'GreenHill Kibuli Campus',
-  department: 'Administration',
+  campus: '',
+  department: '',
   role: 'Staff',
   bio: 'Front office coordinator at GreenHill Schools.',
   avatar: '',

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
-import { DEPARTMENTS } from '../../data/departments';
+import { useDepartments } from '../../hooks/useCatalogue';
 import './IncidentCategories.css';
 
 export type CategoryMode = 'incident' | 'service';
@@ -27,7 +27,7 @@ const COPY = {
   },
 } as const;
 
-const POPULAR_IDS = ['ict', 'facilities'];
+const POPULAR_SHORT_NAMES = ['ICT', 'Facilities'];
 
 export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
   mode,
@@ -36,29 +36,30 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
   const params = useParams<{ categoryId?: string }>();
   const [query, setQuery] = useState('');
   const copy = COPY[mode];
+  const { departments, isLoading, isError, refetch } = useDepartments();
 
   const activeCategoryId = params.categoryId;
 
   const popular = useMemo(
     () =>
-      POPULAR_IDS.map((id) =>
-        DEPARTMENTS.find((department) => department.id === id)
-      ).filter((department): department is (typeof DEPARTMENTS)[number] =>
+      POPULAR_SHORT_NAMES.map((shortName) =>
+        departments.find((department) => department.shortName === shortName)
+      ).filter((department): department is (typeof departments)[number] =>
         Boolean(department)
       ),
-    []
+    [departments]
   );
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return DEPARTMENTS;
-    return DEPARTMENTS.filter(
+    if (!needle) return departments;
+    return departments.filter(
       (department) =>
         department.name.toLowerCase().includes(needle) ||
         department.shortName.toLowerCase().includes(needle) ||
         department.tagline.toLowerCase().includes(needle)
     );
-  }, [query]);
+  }, [departments, query]);
 
   return (
     <div className="page-shell categories-page">
@@ -90,7 +91,24 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
         </div>
       </header>
 
-      {!query && (
+      {isLoading && (
+        <div className="empty-state" role="status">
+          <h3>Loading departments…</h3>
+          <p>Fetching the latest catalogue from the ISMP service.</p>
+        </div>
+      )}
+
+      {isError && (
+        <div className="empty-state" role="alert">
+          <h3>We couldn't load the departments</h3>
+          <p>Check that the ISMP service is running, then try again.</p>
+          <button type="button" className="btn btn-ghost" onClick={refetch}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !isError && !query && (
         <section className="categories-popular">
           <h2 className="categories-section-title">Popular Category</h2>
           <div className="categories-popular-grid">
@@ -113,6 +131,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
         </section>
       )}
 
+      {!isLoading && !isError && (
       <section>
         <h2 className="categories-section-title">
           {query ? `Results (${filtered.length})` : 'All Departments'}
@@ -158,6 +177,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
           </div>
         )}
       </section>
+      )}
 
       <BottomNav />
     </div>

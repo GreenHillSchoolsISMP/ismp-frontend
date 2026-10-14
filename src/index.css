@@ -247,9 +247,20 @@ svg {
   white-space: nowrap;
 }
 
-.status-pill--received {
+.status-pill--received,
+.status-pill--open {
   background: var(--info-soft);
   color: var(--info);
+}
+
+.status-pill--pending {
+  background: var(--warning-soft, #fff7ed);
+  color: #b45309;
+}
+
+.status-pill--closed {
+  background: var(--surface-2, #f1f5f9);
+  color: var(--muted, #64748b);
 }
 
 .status-pill--in-progress {
