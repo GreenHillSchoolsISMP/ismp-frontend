@@ -4,8 +4,19 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import {
+  clearNotifications,
+  fetchBinTickets,
+  fetchMyTickets,
+  fetchNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  setTicketBinState,
+} from '../api/ismp';
+import type { BinTicketDto, NotificationDto } from '../api/types';
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
@@ -89,19 +100,83 @@ const TICKETS_KEY = 'ismp.tickets';
 const NOTIFICATIONS_KEY = 'ismp.notifications';
 const BIN_KEY = 'ismp.bin';
 
+/**
+ * The backend uses its own status vocabulary (`OPEN`, `IN_PROGRESS`,
+ * `PENDING`, `RESOLVED`, `CLOSED`); the UI renders three friendlier stages.
+ */
+export function mapTicketStatus(raw: string): TicketStatus {
+  switch (raw) {
+    case 'RESOLVED':
+    case 'CLOSED':
+      return 'Resolved';
+    case 'IN_PROGRESS':
+    case 'PENDING':
+      return 'In Progress';
+    default:
+      return 'Received';
+  }
+}
+
+/** A row from `GET /tickets/` or `GET /tickets/bin/` → the UI ticket shape. */
+export function binTicketToTicket(dto: BinTicketDto): Ticket {
+  return {
+    id: dto.id,
+    kind: dto.kind === 'service' ? 'service' : 'incident',
+    categoryId: String(dto.categoryId ?? ''),
+    categoryName: dto.categoryName ?? '',
+    title: dto.title ?? '',
+    subcategory: dto.subcategory ?? '',
+    location: dto.location ?? '',
+    description: dto.description ?? '',
+    campus: dto.campus ?? '',
+    status: mapTicketStatus(dto.status),
+    createdAt: dto.createdAt,
+  };
+}
+
+/** The same row, kept in the bin with the moment it was removed. */
+export function binTicketToDeletedTicket(dto: BinTicketDto): DeletedTicket {
+  return {
+    ...binTicketToTicket(dto),
+    deletedAt: dto.deletedAt ?? new Date().toISOString(),
+  };
+}
+
+/** `GET /notifications/` → the shape the notifications screen renders. */
+export function dtoToNotification(dto: NotificationDto): AppNotification {
+  const kind: NotificationKind =
+    dto.kind === 'reminder' || dto.kind === 'announcement'
+      ? dto.kind
+      : 'ticket';
+  return {
+    id: String(dto.id),
+    kind,
+    title: dto.title,
+    message: dto.message,
+    createdAt: dto.created_at,
+    read: dto.read,
+  };
+}
+
 interface TicketsContextValue {
   tickets: Ticket[];
   deletedTickets: DeletedTicket[];
+  /** True while the first backend read is in flight. */
+  isLoading: boolean;
+  /** Set when the backend is unreachable; the local copy stays usable. */
+  syncError: string | null;
   /**
    * Store a ticket that the backend has already created. The `id` is the
    * ticket number returned by the API, so this store only ever mirrors the
    * backend — it never invents ticket numbers.
    */
   recordTicket: (input: NewTicketInput) => Ticket;
+  /** Moves a ticket into the bin (`POST /tickets/<n>/delete/`). */
   deleteTicket: (id: string) => void;
+  /** Pulls a ticket back out of the bin (`POST /tickets/<n>/restore/`). */
   restoreTicket: (id: string) => void;
-  purgeTicket: (id: string) => void;
-  emptyBin: () => void;
+  /** Re-reads my tickets, the bin and my notifications from the backend. */
+  refresh: () => Promise<void>;
 }
 
 interface NotificationsContextValue {
@@ -113,6 +188,7 @@ interface NotificationsContextValue {
   addNotification: (
     notification: Omit<AppNotification, 'id' | 'createdAt' | 'read'>
   ) => void;
+  refresh: () => Promise<void>;
 }
 
 const TicketsContext = createContext<TicketsContextValue | undefined>(undefined);
@@ -132,10 +208,50 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
   const [deletedTickets, setDeletedTickets] = useState<DeletedTicket[]>(() =>
     load(BIN_KEY, () => [] as DeletedTicket[])
   );
+  const [isLoading, setIsLoading] = useState(true);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  /**
+   * A submit that happened while the backend was unreachable is remembered
+   * locally; the cache below is only cleared once every read succeeds.
+   */
+  const loadedFromBackend = useRef(false);
 
   useEffect(() => save(TICKETS_KEY, tickets), [tickets]);
   useEffect(() => save(NOTIFICATIONS_KEY, notifications), [notifications]);
   useEffect(() => save(BIN_KEY, deletedTickets), [deletedTickets]);
+
+  /**
+   * Everything on this screen is owned by the backend: the list of my
+   * tickets, the bin and my notifications are all read-only mirrors of the
+   * API. A failed read leaves the cached copies in place so the app still
+   * works offline.
+   */
+  const refresh = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [mine, bin, alerts] = await Promise.all([
+        fetchMyTickets(),
+        fetchBinTickets(),
+        fetchNotifications(),
+      ]);
+      setTickets(mine.results.map(binTicketToTicket));
+      setDeletedTickets(bin.results.map(binTicketToDeletedTicket));
+      setNotifications(alerts.map(dtoToNotification));
+      loadedFromBackend.current = true;
+      setSyncError(null);
+    } catch {
+      setSyncError(
+        'Could not reach the server. Showing the data saved on this device.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (loadedFromBackend.current) return;
+    void refresh();
+  }, [refresh]);
 
   const addNotification = useCallback(
     (notification: Omit<AppNotification, 'id' | 'createdAt' | 'read'>) => {
@@ -164,14 +280,12 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         ...prev.filter((item) => item.id !== ticket.id),
       ]);
 
-      addNotification({
-        kind: 'ticket',
-        title: `${ticket.kind === 'incident' ? 'Incident' : 'Request'} ${ticket.id} received`,
-        message: `We received "${ticket.title}" and routed it to ${ticket.categoryName}. You can track it any time.`,
-      });
+      // The backend has already stored the ticket and written the "we received
+      // it" notification, so re-read instead of inventing a local copy.
+      void refresh();
       return ticket;
     },
-    [addNotification]
+    [refresh]
   );
 
   const deleteTicket = useCallback(
@@ -183,8 +297,13 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         ...prev,
       ]);
       setTickets((prev) => prev.filter((ticket) => ticket.id !== id));
+      void setTicketBinState(id, 'delete')
+        .then(() => refresh())
+        .catch(() =>
+          setSyncError('Could not move that ticket to the bin.')
+        );
     },
-    [tickets]
+    [tickets, refresh]
   );
 
   const restoreTicket = useCallback(
@@ -206,46 +325,53 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
       };
       setTickets((prev) => [restored, ...prev]);
       setDeletedTickets((prev) => prev.filter((ticket) => ticket.id !== id));
+      void setTicketBinState(id, 'restore')
+        .then(() => refresh())
+        .catch(() => setSyncError('Could not restore that ticket.'));
     },
-    [deletedTickets]
+    [deletedTickets, refresh]
   );
-
-  const purgeTicket = useCallback((id: string) => {
-    setDeletedTickets((prev) => prev.filter((ticket) => ticket.id !== id));
-  }, []);
-
-  const emptyBin = useCallback(() => setDeletedTickets([]), []);
 
   const markAsRead = useCallback((id: string) => {
     setNotifications((prev) =>
       prev.map((item) => (item.id === id ? { ...item, read: true } : item))
     );
+    const numericId = Number(id);
+    if (Number.isFinite(numericId)) {
+      void markNotificationRead(numericId).catch(() => undefined);
+    }
   }, []);
 
   const markAllAsRead = useCallback(() => {
     setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
+    void markAllNotificationsRead().catch(() => undefined);
   }, []);
 
-  const clearAll = useCallback(() => setNotifications([]), []);
+  const clearAll = useCallback(() => {
+    setNotifications([]);
+    void clearNotifications().catch(() => undefined);
+  }, []);
 
   const ticketsValue = useMemo(
     () => ({
       tickets,
       deletedTickets,
+      isLoading,
+      syncError,
       recordTicket,
       deleteTicket,
       restoreTicket,
-      purgeTicket,
-      emptyBin,
+      refresh,
     }),
     [
       tickets,
       deletedTickets,
+      isLoading,
+      syncError,
       recordTicket,
       deleteTicket,
       restoreTicket,
-      purgeTicket,
-      emptyBin,
+      refresh,
     ]
   );
 
@@ -257,8 +383,16 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
       markAllAsRead,
       clearAll,
       addNotification,
+      refresh,
     }),
-    [notifications, markAsRead, markAllAsRead, clearAll, addNotification]
+    [
+      notifications,
+      markAsRead,
+      markAllAsRead,
+      clearAll,
+      addNotification,
+      refresh,
+    ]
   );
 
   return (

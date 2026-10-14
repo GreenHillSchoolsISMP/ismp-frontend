@@ -1,23 +1,54 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  fetchAllHelpContent,
+  fetchAppInfo,
   fetchCampuses,
   fetchCategories,
   fetchDepartmentFaqs,
+  fetchDepartmentSubcategories,
   fetchDepartments,
   fetchHelpContent,
+  fetchPopularDepartments,
+  fetchPopularFaqs,
+  fetchServiceCategories,
   fetchServices,
   fetchSubcategories,
 } from "../api/ismp";
 import type { DepartmentFaqsDto } from "../api/types";
-import type { CampusDto, CategoryDto, ServiceDto, SubcategoryDto } from "../api/types";
+import type {
+  AppInfoDto,
+  CampusDto,
+  CategoryDto,
+  HelpContentDto,
+  ServiceCategoryDto,
+  ServiceDto,
+  SubcategoryDto,
+} from "../api/types";
 import { resolveDepartmentVisual } from "../data/departments";
 import type { Department, Faq, Option } from "../data/departments";
+import {
+  FALLBACK_APP_INFO,
+  FALLBACK_CAMPUSES,
+  FALLBACK_CATEGORIES,
+  FALLBACK_DEPARTMENTS,
+  FALLBACK_FAQS,
+  FALLBACK_GENERAL_FAQS,
+  FALLBACK_HELP,
+  FALLBACK_POPULAR_DEPARTMENTS,
+  FALLBACK_SERVICES,
+  FALLBACK_SUBCATEGORIES,
+} from "../data/fallback";
 
 /**
  * All catalogue data (departments, categories, subcategories, campuses,
  * services, FAQs and help content) is owned by the Django API. These hooks are
- * the single entry point the UI uses to read it — nothing is hardcoded locally.
+ * the single entry point the UI uses to read it.
+ *
+ * Remote-first: every hook asks the API and, only when the request settles
+ * without returning any rows (server down, offline, or an unseeded database),
+ * serves the bundled catalogue in `src/data/fallback.ts` so the app stays
+ * usable. Nothing else in the UI needs to know which source answered.
  */
 export const queryKeys = {
   departments: ["departments"] as const,
@@ -26,10 +57,24 @@ export const queryKeys = {
     ["categories", departmentId ?? "all"] as const,
   subcategories: (categoryId: string | number) =>
     ["subcategories", String(categoryId)] as const,
+  departmentSubcategories: (departmentId?: string | number) =>
+    ["department-subcategories", departmentId ?? "none"] as const,
   services: (departmentId?: string | number) =>
     ["services", departmentId ?? "all"] as const,
+  serviceCategories: (search?: string) =>
+    ["service-categories", search ?? "all"] as const,
   departmentFaqs: ["department-faqs"] as const,
+  popularFaqs: ["popular-faqs"] as const,
+  popularDepartments: ["popular-departments"] as const,
+  appInfo: ["app-info"] as const,
+  profile: ["profile"] as const,
+  profileSessions: ["profile-sessions"] as const,
+  notifications: ["notifications"] as const,
+  myTickets: (includeBinned: boolean) =>
+    ["my-tickets", includeBinned ? "with-bin" : "live"] as const,
+  binTickets: ["bin-tickets"] as const,
   helpContent: (key: string) => ["help-content", key] as const,
+  allHelpContent: ["help-content", "all"] as const,
   ticketStatus: (ticketNumber: string) =>
     ["ticket-status", ticketNumber] as const,
 };
@@ -60,6 +105,31 @@ export function faqsForDepartment(
   return (all[key] ?? []).map((faq) => ({ q: faq.question, a: faq.answer }));
 }
 
+/**
+ * Remote-first read helper: prefer the API rows, otherwise serve the bundled
+ * fallback once the request has settled. While loading we stay empty so real
+ * data is never preceded by a flash of dummy content.
+ */
+function remoteOrFallback<T>(
+  data: T[] | undefined,
+  isLoading: boolean,
+  fallback: T[]
+): T[] {
+  if (data && data.length > 0) return data;
+  if (isLoading) return [];
+  return fallback;
+}
+
+/** Same as `remoteOrFallback`, for the FAQ map keyed by department name. */
+function faqsOrFallback(
+  data: DepartmentFaqsDto | undefined,
+  isLoading: boolean
+): DepartmentFaqsDto | undefined {
+  if (data && Object.keys(data).length > 0) return data;
+  if (isLoading) return undefined;
+  return FALLBACK_FAQS;
+}
+
 export interface DepartmentsResult {
   departments: Department[];
   isLoading: boolean;
@@ -82,28 +152,39 @@ export function useDepartments(): DepartmentsResult {
     queryFn: fetchDepartmentFaqs,
   });
 
+  const departmentData = remoteOrFallback(
+    departmentsQuery.data,
+    departmentsQuery.isLoading,
+    FALLBACK_DEPARTMENTS
+  );
+  const faqsData = faqsOrFallback(faqsQuery.data, faqsQuery.isLoading);
+
   const departments = useMemo<Department[]>(
     () =>
-      (departmentsQuery.data ?? []).map((department) => {
+      departmentData.map((department) => {
         const visual = resolveDepartmentVisual(department.name);
         return {
           id: String(department.id),
           name: department.name,
           description: department.description ?? "",
-          shortName: visual.shortName,
+          // Prefer the content the backend owns; the visual lookup only
+          // fills in for an unseeded server or a brand-new department.
+          shortName: department.short_name?.trim() || visual.shortName,
           image: visual.image,
-          tagline: visual.tagline,
-          about: visual.about,
-          faqs: faqsForDepartment(department.name, faqsQuery.data),
+          tagline: department.tagline?.trim() || visual.tagline,
+          about: department.about?.trim() || visual.about,
+          faqs: faqsForDepartment(department.name, faqsData),
         };
       }),
-    [departmentsQuery.data, faqsQuery.data]
+    [departmentData, faqsData]
   );
 
   return {
     departments,
     isLoading: departmentsQuery.isLoading,
-    isError: departmentsQuery.isError,
+    // Only a real failure with nothing to show is surfaced as an error; the
+    // bundled catalogue keeps the page rendering otherwise.
+    isError: departmentsQuery.isError && departments.length === 0,
     refetch: () => {
       void departmentsQuery.refetch();
     },
@@ -125,18 +206,24 @@ export function useCampuses() {
     queryFn: fetchCampuses,
   });
 
+  const campuses = remoteOrFallback(
+    query.data,
+    query.isLoading,
+    FALLBACK_CAMPUSES
+  );
+
   const options = useMemo<Option[]>(
     () =>
-      (query.data ?? []).map((campus: CampusDto) => ({
+      campuses.map((campus: CampusDto) => ({
         value: String(campus.id),
         label: campus.location
           ? `${campus.name} — ${campus.location}`
           : campus.name,
       })),
-    [query.data]
+    [campuses]
   );
 
-  return { campuses: query.data ?? [], options, isLoading: query.isLoading };
+  return { campuses, options, isLoading: query.isLoading };
 }
 
 export function useCategories(departmentId?: string | number) {
@@ -146,7 +233,17 @@ export function useCategories(departmentId?: string | number) {
     enabled: departmentId !== undefined,
   });
 
-  const categories = query.data ?? [];
+  const fallback = useMemo<CategoryDto[]>(
+    () =>
+      departmentId === undefined
+        ? []
+        : FALLBACK_CATEGORIES.filter(
+            (category) => String(category.department) === String(departmentId)
+          ),
+    [departmentId]
+  );
+
+  const categories = remoteOrFallback(query.data, query.isLoading, fallback);
 
   return {
     categories,
@@ -166,7 +263,15 @@ export function useSubcategories(categoryId?: string | number) {
     enabled: categoryId !== undefined && categoryId !== "",
   });
 
-  const subcategories = query.data ?? [];
+  const fallback = useMemo<SubcategoryDto[]>(
+    () =>
+      categoryId === undefined || categoryId === ""
+        ? []
+        : (FALLBACK_SUBCATEGORIES[String(categoryId)] ?? []),
+    [categoryId]
+  );
+
+  const subcategories = remoteOrFallback(query.data, query.isLoading, fallback);
 
   return {
     subcategories,
@@ -190,7 +295,17 @@ export function useServices(departmentId?: string | number) {
     enabled: departmentId !== undefined,
   });
 
-  const services = query.data ?? [];
+  const fallback = useMemo<ServiceDto[]>(
+    () =>
+      departmentId === undefined
+        ? []
+        : FALLBACK_SERVICES.filter(
+            (service) => String(service.department) === String(departmentId)
+          ),
+    [departmentId]
+  );
+
+  const services = remoteOrFallback(query.data, query.isLoading, fallback);
 
   return {
     services,
@@ -203,17 +318,193 @@ export function useServices(departmentId?: string | number) {
   };
 }
 
+/**
+ * Every subcategory of a department in one flat list
+ * (`GET /api/v1/departments/<id>/subcategories/`).
+ *
+ * The report form asks the user to pick a subcategory only; the parent
+ * category travels on each row as `category`, which is what the submit call
+ * sends alongside the subcategory.
+ */
+export function useDepartmentSubcategories(departmentId?: string | number) {
+  const enabled = departmentId !== undefined && departmentId !== "";
+  const query = useQuery({
+    queryKey: queryKeys.departmentSubcategories(departmentId),
+    queryFn: () => fetchDepartmentSubcategories(departmentId as string | number),
+    enabled,
+  });
+
+  const fallback = useMemo<SubcategoryDto[]>(() => {
+    if (!enabled) return [];
+    const department = FALLBACK_DEPARTMENTS.find(
+      (item) => String(item.id) === String(departmentId)
+    );
+    // The bundled catalogue keeps one category per department whose id equals
+    // the department id, so the subcategory map is keyed by department id too.
+    const rows = FALLBACK_SUBCATEGORIES[String(departmentId)] ?? [];
+    return rows.map((row) => ({
+      ...row,
+      category: department?.id ?? Number(departmentId),
+      category_name: department?.name ?? "",
+      department: department?.id ?? Number(departmentId),
+      department_name: department?.name ?? "",
+    }));
+  }, [departmentId, enabled]);
+
+  const subcategories = remoteOrFallback(query.data, query.isLoading, fallback);
+
+  return {
+    subcategories,
+    options: useMemo<Option[]>(
+      () =>
+        subcategories.map((s: SubcategoryDto) => ({
+          value: String(s.id),
+          label: s.name,
+        })),
+      [subcategories]
+    ),
+    isLoading: query.isLoading,
+    enabled,
+  };
+}
+
 export function useDepartmentFaqs() {
-  return useQuery({
+  const query = useQuery({
     queryKey: queryKeys.departmentFaqs,
     queryFn: fetchDepartmentFaqs,
   });
+
+  const data = faqsOrFallback(query.data, query.isLoading);
+
+  return { ...query, data, isError: query.isError && !data };
 }
 
 export function useHelpContent(key: string) {
-  return useQuery({
+  const query = useQuery({
     queryKey: queryKeys.helpContent(key),
     queryFn: () => fetchHelpContent(key),
     enabled: Boolean(key),
   });
+
+  const fallback = key ? FALLBACK_HELP[key] : undefined;
+  const data = query.data ?? (query.isLoading ? undefined : fallback);
+
+  return { ...query, data, isError: query.isError && !data };
+}
+
+/**
+ * Every help/information entry in one request (`GET /api/v1/help/`).
+ * Useful when a page needs more than the one key `useHelpContent` fetches.
+ */
+export function useAllHelpContent() {
+  const query = useQuery({
+    queryKey: queryKeys.allHelpContent,
+    queryFn: fetchAllHelpContent,
+  });
+
+  const data = useMemo<Record<string, HelpContentDto> | undefined>(() => {
+    if (query.data && Object.keys(query.data).length > 0) return query.data;
+    if (query.isLoading) return undefined;
+    return FALLBACK_HELP;
+  }, [query.data, query.isLoading]);
+
+  return { ...query, data, isError: query.isError && !data };
+}
+
+/** The service catalogue categories (`GET /api/v1/service-categories/`). */
+export function useServiceCategories(search?: string) {
+  const query = useQuery({
+    queryKey: queryKeys.serviceCategories(search),
+    queryFn: () => fetchServiceCategories(search),
+  });
+
+  const fallback = useMemo<ServiceCategoryDto[]>(() => {
+    const names = new Map<number, string>();
+    for (const service of FALLBACK_SERVICES) {
+      names.set(service.category, service.category_name);
+    }
+    return [...names.entries()].map(([id, name]) => ({
+      id,
+      name,
+      description: "",
+    }));
+  }, []);
+
+  const serviceCategories = remoteOrFallback(
+    query.data,
+    query.isLoading,
+    fallback
+  );
+
+  return {
+    serviceCategories,
+    options: useMemo<Option[]>(() => {
+      const term = search?.trim().toLowerCase();
+      return serviceCategories
+        .filter((category) => !term || category.name.toLowerCase().includes(term))
+        .map((category) => ({ value: String(category.id), label: category.name }));
+    }, [serviceCategories, search]),
+    isLoading: query.isLoading,
+  };
+}
+
+/**
+ * The general/popular FAQs (`GET /api/v1/faqs/popular/`). These used to be
+ * hard-coded in the frontend; the backend now owns them and the bundled copy
+ * only answers when the API cannot.
+ */
+export function usePopularFaqs() {
+  const query = useQuery({
+    queryKey: queryKeys.popularFaqs,
+    queryFn: fetchPopularFaqs,
+  });
+
+  const faqs = remoteOrFallback(
+    query.data,
+    query.isLoading,
+    FALLBACK_GENERAL_FAQS
+  );
+
+  return {
+    faqs,
+    questions: useMemo<Faq[]>(
+      () => faqs.map((faq) => ({ q: faq.question, a: faq.answer })),
+      [faqs]
+    ),
+    isLoading: query.isLoading,
+  };
+}
+
+/**
+ * The departments shown in the "Popular Category" row
+ * (`GET /api/v1/departments/popular/`), previously `POPULAR_SHORT_NAMES`.
+ */
+export function usePopularDepartments() {
+  const query = useQuery({
+    queryKey: queryKeys.popularDepartments,
+    queryFn: fetchPopularDepartments,
+  });
+
+  const popular = remoteOrFallback(
+    query.data,
+    query.isLoading,
+    FALLBACK_POPULAR_DEPARTMENTS
+  );
+
+  return { popular, isLoading: query.isLoading };
+}
+
+/** Version, build, support address and legal links (`GET /api/v1/app-info/`). */
+export function useAppInfo() {
+  const query = useQuery({
+    queryKey: queryKeys.appInfo,
+    queryFn: fetchAppInfo,
+  });
+
+  const data = useMemo<AppInfoDto>(
+    () => query.data ?? FALLBACK_APP_INFO,
+    [query.data]
+  );
+
+  return { appInfo: data, isLoading: query.isLoading };
 }

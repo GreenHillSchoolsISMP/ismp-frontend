@@ -79,7 +79,10 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
 
     const incident = await submitIncident({
       department: Number(department?.id),
-      category: Number(data.category),
+      // The form only asks for a subcategory; the parent category is derived
+      // from the chosen row and is omitted when it is unknown so the backend
+      // can work it out from the subcategory itself.
+      category: data.category ? Number(data.category) : undefined,
       subcategory: Number(data.subcategory),
       campus: Number(data.campus),
       title: data.title,

@@ -29,13 +29,12 @@ function renderForm(props: {
 }
 
 /*
- * The labels carry a required asterisk ("Category *"), so the fields are
+ * The labels carry a required asterisk ("Subcategory *"), so the fields are
  * queried by their accessible name instead of an exact label match.
  */
-const categorySelect = () =>
-  screen.getByRole("combobox", { name: /^category/i });
 const subcategorySelect = () =>
   screen.getByRole("combobox", { name: /^subcategory/i });
+const serviceSelect = () => screen.getByRole("combobox", { name: /^service/i });
 const campusSelect = () => screen.getByRole("combobox", { name: /^campus/i });
 const titleInput = () => screen.getByRole("textbox", { name: /title|type/i });
 const locationInput = () =>
@@ -43,23 +42,31 @@ const locationInput = () =>
 const descriptionInput = () =>
   screen.getByRole("textbox", { name: /^description/i });
 
-/** Category ids the API fixture exposes, keyed for readable assertions. */
-const CATEGORY_NAMES: Record<string, string> = {
-  "10": "Campus Outage",
-  "11": "Classroom Tech Failure",
+/**
+ * Subcategories the API fixture exposes for the department, keyed by the
+ * category id the form must derive from the chosen row.
+ */
+const SUBCATEGORY_PARENT: Record<string, string> = {
+  "100": "10",
+  "101": "11",
 };
 
-/** Picks a category once the API options have loaded. */
-async function chooseCategory(
+const SUBCATEGORY_NAMES: Record<string, string> = {
+  "100": "Network Outage",
+  "101": "Projector Failure",
+};
+
+/** Picks a subcategory once the department catalogue has loaded. */
+async function chooseSubcategory(
   user: ReturnType<typeof userEvent.setup>,
-  categoryId = "11"
+  subcategoryId = "101"
 ) {
   await waitFor(() =>
     expect(
-      screen.getByRole("option", { name: CATEGORY_NAMES[categoryId] })
+      screen.getByRole("option", { name: SUBCATEGORY_NAMES[subcategoryId] })
     ).toBeInTheDocument()
   );
-  await user.selectOptions(categorySelect(), categoryId);
+  await user.selectOptions(subcategorySelect(), subcategoryId);
 }
 
 /** Fills in every required field with values the API mock accepts. */
@@ -68,13 +75,7 @@ async function fillRequiredFields(
   title = "Broken projector"
 ) {
   await user.type(titleInput(), title);
-  await chooseCategory(user, "11");
-  await waitFor(() =>
-    expect(
-      screen.getByRole("option", { name: "Projector Failure" })
-    ).toBeInTheDocument()
-  );
-  await user.selectOptions(subcategorySelect(), "101");
+  await chooseSubcategory(user, "101");
   await user.type(locationInput(), "Room 12");
   await user.type(descriptionInput(), "The projector will not turn on");
 }
@@ -89,68 +90,55 @@ describe("Incident Report Form", () => {
     vi.restoreAllMocks();
   });
 
-  //  API-DRIVEN DROPDOWNS
-  describe("Category dropdown", () => {
-    it("lists the categories fetched from the API", async () => {
+  //  API-DRIVEN DROPDOWN
+  describe("Subcategory dropdown", () => {
+    it("lists every subcategory the department owns in one dropdown", async () => {
       renderForm();
 
       await waitFor(() => {
         expect(
-          screen.getByRole("option", { name: "Campus Outage" })
+          screen.getByRole("option", { name: "Network Outage" })
         ).toBeInTheDocument();
       });
       expect(
-        screen.getByRole("option", { name: "Classroom Tech Failure" })
+        screen.getByRole("option", { name: "Projector Failure" })
       ).toBeInTheDocument();
     });
 
-    it("keeps the subcategory disabled until a category is chosen", async () => {
-      const user = userEvent.setup();
+    it("has no separate category field any more", async () => {
       renderForm();
 
-      const subcategory = subcategorySelect();
-      expect(subcategory).toBeDisabled();
-
-      await chooseCategory(user);
-
-      expect(subcategorySelect()).toBeEnabled();
-    });
-  });
-
-  describe("Subcategory dropdown", () => {
-    it("loads the subcategories that belong to the selected category", async () => {
-      const user = userEvent.setup();
-      renderForm();
-
-      await chooseCategory(user, "10");
-
-      await waitFor(() => {
-        expect(
-          screen.getByRole("option", { name: "Network Outage" })
-        ).toBeInTheDocument();
-      });
-      // Subcategories from the other category must not leak in.
+      await waitFor(() =>
+        expect(subcategorySelect()).toBeInTheDocument()
+      );
       expect(
-        screen.queryByRole("option", { name: "Projector Failure" })
+        screen.queryByRole("combobox", { name: /^category/i })
       ).not.toBeInTheDocument();
     });
 
-    it("resets the subcategory when the category changes", async () => {
+    it("groups the subcategories under the category they belong to", async () => {
+      renderForm();
+
+      await waitFor(() =>
+        expect(
+          screen.getByRole("group", { name: "Classroom Tech Failure" })
+        ).toBeInTheDocument()
+      );
+      expect(
+        screen.getByRole("group", { name: "Campus Outage" })
+      ).toBeInTheDocument();
+    });
+
+    it("records the parent category of the chosen subcategory", async () => {
       const user = userEvent.setup();
       renderForm();
 
-      await chooseCategory(user, "10");
-      await waitFor(() =>
-        expect(
-          screen.getByRole("option", { name: "Network Outage" })
-        ).toBeInTheDocument()
-      );
-      await user.selectOptions(subcategorySelect(), "100");
+      await chooseSubcategory(user, "100");
+
       expect(subcategorySelect()).toHaveValue("100");
-
-      await chooseCategory(user, "11");
-
-      expect(subcategorySelect()).toHaveValue("");
+      await chooseSubcategory(user, "101");
+      expect(subcategorySelect()).toHaveValue("101");
+      expect(SUBCATEGORY_PARENT["101"]).toBe("11");
     });
   });
 
@@ -183,9 +171,6 @@ describe("Incident Report Form", () => {
           screen.getByText(/incident title is required/i)
         ).toBeInTheDocument();
         expect(
-          screen.getByText(/please select a category/i)
-        ).toBeInTheDocument();
-        expect(
           screen.getByText(/please select a subcategory/i)
         ).toBeInTheDocument();
         expect(screen.getByText(/location is required/i)).toBeInTheDocument();
@@ -202,13 +187,7 @@ describe("Incident Report Form", () => {
       renderForm({ onSubmit: handleSubmit });
 
       await user.type(titleInput(), "Bullying in hallway");
-      await chooseCategory(user, "11");
-      await waitFor(() =>
-        expect(
-          screen.getByRole("option", { name: "Projector Failure" })
-        ).toBeInTheDocument()
-      );
-      await user.selectOptions(subcategorySelect(), "101");
+      await chooseSubcategory(user, "101");
       await user.type(locationInput(), "Hallway B");
       await user.type(
         descriptionInput(),
@@ -224,6 +203,7 @@ describe("Incident Report Form", () => {
         expect(handleSubmit).toHaveBeenCalledWith(
           expect.objectContaining({
             title: "Bullying in hallway",
+            // Derived from the subcategory the user picked.
             category: "11",
             subcategory: "101",
             campus: "1",
@@ -385,6 +365,28 @@ describe("Incident Report Form", () => {
       const submitted = handleSubmit.mock.calls[0][0];
       expect(submitted.attachments).toHaveLength(1);
       expect(submitted.attachments[0].name).toBe("keep.png");
+    });
+  });
+
+  //  SERVICE MODE
+  describe("Service mode", () => {
+    it("keeps the service dropdown and drops the subcategory field", async () => {
+      renderForm({ mode: "service" });
+
+      await waitFor(() => expect(serviceSelect()).toBeInTheDocument());
+      expect(
+        screen.queryByRole("combobox", { name: /^subcategory/i })
+      ).not.toBeInTheDocument();
+    });
+
+    it("offers the services the API returns", async () => {
+      renderForm({ mode: "service" });
+
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: "New ID Badge" })
+        ).toBeInTheDocument()
+      );
     });
   });
 });

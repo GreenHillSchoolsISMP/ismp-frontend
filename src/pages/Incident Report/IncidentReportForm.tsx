@@ -19,9 +19,8 @@ import type { IncidentFormData, IncidentFormErrors } from "./types";
 import type { Department, Option } from "../../data/departments";
 import {
   useCampuses,
-  useCategories,
+  useDepartmentSubcategories,
   useServices,
-  useSubcategories,
 } from "../../hooks/useCatalogue";
 import { toApiError } from "../../api/client";
 import { Modal } from "../../components/Modal";
@@ -65,8 +64,10 @@ interface FormCopy {
   subtitle: string;
   titleLabel: string;
   titlePlaceholder: string;
+  /** Service mode: the service dropdown. */
   categoryLabel: string;
   categoryPlaceholder: string;
+  /** Incident mode: the single department-subcategory dropdown. */
   subcategoryLabel: string;
   subcategoryPlaceholder: string;
   submitLabel: string;
@@ -88,7 +89,9 @@ const COPY: Record<FormMode, FormCopy> = {
     categoryLabel: "Category",
     categoryPlaceholder: "Select a category",
     subcategoryLabel: "Subcategory",
-    subcategoryPlaceholder: "Select a subcategory",
+    // The parent category is derived from the row the user picks, so the label
+    // only needs to describe the category it belongs to.
+    subcategoryPlaceholder: "Select the closest subcategory",
     submitLabel: "Submit Incident",
     successTitle: "Incident Submitted Successfully",
     successBody:
@@ -134,11 +137,13 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
 
   /* ---------------------------------------------------------------- API data */
   const campusesQuery = useCampuses();
-  const categoriesQuery = useCategories(
-    mode === "incident" ? departmentId : undefined
-  );
   const servicesQuery = useServices(
     mode === "service" ? departmentId : undefined
+  );
+  // Incident mode offers one dropdown of every subcategory in the department.
+  // The parent category travels on each row and is sent with the submission.
+  const subcategoriesQuery = useDepartmentSubcategories(
+    mode === "incident" ? departmentId : undefined
   );
 
   const [formData, setFormData] = useState<IncidentFormData>(INITIAL_DATA);
@@ -149,16 +154,29 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const subcategoriesQuery = useSubcategories(formData.category);
-
   /* ------------------------------------------------------- derived dropdowns */
-  const options: Option[] = useMemo(() => {
-    if (mode === "service") return servicesQuery.options;
-    return categoriesQuery.options;
-  }, [mode, servicesQuery.options, categoriesQuery.options]);
+  // Service mode still needs a "category" select (the list of services);
+  // incident mode has no such field any more.
+  const options: Option[] = useMemo(
+    () => (mode === "service" ? servicesQuery.options : []),
+    [mode, servicesQuery.options]
+  );
 
   const optionsLoading =
-    mode === "service" ? servicesQuery.isLoading : categoriesQuery.isLoading;
+    mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
+
+  /** Subcategories grouped under their parent category, for the single select. */
+  const subcategoryGroups = useMemo(() => {
+    const groups = new Map<string, Option[]>();
+    for (const row of subcategoriesQuery.subcategories) {
+      const key = row.category_name?.trim() || "All subcategories";
+      const bucket = groups.get(key);
+      const option = { value: String(row.id), label: row.name };
+      if (bucket) bucket.push(option);
+      else groups.set(key, [option]);
+    }
+    return [...groups.entries()].map(([label, items]) => ({ label, items }));
+  }, [subcategoriesQuery.subcategories]);
 
   const campusOptions = campusesQuery.options;
 
@@ -178,9 +196,17 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     const { name, value } = e.target;
 
     setFormData((prev) => {
-      // Changing the category resets the dependent subcategory.
-      if (name === "category") {
-        return { ...prev, category: value, subcategory: "" };
+      // Choosing a subcategory also records the category it belongs to, which
+      // is what the API needs alongside the subcategory id.
+      if (name === "subcategory") {
+        const chosen = subcategoriesQuery.subcategories.find(
+          (row) => String(row.id) === value
+        );
+        return {
+          ...prev,
+          subcategory: value,
+          category: chosen?.category ? String(chosen.category) : "",
+        };
       }
       return { ...prev, [name]: value };
     });
@@ -216,7 +242,10 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   const validate = (): boolean => {
     const next: IncidentFormErrors = {};
     if (!formData.title.trim()) next.title = copy.titleError;
-    if (!formData.category) next.category = copy.categoryError;
+    // Incident mode has no separate category field: picking a subcategory is
+    // what establishes both the subcategory and its parent category.
+    if (mode === "service" && !formData.category)
+      next.category = copy.categoryError;
     if (mode === "incident" && !formData.subcategory)
       next.subcategory = copy.subcategoryError;
     if (!formData.campus) next.campus = "Please select a campus";
@@ -262,9 +291,6 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   };
 
   /* ------------------------------------------------------------------ render */
-  const subcategoryOptions: Option[] =
-    mode === "incident" ? subcategoriesQuery.options : [];
-
   return (
     <div className="form-page">
       <div className="form-card">
@@ -333,40 +359,47 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
             {errors.title && <p className="error-message">{errors.title}</p>}
           </div>
 
-          {/* Category (incident) / Service (service) */}
-          <div className="form-group">
-            <label htmlFor="category" className="form-label">
-              {copy.categoryLabel} <span className="required-asterisk">*</span>
-            </label>
-            <div className="input-wrapper">
-              <span className="input-icon">
-                <Tags size={18} />
-              </span>
-              <select
-                id="category"
-                name="category"
-                value={formData.category}
-                onChange={handleChange}
-                disabled={optionsLoading}
-                className={`form-select ${errors.category ? "has-error" : ""}`}
-              >
-                <option value="">
-                  {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
-                </option>
-                {options.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
+          {/* Service (service mode only) */}
+          {mode === "service" && (
+            <div className="form-group">
+              <label htmlFor="category" className="form-label">
+                {copy.categoryLabel}{" "}
+                <span className="required-asterisk">*</span>
+              </label>
+              <div className="input-wrapper">
+                <span className="input-icon">
+                  <Tags size={18} />
+                </span>
+                <select
+                  id="category"
+                  name="category"
+                  value={formData.category}
+                  onChange={handleChange}
+                  disabled={optionsLoading}
+                  className={`form-select ${errors.category ? "has-error" : ""}`}
+                >
+                  <option value="">
+                    {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
                   </option>
-                ))}
-              </select>
-              <SelectChevron />
+                  {options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <SelectChevron />
+              </div>
+              {errors.category && (
+                <p className="error-message">{errors.category}</p>
+              )}
             </div>
-            {errors.category && (
-              <p className="error-message">{errors.category}</p>
-            )}
-          </div>
+          )}
 
-          {/* Subcategory (incident only) */}
+          {/*
+            Subcategory (incident mode only). The department's subcategories are
+            grouped under the category they belong to, so the parent category is
+            clear without a separate field.
+          */}
           {mode === "incident" && (
             <div className="form-group">
               <label htmlFor="subcategory" className="form-label">
@@ -382,20 +415,24 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                   name="subcategory"
                   value={formData.subcategory}
                   onChange={handleChange}
-                  disabled={!formData.category || subcategoriesQuery.isLoading}
+                  disabled={subcategoriesQuery.isLoading}
                   className={`form-select ${
                     errors.subcategory ? "has-error" : ""
                   }`}
                 >
                   <option value="">
-                    {!formData.category
-                      ? "Select a category first"
+                    {subcategoriesQuery.isLoading
+                      ? "Loading…"
                       : copy.subcategoryPlaceholder}
                   </option>
-                  {subcategoryOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
+                  {subcategoryGroups.map((group) => (
+                    <optgroup key={group.label} label={group.label}>
+                      {group.items.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
                 <SelectChevron />

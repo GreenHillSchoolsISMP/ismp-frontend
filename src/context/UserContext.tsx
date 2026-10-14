@@ -4,8 +4,23 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import {
+  changePassword as changePasswordRequest,
+  fetchProfile,
+  fetchProfileSessions,
+  revokeProfileSession,
+  updateProfile as updateProfileRequest,
+} from '../api/ismp';
+import type {
+  PasswordChange,
+  PasswordChangeResult,
+  ProfileDto,
+  ProfileUpdate,
+  UserSessionDto,
+} from '../api/types';
 
 const STORAGE_KEY = 'ismp.user';
 
@@ -33,11 +48,42 @@ const DEFAULT_PROFILE: UserProfile = {
   avatar: '',
 };
 
+/**
+ * The profile stores campus and department by **name** everywhere in the UI,
+ * while the API talks about them by id. Callers can pass the ids alongside so
+ * the PATCH payload stays valid without changing the display shape.
+ */
+export interface ProfileRelationIds {
+  campusId?: number | null;
+  departmentId?: number | null;
+}
+
 interface UserContextValue {
   profile: UserProfile;
+  /**
+   * Raw `GET /profile/` payload. Carries the account facts the profile and
+   * settings screens show (role, 2FA, login alerts, last login, password
+   * change date, notification preferences).
+   */
+  dto: ProfileDto | null;
+  /** Devices the user is signed in on (`GET /profile/sessions/`). */
+  sessions: UserSessionDto[];
+  isLoading: boolean;
+  isSaving: boolean;
+  /** Set when the last backend call failed; the local data stays usable. */
+  syncError: string | null;
   updateProfile: (patch: Partial<UserProfile>) => void;
   replaceProfile: (next: UserProfile) => void;
   resetProfile: () => void;
+  /** PATCHes the backend, then updates the local copy. */
+  saveProfile: (
+    patch: Partial<UserProfile>,
+    ids?: ProfileRelationIds
+  ) => Promise<boolean>;
+  /** Re-reads the profile and the signed-in devices. */
+  refresh: () => Promise<void>;
+  revokeSession: (id: number) => Promise<boolean>;
+  changePassword: (payload: PasswordChange) => Promise<PasswordChangeResult>;
   initials: string;
 }
 
@@ -62,10 +108,59 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+/** `GET /profile/` (snake_case) → the shape the UI renders. */
+export function dtoToProfile(dto: ProfileDto): UserProfile {
+  return {
+    fullName: dto.full_name || '',
+    username: dto.username || '',
+    email: dto.email || '',
+    phone: dto.phone || '',
+    campus: dto.campus_name ?? '',
+    department: dto.department_name ?? '',
+    role: dto.role || 'Staff',
+    bio: dto.bio || '',
+    avatar: dto.avatar || '',
+  };
+}
+
+/** The UI shape → the `PATCH /profile/` body. */
+function profileToPatch(
+  patch: Partial<UserProfile>,
+  ids?: ProfileRelationIds
+): ProfileUpdate {
+  const body: ProfileUpdate = {};
+  if (patch.fullName !== undefined) body.full_name = patch.fullName;
+  if (patch.username !== undefined) body.username = patch.username;
+  if (patch.email !== undefined) body.email = patch.email;
+  if (patch.phone !== undefined) body.phone = patch.phone;
+  if (patch.role !== undefined) body.role = patch.role;
+  if (patch.bio !== undefined) body.bio = patch.bio;
+  if (patch.avatar !== undefined) body.avatar = patch.avatar;
+  if (ids?.campusId !== undefined) body.campus = ids.campusId;
+  if (ids?.departmentId !== undefined) body.department = ids.departmentId;
+  return body;
+}
+
+function messageFor(error: unknown, fallback: string): string {
+  const detail = (error as { response?: { data?: { detail?: string } } })
+    ?.response?.data?.detail;
+  return typeof detail === 'string' ? detail : fallback;
+}
+
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [profile, setProfile] = useState<UserProfile>(readStoredProfile);
+  const [dto, setDto] = useState<ProfileDto | null>(null);
+  const [sessions, setSessions] = useState<UserSessionDto[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  /**
+   * Local edits (campus/department defaults, a freshly picked avatar) must not
+   * be clobbered by the next backend read, so they are remembered here.
+   */
+  const localEdits = useRef<Partial<UserProfile>>({});
 
   useEffect(() => {
     try {
@@ -75,27 +170,123 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [profile]);
 
+  const refresh = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [nextDto, nextSessions] = await Promise.all([
+        fetchProfile(),
+        fetchProfileSessions().catch(() => [] as UserSessionDto[]),
+      ]);
+      setDto(nextDto);
+      setSessions(nextSessions);
+      setProfile({ ...dtoToProfile(nextDto), ...localEdits.current });
+      setSyncError(null);
+    } catch (error) {
+      // Offline / backend down: keep using the local copy.
+      setSyncError(
+        messageFor(error, 'Could not reach the server. Showing saved data.')
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
+    localEdits.current = { ...localEdits.current, ...patch };
     setProfile((prev) => ({ ...prev, ...patch }));
   }, []);
 
   const replaceProfile = useCallback((next: UserProfile) => {
+    localEdits.current = { ...localEdits.current, ...next };
     setProfile(next);
   }, []);
 
   const resetProfile = useCallback(() => {
+    localEdits.current = {};
     setProfile(DEFAULT_PROFILE);
   }, []);
+
+  const saveProfile = useCallback(
+    async (patch: Partial<UserProfile>, ids?: ProfileRelationIds) => {
+      setIsSaving(true);
+      // Apply locally first so the form feels instant, then confirm remotely.
+      updateProfile(patch);
+      try {
+        const nextDto = await updateProfileRequest(profileToPatch(patch, ids));
+        setDto(nextDto);
+        setProfile({ ...dtoToProfile(nextDto), ...localEdits.current });
+        setSyncError(null);
+        return true;
+      } catch (error) {
+        setSyncError(messageFor(error, 'Could not save your profile.'));
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [updateProfile]
+  );
+
+  const revokeSession = useCallback(async (id: number) => {
+    try {
+      await revokeProfileSession(id);
+      setSessions((prev) => prev.filter((item) => item.id !== id));
+      return true;
+    } catch (error) {
+      setSyncError(messageFor(error, 'Could not sign that device out.'));
+      return false;
+    }
+  }, []);
+
+  const changePassword = useCallback(
+    async (payload: PasswordChange) => {
+      const result = await changePasswordRequest(payload);
+      setDto((prev) =>
+        prev
+          ? { ...prev, password_changed_at: result.password_changed_at }
+          : prev
+      );
+      return result;
+    },
+    []
+  );
 
   const value = useMemo(
     () => ({
       profile,
+      dto,
+      sessions,
+      isLoading,
+      isSaving,
+      syncError,
       updateProfile,
       replaceProfile,
       resetProfile,
-      initials: getInitials(profile.fullName),
+      saveProfile,
+      refresh,
+      revokeSession,
+      changePassword,
+      initials: dto?.initials || getInitials(profile.fullName),
     }),
-    [profile, updateProfile, replaceProfile, resetProfile]
+    [
+      profile,
+      dto,
+      sessions,
+      isLoading,
+      isSaving,
+      syncError,
+      updateProfile,
+      replaceProfile,
+      resetProfile,
+      saveProfile,
+      refresh,
+      revokeSession,
+      changePassword,
+    ]
   );
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;

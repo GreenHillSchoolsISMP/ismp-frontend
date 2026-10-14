@@ -1,5 +1,6 @@
 import React, {
   ChangeEvent,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -10,16 +11,20 @@ import {
   Building2,
   Camera,
   CheckCircle2,
+  KeyRound,
+  Laptop,
   Mail,
   Pencil,
   Phone,
   Save,
+  ShieldCheck,
   UserRound,
   X,
 } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { useUser } from '../../context/UserContext';
+import { dtoToProfile } from '../../context/UserContext';
 import type { UserProfile } from '../../context/UserContext';
 import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
 import { useTickets } from '../../context/AppDataContext';
@@ -35,6 +40,20 @@ const ROLE_OPTIONS = [
 
 type FieldErrors = Partial<Record<keyof UserProfile, string>>;
 
+/** `2026-10-12T09:30:00Z` → `12 Oct 2026, 09:30`. */
+function formatMoment(value: string | null | undefined): string {
+  if (!value) return 'Not recorded yet';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return 'Not recorded yet';
+  return parsed.toLocaleString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 function validate(profile: UserProfile): FieldErrors {
   const next: FieldErrors = {};
   if (!profile.fullName.trim()) next.fullName = 'Full name is required';
@@ -46,7 +65,19 @@ function validate(profile: UserProfile): FieldErrors {
 }
 
 export const Profile: React.FC = () => {
-  const { profile, initials, updateProfile, replaceProfile } = useUser();
+  const {
+    profile,
+    dto,
+    sessions,
+    isSaving,
+    syncError,
+    initials,
+    updateProfile,
+    replaceProfile,
+    saveProfile,
+    revokeSession,
+    changePassword,
+  } = useUser();
   const { tickets } = useTickets();
   const { campuses } = useCampuses();
   const { departments } = useDepartments();
@@ -64,10 +95,28 @@ export const Profile: React.FC = () => {
   const [draft, setDraft] = useState<UserProfile>(profile);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saved, setSaved] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    current: '',
+    next: '',
+    confirm: '',
+  });
+  const [passwordState, setPasswordState] = useState<{
+    status: 'idle' | 'saving' | 'done' | 'error';
+    message: string;
+  }>({ status: 'idle', message: '' });
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  // Keep the editable draft in step with the backend-backed profile. The
+  // identity fields now arrive from GET /api/v1/profile/.
+  useEffect(() => {
+    if (!dto || editing) return;
+    setDraft(dtoToProfile(dto));
+  }, [dto, editing]);
 
   // Default the profile to real backend values the first time they load.
   useEffect(() => {
+    if (dto) return;
     if (campusOptions.length === 0 && departmentOptions.length === 0) return;
     const patch: Partial<UserProfile> = {};
     if (!profile.campus && campusOptions[0]) patch.campus = campusOptions[0];
@@ -77,7 +126,14 @@ export const Profile: React.FC = () => {
     if (Object.keys(patch).length === 0) return;
     updateProfile(patch);
     setDraft((prev) => ({ ...prev, ...patch }));
-  }, [campusOptions, departmentOptions, profile.campus, profile.department, updateProfile]);
+  }, [
+    campusOptions,
+    departmentOptions,
+    profile.campus,
+    profile.department,
+    updateProfile,
+    dto,
+  ]);
 
   const stats = useMemo(
     () => ({
@@ -115,10 +171,73 @@ export const Profile: React.FC = () => {
     const next = validate(draft);
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    replaceProfile({ ...draft, fullName: draft.fullName.trim() });
-    setEditing(false);
-    setSaved(true);
+
+    const trimmed = { ...draft, fullName: draft.fullName.trim() };
+    replaceProfile(trimmed);
+
+    // The dropdowns hold names; the API needs the matching ids.
+    const campusId = campuses.find((c) => c.name === trimmed.campus)?.id;
+    const departmentId = departments.find(
+      (d) => d.name === trimmed.department
+    )?.id;
+
+    void saveProfile(trimmed, {
+      campusId: campusId ?? null,
+      departmentId: departmentId ? Number(departmentId) : null,
+    }).then((ok) => {
+      if (!ok) return;
+      setEditing(false);
+      setSaved(true);
+    });
   };
+
+  const handlePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (passwordForm.next.length < 8) {
+      setPasswordState({
+        status: 'error',
+        message: 'Use at least 8 characters.',
+      });
+      return;
+    }
+    if (passwordForm.next !== passwordForm.confirm) {
+      setPasswordState({ status: 'error', message: 'The passwords do not match.' });
+      return;
+    }
+    setPasswordState({ status: 'saving', message: 'Saving…' });
+    try {
+      const result = await changePassword({
+        current_password: passwordForm.current,
+        new_password: passwordForm.next,
+        confirm_password: passwordForm.confirm,
+      });
+      setPasswordForm({ current: '', next: '', confirm: '' });
+      setPasswordState({
+        status: 'done',
+        message: result.detail || 'Password updated.',
+      });
+    } catch (error) {
+      const data = (
+        error as { response?: { data?: Record<string, string[]> } }
+      )?.response?.data;
+      const first = data ? Object.values(data)[0] : undefined;
+      setPasswordState({
+        status: 'error',
+        message:
+          (Array.isArray(first) && first[0]) ||
+          'Could not change your password.',
+      });
+    }
+  };
+
+  const handleRevoke = useCallback(
+    async (id: number) => {
+      setSessionError(null);
+      const ok = await revokeSession(id);
+      if (!ok) setSessionError('Could not sign that device out.');
+    },
+    [revokeSession]
+  );
 
   const handleAvatar = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -173,7 +292,12 @@ export const Profile: React.FC = () => {
         </div>
 
         <h1 className="profile-name">{shownName}</h1>
-        <p className="profile-handle">@{profile.username}</p>
+        <p className="profile-handle">@{dto?.username ?? profile.username}</p>
+
+        <p className="profile-email">
+          <Mail size={14} aria-hidden="true" />
+          {dto?.email ?? profile.email}
+        </p>
 
         <div className="profile-tags">
           <span className="profile-tag">
@@ -231,9 +355,13 @@ export const Profile: React.FC = () => {
                 <X size={15} aria-hidden="true" />
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary">
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={isSaving}
+              >
                 <Save size={15} aria-hidden="true" />
-                Save
+                {isSaving ? 'Saving…' : 'Save'}
               </button>
             </div>
           )}
@@ -387,6 +515,178 @@ export const Profile: React.FC = () => {
           />
         </div>
       </form>
+
+      {syncError && (
+        <p className="profile-saved" role="alert">
+          {syncError}
+        </p>
+      )}
+
+      {/* Account security — every fact comes from GET /api/v1/profile/. */}
+      <section className="profile-form profile-security">
+        <div className="profile-form__head">
+          <h2>
+            <ShieldCheck size={16} aria-hidden="true" /> Security
+          </h2>
+        </div>
+
+        <dl className="profile-facts">
+          <div>
+            <dt>Username</dt>
+            <dd>{dto?.username ?? profile.username}</dd>
+          </div>
+          <div>
+            <dt>Sign-in email</dt>
+            <dd>{dto?.email ?? profile.email}</dd>
+          </div>
+          <div>
+            <dt>Two-factor authentication</dt>
+            <dd>{dto?.two_factor ? 'Enabled' : 'Not enabled'}</dd>
+          </div>
+          <div>
+            <dt>Login alerts</dt>
+            <dd>{dto?.login_alerts ? 'On' : 'Off'}</dd>
+          </div>
+          <div>
+            <dt>Last signed in</dt>
+            <dd>{formatMoment(dto?.last_login_at)}</dd>
+          </div>
+          <div>
+            <dt>Password last changed</dt>
+            <dd>{formatMoment(dto?.password_changed_at)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {/* Devices the account is signed in on. */}
+      <section className="profile-form profile-sessions">
+        <div className="profile-form__head">
+          <h2>
+            <Laptop size={16} aria-hidden="true" /> Active devices
+          </h2>
+        </div>
+
+        {sessionError && (
+          <p className="error-message" role="alert">
+            {sessionError}
+          </p>
+        )}
+
+        <ul className="profile-devices">
+          {sessions.length === 0 && (
+            <li className="profile-device profile-device--empty">
+              No other devices are signed in.
+            </li>
+          )}
+          {sessions.map((session) => (
+            <li key={session.id} className="profile-device">
+              <span className="profile-device__icon" aria-hidden="true">
+                <Laptop size={16} />
+              </span>
+              <span className="profile-device__meta">
+                <span className="profile-device__name">{session.device}</span>
+                <span className="profile-device__network">
+                  {session.network} · {formatMoment(session.last_active)}
+                </span>
+              </span>
+              {session.is_current ? (
+                <span className="profile-device__badge">This device</span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-ghost profile-device__revoke"
+                  onClick={() => void handleRevoke(session.id)}
+                >
+                  Sign out
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Password change — POST /api/v1/profile/password/. */}
+      <section className="profile-form profile-password">
+        <div className="profile-form__head">
+          <h2>
+            <KeyRound size={16} aria-hidden="true" /> Change password
+          </h2>
+        </div>
+
+        <form onSubmit={handlePassword} noValidate>
+          <div className="profile-field">
+            <label htmlFor="currentPassword">Current password</label>
+            <input
+              id="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              value={passwordForm.current}
+              onChange={(event) =>
+                setPasswordForm((prev) => ({
+                  ...prev,
+                  current: event.target.value,
+                }))
+              }
+            />
+          </div>
+
+          <div className="profile-row">
+            <div className="profile-field">
+              <label htmlFor="newPassword">New password</label>
+              <input
+                id="newPassword"
+                type="password"
+                autoComplete="new-password"
+                value={passwordForm.next}
+                onChange={(event) =>
+                  setPasswordForm((prev) => ({
+                    ...prev,
+                    next: event.target.value,
+                  }))
+                }
+              />
+            </div>
+
+            <div className="profile-field">
+              <label htmlFor="confirmPassword">Confirm new password</label>
+              <input
+                id="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                value={passwordForm.confirm}
+                onChange={(event) =>
+                  setPasswordForm((prev) => ({
+                    ...prev,
+                    confirm: event.target.value,
+                  }))
+                }
+              />
+            </div>
+          </div>
+
+          {passwordState.status !== 'idle' && (
+            <p
+              className={
+                passwordState.status === 'error'
+                  ? 'error-message'
+                  : 'profile-saved'
+              }
+              role={passwordState.status === 'error' ? 'alert' : 'status'}
+            >
+              {passwordState.message}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={passwordState.status === 'saving'}
+          >
+            <KeyRound size={15} aria-hidden="true" />
+            {passwordState.status === 'saving' ? 'Saving…' : 'Update password'}
+          </button>
+        </form>
+      </section>
 
       <BottomNav />
     </div>
