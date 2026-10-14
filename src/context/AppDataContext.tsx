@@ -45,7 +45,10 @@ export interface AppNotification {
 }
 
 export interface NewTicketInput {
+  /** Ticket number returned by the backend (e.g. `INC-...` / `SRV-...`). */
+  id: string;
   kind: TicketKind;
+  /** Id of the backend department that owns the ticket. */
   categoryId: string;
   categoryName: string;
   title: string;
@@ -53,78 +56,6 @@ export interface NewTicketInput {
   location: string;
   description: string;
   campus: string;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Seed data (mock backend)                                                   */
-/* -------------------------------------------------------------------------- */
-
-const DAY = 86_400_000;
-
-function seedTickets(): Ticket[] {
-  const now = Date.now();
-  return [
-    {
-      id: 'INC-1001',
-      kind: 'incident',
-      categoryId: 'ict',
-      categoryName: 'ICT / Technology',
-      title: 'Projector will not power on',
-      subcategory: 'classroom-tech',
-      location: 'Classroom 2A',
-      description:
-        'The ceiling-mounted projector in Classroom 2A does not switch on at all.',
-      campus: 'GreenHill Kibuli ',
-      status: 'In Progress',
-      createdAt: new Date(now - 2 * DAY).toISOString(),
-    },
-    {
-      id: 'REQ-1002',
-      kind: 'service',
-      categoryId: 'facilities',
-      categoryName: 'Facilities Management',
-      title: 'Extra chairs for the assembly hall',
-      subcategory: 'furniture',
-      location: 'Assembly Hall',
-      description: 'We need 20 additional chairs for Friday morning assembly.',
-      campus: 'GreenHill Buwate',
-      status: 'Received',
-      createdAt: new Date(now - 6 * 3_600_000).toISOString(),
-    },
-  ];
-}
-
-function seedNotifications(): AppNotification[] {
-  const now = Date.now();
-  return [
-    {
-      id: 'ntf-1',
-      kind: 'ticket',
-      title: 'Ticket INC-1001 updated',
-      message:
-        'The ICT team has started working on your projector issue in Classroom 2A.',
-      createdAt: new Date(now - 5 * 3_600_000).toISOString(),
-      read: false,
-    },
-    {
-      id: 'ntf-2',
-      kind: 'announcement',
-      title: 'New term service hours',
-      message:
-        'Facilities requests submitted after 4:00 PM will be handled the next working day.',
-      createdAt: new Date(now - 2 * DAY).toISOString(),
-      read: false,
-    },
-    {
-      id: 'ntf-3',
-      kind: 'reminder',
-      title: 'Complete your profile',
-      message:
-        'Add your phone number and department so we can reach you faster about your tickets.',
-      createdAt: new Date(now - 4 * DAY).toISOString(),
-      read: true,
-    },
-  ];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -161,8 +92,12 @@ const BIN_KEY = 'ismp.bin';
 interface TicketsContextValue {
   tickets: Ticket[];
   deletedTickets: DeletedTicket[];
-  createTicket: (input: NewTicketInput) => Ticket;
-  trackTicket: (query: string) => Ticket | undefined;
+  /**
+   * Store a ticket that the backend has already created. The `id` is the
+   * ticket number returned by the API, so this store only ever mirrors the
+   * backend — it never invents ticket numbers.
+   */
+  recordTicket: (input: NewTicketInput) => Ticket;
   deleteTicket: (id: string) => void;
   restoreTicket: (id: string) => void;
   purgeTicket: (id: string) => void;
@@ -185,29 +120,14 @@ const NotificationsContext = createContext<NotificationsContextValue | undefined
   undefined
 );
 
-function nextTicketId(kind: TicketKind, existing: Ticket[]): string {
-  const prefix = kind === 'incident' ? 'INC' : 'REQ';
-  const highest = existing
-    .filter((ticket) => ticket.id.startsWith(prefix))
-    .reduce((max, ticket) => {
-      const numeric = Number.parseInt(ticket.id.split('-')[1] ?? '', 10);
-      return Number.isFinite(numeric) && numeric > max ? numeric : max;
-    }, 1000);
-  return `${prefix}-${highest + 1}`;
-}
-
-function normaliseForMatch(value: string): string {
-  return value.trim().toUpperCase().replace(/\s+/g, '');
-}
-
 export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [tickets, setTickets] = useState<Ticket[]>(() =>
-    load(TICKETS_KEY, seedTickets)
+    load(TICKETS_KEY, () => [] as Ticket[])
   );
   const [notifications, setNotifications] = useState<AppNotification[]>(() =>
-    load(NOTIFICATIONS_KEY, seedNotifications)
+    load(NOTIFICATIONS_KEY, () => [] as AppNotification[])
   );
   const [deletedTickets, setDeletedTickets] = useState<DeletedTicket[]>(() =>
     load(BIN_KEY, () => [] as DeletedTicket[])
@@ -232,22 +152,18 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
     []
   );
 
-  const createTicket = useCallback(
+  const recordTicket = useCallback(
     (input: NewTicketInput): Ticket => {
-      let created: Ticket | undefined;
-      setTickets((prev) => {
-        const ticket: Ticket = {
-          ...input,
-          id: nextTicketId(input.kind, prev),
-          status: 'Received',
-          createdAt: new Date().toISOString(),
-        };
-        created = ticket;
-        return [ticket, ...prev];
-      });
+      const ticket: Ticket = {
+        ...input,
+        status: 'Received',
+        createdAt: new Date().toISOString(),
+      };
+      setTickets((prev) => [
+        ticket,
+        ...prev.filter((item) => item.id !== ticket.id),
+      ]);
 
-      // `setTickets` updater runs synchronously in React, so `created` is set.
-      const ticket = created as Ticket;
       addNotification({
         kind: 'ticket',
         title: `${ticket.kind === 'incident' ? 'Incident' : 'Request'} ${ticket.id} received`,
@@ -256,18 +172,6 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
       return ticket;
     },
     [addNotification]
-  );
-
-  const trackTicket = useCallback(
-    (query: string): Ticket | undefined => {
-      const needle = normaliseForMatch(query);
-      if (!needle) return undefined;
-      return tickets.find((ticket) => {
-        const id = normaliseForMatch(ticket.id);
-        return id === needle || id.replace(/[^0-9]/g, '') === needle.replace(/[^0-9]/g, '');
-      });
-    },
-    [tickets]
   );
 
   const deleteTicket = useCallback(
@@ -328,8 +232,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
     () => ({
       tickets,
       deletedTickets,
-      createTicket,
-      trackTicket,
+      recordTicket,
       deleteTicket,
       restoreTicket,
       purgeTicket,
@@ -338,8 +241,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
     [
       tickets,
       deletedTickets,
-      createTicket,
-      trackTicket,
+      recordTicket,
       deleteTicket,
       restoreTicket,
       purgeTicket,

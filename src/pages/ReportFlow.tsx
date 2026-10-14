@@ -1,55 +1,115 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { IncidentReportForm } from './Incident Report/IncidentReportForm';
 import type { FormMode } from './Incident Report/IncidentReportForm';
 import type { IncidentFormData } from './Incident Report/types';
-import { getDepartment } from '../data/departments';
-import type { Option } from '../data/departments';
+import { useCampuses, useDepartments, useServices } from '../hooks/useCatalogue';
+import { submitIncident, submitServiceRequest } from '../api/ismp';
 import { useTickets } from '../context/AppDataContext';
-import type { TicketKind, Ticket } from '../context/AppDataContext';
-
-const FALLBACK_DEPARTMENT_ID = 'ict';
+import type { TicketKind } from '../context/AppDataContext';
+import { useUser } from '../context/UserContext';
 
 interface ReportFlowProps {
   mode: FormMode;
 }
 
 /**
- * Router glue for the report form. It resolves the department from the URL,
- * creates the ticket in app state and hands the new ticket back to the form
- * so it can show the "Request Received!" popup.
+ * Router glue for the report form. The department is resolved from the backend
+ * catalogue (URL segment first, first available department as a fallback) and
+ * every submission is sent to the Django API. The ticket number shown in the
+ * success popup is the one the backend generated.
  */
 export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
   const navigate = useNavigate();
   const { departmentId } = useParams<{ departmentId?: string }>();
-  const { createTicket } = useTickets();
+  const { departments } = useDepartments();
+  const { services } = useServices(mode === 'service' ? departmentId : undefined);
+  const { campuses } = useCampuses();
+  const { recordTicket } = useTickets();
+  const { profile } = useUser();
 
-  const department =
-    getDepartment(departmentId) ?? getDepartment(FALLBACK_DEPARTMENT_ID);
+  const campusName = (campusId: string) =>
+    campuses.find((campus) => String(campus.id) === String(campusId))?.name ??
+    campusId;
 
   const basePath = mode === 'service' ? '/request-service' : '/report-incident';
 
-  const handleSubmit = (data: IncidentFormData): Ticket => {
-    const list: Option[] | undefined =
-      mode === 'service' ? department?.serviceTypes : department?.incidentTypes;
-    const match = list?.find((option) => option.value === data.subcategory);
+  const department = useMemo(() => {
+    if (departments.length === 0) return undefined;
+    return (
+      departments.find((item) => item.id === String(departmentId)) ??
+      departments[0]
+    );
+  }, [departments, departmentId]);
+
+  const handleSubmit = async (data: IncidentFormData): Promise<string> => {
     const kind: TicketKind = mode === 'service' ? 'service' : 'incident';
 
-    return createTicket({
-      kind,
-      categoryId: department?.id ?? FALLBACK_DEPARTMENT_ID,
-      categoryName: department?.name ?? 'ICT / Technology',
+    if (mode === 'service') {
+      const service = services.find((item) => String(item.id) === data.category);
+
+      const ticket = await submitServiceRequest({
+        service: Number(data.category),
+        category: service?.category_name || service?.name || 'Service request',
+        description: [
+          data.title,
+          '',
+          data.description,
+          data.location ? `Location: ${data.location}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        reportedBy: profile.fullName || profile.username || 'Anonymous',
+      });
+
+      recordTicket({
+        id: ticket.ticketNumber,
+        kind,
+        categoryId: department?.id ?? '',
+        categoryName: service?.name ?? department?.name ?? 'Service request',
+        title: data.title,
+        subcategory: service?.name ?? '',
+        location: data.location,
+        description: data.description,
+        campus: campusName(data.campus),
+      });
+
+      return ticket.ticketNumber;
+    }
+
+    const incident = await submitIncident({
+      department: Number(department?.id),
+      category: Number(data.category),
+      subcategory: Number(data.subcategory),
+      campus: Number(data.campus),
       title: data.title,
-      subcategory: match?.label ?? data.subcategory,
       location: data.location,
       description: data.description,
-      campus: data.campus,
+      reporter_name: profile.fullName,
+      reporter_email: profile.email,
+      reporter_phone: profile.phone,
+      attachments: data.attachments,
     });
+
+    recordTicket({
+      id: incident.ticket_number,
+      kind,
+      categoryId: department?.id ?? String(incident.department),
+      categoryName: incident.department_name ?? department?.name ?? 'Incident',
+      title: incident.title,
+      subcategory: incident.subcategory_name,
+      location: incident.location,
+      description: incident.description,
+      campus: incident.campus_name,
+    });
+
+    return incident.ticket_number;
   };
 
   return (
     <IncidentReportForm
       mode={mode}
+      departmentId={department?.id}
       department={department}
       onSubmit={handleSubmit}
       onBack={() => navigate(basePath)}

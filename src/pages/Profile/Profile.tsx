@@ -1,4 +1,10 @@
-import React, { ChangeEvent, useMemo, useRef, useState } from 'react';
+import React, {
+  ChangeEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   BadgeCheck,
   Building2,
@@ -13,9 +19,9 @@ import {
 } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
-import { CAMPUS_OPTIONS, useUser } from '../../context/UserContext';
+import { useUser } from '../../context/UserContext';
 import type { UserProfile } from '../../context/UserContext';
-import { DEPARTMENTS } from '../../data/departments';
+import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
 import { useTickets } from '../../context/AppDataContext';
 import './Profile.css';
 
@@ -42,12 +48,36 @@ function validate(profile: UserProfile): FieldErrors {
 export const Profile: React.FC = () => {
   const { profile, initials, updateProfile, replaceProfile } = useUser();
   const { tickets } = useTickets();
+  const { campuses } = useCampuses();
+  const { departments } = useDepartments();
+
+  const campusOptions = useMemo(
+    () => campuses.map((campus) => campus.name),
+    [campuses]
+  );
+  const departmentOptions = useMemo(
+    () => departments.map((department) => department.name),
+    [departments]
+  );
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<UserProfile>(profile);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saved, setSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  // Default the profile to real backend values the first time they load.
+  useEffect(() => {
+    if (campusOptions.length === 0 && departmentOptions.length === 0) return;
+    const patch: Partial<UserProfile> = {};
+    if (!profile.campus && campusOptions[0]) patch.campus = campusOptions[0];
+    if (!profile.department && departmentOptions[0]) {
+      patch.department = departmentOptions[0];
+    }
+    if (Object.keys(patch).length === 0) return;
+    updateProfile(patch);
+    setDraft((prev) => ({ ...prev, ...patch }));
+  }, [campusOptions, departmentOptions, profile.campus, profile.department, updateProfile]);
 
   const stats = useMemo(
     () => ({
@@ -291,7 +321,10 @@ export const Profile: React.FC = () => {
               disabled={!editing}
               className={`profile-select ${errors.campus ? 'has-error' : ''}`}
             >
-              {CAMPUS_OPTIONS.map((campus) => (
+              {(campusOptions.length > 0
+                ? campusOptions
+                : [draft.campus].filter(Boolean)
+              ).map((campus) => (
                 <option key={campus} value={campus}>
                   {campus}
                 </option>
@@ -310,9 +343,12 @@ export const Profile: React.FC = () => {
               disabled={!editing}
               className="profile-select"
             >
-              {DEPARTMENTS.map((department) => (
-                <option key={department.id} value={department.name}>
-                  {department.name}
+              {(departmentOptions.length > 0
+                ? departmentOptions
+                : [draft.department].filter(Boolean)
+              ).map((department) => (
+                <option key={department} value={department}>
+                  {department}
                 </option>
               ))}
             </select>
