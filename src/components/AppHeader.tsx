@@ -20,7 +20,12 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   showAvatar = true,
 }) => {
   const navigate = useNavigate();
-  const { profile, initials } = useUser();
+  const { profile, dto, initials } = useUser();
+
+  // The authenticated identity, straight from GET /api/v1/profile/.
+  const displayName = dto?.full_name || profile.fullName;
+  const displayRole = dto?.role || profile.role;
+  const displayEmail = dto?.email || profile.email;
 
   return (
     <>
@@ -50,14 +55,25 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           {showAvatar && (
             <Link
               to="/profile"
-              className="app-header__avatar"
+              className="app-header__account"
               aria-label="Open profile"
+              title={`${displayName} · ${displayEmail}`}
             >
-              {profile.avatar ? (
-                <img src={profile.avatar} alt="" />
-              ) : (
-                <span className="app-header__initials">{initials}</span>
-              )}
+              <span className="app-header__avatar" aria-hidden="true">
+                {profile.avatar ? (
+                  <img src={profile.avatar} alt="" />
+                ) : (
+                  <span className="app-header__initials">{initials}</span>
+                )}
+              </span>
+              <span className="app-header__account-meta">
+                <span className="app-header__account-name">
+                  {displayName}
+                </span>
+                <span className="app-header__account-role">
+                  {displayRole}
+                </span>
+              </span>
             </Link>
           )}
 

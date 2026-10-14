@@ -1,16 +1,23 @@
 import { vi } from "vitest";
 import { apiClient } from "../api/client";
 import type {
+  AppInfoDto,
+  BinTicketListDto,
   CampusDto,
   CategoryDto,
   DepartmentDto,
   DepartmentFaqsDto,
+  GeneralFaqDto,
   HelpContentDto,
   IncidentDto,
+  NotificationDto,
+  PopularDepartmentDto,
+  ProfileDto,
   ServiceDto,
   SubcategoryDto,
   TicketDto,
   TrackTicketDto,
+  UserSessionDto,
 } from "../api/types";
 
 /**
@@ -68,6 +75,124 @@ export const FIXTURES = {
       },
     ],
   } as Record<number, SubcategoryDto[]>,
+
+  /**
+   * `GET /departments/<id>/subcategories/` — every subcategory of a
+   * department, flattened, with the parent category on each row.
+   */
+  departmentSubcategories: {
+    1: [
+      {
+        id: 100,
+        name: "Network Outage",
+        priority: "P1",
+        sla: "2-4 hours",
+        description: "",
+        category: 10,
+        category_name: "Campus Outage",
+        department: 1,
+        department_name: "ICT",
+      },
+      {
+        id: 101,
+        name: "Projector Failure",
+        priority: "P2",
+        sla: "4-8 hours",
+        description: "",
+        category: 11,
+        category_name: "Classroom Tech Failure",
+        department: 1,
+        department_name: "ICT",
+      },
+    ],
+  } as Record<number, SubcategoryDto[]>,
+
+  popularDepartments: [
+    {
+      id: 2,
+      name: "Facilities Management",
+      short_name: "Facilities",
+      tagline: "Buildings, grounds and repairs",
+      description: "Buildings",
+    },
+  ] as PopularDepartmentDto[],
+
+  popularFaqs: [
+    {
+      id: 1,
+      question: "How do I report an incident?",
+      answer: "Open Report Incident and pick a subcategory.",
+    },
+  ] as GeneralFaqDto[],
+
+  appInfo: {
+    application: "GreenHill ISMP",
+    version: "1.4.0",
+    build: "2026.10.12",
+    environment: "Production",
+    support_email: "support@greenhill.edu",
+    links: [
+      {
+        label: "Terms of use",
+        description: "How the service desk may be used.",
+        url: "/faqs",
+        icon: "book-open",
+      },
+    ],
+  } as AppInfoDto,
+
+  profile: {
+    id: 1,
+    username: "okello.john",
+    email: "okello.john@greenhill.edu",
+    full_name: "Okello John",
+    phone: "+256 72 000 0000",
+    role: "Staff",
+    bio: "Front office coordinator at GreenHill Schools.",
+    campus: 1,
+    campus_name: "Greenhill Kibuli",
+    department: 6,
+    department_name: "Administration",
+    avatar: "",
+    initials: "OJ",
+    two_factor: false,
+    login_alerts: true,
+    notify_ticket_updates: true,
+    notify_reminders: true,
+    notify_announcements: true,
+    notify_email_digest: false,
+    theme: "light",
+    reduce_motion: false,
+    last_login_at: new Date().toISOString(),
+    password_changed_at: new Date().toISOString(),
+  } as ProfileDto,
+
+  profileSessions: [
+    {
+      id: 1,
+      device: "Chrome · Windows",
+      network: "GreenHill Kibuli Campus network",
+      is_current: true,
+      last_active: new Date().toISOString(),
+    },
+  ] as UserSessionDto[],
+
+  notifications: [
+    {
+      id: 1,
+      kind: "announcement",
+      title: "Welcome to the GreenHill service desk",
+      message: "Report incidents and request services from here.",
+      read: false,
+      ticket_number: "",
+      created_at: new Date().toISOString(),
+    },
+  ] as NotificationDto[],
+
+  bin: {
+    count: 0,
+    results: [],
+  } as BinTicketListDto,
 
   services: [
     {
@@ -198,9 +323,25 @@ function notFound(message: string) {
 export function installApiMock() {
   vi.spyOn(apiClient, "get").mockImplementation((async (url: string) => {
     if (url === "/departments/") return { data: FIXTURES.departments };
+    if (url === "/departments/popular/")
+      return { data: FIXTURES.popularDepartments };
     if (url === "/campuses/") return { data: FIXTURES.campuses };
     if (url === "/faqs/") return { data: FIXTURES.faqs };
+    if (url === "/faqs/popular/") return { data: FIXTURES.popularFaqs };
+    if (url === "/app-info/") return { data: FIXTURES.appInfo };
+    if (url === "/profile/") return { data: FIXTURES.profile };
+    if (url === "/profile/settings/") return { data: FIXTURES.profile };
+    if (url === "/profile/sessions/") return { data: FIXTURES.profileSessions };
+    if (url === "/notifications/") return { data: FIXTURES.notifications };
+    if (url === "/tickets/bin/") return { data: FIXTURES.bin };
+    if (url === "/tickets/") return { data: FIXTURES.bin };
     if (url === "/categories/") return { data: FIXTURES.categories };
+
+    // Flattened department subcategories: /departments/<id>/subcategories/
+    if (url.startsWith("/departments/") && url.endsWith("/subcategories/")) {
+      const id = Number(url.split("/")[2]);
+      return { data: FIXTURES.departmentSubcategories[id] ?? [] };
+    }
 
     if (url.startsWith("/categories/") && url.endsWith("/subcategories/")) {
       const id = Number(url.split("/")[2]);
@@ -229,6 +370,28 @@ export function installApiMock() {
   vi.spyOn(apiClient, "post").mockImplementation((async (url: string) => {
     if (url === "/services/") return { data: FIXTURES.createdTicket };
     if (url === "/incidents/") return { data: FIXTURES.createdIncident };
+    if (url === "/notifications/read-all/") return { data: { updated: 1 } };
+    if (url === "/notifications/clear/") return { data: undefined };
+    if (url === "/profile/password/")
+      return {
+        data: {
+          detail: "Password updated.",
+          password_changed_at: new Date().toISOString(),
+        },
+      };
+    if (url.startsWith("/notifications/")) return { data: FIXTURES.notifications[0] };
+    if (url.startsWith("/tickets/")) return { data: FIXTURES.bin.results[0] };
     throw new Error(`Unmocked API POST: ${url}`);
+  }) as never);
+
+  vi.spyOn(apiClient, "patch").mockImplementation((async (url: string) => {
+    if (url === "/profile/") return { data: FIXTURES.profile };
+    if (url === "/profile/settings/") return { data: FIXTURES.profile };
+    throw new Error(`Unmocked API PATCH: ${url}`);
+  }) as never);
+
+  vi.spyOn(apiClient, "delete").mockImplementation((async (url: string) => {
+    if (url.startsWith("/profile/sessions/")) return { data: undefined };
+    throw new Error(`Unmocked API DELETE: ${url}`);
   }) as never);
 }
