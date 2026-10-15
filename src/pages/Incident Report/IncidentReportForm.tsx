@@ -227,13 +227,13 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   };
 
   // Preselect the first campus returned by the backend.
-  // useEffect(() => {
-  //   const [first] = campusOptions;
-  //   if (!first) return;
-  //   setFormData((prev) =>
-  //     prev.campus ? prev : { ...prev, campus: first.value }
-  //   );
-  // }, [campusOptions]);
+  useEffect(() => {
+    const [first] = campusOptions;
+    if (!first) return;
+    setFormData((prev) =>
+      prev.campus ? prev : { ...prev, campus: first.value }
+    );
+  }, [campusOptions]);
 
   /* ----------------------------------------------------------- event handlers */
   const handleChange = (
