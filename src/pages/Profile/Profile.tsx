@@ -11,13 +11,11 @@ import {
   Building2,
   Camera,
   CheckCircle2,
-  KeyRound,
   Laptop,
   Mail,
   Pencil,
   Phone,
   Save,
-  ShieldCheck,
   UserRound,
   X,
 } from 'lucide-react';
@@ -69,6 +67,7 @@ export const Profile: React.FC = () => {
     profile,
     dto,
     sessions,
+    isLoading,
     isSaving,
     syncError,
     initials,
@@ -76,7 +75,6 @@ export const Profile: React.FC = () => {
     replaceProfile,
     saveProfile,
     revokeSession,
-    changePassword,
   } = useUser();
   const { tickets } = useTickets();
   const { campuses } = useCampuses();
@@ -95,15 +93,6 @@ export const Profile: React.FC = () => {
   const [draft, setDraft] = useState<UserProfile>(profile);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saved, setSaved] = useState(false);
-  const [passwordForm, setPasswordForm] = useState({
-    current: '',
-    next: '',
-    confirm: '',
-  });
-  const [passwordState, setPasswordState] = useState<{
-    status: 'idle' | 'saving' | 'done' | 'error';
-    message: string;
-  }>({ status: 'idle', message: '' });
   const [sessionError, setSessionError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -189,45 +178,6 @@ export const Profile: React.FC = () => {
       setEditing(false);
       setSaved(true);
     });
-  };
-
-  const handlePassword = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (passwordForm.next.length < 8) {
-      setPasswordState({
-        status: 'error',
-        message: 'Use at least 8 characters.',
-      });
-      return;
-    }
-    if (passwordForm.next !== passwordForm.confirm) {
-      setPasswordState({ status: 'error', message: 'The passwords do not match.' });
-      return;
-    }
-    setPasswordState({ status: 'saving', message: 'Saving…' });
-    try {
-      const result = await changePassword({
-        current_password: passwordForm.current,
-        new_password: passwordForm.next,
-        confirm_password: passwordForm.confirm,
-      });
-      setPasswordForm({ current: '', next: '', confirm: '' });
-      setPasswordState({
-        status: 'done',
-        message: result.detail || 'Password updated.',
-      });
-    } catch (error) {
-      const data = (
-        error as { response?: { data?: Record<string, string[]> } }
-      )?.response?.data;
-      const first = data ? Object.values(data)[0] : undefined;
-      setPasswordState({
-        status: 'error',
-        message:
-          (Array.isArray(first) && first[0]) ||
-          'Could not change your password.',
-      });
-    }
   };
 
   const handleRevoke = useCallback(
@@ -522,42 +472,6 @@ export const Profile: React.FC = () => {
         </p>
       )}
 
-      {/* Account security — every fact comes from GET /api/v1/profile/. */}
-      <section className="profile-form profile-security">
-        <div className="profile-form__head">
-          <h2>
-            <ShieldCheck size={16} aria-hidden="true" /> Security
-          </h2>
-        </div>
-
-        <dl className="profile-facts">
-          <div>
-            <dt>Username</dt>
-            <dd>{dto?.username ?? profile.username}</dd>
-          </div>
-          <div>
-            <dt>Sign-in email</dt>
-            <dd>{dto?.email ?? profile.email}</dd>
-          </div>
-          <div>
-            <dt>Two-factor authentication</dt>
-            <dd>{dto?.two_factor ? 'Enabled' : 'Not enabled'}</dd>
-          </div>
-          <div>
-            <dt>Login alerts</dt>
-            <dd>{dto?.login_alerts ? 'On' : 'Off'}</dd>
-          </div>
-          <div>
-            <dt>Last signed in</dt>
-            <dd>{formatMoment(dto?.last_login_at)}</dd>
-          </div>
-          <div>
-            <dt>Password last changed</dt>
-            <dd>{formatMoment(dto?.password_changed_at)}</dd>
-          </div>
-        </dl>
-      </section>
-
       {/* Devices the account is signed in on. */}
       <section className="profile-form profile-sessions">
         <div className="profile-form__head">
@@ -572,10 +486,12 @@ export const Profile: React.FC = () => {
           </p>
         )}
 
-        <ul className="profile-devices">
+        <ul className="profile-devices" aria-busy={isLoading}>
           {sessions.length === 0 && (
             <li className="profile-device profile-device--empty">
-              No other devices are signed in.
+              {isLoading
+                ? 'Reading your signed-in devices…'
+                : 'No other devices are signed in.'}
             </li>
           )}
           {sessions.map((session) => (
@@ -603,89 +519,6 @@ export const Profile: React.FC = () => {
             </li>
           ))}
         </ul>
-      </section>
-
-      {/* Password change — POST /api/v1/profile/password/. */}
-      <section className="profile-form profile-password">
-        <div className="profile-form__head">
-          <h2>
-            <KeyRound size={16} aria-hidden="true" /> Change password
-          </h2>
-        </div>
-
-        <form onSubmit={handlePassword} noValidate>
-          <div className="profile-field">
-            <label htmlFor="currentPassword">Current password</label>
-            <input
-              id="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              value={passwordForm.current}
-              onChange={(event) =>
-                setPasswordForm((prev) => ({
-                  ...prev,
-                  current: event.target.value,
-                }))
-              }
-            />
-          </div>
-
-          <div className="profile-row">
-            <div className="profile-field">
-              <label htmlFor="newPassword">New password</label>
-              <input
-                id="newPassword"
-                type="password"
-                autoComplete="new-password"
-                value={passwordForm.next}
-                onChange={(event) =>
-                  setPasswordForm((prev) => ({
-                    ...prev,
-                    next: event.target.value,
-                  }))
-                }
-              />
-            </div>
-
-            <div className="profile-field">
-              <label htmlFor="confirmPassword">Confirm new password</label>
-              <input
-                id="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                value={passwordForm.confirm}
-                onChange={(event) =>
-                  setPasswordForm((prev) => ({
-                    ...prev,
-                    confirm: event.target.value,
-                  }))
-                }
-              />
-            </div>
-          </div>
-
-          {passwordState.status !== 'idle' && (
-            <p
-              className={
-                passwordState.status === 'error'
-                  ? 'error-message'
-                  : 'profile-saved'
-              }
-              role={passwordState.status === 'error' ? 'alert' : 'status'}
-            >
-              {passwordState.message}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={passwordState.status === 'saving'}
-          >
-            <KeyRound size={15} aria-hidden="true" />
-            {passwordState.status === 'saving' ? 'Saving…' : 'Update password'}
-          </button>
-        </form>
       </section>
 
       <BottomNav />

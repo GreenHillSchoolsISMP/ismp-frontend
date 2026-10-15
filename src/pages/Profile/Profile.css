@@ -272,7 +272,7 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Security, devices and password (all fed by /api/v1/profile/)       */
+/* Devices (fed by /api/v1/profile/)                                  */
 /* ------------------------------------------------------------------ */
 
 .profile-email {
@@ -284,49 +284,10 @@
   margin: 4px 0 0;
 }
 
-.profile-security .profile-form__head h2,
-.profile-sessions .profile-form__head h2,
-.profile-password .profile-form__head h2 {
+.profile-sessions .profile-form__head h2 {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-}
-
-.profile-facts {
-  display: grid;
-  gap: 0;
-  margin: 0;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  overflow: hidden;
-}
-
-.profile-facts div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 11px 14px;
-  background: var(--surface-alt);
-}
-
-.profile-facts div + div {
-  border-top: 1px solid var(--border);
-}
-
-.profile-facts dt {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-3);
-}
-
-.profile-facts dd {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  text-align: right;
-  overflow-wrap: anywhere;
 }
 
 .profile-devices {
@@ -404,17 +365,6 @@
   white-space: nowrap;
 }
 
-.profile-password form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.profile-password .profile-saved,
-.profile-password .error-message {
-  margin: 0;
-}
-
 @media (min-width: 768px) {
   .profile-row {
     display: grid;
@@ -424,25 +374,5 @@
 
   .profile-form {
     padding: 24px;
-  }
-
-  .profile-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .profile-facts div {
-    border-top: none;
-  }
-
-  .profile-facts div + div {
-    border-top: none;
-  }
-
-  .profile-facts div:nth-child(even) {
-    border-left: 1px solid var(--border);
-  }
-
-  .profile-facts div:nth-child(n + 3) {
-    border-top: 1px solid var(--border);
   }
 }
