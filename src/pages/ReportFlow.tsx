@@ -26,7 +26,7 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
   const { services } = useServices(mode === 'service' ? departmentId : undefined);
   const { campuses } = useCampuses();
   const { recordTicket } = useTickets();
-  const { profile } = useUser();
+  const { profile, isLoggedIn } = useUser();
 
   const campusName = (campusId: string) =>
     campuses.find((campus) => String(campus.id) === String(campusId))?.name ??
@@ -114,6 +114,10 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       mode={mode}
       departmentId={department?.id}
       department={department}
+      reporter={
+        isLoggedIn ? { name: profile.fullName, avatar: profile.avatar } : undefined
+      }
+      onOpenProfile={() => navigate('/profile')}
       onSubmit={handleSubmit}
       onBack={() => navigate(basePath)}
       onFinish={() => navigate('/requests')}
