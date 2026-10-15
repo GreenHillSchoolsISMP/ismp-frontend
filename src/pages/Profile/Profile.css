@@ -365,6 +365,19 @@
   white-space: nowrap;
 }
 
+.profile-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.profile-footer .btn {
+  flex: 1;
+  min-width: 160px;
+  justify-content: center;
+}
+
 @media (min-width: 768px) {
   .profile-row {
     display: grid;
