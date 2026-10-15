@@ -12,7 +12,6 @@ import {
   MapPin,
   Send,
   Tags,
-  UserRound,
   X,
 } from "lucide-react";
 import type { IncidentFormData, IncidentFormErrors } from "./types";
@@ -23,6 +22,7 @@ import {
   useServices,
 } from "../../hooks/useCatalogue";
 import { toApiError } from "../../api/client";
+import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
 import finalLogo from "../../assets/finalloggo.jpeg";
 
@@ -47,6 +47,13 @@ interface IncidentReportFormProps {
   onFinish?: () => void;
   /** Header back button handler. */
   onBack?: () => void;
+  /**
+   * Signed-in reporter shown in the form header. Omitted when nobody is signed
+   * in, in which case no identity is rendered on the form.
+   */
+  reporter?: { name: string; avatar?: string };
+  /** Opens the signed-in reporter's profile when their avatar is tapped. */
+  onOpenProfile?: () => void;
 }
 
 const INITIAL_DATA: IncidentFormData = {
@@ -132,6 +139,8 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   onSubmit,
   onFinish,
   onBack,
+  reporter,
+  onOpenProfile,
 }) => {
   const copy = COPY[mode];
 
@@ -313,10 +322,28 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
             <div className="header-logo-tag">ISMP</div>
           </div>
 
-          <div className="header-avatar">
-            <UserRound size={22} aria-hidden="true" />
-            <span className="header-avatar-status" aria-hidden="true" />
-          </div>
+          {reporter && (
+            <button
+              type="button"
+              className="header-avatar"
+              onClick={onOpenProfile}
+              title={reporter.name}
+              aria-label={`Open ${reporter.name}'s profile`}
+            >
+              {reporter.avatar ? (
+                <img
+                  src={reporter.avatar}
+                  alt=""
+                  className="header-avatar__img"
+                />
+              ) : (
+                <span className="header-avatar__initials" aria-hidden="true">
+                  {getInitials(reporter.name)}
+                </span>
+              )}
+              <span className="header-avatar-status" aria-hidden="true" />
+            </button>
+          )}
         </header>
 
         <div className="form-intro">

@@ -23,6 +23,7 @@ import type {
 } from '../api/types';
 
 const STORAGE_KEY = 'ismp.user';
+const SESSION_KEY = 'ismp.session';
 
 export interface UserProfile {
   fullName: string;
@@ -72,9 +73,16 @@ interface UserContextValue {
   isSaving: boolean;
   /** Set when the last backend call failed; the local data stays usable. */
   syncError: string | null;
+  /**
+   * Whether a user is currently signed in. Profile data survives a sign out —
+   * this flag only controls whether the identity is rendered.
+   */
+  isLoggedIn: boolean;
   updateProfile: (patch: Partial<UserProfile>) => void;
   replaceProfile: (next: UserProfile) => void;
   resetProfile: () => void;
+  signIn: () => void;
+  signOut: () => void;
   /** PATCHes the backend, then updates the local copy. */
   saveProfile: (
     patch: Partial<UserProfile>,
@@ -101,7 +109,7 @@ function readStoredProfile(): UserProfile {
   }
 }
 
-function getInitials(name: string): string {
+export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'GH';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
@@ -147,6 +155,15 @@ function messageFor(error: unknown, fallback: string): string {
   return typeof detail === 'string' ? detail : fallback;
 }
 
+function readStoredSession(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(SESSION_KEY) !== 'signed-out';
+  } catch {
+    return true;
+  }
+}
+
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -156,6 +173,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(readStoredSession);
   /**
    * Local edits (campus/department defaults, a freshly picked avatar) must not
    * be clobbered by the next backend read, so they are remembered here.
@@ -169,6 +187,17 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       /* ignore storage failures */
     }
   }, [profile]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        SESSION_KEY,
+        isLoggedIn ? 'signed-in' : 'signed-out'
+      );
+    } catch {
+      /* ignore storage failures */
+    }
+  }, [isLoggedIn]);
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
@@ -255,6 +284,14 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     []
   );
 
+  const signIn = useCallback(() => {
+    setIsLoggedIn(true);
+  }, []);
+
+  const signOut = useCallback(() => {
+    setIsLoggedIn(false);
+  }, []);
+
   const value = useMemo(
     () => ({
       profile,
@@ -263,9 +300,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       isLoading,
       isSaving,
       syncError,
+      isLoggedIn,
       updateProfile,
       replaceProfile,
       resetProfile,
+      signIn,
+      signOut,
       saveProfile,
       refresh,
       revokeSession,
@@ -279,9 +319,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       isLoading,
       isSaving,
       syncError,
+      isLoggedIn,
       updateProfile,
       replaceProfile,
       resetProfile,
+      signIn,
+      signOut,
       saveProfile,
       refresh,
       revokeSession,
