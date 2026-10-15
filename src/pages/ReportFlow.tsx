@@ -7,6 +7,7 @@ import { getDepartment } from '../data/departments';
 import type { Option } from '../data/departments';
 import { useTickets } from '../context/AppDataContext';
 import type { TicketKind, Ticket } from '../context/AppDataContext';
+import { useUser } from '../context/UserContext';
 
 const FALLBACK_DEPARTMENT_ID = 'ict';
 
@@ -23,6 +24,7 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
   const navigate = useNavigate();
   const { departmentId } = useParams<{ departmentId?: string }>();
   const { createTicket } = useTickets();
+  const { profile, isLoggedIn } = useUser();
 
   const department =
     getDepartment(departmentId) ?? getDepartment(FALLBACK_DEPARTMENT_ID);
@@ -51,6 +53,10 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
     <IncidentReportForm
       mode={mode}
       department={department}
+      reporter={
+        isLoggedIn ? { name: profile.fullName, avatar: profile.avatar } : undefined
+      }
+      onOpenProfile={() => navigate('/profile')}
       onSubmit={handleSubmit}
       onBack={() => navigate(basePath)}
       onFinish={() => navigate('/requests')}
