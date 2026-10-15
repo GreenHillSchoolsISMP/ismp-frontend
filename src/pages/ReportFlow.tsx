@@ -22,8 +22,24 @@ interface ReportFlowProps {
 export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
   const navigate = useNavigate();
   const { departmentId } = useParams<{ departmentId?: string }>();
-  const { departments } = useDepartments();
-  const { services } = useServices(mode === 'service' ? departmentId : undefined);
+
+  /*
+   * The department and service ids below travel back to the API as part of a
+   * submission, so they may only ever come from the API itself. The bundled
+   * catalogue is a display-only safety net whose ids do not exist on the
+   * server, and posting one is rejected with
+   * `Invalid pk "<id>" - object does not exist`.
+   */
+  const {
+    departments,
+    isLoading: departmentsLoading,
+    isError: departmentsError,
+    refetch: refetchDepartments,
+  } = useDepartments({ allowFallback: false });
+  const { services } = useServices(
+    mode === 'service' ? departmentId : undefined,
+    { allowFallback: false }
+  );
   const { campuses } = useCampuses();
   const { recordTicket } = useTickets();
   const { profile, isLoggedIn } = useUser();
@@ -42,8 +58,26 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
     );
   }, [departments, departmentId]);
 
+  /**
+   * Why the form has nothing to offer, if it has nothing to offer. Without this
+   * the user would be left with an empty dropdown and no explanation.
+   */
+  const catalogueError = departmentsError
+    ? 'We could not load the department catalogue from the service desk.'
+    : !department && !departmentsLoading
+      ? 'The service desk catalogue is empty, so there is no department to report to.'
+      : undefined;
+
   const handleSubmit = async (data: IncidentFormData): Promise<string> => {
     const kind: TicketKind = mode === 'service' ? 'service' : 'incident';
+
+    // Without an API-sourced department there is no valid id to submit, and
+    // sending one anyway is what produces `Invalid pk ... does not exist`.
+    if (!department) {
+      throw new Error(
+        'The department catalogue is unavailable. Please reload and try again.'
+      );
+    }
 
     if (mode === 'service') {
       const service = services.find((item) => String(item.id) === data.category);
@@ -121,6 +155,10 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       onSubmit={handleSubmit}
       onBack={() => navigate(basePath)}
       onFinish={() => navigate('/requests')}
+      catalogueError={catalogueError}
+      onRetryCatalogue={() => {
+        refetchDepartments();
+      }}
     />
   );
 };
