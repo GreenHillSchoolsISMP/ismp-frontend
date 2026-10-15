@@ -22,13 +22,17 @@ import type {
  * real data the moment the API comes back. The shapes deliberately mirror the
  * DRF serializers so the consuming hooks and pages need no changes.
  *
- * The content is the original hardcoded GreenHill catalogue.
+ * The content is the original hardcoded GreenHill catalogue, re-keyed to the
+ * ids `seed_initial_configuration` creates so the bundled rows stay
+ * interchangeable with the API rows. Any id the UI sends back to the API must
+ * exist on the server — a mismatched one is rejected with
+ * `Invalid pk "<id>" - object does not exist`.
  */
 
 export const FALLBACK_DEPARTMENTS: DepartmentDto[] = [
   {
     id: 1,
-    name: "ICT / Technology",
+    name: "ICT",
     description:
       "The ICT team keeps the school running: laptops, projectors, Wi-Fi, printers and every account you use.",
     short_name: "ICT",
@@ -37,7 +41,7 @@ export const FALLBACK_DEPARTMENTS: DepartmentDto[] = [
       "The ICT team keeps the school running: laptops, projectors, Wi-Fi, printers and every account you use.",
   },
   {
-    id: 2,
+    id: 3,
     name: "Security",
     description:
       "Security handles access badges, visitor control, lockers, patrols and any safety concern on campus.",
@@ -47,7 +51,7 @@ export const FALLBACK_DEPARTMENTS: DepartmentDto[] = [
       "Security handles access badges, visitor control, lockers, patrols and any safety concern on campus.",
   },
   {
-    id: 3,
+    id: 2,
     name: "Facilities Management",
     description:
       "Facilities looks after the buildings, furniture, plumbing, electrical fittings and general repairs.",
@@ -77,8 +81,8 @@ export const FALLBACK_DEPARTMENTS: DepartmentDto[] = [
       "Student Affairs supports student wellbeing, behaviour, clubs, dormitory life and general student enquiries.",
   },
   {
-    id: 6,
-    name: "Human Resources",
+    id: 7,
+    name: "HR",
     description:
       "HR looks after staff records, leave, payroll queries, contracts and professional development.",
     short_name: "HR",
@@ -87,7 +91,7 @@ export const FALLBACK_DEPARTMENTS: DepartmentDto[] = [
       "HR looks after staff records, leave, payroll queries, contracts and professional development.",
   },
   {
-    id: 7,
+    id: 6,
     name: "Administration",
     description:
       "Administration runs the front office, school records, admissions paperwork and general enquiries.",
@@ -98,7 +102,7 @@ export const FALLBACK_DEPARTMENTS: DepartmentDto[] = [
   },
   {
     id: 8,
-    name: "Marketing & Communications",
+    name: "Marketing & Communication",
     description:
       "Marketing manages the school brand, publications, social media, events and internal communications.",
     short_name: "Marketing",
@@ -108,7 +112,7 @@ export const FALLBACK_DEPARTMENTS: DepartmentDto[] = [
   },
   {
     id: 9,
-    name: "Pastoral Care",
+    name: "Boarding & Pastoral",
     description:
       "Pastoral Care offers guidance, counselling and support for students, families and staff.",
     short_name: "Pastoral",
@@ -118,7 +122,10 @@ export const FALLBACK_DEPARTMENTS: DepartmentDto[] = [
   },
 ];
 
-/** Incident types per department, used as the report form's subcategory list. */
+/**
+ * Incident types per department, used as the report form's subcategory list.
+ * Keyed by the backend department id.
+ */
 const INCIDENT_TYPES: Record<number, string[]> = {
   1: [
     "Hardware",
@@ -133,7 +140,7 @@ const INCIDENT_TYPES: Record<number, string[]> = {
     "Phone / Communication",
     "Other (ICT)",
   ],
-  2: [
+  3: [
     "Access / ID badge",
     "Unlocked or broken door",
     "Visitor concern",
@@ -142,7 +149,7 @@ const INCIDENT_TYPES: Record<number, string[]> = {
     "CCTV issue",
     "Other (Security)",
   ],
-  3: [
+  2: [
     "Plumbing / water leak",
     "Electrical fault",
     "Broken furniture",
@@ -167,14 +174,14 @@ const INCIDENT_TYPES: Record<number, string[]> = {
     "Dormitory issue",
     "Other (Student Affairs)",
   ],
-  6: [
+  7: [
     "Payroll error",
     "Staff welfare concern",
     "Workplace safety",
     "Misconduct report",
     "Other (HR)",
   ],
-  7: [
+  6: [
     "Record / data error",
     "Missing document",
     "Office access issue",
@@ -195,7 +202,10 @@ const INCIDENT_TYPES: Record<number, string[]> = {
   ],
 };
 
-/** Service types per department, used as the service request list. */
+/**
+ * Service types per department, used as the service request list. Keyed by the
+ * backend department id.
+ */
 const SERVICE_TYPES: Record<number, string[]> = {
   1: [
     "Borrow a device",
@@ -205,14 +215,14 @@ const SERVICE_TYPES: Record<number, string[]> = {
     "Data export / report",
     "Other ICT service",
   ],
-  2: [
+  3: [
     "New ID badge",
     "Security cover for an event",
     "Lock or key change",
     "Extra patrol request",
     "Other security service",
   ],
-  3: [
+  2: [
     "Furniture request",
     "Room setup for an event",
     "Signage / notice boards",
@@ -231,14 +241,14 @@ const SERVICE_TYPES: Record<number, string[]> = {
     "Uniform request",
     "Other student service",
   ],
-  6: [
+  7: [
     "Leave application",
     "Payroll query",
     "Training / professional development",
     "Staff ID or record update",
     "Other HR service",
   ],
-  7: [
+  6: [
     "Documents / letters",
     "Fees / billing",
     "Admissions enquiry",
@@ -307,15 +317,19 @@ export const FALLBACK_SERVICES: ServiceDto[] = FALLBACK_DEPARTMENTS.flatMap(
     }))
 );
 
+/**
+ * Mirrors the seeded backend campuses, ids included: the report form sends the
+ * chosen campus id to the API, so every bundled row has to be a real one.
+ */
 export const FALLBACK_CAMPUSES: CampusDto[] = [
-  { id: 1, name: "GreenHill Kibuli Campus", location: "" },
-  { id: 2, name: "GreenHill Buwate Campus", location: "" },
-  { id: 3, name: "GreenHill International School", location: "" },
+  { id: 1, name: "Greenhill Kibuli", location: "Kibuli" },
+  { id: 2, name: "Greenhill International", location: "Kansanga" },
+  { id: 3, name: "Greenhill Buwaate", location: "Buwaate" },
 ];
 
 /** FAQs keyed by department name, matching the backend `/faqs/` contract. */
 export const FALLBACK_FAQS: DepartmentFaqsDto = {
-  "ICT / Technology": [
+  ICT: [
     {
       question: "How do I report an incident?",
       answer:
@@ -405,7 +419,7 @@ export const FALLBACK_FAQS: DepartmentFaqsDto = {
         "Submit a service request with the club name. Places are confirmed by the club coordinator.",
     },
   ],
-  "Human Resources": [
+  HR: [
     {
       question: "How do I apply for leave?",
       answer:
@@ -439,7 +453,7 @@ export const FALLBACK_FAQS: DepartmentFaqsDto = {
         'Fees are paid at the bursary or by bank transfer. Use the "Fees / billing" service type for any billing question.',
     },
   ],
-  "Marketing & Communications": [
+  "Marketing & Communication": [
     {
       question: "How do I request a poster or flyer?",
       answer:
@@ -456,7 +470,7 @@ export const FALLBACK_FAQS: DepartmentFaqsDto = {
         "All posts are approved by the Marketing lead before they are published.",
     },
   ],
-  "Pastoral Care": [
+  "Boarding & Pastoral": [
     {
       question: "Can I speak to someone confidentially?",
       answer:

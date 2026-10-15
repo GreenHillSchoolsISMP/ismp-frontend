@@ -106,18 +106,34 @@ export function faqsForDepartment(
 }
 
 /**
+ * Options for a catalogue read.
+ *
+ * `allowFallback: false` makes the hook serve nothing but what the API
+ * returned. Every value the UI sends *back* to the API (a department,
+ * subcategory, category or service id) has to be one the server knows, so
+ * those surfaces opt out: the bundled catalogue is a display-only safety net
+ * whose ids predate the backend taxonomy, and posting one is rejected with
+ * `Invalid pk "<id>" - object does not exist`.
+ */
+export interface CatalogueOptions {
+  allowFallback?: boolean;
+}
+
+/**
  * Remote-first read helper: prefer the API rows, otherwise serve the bundled
  * fallback once the request has settled. While loading we stay empty so real
- * data is never preceded by a flash of dummy content.
+ * data is never preceded by a flash of dummy content. Callers that post the
+ * ids back to the API pass `allowFallback: false`.
  */
 function remoteOrFallback<T>(
   data: T[] | undefined,
   isLoading: boolean,
-  fallback: T[]
+  fallback: T[],
+  allowFallback = true
 ): T[] {
   if (data && data.length > 0) return data;
   if (isLoading) return [];
-  return fallback;
+  return allowFallback ? fallback : [];
 }
 
 /** Same as `remoteOrFallback`, for the FAQ map keyed by department name. */
@@ -141,7 +157,11 @@ export interface DepartmentsResult {
  * Departments straight from `GET /api/v1/departments/`, enriched with
  * presentation metadata and the FAQ content from `GET /api/v1/faqs/`.
  */
-export function useDepartments(): DepartmentsResult {
+export function useDepartments(
+  options: CatalogueOptions = {}
+): DepartmentsResult {
+  const { allowFallback = true } = options;
+
   const departmentsQuery = useQuery({
     queryKey: queryKeys.departments,
     queryFn: fetchDepartments,
@@ -155,7 +175,8 @@ export function useDepartments(): DepartmentsResult {
   const departmentData = remoteOrFallback(
     departmentsQuery.data,
     departmentsQuery.isLoading,
-    FALLBACK_DEPARTMENTS
+    FALLBACK_DEPARTMENTS,
+    allowFallback
   );
   const faqsData = faqsOrFallback(faqsQuery.data, faqsQuery.isLoading);
 
@@ -288,7 +309,12 @@ export function useSubcategories(categoryId?: string | number) {
   };
 }
 
-export function useServices(departmentId?: string | number) {
+export function useServices(
+  departmentId?: string | number,
+  options: CatalogueOptions = {}
+) {
+  const { allowFallback = true } = options;
+
   const query = useQuery({
     queryKey: queryKeys.services(departmentId),
     queryFn: () => fetchServices(departmentId),
@@ -305,7 +331,12 @@ export function useServices(departmentId?: string | number) {
     [departmentId]
   );
 
-  const services = remoteOrFallback(query.data, query.isLoading, fallback);
+  const services = remoteOrFallback(
+    query.data,
+    query.isLoading,
+    fallback,
+    allowFallback
+  );
 
   return {
     services,
@@ -314,6 +345,11 @@ export function useServices(departmentId?: string | number) {
       [services]
     ),
     isLoading: query.isLoading,
+    // Only a real failure with nothing to show is surfaced as an error.
+    isError: query.isError && services.length === 0,
+    refetch: () => {
+      void query.refetch();
+    },
     enabled: departmentId !== undefined,
   };
 }
@@ -326,7 +362,11 @@ export function useServices(departmentId?: string | number) {
  * category travels on each row as `category`, which is what the submit call
  * sends alongside the subcategory.
  */
-export function useDepartmentSubcategories(departmentId?: string | number) {
+export function useDepartmentSubcategories(
+  departmentId?: string | number,
+  options: CatalogueOptions = {}
+) {
+  const { allowFallback = true } = options;
   const enabled = departmentId !== undefined && departmentId !== "";
   const query = useQuery({
     queryKey: queryKeys.departmentSubcategories(departmentId),
@@ -351,7 +391,12 @@ export function useDepartmentSubcategories(departmentId?: string | number) {
     }));
   }, [departmentId, enabled]);
 
-  const subcategories = remoteOrFallback(query.data, query.isLoading, fallback);
+  const subcategories = remoteOrFallback(
+    query.data,
+    query.isLoading,
+    fallback,
+    allowFallback
+  );
 
   return {
     subcategories,
@@ -364,6 +409,11 @@ export function useDepartmentSubcategories(departmentId?: string | number) {
       [subcategories]
     ),
     isLoading: query.isLoading,
+    // Only a real failure with nothing to show is surfaced as an error.
+    isError: query.isError && subcategories.length === 0,
+    refetch: () => {
+      void query.refetch();
+    },
     enabled,
   };
 }

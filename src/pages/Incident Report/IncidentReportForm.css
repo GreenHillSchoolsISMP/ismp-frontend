@@ -305,6 +305,38 @@
   margin: 0;
 }
 
+/* Explains an empty catalogue dropdown and offers a retry. */
+.catalogue-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.06);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--danger);
+}
+
+.catalogue-error__retry {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catalogue-error__retry:hover {
+  background: rgba(220, 38, 38, 0.1);
+}
+
 /* File upload */
 .file-upload-box {
   position: relative;
