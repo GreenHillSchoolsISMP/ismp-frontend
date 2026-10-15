@@ -14,7 +14,7 @@ interface AppHeaderProps {
 
 export const AppHeader: React.FC<AppHeaderProps> = ({ showBack, onBack }) => {
   const navigate = useNavigate();
-  const { profile, initials } = useUser();
+  const { profile, initials, isLoggedIn } = useUser();
 
   return (
     <>
@@ -41,8 +41,14 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ showBack, onBack }) => {
         </Link>
 
         <div className="app-header__side app-header__side--right">
-          <Link to="/profile" className="app-header__avatar" aria-label="Open profile">
-            {profile.avatar ? (
+          <Link
+            to="/profile"
+            className="app-header__avatar"
+            aria-label={isLoggedIn ? 'Open profile' : 'Not signed in'}
+          >
+            {!isLoggedIn ? (
+              <UserRound size={18} aria-hidden="true" />
+            ) : profile.avatar ? (
               <img src={profile.avatar} alt="" />
             ) : (
               <span className="app-header__initials">{initials}</span>

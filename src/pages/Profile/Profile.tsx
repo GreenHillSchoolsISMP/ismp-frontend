@@ -4,6 +4,7 @@ import {
   Building2,
   Camera,
   CheckCircle2,
+  LogIn,
   LogOut,
   Mail,
   Pencil,
@@ -42,8 +43,16 @@ function validate(profile: UserProfile): FieldErrors {
 }
 
 export const Profile: React.FC = () => {
-  const { profile, initials, updateProfile, replaceProfile, resetProfile } =
-    useUser();
+  const {
+    profile,
+    initials,
+    isLoggedIn,
+    updateProfile,
+    replaceProfile,
+    resetProfile,
+    signIn,
+    signOut,
+  } = useUser();
   const { tickets } = useTickets();
 
   const [editing, setEditing] = useState(false);
@@ -111,6 +120,16 @@ export const Profile: React.FC = () => {
     setEditing(false);
   };
 
+  const handleSignOut = () => {
+    signOut();
+    setEditing(false);
+    setSaved(false);
+  };
+
+  const handleSignIn = () => {
+    signIn();
+  };
+
   const avatarSrc = editing ? draft.avatar : profile.avatar;
   const shownName = editing ? draft.fullName : profile.fullName;
   const shownInitials = editing
@@ -129,19 +148,23 @@ export const Profile: React.FC = () => {
 
       <section className="profile-hero">
         <div className="profile-avatar">
-          {avatarSrc ? (
+          {!isLoggedIn ? (
+            <UserRound size={30} aria-hidden="true" />
+          ) : avatarSrc ? (
             <img src={avatarSrc} alt="" />
           ) : (
             <span className="profile-avatar__initials">{shownInitials}</span>
           )}
-          <button
-            type="button"
-            className="profile-avatar__edit"
-            aria-label="Change profile photo"
-            onClick={() => fileRef.current?.click()}
-          >
-            <Camera size={14} />
-          </button>
+          {isLoggedIn && (
+            <button
+              type="button"
+              className="profile-avatar__edit"
+              aria-label="Change profile photo"
+              onClick={() => fileRef.current?.click()}
+            >
+              <Camera size={14} />
+            </button>
+          )}
           <input
             ref={fileRef}
             type="file"
@@ -151,19 +174,28 @@ export const Profile: React.FC = () => {
           />
         </div>
 
-        <h1 className="profile-name">{shownName}</h1>
-        <p className="profile-handle">@{profile.username}</p>
+        {isLoggedIn ? (
+          <>
+            <h1 className="profile-name">{shownName}</h1>
+            <p className="profile-handle">@{profile.username}</p>
 
-        <div className="profile-tags">
-          <span className="profile-tag">
-            <BadgeCheck size={13} aria-hidden="true" />
-            {profile.role}
-          </span>
-          <span className="profile-tag">
-            <Building2 size={13} aria-hidden="true" />
-            {profile.department}
-          </span>
-        </div>
+            <div className="profile-tags">
+              <span className="profile-tag">
+                <BadgeCheck size={13} aria-hidden="true" />
+                {profile.role}
+              </span>
+              <span className="profile-tag">
+                <Building2 size={13} aria-hidden="true" />
+                {profile.department}
+              </span>
+            </div>
+          </>
+        ) : (
+          <>
+            <h1 className="profile-name">Not signed in</h1>
+            <p className="profile-handle">Sign in to view your account details.</p>
+          </>
+        )}
 
         <div className="profile-stats">
           <div>
@@ -362,14 +394,31 @@ export const Profile: React.FC = () => {
       </form>
 
       <div className="profile-footer">
-        <button type="button" className="btn btn-ghost" onClick={handleReset}>
-          <RotateCcw size={15} aria-hidden="true" />
-          Reset to defaults
-        </button>
-        <button type="button" className="btn btn-danger">
-          <LogOut size={15} aria-hidden="true" />
-          Sign out
-        </button>
+        {isLoggedIn && (
+          <button type="button" className="btn btn-ghost" onClick={handleReset}>
+            <RotateCcw size={15} aria-hidden="true" />
+            Reset to defaults
+          </button>
+        )}
+        {isLoggedIn ? (
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={handleSignOut}
+          >
+            <LogOut size={15} aria-hidden="true" />
+            Sign out
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleSignIn}
+          >
+            <LogIn size={15} aria-hidden="true" />
+            Sign in
+          </button>
+        )}
       </div>
 
       <BottomNav />
