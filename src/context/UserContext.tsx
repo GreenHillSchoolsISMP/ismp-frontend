@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 
 const STORAGE_KEY = 'ismp.user';
+const SESSION_KEY = 'ismp.session';
 
 export interface UserProfile {
   fullName: string;
@@ -42,9 +43,13 @@ const DEFAULT_PROFILE: UserProfile = {
 
 interface UserContextValue {
   profile: UserProfile;
+  /** Whether a user is currently signed in. Profile data survives a sign out. */
+  isLoggedIn: boolean;
   updateProfile: (patch: Partial<UserProfile>) => void;
   replaceProfile: (next: UserProfile) => void;
   resetProfile: () => void;
+  signIn: () => void;
+  signOut: () => void;
   initials: string;
 }
 
@@ -69,10 +74,20 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+function readStoredSession(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(SESSION_KEY) !== 'signed-out';
+  } catch {
+    return true;
+  }
+}
+
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [profile, setProfile] = useState<UserProfile>(readStoredProfile);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(readStoredSession);
 
   useEffect(() => {
     try {
@@ -81,6 +96,17 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       /* ignore storage failures */
     }
   }, [profile]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        SESSION_KEY,
+        isLoggedIn ? 'signed-in' : 'signed-out'
+      );
+    } catch {
+      /* ignore storage failures */
+    }
+  }, [isLoggedIn]);
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
     setProfile((prev) => ({ ...prev, ...patch }));
@@ -94,15 +120,34 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     setProfile(DEFAULT_PROFILE);
   }, []);
 
+  const signIn = useCallback(() => {
+    setIsLoggedIn(true);
+  }, []);
+
+  const signOut = useCallback(() => {
+    setIsLoggedIn(false);
+  }, []);
+
   const value = useMemo(
     () => ({
       profile,
+      isLoggedIn,
       updateProfile,
       replaceProfile,
       resetProfile,
+      signIn,
+      signOut,
       initials: getInitials(profile.fullName),
     }),
-    [profile, updateProfile, replaceProfile, resetProfile]
+    [
+      profile,
+      isLoggedIn,
+      updateProfile,
+      replaceProfile,
+      resetProfile,
+      signIn,
+      signOut,
+    ]
   );
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
