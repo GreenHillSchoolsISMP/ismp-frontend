@@ -125,7 +125,8 @@ export default function TicketDetailPage() {
 
   // Older tickets were stored before routing existed — fall back to the
   // category owner so every ticket still shows who is responsible.
-  const assignee = ticket.assignee ?? assigneeForCategory(ticket.categoryId);
+  const assignee =
+    ticket.assignee ?? assigneeForCategory(ticket.categoryId, ticket.categoryName);
 
   return (
     <div className="page-shell ticket-page">
