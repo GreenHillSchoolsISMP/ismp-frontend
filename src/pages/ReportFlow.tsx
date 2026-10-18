@@ -138,6 +138,13 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       location: incident.location,
       description: incident.description,
       campus: incident.campus_name,
+      // The API keeps the uploads but never returns their names, so the ticket
+      // page relies on this local snapshot.
+      attachments: data.attachments.map((file) => ({
+        name: file.name,
+        size: file.size,
+        type: file.type,
+      })),
     });
 
     return incident.ticket_number;

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Bell,
@@ -22,6 +23,7 @@ const KIND_ICON: Record<NotificationKind, React.ReactNode> = {
 };
 
 export const Notifications: React.FC = () => {
+  const navigate = useNavigate();
   const {
     notifications,
     unreadCount,
@@ -88,16 +90,28 @@ export const Notifications: React.FC = () => {
                   </span>
                 </div>
                 <p className="notification-card__message">{item.message}</p>
-                {!item.read && (
-                  <button
-                    type="button"
-                    className="notification-card__mark"
-                    onClick={() => markAsRead(item.id)}
-                  >
-                    <Bell size={13} aria-hidden="true" />
-                    Mark as read
-                  </button>
-                )}
+                <div className="notification-card__actions">
+                  {item.ticketId && (
+                    <button
+                      type="button"
+                      className="notification-card__mark"
+                      onClick={() => navigate(`/tickets/${item.ticketId}`)}
+                    >
+                      <TicketIcon size={13} aria-hidden="true" />
+                      View ticket {item.ticketId}
+                    </button>
+                  )}
+                  {!item.read && (
+                    <button
+                      type="button"
+                      className="notification-card__mark"
+                      onClick={() => markAsRead(item.id)}
+                    >
+                      <Bell size={13} aria-hidden="true" />
+                      Mark as read
+                    </button>
+                  )}
+                </div>
               </div>
             </li>
           ))}

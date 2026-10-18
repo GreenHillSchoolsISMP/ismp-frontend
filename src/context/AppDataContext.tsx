@@ -25,6 +25,20 @@ import type { BinTicketDto, NotificationDto } from '../api/types';
 export type TicketKind = 'incident' | 'service';
 export type TicketStatus = 'Received' | 'In Progress' | 'Resolved';
 
+/** Metadata for a file that was attached to the submitted form. */
+export interface TicketAttachment {
+  name: string;
+  size: number;
+  type: string;
+}
+
+/** Staff member responsible for working on a ticket. */
+export interface TicketAssignee {
+  name: string;
+  role: string;
+  team: string;
+}
+
 export interface Ticket {
   id: string;
   kind: TicketKind;
@@ -37,6 +51,50 @@ export interface Ticket {
   campus: string;
   status: TicketStatus;
   createdAt: string;
+  assignee?: TicketAssignee;
+  attachments?: TicketAttachment[];
+}
+
+/**
+ * Tickets are routed to the officer who owns the category, so every ticket
+ * always has someone responsible for it.
+ */
+const CATEGORY_ASSIGNEES: Record<string, TicketAssignee> = {
+  ict: { name: 'Daniel Mensah', role: 'IT Support Officer', team: 'ICT' },
+  security: { name: 'Samuel Adeyemi', role: 'Security Supervisor', team: 'Security' },
+  facilities: {
+    name: 'Grace Owusu',
+    role: 'Facilities Coordinator',
+    team: 'Facilities Management',
+  },
+  transport: { name: 'Ibrahim Bello', role: 'Transport Officer', team: 'Transport' },
+  'student-affairs': {
+    name: 'Naomi Boateng',
+    role: 'Student Affairs Officer',
+    team: 'Student Affairs',
+  },
+  hr: { name: 'Linda Ansah', role: 'HR Officer', team: 'Human Resources' },
+  administration: {
+    name: 'Peter Ayodele',
+    role: 'Administrative Officer',
+    team: 'Administration',
+  },
+  marketing: {
+    name: 'Esther Nwosu',
+    role: 'Communications Officer',
+    team: 'Marketing',
+  },
+  pastoral: { name: 'Rev. John Kariuki', role: 'Pastoral Lead', team: 'Pastoral Care' },
+};
+
+const UNROUTED_ASSIGNEE: TicketAssignee = {
+  name: 'Front Office',
+  role: 'Ticket triage',
+  team: 'Administration',
+};
+
+export function assigneeForCategory(categoryId: string): TicketAssignee {
+  return CATEGORY_ASSIGNEES[categoryId] ?? UNROUTED_ASSIGNEE;
 }
 
 export type NotificationKind = 'ticket' | 'reminder' | 'announcement';
@@ -53,6 +111,8 @@ export interface AppNotification {
   message: string;
   createdAt: string;
   read: boolean;
+  /** Set for ticket updates so the notification can open the ticket details. */
+  ticketId?: string;
 }
 
 export interface NewTicketInput {
@@ -67,6 +127,7 @@ export interface NewTicketInput {
   location: string;
   description: string;
   campus: string;
+  attachments?: TicketAttachment[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -274,6 +335,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         ...input,
         status: 'Received',
         createdAt: new Date().toISOString(),
+        assignee: assigneeForCategory(input.categoryId),
       };
       setTickets((prev) => [
         ticket,

@@ -8,6 +8,7 @@ import Requests from './pages/Requests/Requests';
 import Notifications from './pages/Notifications/Notifications';
 import Profile from './pages/Profile/Profile';
 import Settings from './pages/Settings/Settings';
+import TicketDetail from './pages/incidentreportticket';
 import { FaqsIndex, FaqDetail } from './pages/Faqs/Faqs';
 
 export default function App() {
@@ -39,6 +40,7 @@ export default function App() {
 
           {/* Account */}
           <Route path="/requests" element={<Requests />} />
+          <Route path="/tickets/:ticketId" element={<TicketDetail />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
