@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, HelpCircle, UserRound } from 'lucide-react';
+import { ArrowLeft, HelpCircle, Menu, UserRound } from 'lucide-react';
 import { MoreMenu } from './MoreMenu';
-import { DesktopNav } from './DesktopNav';
+import { useSideNav } from './SideNav';
 import { useUser } from '../context/UserContext';
 import logo from '../assets/finalloggo.jpeg';
 import './AppHeader.css';
@@ -21,6 +21,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 }) => {
   const navigate = useNavigate();
   const { profile, dto, initials, isLoggedIn } = useUser();
+  const { isOpen: sideNavOpen, toggle: toggleSideNav } = useSideNav();
 
   // The authenticated identity, straight from GET /api/v1/profile/.
   const displayName = dto?.full_name || profile.fullName;
@@ -31,6 +32,17 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     <>
       <header className="app-header">
         <div className="app-header__side">
+          <button
+            type="button"
+            className="app-header__icon-btn app-header__menu-btn"
+            aria-label={sideNavOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={sideNavOpen}
+            aria-controls="side-nav"
+            onClick={toggleSideNav}
+          >
+            <Menu size={20} />
+          </button>
+
           {showBack && (
             <button
               type="button"
@@ -101,7 +113,6 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         </div>
       </header>
 
-      <DesktopNav />
     </>
   );
 };

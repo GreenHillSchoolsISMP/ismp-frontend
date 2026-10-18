@@ -1,239 +1,461 @@
-import React, { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
 import {
-  AlertTriangle,
-  ChevronRight,
+  AlertCircle,
+  Ban,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  Clock3,
   RefreshCw,
-  Ticket as TicketIcon,
-  Trash2,
-  Wrench,
 } from 'lucide-react';
+import type {
+  Ticket,
+  TicketCounts,
+  TicketKind,
+  TicketPriority,
+  TicketQuery,
+  TicketStatus,
+} from './requestTypes';
+import { useRequests } from './useRequests';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { AppHeader } from '../../components/AppHeader';
-import { BottomNav } from '../../components/BottomNav';
-import { useTickets } from '../../context/AppDataContext';
-import type { Ticket, TicketStatus } from '../../context/AppDataContext';
-import { queryKeys } from '../../hooks/useCatalogue';
-import { trackTicket } from '../../api/ismp';
-import { formatRelative } from '../../utils/format';
+import { BottomNav } from '../../components/BottomNav';import { EmptyState } from './components/EmptyState';
+import { ErrorState } from './components/ErrorState';
+import { Pagination } from './components/Pagination';
+import { StatCard } from './components/StatCard';
+import { TableSkeleton } from './components/TableSkeleton';
+import { TicketTable } from './components/TicketTable';
+import './RequestsShared.css';
 import './Requests.css';
 
-type FilterKey = 'all' | 'incident' | 'service';
+type KindFilter = 'all' | TicketKind;
+type StatusFilter = 'all' | TicketStatus;
+type PriorityFilter = 'all' | TicketPriority;
 
-const FILTERS: { key: FilterKey; label: string }[] = [
+const PAGE_SIZE = 10;
+
+/** On phones the list is trimmed to this many cards until "View all" is used. */
+const PHONE_PREVIEW_COUNT = 3;
+
+const KIND_TABS: { key: KindFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'incident', label: 'Incidents' },
   { key: 'service', label: 'Service requests' },
 ];
 
-/** Translate a backend status into the label the UI uses. */
-function mapStatus(status: string | undefined, fallback: TicketStatus): TicketStatus {
-  switch ((status ?? '').toUpperCase()) {
-    case 'OPEN':
-      return 'Received';
-    case 'IN_PROGRESS':
-      return 'In Progress';
-    case 'PENDING':
-      return 'In Progress';
-    case 'RESOLVED':
-    case 'CLOSED':
-      return 'Resolved';
-    default:
-      return fallback;
-  }
-}
+const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
+  { key: 'all', label: 'All statuses' },
+  { key: 'submitted', label: 'Submitted' },
+  { key: 'pending-approval', label: 'Pending approval' },
+  { key: 'approved', label: 'Approved' },
+  { key: 'in-progress', label: 'In progress' },
+  { key: 'completed', label: 'Completed' },
+  { key: 'rejected', label: 'Rejected' },
+];
 
-function statusModifier(status: TicketStatus): string {
-  return status.toLowerCase().replace(/\s+/g, '-');
-}
+const PRIORITY_OPTIONS: { key: PriorityFilter; label: string }[] = [
+  { key: 'all', label: 'All priorities' },
+  { key: 'P1', label: 'P1 · Critical' },
+  { key: 'P2', label: 'P2 · High' },
+  { key: 'P3', label: 'P3 · Medium' },
+  { key: 'P4', label: 'P4 · Low' },
+];
 
-export const Requests: React.FC = () => {
+const NO_COUNTS: TicketCounts = {
+  all: 0,
+  awaiting: 0,
+  inProgress: 0,
+  completed: 0,
+  rejected: 0,
+  needsAction: 0,
+};
+
+/**
+ * My Requests — the reporter's view of every incident and service request
+ * they have submitted, with the latest status and any outstanding action.
+ */
+export function RequestsPage() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { tickets, deleteTicket } = useTickets();
-  const [filter, setFilter] = useState<FilterKey>('all');
+  const [kind, setKind] = useState<KindFilter>('all');
+  const [status, setStatus] = useState<StatusFilter>('all');
+  const [priority, setPriority] = useState<PriorityFilter>('all');
+  const [onlyAction, setOnlyAction] = useState(false);
+  const [page, setPage] = useState(1);
 
-  // Incident tickets can be looked up in the backend, so their status is
-  // always shown from the API rather than from local state.
-  const incidentTickets = useMemo(
-    () => tickets.filter((ticket) => ticket.kind === 'incident'),
-    [tickets]
-  );
+  // Phones start with a short list so the page needs far less scrolling.
+  const isPhone = useMediaQuery('(max-width: 720px)');
+  const [showAllTickets, setShowAllTickets] = useState(false);
 
-  const statusQueries = useQueries({
-    queries: incidentTickets.map((ticket) => ({
-      queryKey: queryKeys.ticketStatus(ticket.id),
-      queryFn: () => trackTicket(ticket.id),
-      retry: false,
-      staleTime: 60_000,
-    })),
-  });
-
-  const liveStatus = useMemo(() => {
-    const map = new Map<string, string>();
-    incidentTickets.forEach((ticket, index) => {
-      const status = statusQueries[index]?.data?.status;
-      if (status) map.set(ticket.id, status);
-    });
-    return map;
-  }, [incidentTickets, statusQueries]);
-
-  const refreshing = statusQueries.some((query) => query.isFetching);
-
-  const visible = useMemo(() => {
-    if (filter === 'all') return tickets;
-    return tickets.filter((ticket) => ticket.kind === filter);
-  }, [filter, tickets]);
-
-  const counts = useMemo(
+  const query = useMemo<TicketQuery>(
     () => ({
-      all: tickets.length,
-      incident: incidentTickets.length,
-      service: tickets.filter((ticket) => ticket.kind === 'service').length,
+      kind,
+      status,
+      priority,
+      search: '',
+      needsAction: onlyAction,
+      page,
+      pageSize: PAGE_SIZE,
     }),
-    [tickets, incidentTickets]
+    [kind, status, priority, onlyAction, page]
   );
 
-  const renderCard = (ticket: Ticket) => {
-    const Icon = ticket.kind === 'incident' ? AlertTriangle : Wrench;
-    const status = mapStatus(liveStatus.get(ticket.id), ticket.status);
+  const { data, loading, isInitialLoading, error, lastUpdatedAt, retry } =
+    useRequests(query);
 
-    return (
-      <li key={ticket.id} className="request-card">
-        <button
-          type="button"
-          className="request-card__head"
-          onClick={() => navigate(`/tickets/${ticket.id}`)}
-        >
-          <span
-            className={`request-card__icon request-card__icon--${ticket.kind}`}
-          >
-            <Icon size={17} aria-hidden="true" />
-          </span>
-          <span className="request-card__main">
-            <span className="request-card__top">
-              <span className="request-card__id">{ticket.id}</span>
-              <span
-                className={`status-pill status-pill--${statusModifier(status)}`}
-              >
-                {status}
-              </span>
-            </span>
-            <span className="request-card__title">{ticket.title}</span>
-            <span className="request-card__meta">
-              {ticket.categoryName} · {formatRelative(ticket.createdAt)}
-            </span>
-          </span>
-          <ChevronRight
-            size={17}
-            aria-hidden="true"
-            className="request-card__chevron"
-          />
-        </button>
+  const counts = data?.counts ?? NO_COUNTS;
+  const items = data?.items ?? [];
 
-        <div className="request-card__actions">
-          <button
-            type="button"
-            className="btn btn-danger request-card__delete"
-            onClick={() => deleteTicket(ticket.id)}
-          >
-            <Trash2 size={14} aria-hidden="true" />
-            Move to bin
-          </button>
-        </div>
-      </li>
-    );
-  };
+  // A collapsed phone list should not stay collapsed-but-stale when the
+  // results change, and it should not trim a long read mid-scroll either.
+  useEffect(() => {
+    setShowAllTickets(false);
+  }, [kind, status, priority, onlyAction, page]);
+
+  const collapsed = isPhone && !showAllTickets;
+  const visibleItems = collapsed
+    ? items.slice(0, PHONE_PREVIEW_COUNT)
+    : items;
+  const hiddenCount = items.length - visibleItems.length;
+
+  const hasActiveFilters =
+    kind !== 'all' || status !== 'all' || priority !== 'all' || onlyAction;
+
+  const clearFilters = useCallback(() => {
+    setKind('all');
+    setStatus('all');
+    setPriority('all');
+    setOnlyAction(false);
+    setPage(1);
+  }, []);
+
+  const focusStatus = useCallback((next: StatusFilter) => {
+    setKind('all');
+    setStatus(next);
+    setPriority('all');
+    setOnlyAction(false);
+    setPage(1);
+  }, []);
+
+  const reviewActions = useCallback(() => {
+    setKind('all');
+    setStatus('all');
+    setPriority('all');
+    setOnlyAction(true);
+    setPage(1);
+  }, []);
+
+  const handleRefresh = useCallback(() => {
+    retry();
+  }, [retry]);
+
+  // Opening a request replaces the list with its own page, so start at the top.
+  const openTicket = useCallback(
+    (ticket: Ticket) => {
+      navigate(`/requests/${encodeURIComponent(ticket.id)}`, {
+        state: { ticket },
+      });
+      try {
+        window.scrollTo({ top: 0 });
+      } catch {
+        // jsdom and some embedded browsers do not implement scrolling.
+      }
+    },
+    [navigate]
+  );
+
+  const lastUpdatedLabel = lastUpdatedAt
+    ? lastUpdatedAt.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '—';
 
   return (
     <div className="page-shell requests-page">
       <AppHeader />
 
-      <header className="requests-head">
-        <h1 className="page-title">My Requests</h1>
-        <p className="page-subtitle">
-          {tickets.length === 0
-            ? 'Nothing tracked yet.'
-            : `${counts.incident} incident${
-                counts.incident === 1 ? '' : 's'
-              } and ${counts.service} service request${
-                counts.service === 1 ? '' : 's'
-              }.`}
-        </p>
+      <div className="page-head">
+        <div>
+          <div className="page-head__title-row">
+            <h1>Dashboard</h1>
+          </div>
+            <p>
+              Review incidents you reported and service requests you submitted,
+              with their latest status.
+            </p>
+          </div>
 
-        <div
-          className="requests-filters"
-          role="tablist"
-          aria-label="Filter tickets"
-        >
-          {FILTERS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              aria-selected={filter === item.key}
-              className={`requests-filter${
-                filter === item.key ? ' is-active' : ''
-              }`}
-              onClick={() => setFilter(item.key)}
-            >
-              {item.label}
-              <span className="requests-filter__count">{counts[item.key]}</span>
-            </button>
-          ))}
-        </div>
-
-        {incidentTickets.length > 0 && (
-          <button
-            type="button"
-            className="view-all requests-refresh"
-            onClick={() =>
-              incidentTickets.forEach((ticket) =>
-                queryClient.invalidateQueries({
-                  queryKey: queryKeys.ticketStatus(ticket.id),
-                })
-              )
-            }
-            disabled={refreshing}
-          >
-            <RefreshCw size={14} aria-hidden="true" />
-            {refreshing ? 'Refreshing…' : 'Refresh status'}
-          </button>
-        )}
-      </header>
-
-      {visible.length === 0 ? (
-        <div className="empty-state">
-          <TicketIcon size={26} aria-hidden="true" />
-          <h3>No tickets to show</h3>
-          <p>
-            When you report an incident or request a service, the ticket appears
-            here so you can follow its progress.
-          </p>
-          <div className="requests-empty-actions">
+          <div className="page-head__meta">
+            <span>
+              {loading && data ? 'Updating…' : `Last updated ${lastUpdatedLabel}`}
+            </span>
             <button
               type="button"
-              className="btn btn-primary"
-              onClick={() => navigate('/report-incident')}
+              className="btn btn-ghost btn-sm"
+              onClick={handleRefresh}
+              disabled={loading}
             >
-              Report an incident
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => navigate('/request-service')}
-            >
-              Request a service
+              <RefreshCw
+                size={14}
+                className={loading ? 'is-spinning' : undefined}
+                aria-hidden="true"
+              />
+              {loading ? 'Refreshing…' : 'Refresh status'}
             </button>
           </div>
         </div>
-      ) : (
-        <ul className="requests-list">{visible.map(renderCard)}</ul>
-      )}
+
+        <section className="stats" aria-label="Request summary">
+          <StatCard
+            label="All requests"
+            value={counts.all}
+            hint="Incidents and service requests"
+            tone="blue"
+            active={!hasActiveFilters}
+            onClick={clearFilters}
+            icon={<ClipboardList size={19} strokeWidth={1.9} />}
+          />
+          <StatCard
+            label="In progress"
+            value={counts.inProgress + counts.awaiting}
+            hint="Submitted, awaiting or being handled"
+            tone="purple"
+            active={status === 'in-progress'}
+            onClick={() => focusStatus('in-progress')}
+            icon={<Clock3 size={19} strokeWidth={1.9} />}
+          />
+          <StatCard
+            label="Completed"
+            value={counts.completed}
+            hint="Work finished and closed"
+            tone="green"
+            active={status === 'completed'}
+            onClick={() => focusStatus('completed')}
+            icon={<CheckCircle2 size={19} strokeWidth={1.9} />}
+          />
+          <StatCard
+            label="Rejected"
+            value={counts.rejected}
+            hint="Declined or closed without action"
+            tone="red"
+            active={status === 'rejected'}
+            onClick={() => focusStatus('rejected')}
+            icon={<Ban size={19} strokeWidth={1.9} />}
+          />
+        </section>
+
+        {counts.needsAction > 0 && !onlyAction && (
+          <div className="action-banner" role="status">
+            <AlertCircle size={19} aria-hidden="true" />
+            <div className="action-banner__text">
+              <strong>
+                {counts.needsAction} request
+                {counts.needsAction === 1 ? '' : 's'} need
+                {counts.needsAction === 1 ? 's' : ''} your attention
+              </strong>
+              <span>
+                Provide the missing information so the team can continue.
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-banner"
+              onClick={reviewActions}
+            >
+              Review requests
+            </button>
+          </div>
+        )}
+
+        <section className="panel" aria-labelledby="requests-heading">
+          <div className="panel__head">
+            <div>
+              <h2 id="requests-heading">
+                Reported incidents &amp; service requests
+              </h2>
+              <p>
+                Newest first · {counts.all} request
+                {counts.all === 1 ? '' : 's'} on this account
+              </p>
+            </div>
+          </div>
+
+          <div className="toolbar">
+            <div
+              className="tabs"
+              role="tablist"
+              aria-label="Filter by request type"
+            >
+              {KIND_TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={kind === tab.key}
+                  className={`tab${kind === tab.key ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setKind(tab.key);
+                    setPage(1);
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="toolbar__filters">
+              <label className="select-wrap">
+                <span className="sr-only">Filter by status</span>
+                <select
+                  value={status}
+                  onChange={(event) => {
+                    setStatus(event.target.value as StatusFilter);
+                    setPage(1);
+                  }}
+                >
+                  {STATUS_OPTIONS.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="select-wrap">
+                <span className="sr-only">Filter by priority</span>
+                <select
+                  value={priority}
+                  onChange={(event) => {
+                    setPriority(event.target.value as PriorityFilter);
+                    setPage(1);
+                  }}
+                >
+                  {PRIORITY_OPTIONS.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button
+                type="button"
+                className={`chip-toggle${onlyAction ? ' is-active' : ''}`}
+                aria-pressed={onlyAction}
+                onClick={() => {
+                  setOnlyAction((value) => !value);
+                  setPage(1);
+                }}
+              >
+                <AlertCircle size={14} aria-hidden="true" />
+                Needs action
+                <span className="chip-toggle__count">
+                  {counts.needsAction}
+                </span>
+              </button>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={clearFilters}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          </div>
+
+          {isInitialLoading ? (
+            <TableSkeleton rows={6} />
+          ) : error && !data ? (
+            <ErrorState error={error} onRetry={retry} />
+          ) : items.length === 0 ? (
+            <EmptyState
+              variant={hasActiveFilters ? 'filtered' : 'account'}
+              action={
+                hasActiveFilters ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={clearFilters}
+                  >
+                    Clear filters
+                  </button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <>
+              {Boolean(error) && (
+                <ErrorState
+                  error={error}
+                  onRetry={retry}
+                  compact
+                  title="Showing the last results we loaded"
+                />
+              )}
+              <TicketTable tickets={visibleItems} onSelect={openTicket} />
+
+              {isPhone && hiddenCount > 0 && (
+                <div className="ticket-more">
+                  <p className="ticket-more__summary">
+                    Showing {visibleItems.length} of {items.length} requests on
+                    this page
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm ticket-more__toggle"
+                    aria-expanded={false}
+                    onClick={() => setShowAllTickets(true)}
+                  >
+                    View all {items.length} requests
+                    <ChevronDown size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              {isPhone && showAllTickets && items.length > PHONE_PREVIEW_COUNT && (
+                <div className="ticket-more ticket-more--expanded">
+                  <button
+                    type="button"
+                    className="link-button ticket-more__toggle"
+                    aria-expanded
+                    onClick={() => setShowAllTickets(false)}
+                  >
+                    <ChevronUp size={15} aria-hidden="true" />
+                    Show fewer requests
+                  </button>
+                </div>
+              )}
+
+              <Pagination
+                page={data?.page ?? page}
+                totalPages={data?.totalPages ?? 1}
+                total={data?.total ?? 0}
+                pageSize={data?.pageSize ?? PAGE_SIZE}
+                onPageChange={setPage}
+                disabled={loading}
+                hideSummary={collapsed && hiddenCount > 0}
+              />
+            </>
+          )}
+
+          <footer className="panel__foot">
+            <span>
+              {loading && !data
+                ? 'Loading your requests…'
+                : `${counts.all} request${counts.all === 1 ? '' : 's'} in total`}
+            </span>
+            <span>You are viewing all reports on this account.</span>
+          </footer>
+        </section>
 
       <BottomNav />
     </div>
   );
-};
+}
 
-export default Requests;
+export default RequestsPage;
