@@ -93,8 +93,24 @@ const UNROUTED_ASSIGNEE: TicketAssignee = {
   team: 'Administration',
 };
 
-export function assigneeForCategory(categoryId: string): TicketAssignee {
-  return CATEGORY_ASSIGNEES[categoryId] ?? UNROUTED_ASSIGNEE;
+export function assigneeForCategory(
+  categoryId: string,
+  categoryName = ''
+): TicketAssignee {
+  const direct = CATEGORY_ASSIGNEES[categoryId.trim().toLowerCase()];
+  if (direct) return direct;
+
+  // Tickets that came from the backend carry a numeric department id as their
+  // category, so fall back to the department/category name.
+  const name = categoryName.trim().toLowerCase();
+  if (name) {
+    const match = Object.values(CATEGORY_ASSIGNEES).find(
+      (assignee) => assignee.team.toLowerCase() === name
+    );
+    if (match) return match;
+  }
+
+  return UNROUTED_ASSIGNEE;
 }
 
 export type NotificationKind = 'ticket' | 'reminder' | 'announcement';
