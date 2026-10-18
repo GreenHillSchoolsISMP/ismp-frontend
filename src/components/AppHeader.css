@@ -92,6 +92,51 @@
   box-shadow: var(--shadow-1);
 }
 
+/* The profile is reached by name, not by a bare icon. */
+.app-header__account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 190px;
+  min-width: 0;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--shadow-1);
+}
+
+.app-header__account:hover {
+  background: var(--surface-alt);
+}
+
+.app-header__account-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.app-header__account-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-header__account-role {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .app-header__avatar img {
   width: 100%;
   height: 100%;
@@ -135,6 +180,23 @@
   .app-header__avatar {
     width: 34px;
     height: 34px;
+  }
+}
+
+/* Not enough room for the name next to the centred logo on small phones. */
+@media (max-width: 640px) {
+  .app-header__account-meta {
+    display: none;
+  }
+
+  .app-header__account {
+    padding: 2px;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .app-header__account:hover {
+    background: transparent;
   }
 }
 

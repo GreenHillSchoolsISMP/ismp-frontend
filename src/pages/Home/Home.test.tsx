@@ -1,8 +1,9 @@
 // import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
+import { installApiMock } from '../../test/apiMock';
 import Home from './Home';
 
 function renderHome() {
@@ -16,8 +17,13 @@ function renderHome() {
 }
 
 describe('Home Component', () => {
+  beforeEach(() => {
+    installApiMock();
+  });
+
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
     window.localStorage.clear();
   });
 
@@ -55,10 +61,13 @@ describe('Home Component', () => {
     expect(learnMoreElements.length).toBe(2);
   });
 
-  it('renders the FAQs section', () => {
+  it('renders the FAQs section', async () => {
     renderHome();
     expect(screen.getByText('FAQs')).toBeInTheDocument();
-    expect(screen.getByText('How do I report an incident?')).toBeInTheDocument();
+    // The popular FAQs come from GET /api/v1/faqs/
+    expect(
+      await screen.findByText('How do I request ICT support?')
+    ).toBeInTheDocument();
   });
 
   it('renders the bottom navigation', () => {

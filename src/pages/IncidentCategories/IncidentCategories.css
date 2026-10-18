@@ -29,6 +29,13 @@
   color: var(--text-faint);
 }
 
+/* Result count shown under the search field while a search is active. */
+.categories-search__hint {
+  margin: 10px 2px 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
 .categories-search__clear {
   border: none;
   background: var(--surface-alt);
@@ -41,6 +48,12 @@
   justify-content: center;
   cursor: pointer;
   flex: 0 0 auto;
+}
+
+/* Hide the WebKit/Blink native clear affordance; we draw our own button. */
+.categories-search input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
 }
 
 .categories-section-title {
