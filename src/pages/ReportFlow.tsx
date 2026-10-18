@@ -46,6 +46,11 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       location: data.location,
       description: data.description,
       campus: data.campus,
+      attachments: data.attachments.map((file) => ({
+        name: file.name,
+        size: file.size,
+        type: file.type,
+      })),
     });
   };
 

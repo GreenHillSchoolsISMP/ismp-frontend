@@ -2,8 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
-  ChevronDown,
-  MapPin,
+  ChevronRight,
   Ticket as TicketIcon,
   Wrench,
 } from 'lucide-react';
@@ -30,7 +29,6 @@ export const Requests: React.FC = () => {
   const navigate = useNavigate();
   const { tickets } = useTickets();
   const [filter, setFilter] = useState<FilterKey>('all');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const visible = useMemo(() => {
     if (filter === 'all') return tickets;
@@ -47,16 +45,14 @@ export const Requests: React.FC = () => {
   );
 
   const renderCard = (ticket: Ticket) => {
-    const isOpen = expandedId === ticket.id;
     const Icon = ticket.kind === 'incident' ? AlertTriangle : Wrench;
 
     return (
-      <li key={ticket.id} className={`request-card${isOpen ? ' is-open' : ''}`}>
+      <li key={ticket.id} className="request-card">
         <button
           type="button"
           className="request-card__head"
-          aria-expanded={isOpen}
-          onClick={() => setExpandedId(isOpen ? null : ticket.id)}
+          onClick={() => navigate(`/tickets/${ticket.id}`)}
         >
           <span className={`request-card__icon request-card__icon--${ticket.kind}`}>
             <Icon size={17} aria-hidden="true" />
@@ -73,30 +69,8 @@ export const Requests: React.FC = () => {
               {ticket.categoryName} · {formatRelative(ticket.createdAt)}
             </span>
           </span>
-          <ChevronDown size={17} aria-hidden="true" className="request-card__chevron" />
+          <ChevronRight size={17} aria-hidden="true" className="request-card__chevron" />
         </button>
-
-        {isOpen && (
-          <div className="request-card__body">
-            <p className="request-card__description">{ticket.description}</p>
-            <dl className="request-card__facts">
-              <div>
-                <dt>Category</dt>
-                <dd>{ticket.subcategory}</dd>
-              </div>
-              <div>
-                <dt>Location</dt>
-                <dd>
-                  <MapPin size={12} aria-hidden="true" /> {ticket.location}
-                </dd>
-              </div>
-              <div>
-                <dt>Campus</dt>
-                <dd>{ticket.campus}</dd>
-              </div>
-            </dl>
-          </div>
-        )}
       </li>
     );
   };
