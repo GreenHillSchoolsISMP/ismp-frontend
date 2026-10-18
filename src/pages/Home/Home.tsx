@@ -103,13 +103,22 @@ const Home: React.FC = () => {
               {foundTicket.categoryName} ·{' '}
               {formatRelative(foundTicket.createdAt)}
             </p>
-            <button
-              type="button"
-              className="track-result__link"
-              onClick={() => navigate('/requests')}
-            >
-              View all my requests <ChevronRight size={14} aria-hidden="true" />
-            </button>
+            <div className="track-result__actions">
+              <button
+                type="button"
+                className="track-result__link"
+                onClick={() => navigate(`/tickets/${foundTicket.id}`)}
+              >
+                View ticket details <ChevronRight size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="track-result__link"
+                onClick={() => navigate('/requests')}
+              >
+                View all my requests <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         )}
 
@@ -121,7 +130,7 @@ const Home: React.FC = () => {
                 key={ticket.id}
                 type="button"
                 className="track-chip"
-                onClick={() => setTicketNumber(ticket.id)}
+                onClick={() => navigate(`/tickets/${ticket.id}`)}
               >
                 {ticket.id}
               </button>

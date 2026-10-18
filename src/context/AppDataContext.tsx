@@ -14,6 +14,20 @@ import React, {
 export type TicketKind = 'incident' | 'service';
 export type TicketStatus = 'Received' | 'In Progress' | 'Resolved';
 
+/** Metadata for a file that was attached to the submitted form. */
+export interface TicketAttachment {
+  name: string;
+  size: number;
+  type: string;
+}
+
+/** Staff member responsible for working on a ticket. */
+export interface TicketAssignee {
+  name: string;
+  role: string;
+  team: string;
+}
+
 export interface Ticket {
   id: string;
   kind: TicketKind;
@@ -26,6 +40,50 @@ export interface Ticket {
   campus: string;
   status: TicketStatus;
   createdAt: string;
+  assignee?: TicketAssignee;
+  attachments?: TicketAttachment[];
+}
+
+/**
+ * Tickets are routed to the officer who owns the category, so every ticket
+ * always has someone responsible for it.
+ */
+const CATEGORY_ASSIGNEES: Record<string, TicketAssignee> = {
+  ict: { name: 'Daniel Mensah', role: 'IT Support Officer', team: 'ICT' },
+  security: { name: 'Samuel Adeyemi', role: 'Security Supervisor', team: 'Security' },
+  facilities: {
+    name: 'Grace Owusu',
+    role: 'Facilities Coordinator',
+    team: 'Facilities Management',
+  },
+  transport: { name: 'Ibrahim Bello', role: 'Transport Officer', team: 'Transport' },
+  'student-affairs': {
+    name: 'Naomi Boateng',
+    role: 'Student Affairs Officer',
+    team: 'Student Affairs',
+  },
+  hr: { name: 'Linda Ansah', role: 'HR Officer', team: 'Human Resources' },
+  administration: {
+    name: 'Peter Ayodele',
+    role: 'Administrative Officer',
+    team: 'Administration',
+  },
+  marketing: {
+    name: 'Esther Nwosu',
+    role: 'Communications Officer',
+    team: 'Marketing',
+  },
+  pastoral: { name: 'Rev. John Kariuki', role: 'Pastoral Lead', team: 'Pastoral Care' },
+};
+
+const UNROUTED_ASSIGNEE: TicketAssignee = {
+  name: 'Front Office',
+  role: 'Ticket triage',
+  team: 'Administration',
+};
+
+export function assigneeForCategory(categoryId: string): TicketAssignee {
+  return CATEGORY_ASSIGNEES[categoryId] ?? UNROUTED_ASSIGNEE;
 }
 
 export type NotificationKind = 'ticket' | 'reminder' | 'announcement';
@@ -37,6 +95,8 @@ export interface AppNotification {
   message: string;
   createdAt: string;
   read: boolean;
+  /** Set for ticket updates so the notification can open the ticket details. */
+  ticketId?: string;
 }
 
 export interface NewTicketInput {
@@ -48,6 +108,7 @@ export interface NewTicketInput {
   location: string;
   description: string;
   campus: string;
+  attachments?: TicketAttachment[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -65,13 +126,17 @@ function seedTickets(): Ticket[] {
       categoryId: 'ict',
       categoryName: 'ICT / Technology',
       title: 'Projector will not power on',
-      subcategory: 'classroom-tech',
+      subcategory: 'Classroom Tech / A/V',
       location: 'Classroom 2A',
       description:
         'The ceiling-mounted projector in Classroom 2A does not switch on at all.',
       campus: 'GreenHill Main Campus',
       status: 'In Progress',
       createdAt: new Date(now - 2 * DAY).toISOString(),
+      assignee: assigneeForCategory('ict'),
+      attachments: [
+        { name: 'projector-light.jpg', size: 184_320, type: 'image/jpeg' },
+      ],
     },
     {
       id: 'REQ-1002',
@@ -79,12 +144,13 @@ function seedTickets(): Ticket[] {
       categoryId: 'facilities',
       categoryName: 'Facilities Management',
       title: 'Extra chairs for the assembly hall',
-      subcategory: 'furniture',
+      subcategory: 'Furniture',
       location: 'Assembly Hall',
       description: 'We need 20 additional chairs for Friday morning assembly.',
       campus: 'GreenHill Main Campus',
       status: 'Received',
       createdAt: new Date(now - 6 * 3_600_000).toISOString(),
+      assignee: assigneeForCategory('facilities'),
     },
   ];
 }
@@ -100,6 +166,7 @@ function seedNotifications(): AppNotification[] {
         'The ICT team has started working on your projector issue in Classroom 2A.',
       createdAt: new Date(now - 5 * 3_600_000).toISOString(),
       read: false,
+      ticketId: 'INC-1001',
     },
     {
       id: 'ntf-2',
@@ -226,6 +293,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
           id: nextTicketId(input.kind, prev),
           status: 'Received',
           createdAt: new Date().toISOString(),
+          assignee: assigneeForCategory(input.categoryId),
         };
         created = ticket;
         return [ticket, ...prev];
@@ -237,6 +305,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         kind: 'ticket',
         title: `${ticket.kind === 'incident' ? 'Incident' : 'Request'} ${ticket.id} received`,
         message: `We received "${ticket.title}" and routed it to ${ticket.categoryName}. You can track it any time.`,
+        ticketId: ticket.id,
       });
       return ticket;
     },
