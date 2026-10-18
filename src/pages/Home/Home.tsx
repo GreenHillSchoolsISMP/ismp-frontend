@@ -166,13 +166,24 @@ const Home: React.FC = () => {
             <p className="track-result__meta">
               Priority {lookup.ticket.priority} · SLA {lookup.ticket.sla}
             </p>
-            <button
-              type="button"
-              className="track-result__link"
-              onClick={() => navigate('/requests')}
-            >
-              View all my requests <ChevronRight size={14} aria-hidden="true" />
-            </button>
+            <div className="track-result__actions">
+              <button
+                type="button"
+                className="track-result__link"
+                onClick={() =>
+                  navigate(`/tickets/${lookup.ticket.ticket_number}`)
+                }
+              >
+                View ticket details <ChevronRight size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="track-result__link"
+                onClick={() => navigate('/requests')}
+              >
+                View all my requests <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         )}
 
@@ -184,7 +195,7 @@ const Home: React.FC = () => {
                 key={ticket.id}
                 type="button"
                 className="track-chip"
-                onClick={() => setTicketNumber(ticket.id)}
+                onClick={() => navigate(`/tickets/${ticket.id}`)}
               >
                 {ticket.id}
               </button>
