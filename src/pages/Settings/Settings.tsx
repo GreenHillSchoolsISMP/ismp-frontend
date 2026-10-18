@@ -517,7 +517,7 @@ export const Settings: React.FC = () => {
 
           {deletedTickets.length === 0 ? (
             <p className="settings-empty">
-              The bin is empty. Tickets you delete from <strong>My Requests</strong>{' '}
+              The bin is empty. Tickets you delete from <strong>Dashboard</strong>{' '}
               show up here with their details, and you can restore them any time.
             </p>
           ) : (
@@ -541,7 +541,7 @@ export const Settings: React.FC = () => {
                         className="btn btn-ghost settings-row__btn"
                         onClick={() => {
                           restoreTicket(ticket.id);
-                          setNotice(`${ticket.id} was restored to My Requests.`);
+                          setNotice(`${ticket.id} was restored to Dashboard.`);
                         }}
                       >
                         <Undo2 size={14} aria-hidden="true" />

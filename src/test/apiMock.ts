@@ -307,6 +307,67 @@ export const FIXTURES = {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   } as TicketDto,
+
+  /** `GET /incidents/history/` — paginated, newest first. */
+  incidentHistory: {
+    count: 1,
+    next: null,
+    previous: null,
+    results: [
+      {
+        id: 1,
+        ticket_number: "INC-TEST-1",
+        title: "Projector will not power on",
+        description: "The projector does not switch on.",
+        category_name: "Classroom Tech Failure",
+        subcategory_name: "Projector Failure",
+        campus_name: "Greenhill Kibuli",
+        location: "Classroom 2A",
+        status: "IN_PROGRESS",
+        priority: "P2",
+        sla: "4-8 hours",
+        required_by: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        reporter_name: "Okello John",
+        reporter_email: "okello.john@greenhill.edu",
+        reporter_phone: "+256 72 000 0000",
+        attachment_count: 0,
+      },
+    ],
+  },
+
+  /** `GET /service-requests/` — paginated, newest first. */
+  serviceHistory: {
+    count: 1,
+    next: null,
+    previous: null,
+    results: [
+      {
+        ticketNumber: "SRV-TEST-1",
+        service_name: "New ID Badge",
+        createdAt: new Date().toISOString(),
+        campus_name: "Greenhill Kibuli",
+        status: "PENDING",
+      },
+    ],
+  },
+
+  /** `GET /service-requests/<ticket_number>/` — the full record. */
+  serviceDetail: {
+    ticketNumber: "SRV-TEST-1",
+    service_name: "New ID Badge",
+    status: "IN_PROGRESS",
+    description: "Replacement badge after a name change.",
+    campus_name: "Greenhill Kibuli",
+    service_location: "Administration block",
+    urgency: "MEDIUM",
+    reportedBy: "Okello John",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    attachment_count: 0,
+    resolution: null,
+  },
 };
 
 function notFound(message: string) {
@@ -336,6 +397,26 @@ export function installApiMock() {
     if (url === "/tickets/bin/") return { data: FIXTURES.bin };
     if (url === "/tickets/") return { data: FIXTURES.bin };
     if (url === "/categories/") return { data: FIXTURES.categories };
+
+    // The "My Requests" page reads both history endpoints.
+    if (url === "/incidents/history/") return { data: FIXTURES.incidentHistory };
+    if (url === "/service-requests/") return { data: FIXTURES.serviceHistory };
+
+    if (url.startsWith("/incidents/") && url !== "/incidents/history/") {
+      const number = decodeURIComponent(url.split("/")[2]);
+      const incident = FIXTURES.incidentHistory.results.find(
+        (row) => row.ticket_number === number
+      );
+      if (!incident) throw notFound("Incident not found");
+      return { data: incident };
+    }
+
+    if (url.startsWith("/service-requests/")) {
+      const number = decodeURIComponent(url.split("/")[2]);
+      if (number !== FIXTURES.serviceDetail.ticketNumber)
+        throw notFound("Service request not found.");
+      return { data: FIXTURES.serviceDetail };
+    }
 
     // Flattened department subcategories: /departments/<id>/subcategories/
     if (url.startsWith("/departments/") && url.endsWith("/subcategories/")) {

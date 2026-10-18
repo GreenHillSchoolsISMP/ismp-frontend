@@ -1,0 +1,686 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Ban,
+  Check,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  Flag,
+  Loader2,
+  MapPin,
+  MessageSquare,
+  Paperclip,
+  RefreshCw,
+  Send,
+  User,
+} from 'lucide-react';
+import type { Ticket, TicketStatus, TicketUpdate } from './requestTypes';
+import { useRequestDetail } from './useRequestDetail';
+import {
+  APPROVAL_LABELS,
+  formatDate,
+  formatDateTime,
+  formatFileSize,
+  formatRelativeTime,
+  kindLabel,
+  needsReporterAction,
+  priorityLabel,
+} from './requestFormat';
+import { ErrorState } from './components/ErrorState';
+import { StatusPill } from './components/StatusPill';
+import { TypeBadge } from './components/TypeBadge';
+import { AppHeader } from '../../components/AppHeader';
+import { BottomNav } from '../../components/BottomNav';
+import './RequestsShared.css';
+import './RequestDetail.css';
+
+type TabKey = 'details' | 'updates' | 'attachments';
+
+interface DetailStep {
+  label: string;
+  statuses: TicketStatus[];
+  /** Timeline label that marks this step as reached. */
+  match: RegExp;
+}
+
+/** Service requests pass through an approval gate before work starts. */
+const SERVICE_STEPS: DetailStep[] = [
+  { label: 'Submitted', statuses: ['submitted'], match: /submitted/i },
+  {
+    label: 'Pending approval',
+    statuses: ['pending-approval'],
+    match: /approval|review|information/i,
+  },
+  { label: 'Approved', statuses: ['approved'], match: /approved/i },
+  {
+    label: 'In progress',
+    statuses: ['in-progress'],
+    match: /progress|assigned/i,
+  },
+  {
+    label: 'Completed',
+    statuses: ['completed'],
+    match: /completed|resolved|closed/i,
+  },
+];
+
+/** Incidents go straight to review. */
+const INCIDENT_STEPS: DetailStep[] = [
+  { label: 'Reported', statuses: ['submitted'], match: /reported|submitted/i },
+  {
+    label: 'Under review',
+    statuses: ['pending-approval'],
+    match: /review|information|pending/i,
+  },
+  {
+    label: 'In progress',
+    statuses: ['approved', 'in-progress'],
+    match: /progress|assigned/i,
+  },
+  {
+    label: 'Resolved',
+    statuses: ['completed'],
+    match: /completed|resolved|closed/i,
+  },
+];
+
+/** A rejected request stops where it was declined. */
+const REJECTED_STEPS: DetailStep[] = [
+  { label: 'Submitted', statuses: ['submitted'], match: /submitted|reported/i },
+  {
+    label: 'Under review',
+    statuses: ['pending-approval'],
+    match: /review|approval|information|pending/i,
+  },
+  {
+    label: 'Rejected',
+    statuses: ['rejected'],
+    match: /reject|declin|duplicate/i,
+  },
+];
+
+function stepsFor(ticket: Ticket): DetailStep[] {
+  if (ticket.status === 'rejected') return REJECTED_STEPS;
+  return ticket.kind === 'service' ? SERVICE_STEPS : INCIDENT_STEPS;
+}
+
+function currentStepIndex(steps: DetailStep[], status: TicketStatus): number {
+  const index = steps.findIndex((step) => step.statuses.includes(status));
+  return index === -1 ? 0 : index;
+}
+
+/** When the timeline says the request reached this step. */
+function stepTimestamp(ticket: Ticket, step: DetailStep): string | null {
+  for (let index = ticket.timeline.length - 1; index >= 0; index -= 1) {
+    if (step.match.test(ticket.timeline[index].label)) {
+      return ticket.timeline[index].at;
+    }
+  }
+  return null;
+}
+
+/**
+ * The full record for one incident or service request: lifecycle progress,
+ * the assigned team, the approval decision, the description, attachments,
+ * the update history and a composer for new messages.
+ */
+export function RequestDetail() {
+  const { ticketId } = useParams<{ ticketId: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // The list passes the row it already loaded so the page paints immediately.
+  const summary = (location.state as { ticket?: Ticket } | null)?.ticket ?? null;
+  const target = useMemo(
+    () => (ticketId ? { id: ticketId, kind: summary?.kind } : null),
+    [ticketId, summary?.kind]
+  );
+
+  const backRef = useRef<HTMLButtonElement>(null);
+  const stepsRef = useRef<HTMLOListElement>(null);
+  const { detail, loading, error, retry } = useRequestDetail(target, summary);
+
+  const [tab, setTab] = useState<TabKey>('details');
+  const [responded, setResponded] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [messages, setMessages] = useState<TicketUpdate[]>([]);
+
+  const goBack = () => navigate('/requests');
+
+  // Fall back to the list row while the detail request is in flight.
+  const record = detail ?? summary;
+
+  const steps = useMemo(() => (record ? stepsFor(record) : []), [record]);
+  const currentStep = record ? currentStepIndex(steps, record.status) : 0;
+  const needsAction = record ? needsReporterAction(record) : false;
+  const isRejected = record?.status === 'rejected';
+
+  const history = record ? [...messages, ...record.timeline] : messages;
+
+  // On narrow screens the track scrolls sideways: keep the live step in view.
+  useEffect(() => {
+    const track = stepsRef.current;
+    if (!track) return;
+    const current = track.querySelector<HTMLElement>('.detail-step.is-current');
+    if (!current || track.scrollWidth <= track.clientWidth) return;
+    const centred = current.offsetLeft - (track.clientWidth - current.offsetWidth) / 2;
+    track.scrollLeft = Math.max(0, centred);
+  }, [currentStep, record?.id]);
+
+  // The record has just been replaced, so move focus to the page's first control.
+  useEffect(() => {
+    backRef.current?.focus();
+  }, [record?.id]);
+
+  const handleSend = (event: FormEvent) => {
+    event.preventDefault();
+    const note = draft.trim();
+    if (!note) return;
+
+    setMessages((previous) => [
+      { at: new Date().toISOString(), label: 'You replied', note },
+      ...previous,
+    ]);
+    setDraft('');
+    setTab('updates');
+  };
+
+  if (!record) {
+    return (
+      <div className="page-shell ticket-detail-page">
+        <AppHeader />
+        <main className="detail-page">
+          <button
+            ref={backRef}
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={goBack}
+          >
+            <ArrowLeft size={17} aria-hidden="true" />
+            All requests
+          </button>
+
+          {error ? (
+            <ErrorState error={error} onRetry={retry} title="Could not load this request" />
+          ) : (
+            <p className="detail-loading" role="status" aria-live="polite">
+              <Loader2 size={14} className="is-spinning" aria-hidden="true" />
+              Loading request…
+            </p>
+          )}
+        </main>
+        <BottomNav />
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-shell ticket-detail-page">
+      <AppHeader />
+      <div className="detail-page">
+      <div className="detail-bar">
+        <button
+          ref={backRef}
+          type="button"
+          className="detail-bar__back"
+          onClick={goBack}
+        >
+          <ArrowLeft size={17} aria-hidden="true" />
+          All requests
+        </button>
+
+        <div className="detail-bar__side">
+          <span className="detail-bar__updated">
+            Updated {formatRelativeTime(record.lastUpdatedAt)}
+          </span>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={retry}
+            disabled={loading}
+          >
+            <RefreshCw
+              size={14}
+              className={loading ? 'is-spinning' : undefined}
+              aria-hidden="true"
+            />
+            {loading ? 'Refreshing…' : 'Refresh'}
+          </button>
+        </div>
+      </div>
+
+      <article className="detail-sheet">
+        <header className="detail-head">
+          <div className="detail-head__main">
+            <span className="detail-head__label">Ticket #{' '}</span>
+            <span className="detail-head__id">{record.id}</span>
+            <h1>{record.title}</h1>
+
+            <ul className="detail-head__meta">
+              <li>
+                <TypeBadge kind={record.kind} />
+              </li>
+              <li>
+                <MapPin size={14} strokeWidth={2} aria-hidden="true" />
+                {record.location}
+              </li>
+              <li>
+                <Flag size={14} strokeWidth={2} aria-hidden="true" />
+                {priorityLabel(record.priority)} priority
+              </li>
+            </ul>
+          </div>
+
+          <div className="detail-head__side">
+            <StatusPill status={record.status} />
+            {record.requiredBy && (
+              <span className="detail-head__due">
+                <Clock3 size={12} aria-hidden="true" />
+                Needed by {formatDate(record.requiredBy)}
+              </span>
+            )}
+          </div>
+        </header>
+
+        {loading && (
+          <p className="detail-loading" role="status" aria-live="polite">
+            <Loader2 size={14} className="is-spinning" aria-hidden="true" />
+            Loading full request details…
+          </p>
+        )}
+
+        {Boolean(error) && (
+          <ErrorState
+            error={error}
+            onRetry={retry}
+            compact
+            title="Could not load the full record"
+          />
+        )}
+
+        <ol className="detail-steps" aria-label="Request progress" ref={stepsRef}>
+          {steps.map((step, index) => {
+            const state =
+              index < currentStep
+                ? 'is-done'
+                : index === currentStep
+                  ? 'is-current'
+                  : 'is-upcoming';
+            const at = stepTimestamp(record, step);
+
+            return (
+              <li
+                key={step.label}
+                className={`detail-step ${state}`}
+                aria-current={index === currentStep ? 'step' : undefined}
+              >
+                <span className="detail-step__marker" aria-hidden="true">
+                  {index < currentStep ? (
+                    <Check size={13} strokeWidth={3} />
+                  ) : (
+                    <span className="detail-step__inner" />
+                  )}
+                </span>
+                <span className="detail-step__label">{step.label}</span>
+                <span className="detail-step__date">
+                  {at ? formatDateTime(at) : '—'}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="detail-tabs" role="tablist" aria-label="Request sections">
+          <button
+            type="button"
+            role="tab"
+            id="tab-details"
+            aria-selected={tab === 'details'}
+            aria-controls="panel-details"
+            className={`detail-tab${tab === 'details' ? ' is-active' : ''}`}
+            onClick={() => setTab('details')}
+          >
+            Details
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-updates"
+            aria-selected={tab === 'updates'}
+            aria-controls="panel-updates"
+            className={`detail-tab${tab === 'updates' ? ' is-active' : ''}`}
+            onClick={() => setTab('updates')}
+          >
+            Updates
+            <span className="detail-tab__count">{history.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-attachments"
+            aria-selected={tab === 'attachments'}
+            aria-controls="panel-attachments"
+            className={`detail-tab${tab === 'attachments' ? ' is-active' : ''}`}
+            onClick={() => setTab('attachments')}
+          >
+            Attachments
+            <span className="detail-tab__count">{record.attachments.length}</span>
+          </button>
+        </div>
+
+        {tab === 'details' && (
+          <div
+            className="detail-panel"
+            role="tabpanel"
+            id="panel-details"
+            aria-labelledby="tab-details"
+          >
+            {needsAction && record.actionRequired && (
+              <div className="detail-action">
+                <AlertCircle size={19} aria-hidden="true" />
+                <div className="detail-action__content">
+                  <strong>Action required</strong>
+                  <p>{record.actionRequired.message}</p>
+                  {responded ? (
+                    <p className="detail-action__done">
+                      <CheckCircle2 size={15} aria-hidden="true" />
+                      Response recorded — the team will pick this up shortly.
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => setResponded(true)}
+                    >
+                      {record.actionRequired.cta}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {record.approval && (
+              <div
+                className={`detail-approval detail-approval--${record.approval.state}`}
+                role="group"
+                aria-label="Approval"
+              >
+                <span className="detail-approval__icon" aria-hidden="true">
+                  {record.approval.state === 'approved' && (
+                    <CheckCircle2 size={17} />
+                  )}
+                  {record.approval.state === 'rejected' && <Ban size={17} />}
+                  {record.approval.state === 'pending' && <Clock3 size={17} />}
+                </span>
+                <div className="detail-approval__body">
+                  <strong>
+                    {APPROVAL_LABELS[record.approval.state]}
+                    <span className="detail-approval__who">
+                      {' '}
+                      · {record.approval.approver}, {record.approval.role}
+                    </span>
+                  </strong>
+                  {record.approval.decidedAt && (
+                    <time dateTime={record.approval.decidedAt}>
+                      {formatDateTime(record.approval.decidedAt)}
+                    </time>
+                  )}
+                  {record.approval.comment && <p>{record.approval.comment}</p>}
+                </div>
+              </div>
+            )}
+
+            {isRejected && record.resolution && (
+              <div className="detail-resolution" role="note">
+                <Ban size={17} aria-hidden="true" />
+                <div>
+                  <strong>Why this was rejected</strong>
+                  <p>{record.resolution}</p>
+                </div>
+              </div>
+            )}
+
+            {!isRejected && record.resolution && (
+              <div
+                className="detail-resolution detail-resolution--positive"
+                role="note"
+              >
+                <CheckCircle2 size={17} aria-hidden="true" />
+                <div>
+                  <strong>Outcome</strong>
+                  <p>{record.resolution}</p>
+                </div>
+              </div>
+            )}
+
+            <div className="detail-grid">
+              <section className="detail-card detail-card--assignee">
+                <h2 className="detail-card__title">Assigned to</h2>
+                <div className="detail-person">
+                  <span className="detail-person__avatar" aria-hidden="true">
+                    {record.assignee.initials}
+                  </span>
+                  <span className="detail-person__body">
+                    <strong>{record.assignee.name}</strong>
+                    <small>{record.assignee.team}</small>
+                  </span>
+                  <button type="button" className="detail-person__action">
+                    <MessageSquare size={14} aria-hidden="true" />
+                    Message
+                  </button>
+                </div>
+              </section>
+
+              <section className="detail-card">
+                <h2 className="detail-card__title">
+                  {kindLabel(record.kind)} details
+                </h2>
+                <dl className="detail-pairs">
+                  <div>
+                    <dt>Reported</dt>
+                    <dd>{formatDateTime(record.requestedAt)}</dd>
+                  </div>
+                  <div>
+                    <dt>Category</dt>
+                    <dd>{record.category}</dd>
+                  </div>
+                  {record.service && (
+                    <div>
+                      <dt>Service</dt>
+                      <dd>{record.service}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Reference</dt>
+                    <dd>{record.id}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section className="detail-card">
+                <h2 className="detail-card__title">Reported by</h2>
+                <div className="detail-person">
+                  <span
+                    className="detail-person__avatar detail-person__avatar--alt"
+                    aria-hidden="true"
+                  >
+                    <User size={15} />
+                  </span>
+                  <span className="detail-person__body">
+                    <strong>{record.requester.name}</strong>
+                    <small>{record.requester.department}</small>
+                    {record.requester.email && (
+                      <small>{record.requester.email}</small>
+                    )}
+                  </span>
+                </div>
+              </section>
+
+              <section className="detail-card">
+                <h2 className="detail-card__title">Location</h2>
+                <p className="detail-card__location">
+                  <MapPin size={15} aria-hidden="true" />
+                  {record.location}
+                </p>
+              </section>
+            </div>
+
+            <section className="detail-card detail-card--block">
+              <h2 className="detail-card__title">Description</h2>
+              <p className="detail-copy">{record.description}</p>
+            </section>
+
+            <section className="detail-card detail-card--block">
+              <div className="detail-card__head">
+                <h2 className="detail-card__title">
+                  Attachments{' '}
+                  <span className="detail-badge">{record.attachments.length}</span>
+                </h2>
+                {record.attachments.length > 0 && (
+                  <button
+                    type="button"
+                    className="detail-link"
+                    onClick={() => setTab('attachments')}
+                  >
+                    View all
+                  </button>
+                )}
+              </div>
+
+              {record.attachments.length === 0 ? (
+                <p className="detail-muted">No files were attached.</p>
+              ) : (
+                <ul className="detail-files detail-files--preview">
+                  {record.attachments.slice(0, 3).map((attachment) => (
+                    <li key={attachment.id} className="detail-file">
+                      <span className="detail-file__icon" aria-hidden="true">
+                        <FileText size={15} />
+                      </span>
+                      <span className="detail-file__name">{attachment.name}</span>
+                      <span className="detail-file__size">
+                        {formatFileSize(attachment.sizeKb)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
+
+        {tab === 'updates' && (
+          <div
+            className="detail-panel"
+            role="tabpanel"
+            id="panel-updates"
+            aria-labelledby="tab-updates"
+          >
+            <section className="detail-card detail-card--block">
+              <h2 className="detail-card__title">History</h2>
+              <ol className="detail-timeline">
+                {history.map((update, index) => (
+                  <li
+                    key={`${update.at}-${update.label}-${index}`}
+                    className="detail-timeline__item"
+                  >
+                    <span className="detail-timeline__dot" aria-hidden="true" />
+                    <div className="detail-timeline__content">
+                      <div className="detail-timeline__top">
+                        <strong>{update.label}</strong>
+                        <time dateTime={update.at}>
+                          {formatDateTime(update.at)}
+                        </time>
+                      </div>
+                      {update.note && <p>{update.note}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
+        )}
+
+        {tab === 'attachments' && (
+          <div
+            className="detail-panel"
+            role="tabpanel"
+            id="panel-attachments"
+            aria-labelledby="tab-attachments"
+          >
+            <section className="detail-card detail-card--block">
+              <div className="detail-card__head">
+                <h2 className="detail-card__title">
+                  Attachments{' '}
+                  <span className="detail-badge">{record.attachments.length}</span>
+                </h2>
+                <button type="button" className="detail-link">
+                  <Paperclip size={13} aria-hidden="true" />
+                  Add attachment
+                </button>
+              </div>
+
+              {record.attachments.length === 0 ? (
+                <p className="detail-muted">
+                  No files were attached to this request.
+                </p>
+              ) : (
+                <ul className="detail-files">
+                  {record.attachments.map((attachment) => (
+                    <li key={attachment.id} className="detail-file">
+                      <span className="detail-file__icon" aria-hidden="true">
+                        <FileText size={15} />
+                      </span>
+                      <span className="detail-file__name">{attachment.name}</span>
+                      <span className="detail-file__size">
+                        {formatFileSize(attachment.sizeKb)}
+                      </span>
+                      <button type="button" className="detail-file__open">
+                        Open
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
+
+        <form className="detail-composer" onSubmit={handleSend}>
+          <label className="sr-only" htmlFor="detail-message">
+            Add an update or message
+          </label>
+          <input
+            id="detail-message"
+            type="text"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Add an update or message…"
+          />
+          <button
+            type="button"
+            className="detail-composer__icon"
+            aria-label="Attach a file"
+          >
+            <Paperclip size={16} aria-hidden="true" />
+          </button>
+          <button
+            type="submit"
+            className="detail-composer__send"
+            aria-label="Send message"
+            disabled={!draft.trim()}
+          >
+            <Send size={15} aria-hidden="true" />
+          </button>
+        </form>
+      </article>
+      </div>
+      <BottomNav />
+    </div>
+  );
+}
+
+export default RequestDetail;

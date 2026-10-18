@@ -1,0 +1,311 @@
+/* ==========================================================================
+   Left side navigation
+   --------------------------------------------------------------------------
+   Desktop (>=1024px): a fixed rail pinned to the left, always visible, with
+   the page content shifted clear of it.
+   Phones and tablets: the same rail becomes an off-canvas drawer that slides
+   in from the left behind the menu button in the app header.
+   ========================================================================== */
+
+:root {
+  --side-nav-width: 236px;
+  --side-nav-gap: 16px;
+  --side-nav-space: 0px;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --side-nav-space: calc(var(--side-nav-width) + (var(--side-nav-gap) * 2));
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Backdrop (drawer only)
+   -------------------------------------------------------------------------- */
+
+.side-nav__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  padding: 0;
+  border: 0;
+  background: var(--overlay);
+  opacity: 0;
+  visibility: hidden;
+  cursor: pointer;
+  transition: opacity 0.24s ease, visibility 0.24s ease;
+}
+
+.side-nav__backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* --------------------------------------------------------------------------
+   Rail / drawer
+   -------------------------------------------------------------------------- */
+
+.side-nav {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(86vw, 312px);
+  padding: calc(18px + var(--safe-top)) 14px
+    calc(22px + var(--safe-bottom));
+  border-radius: 0 22px 22px 0;
+  color: #fff;
+  background: linear-gradient(180deg, #173565 0%, #112850 55%, #0c1e3e 100%);
+  box-shadow: 0 24px 48px rgba(8, 22, 46, 0.4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(-104%);
+  visibility: hidden;
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0.28, 1),
+    visibility 0.28s ease;
+}
+
+.side-nav.is-open {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+/* --------------------------------------------------------------------------
+   Brand row
+   -------------------------------------------------------------------------- */
+
+.side-nav__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 2px 0 4px;
+}
+
+.side-nav__brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.side-nav__logo {
+  display: block;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+  box-shadow: 0 14px 30px rgba(6, 20, 46, 0.5),
+    0 0 0 3px rgba(255, 255, 255, 0.2);
+}
+
+.side-nav__close {
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.side-nav__close:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.side-nav__close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+
+/* --------------------------------------------------------------------------
+   Links
+   -------------------------------------------------------------------------- */
+
+.side-nav__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.side-nav__group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.side-nav__group-label {
+  margin: 0 0 4px;
+  padding: 0 13px;
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.side-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.side-nav__item:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+}
+
+.side-nav__item.is-active {
+  background: #fff;
+  color: #16305c;
+  font-weight: 600;
+  box-shadow: 0 10px 22px rgba(4, 14, 34, 0.3);
+}
+
+.side-nav__item.is-active .side-nav__icon svg {
+  color: #1d4ed8;
+}
+
+.side-nav__item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+
+.side-nav__icon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.side-nav__label {
+  min-width: 0;
+}
+
+.side-nav__badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   Footer card
+   -------------------------------------------------------------------------- */
+
+.side-nav__footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.82);
+  text-decoration: none;
+  transition: background 0.18s ease;
+}
+
+.side-nav__footer:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.side-nav__footer:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+
+.side-nav__footer-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.side-nav__footer-text strong {
+  font-size: 11.5px;
+}
+
+.side-nav__footer-text small {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 10.5px;
+}
+
+/* --------------------------------------------------------------------------
+   Desktop: permanent rail
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 1024px) {
+  .side-nav__backdrop {
+    display: none;
+  }
+
+  .side-nav,
+  .side-nav.is-open {
+    top: var(--side-nav-gap);
+    bottom: var(--side-nav-gap);
+    left: var(--side-nav-gap);
+    z-index: 30;
+    width: var(--side-nav-width);
+    padding: 20px 14px;
+    border-radius: 22px;
+    box-shadow: 0 20px 44px rgba(10, 28, 60, 0.28);
+    transform: none;
+    visibility: visible;
+    transition: none;
+  }
+
+  .side-nav__head {
+    padding-top: 4px;
+  }
+
+  .side-nav__close {
+    display: none;
+  }
+
+  /* The rail is fixed, so every page wrapper reserves its footprint. */
+  body .page-shell,
+  body .home-wrapper,
+  body .form-page {
+    padding-left: calc(var(--side-nav-space) + 24px);
+  }
+
+  /* The rail replaces the header menu button on desktop. */
+  .app-header .app-header__menu-btn {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-nav,
+  .side-nav__backdrop {
+    transition: none;
+  }
+}
