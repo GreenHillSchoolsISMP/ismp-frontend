@@ -55,8 +55,6 @@ const Home: React.FC = () => {
         : ''
   );
 
-  const recentTickets = useMemo(() => tickets.slice(0, 3), [tickets]);
-
   // "Popular questions" are drawn from the department FAQs stored in the
   // backend — the first question of each department that has FAQs.
   const popularFaqs = useMemo<Array<Faq & { departmentName: string }>>(
@@ -184,22 +182,6 @@ const Home: React.FC = () => {
                 View all my requests <ChevronRight size={14} aria-hidden="true" />
               </button>
             </div>
-          </div>
-        )}
-
-        {lookup.status === 'idle' && recentTickets.length > 0 && (
-          <div className="track-recent">
-            <span className="track-recent__label">Recent:</span>
-            {recentTickets.map((ticket) => (
-              <button
-                key={ticket.id}
-                type="button"
-                className="track-chip"
-                onClick={() => navigate(`/tickets/${ticket.id}`)}
-              >
-                {ticket.id}
-              </button>
-            ))}
           </div>
         )}
       </section>
