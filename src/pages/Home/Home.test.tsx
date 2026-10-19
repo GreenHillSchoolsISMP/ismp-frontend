@@ -54,8 +54,12 @@ describe('Home Component', () => {
 
   it('renders the action cards with learn more options', () => {
     renderHome();
-    expect(screen.getByText("Something isn't right? Let us know.")).toBeInTheDocument();
-    expect(screen.getByText("Need something done? Submit a request.")).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: /Report\s*Incident/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: /Request\s*Service/i })
+    ).toBeInTheDocument();
 
     const learnMoreElements = screen.getAllByText(/Learn more/i);
     expect(learnMoreElements.length).toBe(2);

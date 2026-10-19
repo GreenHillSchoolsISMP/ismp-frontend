@@ -203,7 +203,6 @@ const Home: React.FC = () => {
             <br />
             Incident
           </h3>
-          <p>Something isn&apos;t right? Let us know.</p>
           <div className="card-footer">
             <button
               type="button"
@@ -241,7 +240,6 @@ const Home: React.FC = () => {
             <br />
             Service
           </h3>
-          <p>Need something done? Submit a request.</p>
           <div className="card-footer">
             <button
               type="button"
