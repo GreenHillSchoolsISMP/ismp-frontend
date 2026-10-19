@@ -10,6 +10,7 @@
 :root {
   --side-nav-width: 236px;
   --side-nav-gap: 16px;
+  --side-nav-radius: 24px;
   --side-nav-space: 0px;
 }
 
@@ -47,26 +48,34 @@
 
 .side-nav {
   position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
+  top: calc(10px + var(--safe-top));
+  bottom: calc(10px + var(--safe-bottom));
+  left: 10px;
   z-index: 61;
   display: flex;
   flex-direction: column;
   gap: 18px;
   width: min(86vw, 312px);
-  padding: calc(18px + var(--safe-top)) 14px
-    calc(22px + var(--safe-bottom));
-  border-radius: 0 22px 22px 0;
+  padding: 16px 12px;
+  border-radius: var(--side-nav-radius);
   color: #fff;
   background: linear-gradient(180deg, #173565 0%, #112850 55%, #0c1e3e 100%);
   box-shadow: 0 24px 48px rgba(8, 22, 46, 0.4);
   overflow-y: auto;
   overscroll-behavior: contain;
-  transform: translateX(-104%);
+  /* Scrolls, but the scrollbar itself stays out of sight. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  transform: translateX(calc(-100% - 26px));
   visibility: hidden;
   transition: transform 0.28s cubic-bezier(0.32, 0.72, 0.28, 1),
     visibility 0.28s ease;
+}
+
+.side-nav::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .side-nav.is-open {
@@ -275,7 +284,7 @@
     z-index: 30;
     width: var(--side-nav-width);
     padding: 20px 14px;
-    border-radius: 22px;
+    border-radius: var(--side-nav-radius);
     box-shadow: 0 20px 44px rgba(10, 28, 60, 0.28);
     transform: none;
     visibility: visible;
