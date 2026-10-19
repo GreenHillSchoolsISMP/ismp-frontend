@@ -585,3 +585,26 @@
     font-size: 25px;
   }
 }
+
+/* Phones: the FAQ cards are image-only. The department name label and the
+   tagline overlay are kept for tablet/desktop only, so on a phone the photo
+   itself fills the whole card and stays readable at small sizes. */
+@media (max-width: 767.98px) {
+  .faqs-grid {
+    gap: 10px;
+  }
+
+  .faq-label,
+  .faq-overlay {
+    display: none;
+  }
+
+  .faq-item {
+    border-radius: 14px;
+  }
+
+  .faq-image-container {
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+}
