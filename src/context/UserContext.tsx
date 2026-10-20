@@ -33,8 +33,8 @@ const DEFAULT_PROFILE: UserProfile = {
   email: 'okello.john@greenhill.edu',
   phone: '+256 72 000 0000',
   campus: 'GreenHill Kibuli Campus',
-  department: 'Administration',
-  role: 'Staff',
+  department: 'ICT Department',
+  role: 'Teacher',
   bio: 'Front office coordinator at GreenHill Schools.',
   avatar: '',
 };
