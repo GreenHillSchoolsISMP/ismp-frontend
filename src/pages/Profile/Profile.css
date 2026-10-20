@@ -271,6 +271,113 @@
   margin: 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* Devices (fed by /api/v1/profile/)                                  */
+/* ------------------------------------------------------------------ */
+
+.profile-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+  margin: 4px 0 0;
+}
+
+.profile-sessions .profile-form__head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.profile-devices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-device {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-alt);
+}
+
+.profile-device--empty {
+  justify-content: center;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.profile-device__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.profile-device__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.profile-device__name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.profile-device__network {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.profile-device__badge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--success);
+  background: var(--success-soft);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+.profile-device__revoke {
+  margin-left: auto;
+  font-size: 12.5px;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+
+.profile-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.profile-footer .btn {
+  flex: 1;
+  min-width: 160px;
+  justify-content: center;
+}
+
 @media (min-width: 768px) {
   .profile-row {
     display: grid;
