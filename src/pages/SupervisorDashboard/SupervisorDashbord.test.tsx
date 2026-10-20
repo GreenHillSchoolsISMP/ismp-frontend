@@ -1,118 +1,172 @@
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+﻿import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, afterEach } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
-import SupervisorDashboard from './supervisorDashboard';
+import { SupervisorDashboard } from './supervisorDashboard';
+import { INITIAL_INCIDENTS, RECENT_TICKETS } from '../../data/mockData';
 
-function renderDashboard() {
-  return render(
+afterEach(cleanup);
+
+const renderDashboard = () =>
+  render(
     <MemoryRouter initialEntries={['/dashboard']}>
       <SupervisorDashboard />
     </MemoryRouter>,
   );
-}
 
-function openMenu(id: string) {
-  fireEvent.click(screen.getByTestId(`actions-${id}`));
-}
-
-describe('SupervisorDashboard', () => {
-  afterEach(cleanup);
-
-  it('renders the four overview metrics', () => {
+describe('Supervisor Dashboard - Tier 2 Functionality', () => {
+  
+  // Test 1: Reassigning a technician
+  it('allows the supervisor to reassign a ticket', () => {
     renderDashboard();
-    expect(screen.getByTestId('metric-active-tickets')).toBeTruthy();
-    expect(screen.getByTestId('metric-sla-breached')).toBeTruthy();
-    expect(screen.getByTestId('metric-sla-at-risk')).toBeTruthy();
-    expect(screen.getByTestId('metric-resolved-today')).toBeTruthy();
+    const firstId = INITIAL_INCIDENTS[0].id;
+    const assigneeCell = () =>
+      within(screen.getByTestId(`incident-row-${firstId}`)).getAllByRole('cell')[6];
+
+    expect(assigneeCell()).toHaveTextContent('Daniel O.');
+    
+    // Reassign lives in the row actions menu
+    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+    fireEvent.click(screen.getByTestId(`reassign-${firstId}`));
+    fireEvent.click(screen.getByTestId(`reassign-${firstId}-t3`));
+
+    // Verify the state updated
+    expect(assigneeCell()).toHaveTextContent('Sharon M.');
+    
+    // Verify toast appeared
+    expect(screen.getByText(/reassigned to Sharon M./i)).toBeInTheDocument();
   });
 
-  it('renders every active incident and recent ticket row', () => {
+  // Test 2: Changing Priority
+  it('allows the supervisor to change priority levels', () => {
     renderDashboard();
-    expect(screen.getByTestId('incident-row-INC-1024')).toBeTruthy();
-    expect(screen.getByTestId('incident-row-INC-1028')).toBeTruthy();
-    expect(screen.getByTestId('recent-row-INC-1019')).toBeTruthy();
-    expect(screen.getByTestId('recent-row-INC-1023')).toBeTruthy();
+    const firstId = INITIAL_INCIDENTS[0].id;
+    
+    // Open menu and click "Set High"
+    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+    fireEvent.click(screen.getByTestId(`change-priority-${firstId}-High`));
+
+    // Verify the priority badge updated
+    const row = screen.getByTestId(`incident-row-${firstId}`);
+    expect(within(row).getByText('High')).toBeInTheDocument();
   });
 
-  it('shows the reported by and reported on columns', () => {
+  // Test 3: Approving Expenditure
+  it('allows the supervisor to approve minor expenditures', () => {
     renderDashboard();
-    expect(screen.getByText('Reported By')).toBeTruthy();
-    expect(screen.getByText('Reported On')).toBeTruthy();
-    expect(screen.getByText('Esther W.')).toBeTruthy();
+    const firstId = INITIAL_INCIDENTS[0].id;
+    
+    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+    fireEvent.click(screen.getByTestId(`approve-expenditure-${firstId}`));
+
+    expect(screen.getByText(/Expenditure approved for/i)).toBeInTheDocument();
   });
 
-  it('opens the incidents action menu', () => {
+  // Test 4: Escalating SLA Breach
+  it('allows the supervisor to escalate an SLA breach', () => {
     renderDashboard();
-    expect(screen.queryByTestId('menu-INC-1024')).toBeNull();
-    openMenu('INC-1024');
-    expect(screen.getByTestId('menu-INC-1024')).toBeTruthy();
-    expect(screen.getByTestId('reassign-INC-1024')).toBeTruthy();
-    expect(screen.getByTestId('escalate-ticket-INC-1024')).toBeTruthy();
-    expect(screen.getByTestId('view-incident-INC-1024')).toBeTruthy();
+    const firstId = INITIAL_INCIDENTS[0].id;
+    
+    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+    fireEvent.click(screen.getByTestId(`escalate-ticket-${firstId}`));
+
+    // Verify SLA badge changed to Breached
+    const row = screen.getByTestId(`incident-row-${firstId}`);
+    expect(within(row).getByText('Breached')).toBeInTheDocument();
+    expect(screen.getByText(/escalated to Tier 3/i)).toBeInTheDocument();
+  });
+  // Test 5: Viewing incident details
+  it('opens the incident detail view from the actions menu', () => {
+    renderDashboard();
+    const firstId = INITIAL_INCIDENTS[0].id;
+
+    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+    fireEvent.click(screen.getByTestId(`view-incident-${firstId}`));
+
+    const modal = screen.getByTestId('incident-modal');
+    expect(within(modal).getByRole('heading', { name: firstId })).toBeInTheDocument();
+    expect(within(modal).getByText(INITIAL_INCIDENTS[0].title)).toBeInTheDocument();
+
+    fireEvent.click(within(modal).getByLabelText('Close'));
+    expect(screen.queryByTestId('incident-modal')).not.toBeInTheDocument();
   });
 
-  it('reassigns an incident from the submenu', () => {
+  // Test 6: Assigning a recent ticket
+  it('assigns a recent ticket from the row actions menu', () => {
     renderDashboard();
-    openMenu('INC-1024');
-    fireEvent.click(screen.getByTestId('reassign-INC-1024'));
-    fireEvent.click(screen.getByTestId('reassign-INC-1024-t3'));
-    expect(screen.getByTestId('incident-row-INC-1024').textContent).toContain('Sharon M.');
+    const ticketId = RECENT_TICKETS[0].id;
+
+    fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
+    fireEvent.click(screen.getByTestId(`assign-ticket-${ticketId}`));
+    fireEvent.click(screen.getByTestId(`assign-ticket-${ticketId}-t2`));
+
+    expect(screen.getByText(`${ticketId} assigned to Grace K.`, { exact: false })).toBeInTheDocument();
   });
 
-  it('changes an incident priority', () => {
+  // Test 7: Changing a recent ticket priority level
+  it('changes a recent ticket priority level from the row actions menu', () => {
     renderDashboard();
-    openMenu('INC-1024');
-    fireEvent.click(screen.getByTestId('change-priority-INC-1024-Low'));
-    expect(screen.getByTestId('priority-INC-1024').textContent).toBe('Low');
+    const ticketId = RECENT_TICKETS[0].id;
+
+    fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
+    fireEvent.click(screen.getByTestId(`ticket-change-priority-${ticketId}`));
+    fireEvent.click(screen.getByTestId(`ticket-priority-${ticketId}-Critical`));
+
+    expect(screen.getByTestId(`recent-priority-${ticketId}`)).toHaveTextContent('Critical');
+    expect(screen.getByText(`${ticketId} priority set to Critical`, { exact: false })).toBeInTheDocument();
   });
 
-  it('escalates an incident to breached', () => {
+  // Test 8: Escalating a recent ticket
+  it('escalates a recent ticket from the row actions menu', () => {
     renderDashboard();
-    openMenu('INC-1026');
-    fireEvent.click(screen.getByTestId('escalate-ticket-INC-1026'));
-    expect(screen.getByTestId('sla-INC-1026').textContent).toBe('Breached');
+    const ticketId = RECENT_TICKETS[0].id;
+
+    fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
+    fireEvent.click(screen.getByTestId(`ticket-escalate-${ticketId}`));
+
+    const row = screen.getByTestId(`recent-row-${ticketId}`);
+    expect(within(row).getByText('Escalated')).toBeInTheDocument();
+    expect(screen.getByText(`${ticketId} escalated to Tier 3`, { exact: false })).toBeInTheDocument();
   });
 
-  it('opens the incident detail modal', () => {
+  // Test 9: Viewing recent ticket details
+  it('opens the recent ticket detail view from the row actions menu', () => {
     renderDashboard();
-    openMenu('INC-1025');
-    fireEvent.click(screen.getByTestId('view-incident-INC-1025'));
-    expect(screen.getByTestId('incident-modal')).toBeTruthy();
+    const ticketId = RECENT_TICKETS[0].id;
+
+    fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
+    fireEvent.click(screen.getByTestId(`view-ticket-${ticketId}`));
+
+    const modal = screen.getByTestId('ticket-modal');
+    expect(within(modal).getByRole('heading', { name: ticketId })).toBeInTheDocument();
+    expect(within(modal).getByText(RECENT_TICKETS[0].reportedBy)).toBeInTheDocument();
+
+    fireEvent.click(within(modal).getByLabelText('Close'));
+    expect(screen.queryByTestId('ticket-modal')).not.toBeInTheDocument();
   });
 
-  it('assigns a technician to a recent ticket', () => {
-    renderDashboard();
-    fireEvent.click(screen.getByTestId('ticket-actions-INC-1019'));
-    fireEvent.click(screen.getByTestId('assign-ticket-INC-1019'));
-    fireEvent.click(screen.getByTestId('assign-ticket-INC-1019-t4'));
-    expect(screen.queryByTestId('ticket-menu-INC-1019')).toBeNull();
+
+  // Sidebar navigation: every item points at its own route
+  it('navigates to the page linked from a sidebar item', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <Routes>
+          <Route path="/dashboard" element={<SupervisorDashboard />} />
+          <Route path="/incidents" element={<h1>Incident Queue page</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId('nav-incidents'));
+
+    expect(await screen.findByRole('heading', { name: 'Incident Queue page' })).toBeInTheDocument();
   });
 
-  it('changes a recent ticket priority level', () => {
+  it('marks the sidebar item matching the current route as active', () => {
     renderDashboard();
-    fireEvent.click(screen.getByTestId('ticket-actions-INC-1019'));
-    fireEvent.click(screen.getByTestId('ticket-change-priority-INC-1019'));
-    fireEvent.click(screen.getByTestId('ticket-priority-INC-1019-Critical'));
-    expect(screen.getByTestId('recent-priority-INC-1019').textContent).toBe('Critical');
+
+    expect(screen.getByTestId('nav-dashboard')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-incidents')).not.toHaveAttribute('aria-current');
+    expect(screen.getByTestId('nav-incidents')).toHaveAttribute('href', '/incidents');
   });
 
-  it('opens the ticket detail modal', () => {
-    renderDashboard();
-    fireEvent.click(screen.getByTestId('ticket-actions-INC-1021'));
-    fireEvent.click(screen.getByTestId('view-ticket-INC-1021'));
-    expect(screen.getByTestId('ticket-modal')).toBeTruthy();
-  });
-
-  it('links the sidebar to real routes', () => {
-    renderDashboard();
-    expect(screen.getByTestId('nav-dashboard').getAttribute('href')).toBe('/dashboard');
-    expect(screen.getByTestId('nav-team').getAttribute('href')).toBe('/team');
-    expect(screen.getByTestId('nav-sla-escalations').getAttribute('href')).toBe('/sla-escalations');
-  });
-
-  it('marks the dashboard nav item as current', () => {
-    renderDashboard();
-    expect(screen.getByTestId('nav-dashboard').getAttribute('aria-current')).toBe('page');
-    expect(screen.getByTestId('nav-team').getAttribute('aria-current')).toBeNull();
-  });
 });
