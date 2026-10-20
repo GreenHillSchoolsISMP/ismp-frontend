@@ -1,47 +1,9 @@
-<<<<<<< HEAD
-// import axios from "axios";
-
-// export type HealthResponse = {
-//   status: string;
-// };
-
-// export const apiClient = axios.create({
-//   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1",
-//   timeout: 10_000,
-//   headers: {
-//     Accept: "application/json"
-//   }
-// });
-
-// export async function getHealth(): Promise<HealthResponse> {
-//   const response = await apiClient.get<HealthResponse>("/health/");
-//   return response.data;
-// }
-
-
-import axios from "axios";
-=======
 import axios, { AxiosError } from "axios";
->>>>>>> 09261dacecf1abe175afb105b6dad35f1cf67c06
 
 export type HealthResponse = {
   status: string;
 };
 
-<<<<<<< HEAD
-// 1. ADDED THIS TYPE: Defines what a department item looks like coming from your backend database
-export type DepartmentResponse = {
-  id: string;
-  name: string;
-  shortName: string;
-  tagline: string;
-  image: string;
-};
-
-export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "https://ismp-backend.onrender.com/api/v1/categories/",
-  timeout: 60_000,
-=======
 /**
  * Single HTTP client for the GreenHill ISMP backend (Django REST Framework).
  *
@@ -52,7 +14,6 @@ export const apiClient = axios.create({
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1",
   timeout: 15_000,
->>>>>>> 09261dacecf1abe175afb105b6dad35f1cf67c06
   headers: {
     Accept: "application/json",
   },
@@ -130,13 +91,10 @@ export async function getHealth(): Promise<HealthResponse> {
   const response = await apiClient.get<HealthResponse>("/health/");
   return response.data;
 }
-<<<<<<< HEAD
 
 // 2. ADDED THIS FUNCTION: Fetches the data array from your server
-export async function getDepartments(): Promise<DepartmentResponse[]> {
+export async function getDepartments(): Promise<PaymentResponse[]> {
   // If your endpoint is something like "/categories/" or "/incident-types/", replace "/categories/" below with that path string
-  const response = await apiClient.get<DepartmentResponse[]>("/categories/"); 
+  const response = await apiClient.get<PaymentResponse[]>("/categories/"); 
   return response.data;
 }
-=======
->>>>>>> 09261dacecf1abe175afb105b6dad35f1cf67c06
