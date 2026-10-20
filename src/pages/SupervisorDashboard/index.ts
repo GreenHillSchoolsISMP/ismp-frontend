@@ -1,1 +1,1 @@
-export { SupervisorDashboard as default, SupervisorDashboard } from './supervisorDashboard';
+export { SupervisorDashboard } from './supervisorDashboard';
