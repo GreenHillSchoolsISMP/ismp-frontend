@@ -91,3 +91,10 @@ export async function getHealth(): Promise<HealthResponse> {
   const response = await apiClient.get<HealthResponse>("/health/");
   return response.data;
 }
+
+// 2. ADDED THIS FUNCTION: Fetches the data array from your server
+export async function getDepartments(): Promise<PaymentResponse[]> {
+  // If your endpoint is something like "/categories/" or "/incident-types/", replace "/categories/" below with that path string
+  const response = await apiClient.get<PaymentResponse[]>("/categories/"); 
+  return response.data;
+}

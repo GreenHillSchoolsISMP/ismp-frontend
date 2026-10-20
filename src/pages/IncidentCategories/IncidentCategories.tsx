@@ -34,9 +34,8 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
   const params = useParams<{ categoryId?: string }>();
   const [query, setQuery] = useState('');
   const copy = COPY[mode];
+  
   const { departments, isLoading, isError, refetch } = useDepartments();
-  // The highlight row is owned by the backend (`/departments/popular/`); the
-  // bundled catalogue answers only when the API cannot.
   const { popular: popularEntries } = usePopularDepartments();
 
   const activeCategoryId = params.categoryId;
@@ -72,7 +71,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
         department.name.toLowerCase().includes(needle) ||
         department.shortName.toLowerCase().includes(needle) ||
         department.tagline.toLowerCase().includes(needle) ||
-        department.description.toLowerCase().includes(needle)
+        (department.description && department.description.toLowerCase().includes(needle))
     );
   }, [departments, trimmedQuery]);
 
@@ -161,51 +160,51 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
       )}
 
       {!isLoading && !isError && (
-      <section>
-        <h2 className="categories-section-title">
-          {trimmedQuery ? `Results (${filtered.length})` : 'All Departments'}
-        </h2>
+        <section>
+          <h2 className="categories-section-title">
+            {trimmedQuery ? `Results (${filtered.length})` : 'All Departments'}
+          </h2>
 
-        {filtered.length === 0 ? (
-          <div className="empty-state">
-            <h3>No categories found</h3>
-            <p>
-              Nothing matched “{trimmedQuery}”. Try a different word, or clear
-              the search to see every department.
-            </p>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setQuery('')}
-            >
-              Clear search
-            </button>
-          </div>
-        ) : (
-          <div className="categories-grid">
-            {filtered.map((department) => (
+          {filtered.length === 0 ? (
+            <div className="empty-state">
+              <h3>No categories found</h3>
+              <p>
+                Nothing matched “{trimmedQuery}”. Try a different word, or clear
+                the search to see every department.
+              </p>
               <button
-                key={department.id}
                 type="button"
-                className={`category-card${
-                  activeCategoryId === department.id ? ' is-active' : ''
-                }`}
-                onClick={() => navigate(`${copy.basePath}/${department.id}`)}
+                className="btn btn-ghost"
+                onClick={() => setQuery('')}
               >
-                <span className="category-card__media">
-                  <img src={department.image} alt="" loading="lazy" />
-                </span>
-                <span className="category-card__body">
-                  <span className="category-card__name">{department.name}</span>
-                  <span className="category-card__tagline">
-                    {department.tagline}
-                  </span>
-                </span>
+                Clear search
               </button>
-            ))}
-          </div>
-        )}
-      </section>
+            </div>
+          ) : (
+            <div className="categories-grid">
+              {filtered.map((department) => (
+                <button
+                  key={department.id}
+                  type="button"
+                  className={`category-card${
+                    activeCategoryId === department.id ? ' is-active' : ''
+                  }`}
+                  onClick={() => navigate(`${copy.basePath}/${department.id}`)}
+                >
+                  <span className="category-card__media">
+                    <img src={department.image} alt="" loading="lazy" />
+                  </span>
+                  <span className="category-card__body">
+                    <span className="category-card__name">{department.name}</span>
+                    <span className="category-card__tagline">
+                      {department.tagline}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       <BottomNav />
