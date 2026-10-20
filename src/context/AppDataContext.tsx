@@ -4,8 +4,19 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import {
+  clearNotifications,
+  fetchBinTickets,
+  fetchMyTickets,
+  fetchNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  setTicketBinState,
+} from '../api/ismp';
+import type { BinTicketDto, NotificationDto } from '../api/types';
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
@@ -13,6 +24,20 @@ import React, {
 
 export type TicketKind = 'incident' | 'service';
 export type TicketStatus = 'Received' | 'In Progress' | 'Resolved';
+
+/** Metadata for a file that was attached to the submitted form. */
+export interface TicketAttachment {
+  name: string;
+  size: number;
+  type: string;
+}
+
+/** Staff member responsible for working on a ticket. */
+export interface TicketAssignee {
+  name: string;
+  role: string;
+  team: string;
+}
 
 export interface Ticket {
   id: string;
@@ -26,6 +51,66 @@ export interface Ticket {
   campus: string;
   status: TicketStatus;
   createdAt: string;
+  assignee?: TicketAssignee;
+  attachments?: TicketAttachment[];
+}
+
+/**
+ * Tickets are routed to the officer who owns the category, so every ticket
+ * always has someone responsible for it.
+ */
+const CATEGORY_ASSIGNEES: Record<string, TicketAssignee> = {
+  ict: { name: 'Daniel Mensah', role: 'IT Support Officer', team: 'ICT' },
+  security: { name: 'Samuel Adeyemi', role: 'Security Supervisor', team: 'Security' },
+  facilities: {
+    name: 'Grace Owusu',
+    role: 'Facilities Coordinator',
+    team: 'Facilities Management',
+  },
+  transport: { name: 'Ibrahim Bello', role: 'Transport Officer', team: 'Transport' },
+  'student-affairs': {
+    name: 'Naomi Boateng',
+    role: 'Student Affairs Officer',
+    team: 'Student Affairs',
+  },
+  hr: { name: 'Linda Ansah', role: 'HR Officer', team: 'Human Resources' },
+  administration: {
+    name: 'Peter Ayodele',
+    role: 'Administrative Officer',
+    team: 'Administration',
+  },
+  marketing: {
+    name: 'Esther Nwosu',
+    role: 'Communications Officer',
+    team: 'Marketing',
+  },
+  pastoral: { name: 'Rev. John Kariuki', role: 'Pastoral Lead', team: 'Pastoral Care' },
+};
+
+const UNROUTED_ASSIGNEE: TicketAssignee = {
+  name: 'Front Office',
+  role: 'Ticket triage',
+  team: 'Administration',
+};
+
+export function assigneeForCategory(
+  categoryId: string,
+  categoryName = ''
+): TicketAssignee {
+  const direct = CATEGORY_ASSIGNEES[categoryId.trim().toLowerCase()];
+  if (direct) return direct;
+
+  // Tickets that came from the backend carry a numeric department id as their
+  // category, so fall back to the department/category name.
+  const name = categoryName.trim().toLowerCase();
+  if (name) {
+    const match = Object.values(CATEGORY_ASSIGNEES).find(
+      (assignee) => assignee.team.toLowerCase() === name
+    );
+    if (match) return match;
+  }
+
+  return UNROUTED_ASSIGNEE;
 }
 
 export type NotificationKind = 'ticket' | 'reminder' | 'announcement';
@@ -42,10 +127,15 @@ export interface AppNotification {
   message: string;
   createdAt: string;
   read: boolean;
+  /** Set for ticket updates so the notification can open the ticket details. */
+  ticketId?: string;
 }
 
 export interface NewTicketInput {
+  /** Ticket number returned by the backend (e.g. `INC-...` / `SRV-...`). */
+  id: string;
   kind: TicketKind;
+  /** Id of the backend department that owns the ticket. */
   categoryId: string;
   categoryName: string;
   title: string;
@@ -53,78 +143,7 @@ export interface NewTicketInput {
   location: string;
   description: string;
   campus: string;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Seed data (mock backend)                                                   */
-/* -------------------------------------------------------------------------- */
-
-const DAY = 86_400_000;
-
-function seedTickets(): Ticket[] {
-  const now = Date.now();
-  return [
-    {
-      id: 'INC-1001',
-      kind: 'incident',
-      categoryId: 'ict',
-      categoryName: 'ICT / Technology',
-      title: 'Projector will not power on',
-      subcategory: 'classroom-tech',
-      location: 'Classroom 2A',
-      description:
-        'The ceiling-mounted projector in Classroom 2A does not switch on at all.',
-      campus: 'GreenHill Kibuli ',
-      status: 'In Progress',
-      createdAt: new Date(now - 2 * DAY).toISOString(),
-    },
-    {
-      id: 'REQ-1002',
-      kind: 'service',
-      categoryId: 'facilities',
-      categoryName: 'Facilities Management',
-      title: 'Extra chairs for the assembly hall',
-      subcategory: 'furniture',
-      location: 'Assembly Hall',
-      description: 'We need 20 additional chairs for Friday morning assembly.',
-      campus: 'GreenHill Buwate',
-      status: 'Received',
-      createdAt: new Date(now - 6 * 3_600_000).toISOString(),
-    },
-  ];
-}
-
-function seedNotifications(): AppNotification[] {
-  const now = Date.now();
-  return [
-    {
-      id: 'ntf-1',
-      kind: 'ticket',
-      title: 'Ticket INC-1001 updated',
-      message:
-        'The ICT team has started working on your projector issue in Classroom 2A.',
-      createdAt: new Date(now - 5 * 3_600_000).toISOString(),
-      read: false,
-    },
-    {
-      id: 'ntf-2',
-      kind: 'announcement',
-      title: 'New term service hours',
-      message:
-        'Facilities requests submitted after 4:00 PM will be handled the next working day.',
-      createdAt: new Date(now - 2 * DAY).toISOString(),
-      read: false,
-    },
-    {
-      id: 'ntf-3',
-      kind: 'reminder',
-      title: 'Complete your profile',
-      message:
-        'Add your phone number and department so we can reach you faster about your tickets.',
-      createdAt: new Date(now - 4 * DAY).toISOString(),
-      read: true,
-    },
-  ];
+  attachments?: TicketAttachment[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -158,15 +177,83 @@ const TICKETS_KEY = 'ismp.tickets';
 const NOTIFICATIONS_KEY = 'ismp.notifications';
 const BIN_KEY = 'ismp.bin';
 
+/**
+ * The backend uses its own status vocabulary (`OPEN`, `IN_PROGRESS`,
+ * `PENDING`, `RESOLVED`, `CLOSED`); the UI renders three friendlier stages.
+ */
+export function mapTicketStatus(raw: string): TicketStatus {
+  switch (raw) {
+    case 'RESOLVED':
+    case 'CLOSED':
+      return 'Resolved';
+    case 'IN_PROGRESS':
+    case 'PENDING':
+      return 'In Progress';
+    default:
+      return 'Received';
+  }
+}
+
+/** A row from `GET /tickets/` or `GET /tickets/bin/` → the UI ticket shape. */
+export function binTicketToTicket(dto: BinTicketDto): Ticket {
+  return {
+    id: dto.id,
+    kind: dto.kind === 'service' ? 'service' : 'incident',
+    categoryId: String(dto.categoryId ?? ''),
+    categoryName: dto.categoryName ?? '',
+    title: dto.title ?? '',
+    subcategory: dto.subcategory ?? '',
+    location: dto.location ?? '',
+    description: dto.description ?? '',
+    campus: dto.campus ?? '',
+    status: mapTicketStatus(dto.status),
+    createdAt: dto.createdAt,
+  };
+}
+
+/** The same row, kept in the bin with the moment it was removed. */
+export function binTicketToDeletedTicket(dto: BinTicketDto): DeletedTicket {
+  return {
+    ...binTicketToTicket(dto),
+    deletedAt: dto.deletedAt ?? new Date().toISOString(),
+  };
+}
+
+/** `GET /notifications/` → the shape the notifications screen renders. */
+export function dtoToNotification(dto: NotificationDto): AppNotification {
+  const kind: NotificationKind =
+    dto.kind === 'reminder' || dto.kind === 'announcement'
+      ? dto.kind
+      : 'ticket';
+  return {
+    id: String(dto.id),
+    kind,
+    title: dto.title,
+    message: dto.message,
+    createdAt: dto.created_at,
+    read: dto.read,
+  };
+}
+
 interface TicketsContextValue {
   tickets: Ticket[];
   deletedTickets: DeletedTicket[];
-  createTicket: (input: NewTicketInput) => Ticket;
-  trackTicket: (query: string) => Ticket | undefined;
+  /** True while the first backend read is in flight. */
+  isLoading: boolean;
+  /** Set when the backend is unreachable; the local copy stays usable. */
+  syncError: string | null;
+  /**
+   * Store a ticket that the backend has already created. The `id` is the
+   * ticket number returned by the API, so this store only ever mirrors the
+   * backend — it never invents ticket numbers.
+   */
+  recordTicket: (input: NewTicketInput) => Ticket;
+  /** Moves a ticket into the bin (`POST /tickets/<n>/delete/`). */
   deleteTicket: (id: string) => void;
+  /** Pulls a ticket back out of the bin (`POST /tickets/<n>/restore/`). */
   restoreTicket: (id: string) => void;
-  purgeTicket: (id: string) => void;
-  emptyBin: () => void;
+  /** Re-reads my tickets, the bin and my notifications from the backend. */
+  refresh: () => Promise<void>;
 }
 
 interface NotificationsContextValue {
@@ -178,6 +265,7 @@ interface NotificationsContextValue {
   addNotification: (
     notification: Omit<AppNotification, 'id' | 'createdAt' | 'read'>
   ) => void;
+  refresh: () => Promise<void>;
 }
 
 const TicketsContext = createContext<TicketsContextValue | undefined>(undefined);
@@ -185,37 +273,62 @@ const NotificationsContext = createContext<NotificationsContextValue | undefined
   undefined
 );
 
-function nextTicketId(kind: TicketKind, existing: Ticket[]): string {
-  const prefix = kind === 'incident' ? 'INC' : 'REQ';
-  const highest = existing
-    .filter((ticket) => ticket.id.startsWith(prefix))
-    .reduce((max, ticket) => {
-      const numeric = Number.parseInt(ticket.id.split('-')[1] ?? '', 10);
-      return Number.isFinite(numeric) && numeric > max ? numeric : max;
-    }, 1000);
-  return `${prefix}-${highest + 1}`;
-}
-
-function normaliseForMatch(value: string): string {
-  return value.trim().toUpperCase().replace(/\s+/g, '');
-}
-
 export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [tickets, setTickets] = useState<Ticket[]>(() =>
-    load(TICKETS_KEY, seedTickets)
+    load(TICKETS_KEY, () => [] as Ticket[])
   );
   const [notifications, setNotifications] = useState<AppNotification[]>(() =>
-    load(NOTIFICATIONS_KEY, seedNotifications)
+    load(NOTIFICATIONS_KEY, () => [] as AppNotification[])
   );
   const [deletedTickets, setDeletedTickets] = useState<DeletedTicket[]>(() =>
     load(BIN_KEY, () => [] as DeletedTicket[])
   );
+  const [isLoading, setIsLoading] = useState(true);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  /**
+   * A submit that happened while the backend was unreachable is remembered
+   * locally; the cache below is only cleared once every read succeeds.
+   */
+  const loadedFromBackend = useRef(false);
 
   useEffect(() => save(TICKETS_KEY, tickets), [tickets]);
   useEffect(() => save(NOTIFICATIONS_KEY, notifications), [notifications]);
   useEffect(() => save(BIN_KEY, deletedTickets), [deletedTickets]);
+
+  /**
+   * Everything on this screen is owned by the backend: the list of my
+   * tickets, the bin and my notifications are all read-only mirrors of the
+   * API. A failed read leaves the cached copies in place so the app still
+   * works offline.
+   */
+  const refresh = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [mine, bin, alerts] = await Promise.all([
+        fetchMyTickets(),
+        fetchBinTickets(),
+        fetchNotifications(),
+      ]);
+      setTickets(mine.results.map(binTicketToTicket));
+      setDeletedTickets(bin.results.map(binTicketToDeletedTicket));
+      setNotifications(alerts.map(dtoToNotification));
+      loadedFromBackend.current = true;
+      setSyncError(null);
+    } catch {
+      setSyncError(
+        'Could not reach the server. Showing the data saved on this device.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (loadedFromBackend.current) return;
+    void refresh();
+  }, [refresh]);
 
   const addNotification = useCallback(
     (notification: Omit<AppNotification, 'id' | 'createdAt' | 'read'>) => {
@@ -232,42 +345,25 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
     []
   );
 
-  const createTicket = useCallback(
+  const recordTicket = useCallback(
     (input: NewTicketInput): Ticket => {
-      let created: Ticket | undefined;
-      setTickets((prev) => {
-        const ticket: Ticket = {
-          ...input,
-          id: nextTicketId(input.kind, prev),
-          status: 'Received',
-          createdAt: new Date().toISOString(),
-        };
-        created = ticket;
-        return [ticket, ...prev];
-      });
+      const ticket: Ticket = {
+        ...input,
+        status: 'Received',
+        createdAt: new Date().toISOString(),
+        assignee: assigneeForCategory(input.categoryId),
+      };
+      setTickets((prev) => [
+        ticket,
+        ...prev.filter((item) => item.id !== ticket.id),
+      ]);
 
-      // `setTickets` updater runs synchronously in React, so `created` is set.
-      const ticket = created as Ticket;
-      addNotification({
-        kind: 'ticket',
-        title: `${ticket.kind === 'incident' ? 'Incident' : 'Request'} ${ticket.id} received`,
-        message: `We received "${ticket.title}" and routed it to ${ticket.categoryName}. You can track it any time.`,
-      });
+      // The backend has already stored the ticket and written the "we received
+      // it" notification, so re-read instead of inventing a local copy.
+      void refresh();
       return ticket;
     },
-    [addNotification]
-  );
-
-  const trackTicket = useCallback(
-    (query: string): Ticket | undefined => {
-      const needle = normaliseForMatch(query);
-      if (!needle) return undefined;
-      return tickets.find((ticket) => {
-        const id = normaliseForMatch(ticket.id);
-        return id === needle || id.replace(/[^0-9]/g, '') === needle.replace(/[^0-9]/g, '');
-      });
-    },
-    [tickets]
+    [refresh]
   );
 
   const deleteTicket = useCallback(
@@ -279,8 +375,13 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         ...prev,
       ]);
       setTickets((prev) => prev.filter((ticket) => ticket.id !== id));
+      void setTicketBinState(id, 'delete')
+        .then(() => refresh())
+        .catch(() =>
+          setSyncError('Could not move that ticket to the bin.')
+        );
     },
-    [tickets]
+    [tickets, refresh]
   );
 
   const restoreTicket = useCallback(
@@ -302,48 +403,53 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
       };
       setTickets((prev) => [restored, ...prev]);
       setDeletedTickets((prev) => prev.filter((ticket) => ticket.id !== id));
+      void setTicketBinState(id, 'restore')
+        .then(() => refresh())
+        .catch(() => setSyncError('Could not restore that ticket.'));
     },
-    [deletedTickets]
+    [deletedTickets, refresh]
   );
-
-  const purgeTicket = useCallback((id: string) => {
-    setDeletedTickets((prev) => prev.filter((ticket) => ticket.id !== id));
-  }, []);
-
-  const emptyBin = useCallback(() => setDeletedTickets([]), []);
 
   const markAsRead = useCallback((id: string) => {
     setNotifications((prev) =>
       prev.map((item) => (item.id === id ? { ...item, read: true } : item))
     );
+    const numericId = Number(id);
+    if (Number.isFinite(numericId)) {
+      void markNotificationRead(numericId).catch(() => undefined);
+    }
   }, []);
 
   const markAllAsRead = useCallback(() => {
     setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
+    void markAllNotificationsRead().catch(() => undefined);
   }, []);
 
-  const clearAll = useCallback(() => setNotifications([]), []);
+  const clearAll = useCallback(() => {
+    setNotifications([]);
+    void clearNotifications().catch(() => undefined);
+  }, []);
 
   const ticketsValue = useMemo(
     () => ({
       tickets,
       deletedTickets,
-      createTicket,
-      trackTicket,
+      isLoading,
+      syncError,
+      recordTicket,
       deleteTicket,
       restoreTicket,
-      purgeTicket,
-      emptyBin,
+      refresh,
     }),
     [
       tickets,
       deletedTickets,
-      createTicket,
-      trackTicket,
+      isLoading,
+      syncError,
+      recordTicket,
       deleteTicket,
       restoreTicket,
-      purgeTicket,
-      emptyBin,
+      refresh,
     ]
   );
 
@@ -355,8 +461,16 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
       markAllAsRead,
       clearAll,
       addNotification,
+      refresh,
     }),
-    [notifications, markAsRead, markAllAsRead, clearAll, addNotification]
+    [
+      notifications,
+      markAsRead,
+      markAllAsRead,
+      clearAll,
+      addNotification,
+      refresh,
+    ]
   );
 
   return (

@@ -15,40 +15,79 @@ import {
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { Modal } from '../../components/Modal';
-import { DEPARTMENTS } from '../../data/departments';
-import { INFO_CONTENT, POPULAR_FAQS } from '../../data/content';
+import { useDepartments, useHelpContent } from '../../hooks/useCatalogue';
+import { trackTicket as trackTicketApi } from '../../api/ismp';
+import { toApiError } from '../../api/client';
+import type { TrackTicketDto } from '../../api/types';
+import type { Faq } from '../../data/departments';
 import { useTickets } from '../../context/AppDataContext';
-import { formatRelative } from '../../utils/format';
 import './Home.css';
 
 type LookupState =
   | { status: 'idle' }
+  | { status: 'loading' }
   | { status: 'missing'; query: string }
-  | { status: 'found'; ticketId: string };
+  | { status: 'error'; message: string }
+  | { status: 'found'; ticket: TrackTicketDto };
+
+/** Number of backend FAQs surfaced in the "Popular questions" list. */
+const POPULAR_FAQ_LIMIT = 4;
+
+function statusClass(status: string): string {
+  return status.toLowerCase().replace(/_/g, '-').replace(/\s+/g, '-');
+}
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
-  const { tickets, trackTicket } = useTickets();
+  const { departments } = useDepartments();
+  const { tickets } = useTickets();
 
   const [ticketNumber, setTicketNumber] = useState('');
   const [lookup, setLookup] = useState<LookupState>({ status: 'idle' });
   const [infoKey, setInfoKey] = useState<'incident' | 'service' | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const recentTickets = useMemo(() => tickets.slice(0, 3), [tickets]);
-  const foundTicket =
-    lookup.status === 'found'
-      ? tickets.find((ticket) => ticket.id === lookup.ticketId)
-      : undefined;
+  const infoQuery = useHelpContent(
+    infoKey === 'incident'
+      ? 'report-incident'
+      : infoKey === 'service'
+        ? 'request-service'
+        : ''
+  );
 
-  const handleTrack = (event: React.FormEvent) => {
+  // "Popular questions" are drawn from the department FAQs stored in the
+  // backend — the first question of each department that has FAQs.
+  const popularFaqs = useMemo<Array<Faq & { departmentName: string }>>(
+    () =>
+      departments
+        .flatMap((department) =>
+          department.faqs
+            .slice(0, 1)
+            .map((faq) => ({ ...faq, departmentName: department.name }))
+        )
+        .slice(0, POPULAR_FAQ_LIMIT),
+    [departments]
+  );
+
+  const handleTrack = async (event: React.FormEvent) => {
     event.preventDefault();
-    const match = trackTicket(ticketNumber);
+    const query = ticketNumber.trim();
+    if (!query) return;
 
-    if (match) {
-      setLookup({ status: 'found', ticketId: match.id });
-    } else {
-      setLookup({ status: 'missing', query: ticketNumber.trim() });
+    setLookup({ status: 'loading' });
+    try {
+      const ticket = await trackTicketApi(query);
+      setLookup({ status: 'found', ticket });
+    } catch (error) {
+      const apiError = toApiError(error);
+      if (apiError.status === 404) {
+        setLookup({ status: 'missing', query });
+      } else {
+        setLookup({
+          status: 'error',
+          message: apiError.message || 'Could not reach the ticket service.',
+        });
+      }
     }
   };
 
@@ -79,53 +118,70 @@ const Home: React.FC = () => {
           </button>
         </form>
 
-        {lookup.status === 'missing' && (
-          <p className="track-feedback track-feedback--error" role="status">
-            No ticket found for &ldquo;{lookup.query || 'that number'}&rdquo;.
-            Check the number and try again.
+        {lookup.status === 'loading' && (
+          <p className="track-feedback" role="status">
+            Looking up your ticket…
           </p>
         )}
 
-        {lookup.status === 'found' && foundTicket && (
-          <div className="track-result" role="status">
-            <div className="track-result__head">
-              <span className="track-result__id">{foundTicket.id}</span>
-              <span
-                className={`status-pill status-pill--${foundTicket.status
-                  .toLowerCase()
-                  .replace(' ', '-')}`}
-              >
-                {foundTicket.status}
-              </span>
-            </div>
-            <p className="track-result__title">{foundTicket.title}</p>
-            <p className="track-result__meta">
-              {foundTicket.categoryName} ·{' '}
-              {formatRelative(foundTicket.createdAt)}
-            </p>
-            <button
-              type="button"
-              className="track-result__link"
-              onClick={() => navigate('/requests')}
-            >
-              View all my requests <ChevronRight size={14} aria-hidden="true" />
-            </button>
-          </div>
+        {lookup.status === 'missing' && (
+          <p className="track-feedback track-feedback--error" role="status">
+            No ticket found for &ldquo;{lookup.query}&rdquo;. Check the number
+            and try again.
+          </p>
         )}
 
-        {lookup.status === 'idle' && recentTickets.length > 0 && (
-          <div className="track-recent">
-            <span className="track-recent__label">Recent:</span>
-            {recentTickets.map((ticket) => (
-              <button
-                key={ticket.id}
-                type="button"
-                className="track-chip"
-                onClick={() => setTicketNumber(ticket.id)}
+        {lookup.status === 'error' && (
+          <p className="track-feedback track-feedback--error" role="alert">
+            {lookup.message}
+          </p>
+        )}
+
+        {lookup.status === 'found' && (
+          <div className="track-result" role="status">
+            <div className="track-result__head">
+              <span className="track-result__id">
+                {lookup.ticket.ticket_number}
+              </span>
+              <span
+                className={`status-pill status-pill--${statusClass(
+                  lookup.ticket.status
+                )}`}
               >
-                {ticket.id}
+                {lookup.ticket.status.replace(/_/g, ' ')}
+              </span>
+            </div>
+            <p className="track-result__title">{lookup.ticket.title}</p>
+            <p className="track-result__meta">
+              {lookup.ticket.category_name}
+              {lookup.ticket.department_name
+                ? ` · ${lookup.ticket.department_name}`
+                : ''}
+            </p>
+            <p className="track-result__meta">
+              {lookup.ticket.progress_message}
+            </p>
+            <p className="track-result__meta">
+              Priority {lookup.ticket.priority} · SLA {lookup.ticket.sla}
+            </p>
+            <div className="track-result__actions">
+              <button
+                type="button"
+                className="track-result__link"
+                onClick={() =>
+                  navigate(`/tickets/${lookup.ticket.ticket_number}`)
+                }
+              >
+                View ticket details <ChevronRight size={14} aria-hidden="true" />
               </button>
-            ))}
+              <button
+                type="button"
+                className="track-result__link"
+                onClick={() => navigate('/requests')}
+              >
+                View all my requests <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         )}
       </section>
@@ -147,7 +203,6 @@ const Home: React.FC = () => {
             <br />
             Incident
           </h3>
-          <p>Something isn&apos;t right? Let us know.</p>
           <div className="card-footer">
             <button
               type="button"
@@ -185,7 +240,6 @@ const Home: React.FC = () => {
             <br />
             Service
           </h3>
-          <p>Need something done? Submit a request.</p>
           <div className="card-footer">
             <button
               type="button"
@@ -224,7 +278,7 @@ const Home: React.FC = () => {
       <p className="faqs-hint">Answers and help for every department.</p>
 
       <div className="faqs-grid">
-        {DEPARTMENTS.map((department) => (
+        {departments.map((department) => (
           <button
             key={department.id}
             type="button"
@@ -245,11 +299,11 @@ const Home: React.FC = () => {
       {/* --------------------------- Popular questions --------------------- */}
       <h2 className="popular-title">Popular questions</h2>
       <div className="popular-list">
-        {POPULAR_FAQS.map((faq, index) => {
+        {popularFaqs.map((faq, index) => {
           const isOpen = openFaq === index;
           return (
             <div
-              key={faq.q}
+              key={`${faq.departmentName}-${faq.q}`}
               className={`popular-item${isOpen ? ' is-open' : ''}`}
             >
               <button
@@ -285,19 +339,25 @@ const Home: React.FC = () => {
       <Modal
         open={infoKey !== null}
         onClose={() => setInfoKey(null)}
-        title={infoKey ? INFO_CONTENT[infoKey].title : ''}
+        title={infoQuery.data?.title ?? ''}
         variant="sheet"
       >
-        {infoKey && (
+        {infoQuery.data && (
           <div className="info-body">
-            <p className="info-intro">{INFO_CONTENT[infoKey].intro}</p>
+            <p className="info-intro">{infoQuery.data.text}</p>
             <ul className="info-points">
-              {INFO_CONTENT[infoKey].points.map((point) => (
-                <li key={point}>{point}</li>
+              {infoQuery.data.sections.map((section) => (
+                <li key={section.heading}>
+                  <strong>{section.heading}:</strong> {section.text}
+                </li>
               ))}
             </ul>
-            <p className="info-footnote">{INFO_CONTENT[infoKey].examples}</p>
           </div>
+        )}
+        {infoQuery.isError && (
+          <p className="track-feedback track-feedback--error" role="alert">
+            Help content is unavailable right now.
+          </p>
         )}
       </Modal>
     </div>

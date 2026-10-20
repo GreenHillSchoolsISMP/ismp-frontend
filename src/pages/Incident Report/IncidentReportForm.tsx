@@ -1,6 +1,6 @@
 
 import "./IncidentReportForm.css";
-import React, { ChangeEvent, FormEvent, useMemo, useState } from "react";
+import React, { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Building2,
@@ -11,13 +11,18 @@ import {
   Layers,
   MapPin,
   Send,
-  UserRound,
+  Tags,
   X,
 } from "lucide-react";
 import type { IncidentFormData, IncidentFormErrors } from "./types";
-import type { Department } from "../../data/departments";
-import { DEPARTMENTS } from "../../data/departments";
-import type { Ticket } from "../../context/AppDataContext";
+import type { Department, Option } from "../../data/departments";
+import {
+  useCampuses,
+  useDepartmentSubcategories,
+  useServices,
+} from "../../hooks/useCatalogue";
+import { toApiError } from "../../api/client";
+import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
 import finalLogo from "../../assets/finalloggo.jpeg";
 
@@ -26,22 +31,43 @@ export type FormMode = "incident" | "service";
 interface IncidentReportFormProps {
   /** "incident" (default) or "service". */
   mode?: FormMode;
-  /** Department whose categories populate the dropdown. Defaults to ICT. */
+  /**
+   * Backend department id whose categories/services populate the dropdowns.
+   * Categories, subcategories and campuses are always fetched from the API.
+   */
+  departmentId?: string;
+  /** Department resolved from the API (used for the header label). */
   department?: Department;
-  /** Called with the validated form data. Return the created ticket (optional). */
-  onSubmit?: (data: IncidentFormData) => Ticket | void;
+  /**
+   * Sends the validated form data to the backend. Should return the created
+   * ticket number so it can be shown in the "Request Received" popup.
+   */
+  onSubmit?: (data: IncidentFormData) => Promise<string | void> | string | void;
   /** Invoked when the user finishes after a successful submission. */
   onFinish?: () => void;
   /** Header back button handler. */
   onBack?: () => void;
+  /**
+   * Signed-in reporter shown in the form header. Omitted when nobody is signed
+   * in, in which case no identity is rendered on the form.
+   */
+  reporter?: { name: string; avatar?: string };
+  /** Opens the signed-in reporter's profile when their avatar is tapped. */
+  onOpenProfile?: () => void;
+  /**
+   * Why the form has no choices to offer, if the catalogue could not be read.
+   * Shown above the form so an empty dropdown always has an explanation.
+   */
+  catalogueError?: string;
+  /** Retries the catalogue read that produced `catalogueError`. */
+  onRetryCatalogue?: () => void;
 }
-
-const DEFAULT_DEPARTMENT_ID = "ict";
 
 const INITIAL_DATA: IncidentFormData = {
   title: "",
+  category: "",
   subcategory: "",
-  campus: "GreenHill Kibuli Campus",
+  campus: "",
   location: "",
   description: "",
   attachments: [],
@@ -52,10 +78,18 @@ interface FormCopy {
   subtitle: string;
   titleLabel: string;
   titlePlaceholder: string;
+  /** Service mode: the service dropdown. */
+  categoryLabel: string;
+  categoryPlaceholder: string;
+  /** Incident mode: the single department-subcategory dropdown. */
+  subcategoryLabel: string;
+  subcategoryPlaceholder: string;
   submitLabel: string;
   successTitle: string;
   successBody: string;
   titleError: string;
+  categoryError: string;
+  subcategoryError: string;
 }
 
 const COPY: Record<FormMode, FormCopy> = {
@@ -66,11 +100,19 @@ const COPY: Record<FormMode, FormCopy> = {
     titleLabel: "Incident Type ",
     titlePlaceholder:
       "e.g. Classroom Technical Failure, Campus Outage, Individual Hardware Issue, etc.",
+    categoryLabel: "Category",
+    categoryPlaceholder: "Select a category",
+    subcategoryLabel: "Subcategory",
+    // The parent category is derived from the row the user picks, so the label
+    // only needs to describe the category it belongs to.
+    subcategoryPlaceholder: "Select the closest subcategory",
     submitLabel: "Submit Incident",
     successTitle: "Incident Submitted Successfully",
     successBody:
       "Your incident has been logged and routed to the right department.",
     titleError: "Incident title is required",
+    categoryError: "Please select a category",
+    subcategoryError: "Please select a subcategory",
   },
   service: {
     heading: "Request Service",
@@ -78,47 +120,142 @@ const COPY: Record<FormMode, FormCopy> = {
       "Tell us what you need and we will schedule it with the department.",
     titleLabel: "Service Type or Title",
     titlePlaceholder: "e.g. Extra chairs for assembly, new ID badge...",
+    categoryLabel: "Service",
+    categoryPlaceholder: "Select a service",
+    subcategoryLabel: "Details",
+    subcategoryPlaceholder: "Select an option",
     submitLabel: "Submit Request",
     successTitle: "Request Received!",
-    successBody:
-      "Your request has been received and will be handled shortly.",
+    successBody: "Your request has been received and will be handled shortly.",
     titleError: "Request title is required",
+    categoryError: "Please select a service",
+    subcategoryError: "Please select an option",
   },
 };
 
+const SelectChevron: React.FC = () => (
+  <span className="input-chevron" data-testid="subcategory-chevron">
+    <ChevronDown size={18} />
+  </span>
+);
+
 export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   mode = "incident",
+  departmentId,
   department,
   onSubmit,
   onFinish,
   onBack,
+  reporter,
+  onOpenProfile,
+  catalogueError,
+  onRetryCatalogue,
 }) => {
   const copy = COPY[mode];
-  const activeDepartment =
-    department ??
-    (DEPARTMENTS.find(
-      (item) => item.id === DEFAULT_DEPARTMENT_ID
-    ) as Department);
 
-  const options = useMemo(
-    () =>
-      mode === "service"
-        ? activeDepartment.serviceTypes
-        : activeDepartment.incidentTypes,
-    [mode, activeDepartment]
+  /* ---------------------------------------------------------------- API data */
+  const campusesQuery = useCampuses();
+  // The service and subcategory ids are carried into the submission, so they
+  // are read from the API only. The bundled fallback catalogue is a display-only
+  // safety net whose ids do not exist on the server, and posting one is rejected
+  // with `Invalid pk "<id>" - object does not exist`.
+  const servicesQuery = useServices(
+    mode === "service" ? departmentId : undefined,
+    { allowFallback: false }
+  );
+  // Incident mode offers one dropdown of every subcategory in the department.
+  // The parent category travels on each row and is sent with the submission.
+  const subcategoriesQuery = useDepartmentSubcategories(
+    mode === "incident" ? departmentId : undefined,
+    { allowFallback: false }
   );
 
   const [formData, setFormData] = useState<IncidentFormData>(INITIAL_DATA);
   const [errors, setErrors] = useState<IncidentFormErrors>({});
   const [charCount, setCharCount] = useState(0);
-  const [createdTicket, setCreatedTicket] = useState<Ticket | null>(null);
+  const [createdTicket, setCreatedTicket] = useState<string | null>(null);
   const [successOpen, setSuccessOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
+  /* ------------------------------------------------------- derived dropdowns */
+  // Service mode still needs a "category" select (the list of services);
+  // incident mode has no such field any more.
+  const options: Option[] = useMemo(
+    () => (mode === "service" ? servicesQuery.options : []),
+    [mode, servicesQuery.options]
+  );
+
+  const optionsLoading =
+    mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
+
+  /** Subcategories grouped under their parent category, for the single select. */
+  const subcategoryGroups = useMemo(() => {
+    const groups = new Map<string, Option[]>();
+    for (const row of subcategoriesQuery.subcategories) {
+      const key = row.category_name?.trim() || "All subcategories";
+      const bucket = groups.get(key);
+      const option = { value: String(row.id), label: row.name };
+      if (bucket) bucket.push(option);
+      else groups.set(key, [option]);
+    }
+    return [...groups.entries()].map(([label, items]) => ({ label, items }));
+  }, [subcategoriesQuery.subcategories]);
+
+  const campusOptions = campusesQuery.options;
+
+  /**
+   * A missing catalogue either came from the department lookup (reported by the
+   * report flow) or from this department's own options. Surfacing it keeps an
+   * empty dropdown from looking like a dead end.
+   */
+  const missingCatalogueMessage =
+    catalogueError ??
+    (mode === "incident" && subcategoriesQuery.isError
+      ? "We could not load this department's subcategories from the service desk."
+      : mode === "service" && servicesQuery.isError
+        ? "We could not load this department's services from the service desk."
+        : undefined);
+
+  const retryCatalogue = () => {
+    if (onRetryCatalogue) {
+      onRetryCatalogue();
+      return;
+    }
+    if (mode === "incident") subcategoriesQuery.refetch();
+    else servicesQuery.refetch();
+  };
+
+  // Preselect the first campus returned by the backend.
+  useEffect(() => {
+    const [first] = campusOptions;
+    if (!first) return;
+    setFormData((prev) =>
+      prev.campus ? prev : { ...prev, campus: first.value }
+    );
+  }, [campusOptions]);
+
+  /* ----------------------------------------------------------- event handlers */
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+
+    setFormData((prev) => {
+      // Choosing a subcategory also records the category it belongs to, which
+      // is what the API needs alongside the subcategory id.
+      if (name === "subcategory") {
+        const chosen = subcategoriesQuery.subcategories.find(
+          (row) => String(row.id) === value
+        );
+        return {
+          ...prev,
+          subcategory: value,
+          category: chosen?.category ? String(chosen.category) : "",
+        };
+      }
+      return { ...prev, [name]: value };
+    });
 
     if (errors[name as keyof IncidentFormErrors]) {
       setErrors((prev) => ({ ...prev, [name]: undefined }));
@@ -151,7 +288,13 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   const validate = (): boolean => {
     const next: IncidentFormErrors = {};
     if (!formData.title.trim()) next.title = copy.titleError;
-    if (!formData.subcategory) next.subcategory = "Please select a subcategory";
+    // Incident mode has no separate category field: picking a subcategory is
+    // what establishes both the subcategory and its parent category.
+    if (mode === "service" && !formData.category)
+      next.category = copy.categoryError;
+    if (mode === "incident" && !formData.subcategory)
+      next.subcategory = copy.subcategoryError;
+    if (!formData.campus) next.campus = "Please select a campus";
     if (!formData.location.trim()) next.location = "Location is required";
     if (!formData.description.trim())
       next.description = "Description is required";
@@ -160,20 +303,32 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
     if (!validate()) return;
-    const result = onSubmit?.(formData);
-    setCreatedTicket(result ?? null);
-    setSuccessOpen(true);
+
+    setSubmitting(true);
+    try {
+      const result = await onSubmit?.(formData);
+      setCreatedTicket(typeof result === "string" ? result : null);
+      setSuccessOpen(true);
+      setFormData(INITIAL_DATA);
+      setCharCount(0);
+      setErrors({});
+    } catch (error) {
+      const apiError = toApiError(error);
+      setSubmitError(
+        apiError.message || "Something went wrong. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const closeSuccess = () => {
     setSuccessOpen(false);
     setCreatedTicket(null);
-    setFormData(INITIAL_DATA);
-    setCharCount(0);
-    setErrors({});
   };
 
   const finishAndClose = () => {
@@ -181,6 +336,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     onFinish?.();
   };
 
+  /* ------------------------------------------------------------------ render */
   return (
     <div className="form-page">
       <div className="form-card">
@@ -203,10 +359,28 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
             <div className="header-logo-tag">ISMP</div>
           </div>
 
-          <div className="header-avatar">
-            <UserRound size={22} aria-hidden="true" />
-            <span className="header-avatar-status" aria-hidden="true" />
-          </div>
+          {reporter && (
+            <button
+              type="button"
+              className="header-avatar"
+              onClick={onOpenProfile}
+              title={reporter.name}
+              aria-label={`Open ${reporter.name}'s profile`}
+            >
+              {reporter.avatar ? (
+                <img
+                  src={reporter.avatar}
+                  alt=""
+                  className="header-avatar__img"
+                />
+              ) : (
+                <span className="header-avatar__initials" aria-hidden="true">
+                  {getInitials(reporter.name)}
+                </span>
+              )}
+              <span className="header-avatar-status" aria-hidden="true" />
+            </button>
+          )}
         </header>
 
         <div className="form-intro">
@@ -215,13 +389,32 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
           <div className="form-department">
             <span className="form-department__label">Department</span>
             <span className="form-department__value">
-              {activeDepartment.name}
+              {department?.name ?? "Loading…"}
             </span>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="incident-form" noValidate>
-          {/* Incident Type */}
+          {submitError && (
+            <p className="error-message" role="alert">
+              {submitError}
+            </p>
+          )}
+
+          {missingCatalogueMessage && (
+            <div className="catalogue-error" role="alert">
+              <span>{missingCatalogueMessage}</span>
+              <button
+                type="button"
+                className="catalogue-error__retry"
+                onClick={retryCatalogue}
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {/* Title */}
           <div className="form-group">
             <label htmlFor="title" className="form-label">
               {copy.titleLabel} <span className="required-asterisk">*</span>
@@ -243,64 +436,121 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
             {errors.title && <p className="error-message">{errors.title}</p>}
           </div>
 
-          {/* Subcategory */}
-          <div className="form-group">
-            <label htmlFor="subcategory" className="form-label">
-              Subcategory <span className="required-asterisk">*</span>
-            </label>
-            <div className="input-wrapper">
-              <span className="input-icon">
-                <Layers size={18} />
-              </span>
-              <select
-                id="subcategory"
-                name="subcategory"
-                value={formData.subcategory}
-                onChange={handleChange}
-                className={`form-select ${
-                  errors.subcategory ? "has-error" : ""
-                }`}
-              >
-                <option value="">
-                  Select a {mode === "service" ? "service type" : "subcategory"}
-                </option>
-                {options.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
+          {/* Service (service mode only) */}
+          {mode === "service" && (
+            <div className="form-group">
+              <label htmlFor="category" className="form-label">
+                {copy.categoryLabel}{" "}
+                <span className="required-asterisk">*</span>
+              </label>
+              <div className="input-wrapper">
+                <span className="input-icon">
+                  <Tags size={18} />
+                </span>
+                <select
+                  id="category"
+                  name="category"
+                  value={formData.category}
+                  onChange={handleChange}
+                  disabled={optionsLoading}
+                  className={`form-select ${errors.category ? "has-error" : ""}`}
+                >
+                  <option value="">
+                    {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
                   </option>
-                ))}
-              </select>
-              <span
-                className="input-chevron"
-                data-testid="subcategory-chevron"
-              >
-                <ChevronDown size={18} />
-              </span>
+                  {options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <SelectChevron />
+              </div>
+              {errors.category && (
+                <p className="error-message">{errors.category}</p>
+              )}
             </div>
-            {errors.subcategory && (
-              <p className="error-message">{errors.subcategory}</p>
-            )}
-          </div>
+          )}
+
+          {/*
+            Subcategory (incident mode only). The department's subcategories are
+            grouped under the category they belong to, so the parent category is
+            clear without a separate field.
+          */}
+          {mode === "incident" && (
+            <div className="form-group">
+              <label htmlFor="subcategory" className="form-label">
+                {copy.subcategoryLabel}{" "}
+                <span className="required-asterisk">*</span>
+              </label>
+              <div className="input-wrapper">
+                <span className="input-icon">
+                  <Layers size={18} />
+                </span>
+                <select
+                  id="subcategory"
+                  name="subcategory"
+                  value={formData.subcategory}
+                  onChange={handleChange}
+                  disabled={subcategoriesQuery.isLoading}
+                  className={`form-select ${
+                    errors.subcategory ? "has-error" : ""
+                  }`}
+                >
+                  <option value="">
+                    {subcategoriesQuery.isLoading
+                      ? "Loading…"
+                      : copy.subcategoryPlaceholder}
+                  </option>
+                  {subcategoryGroups.map((group) => (
+                    <optgroup key={group.label} label={group.label}>
+                      {group.items.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                <SelectChevron />
+              </div>
+              {errors.subcategory && (
+                <p className="error-message">{errors.subcategory}</p>
+              )}
+            </div>
+          )}
 
           {/* Campus */}
           <div className="form-group">
             <label htmlFor="campus" className="form-label">
-              Campus
+              Campus <span className="required-asterisk">*</span>
             </label>
             <div className="input-wrapper">
               <span className="input-icon">
                 <Building2 size={18} />
               </span>
-              <input
+              <select
                 id="campus"
                 name="campus"
-                type="text"
                 value={formData.campus}
-                disabled
-                className="form-input campus-input"
-              />
-              <span className="campus-badge">Auto-selected</span>
+                onChange={handleChange}
+                disabled={campusesQuery.isLoading}
+                className={`form-select ${errors.campus ? "has-error" : ""}`}
+              >
+                <option value="">
+                  {campusesQuery.isLoading
+                    ? "Loading campuses…"
+                    : "Select a campus"}
+                </option>
+                {campusOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <SelectChevron />
             </div>
+            {errors.campus && <p className="error-message">{errors.campus}</p>}
           </div>
 
           {/* Location */}
@@ -387,10 +637,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
             {formData.attachments.length > 0 && (
               <ul className="file-upload-list" data-testid="file-upload-list">
                 {formData.attachments.map((file, index) => (
-                  <li
-                    key={`${file.name}-${index}`}
-                    className="file-upload-item"
-                  >
+                  <li key={`${file.name}-${index}`} className="file-upload-item">
                     <span className="file-upload-item__name" title={file.name}>
                       {file.name}
                     </span>
@@ -411,9 +658,13 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
 
           {/* Submit */}
           <div className="submit-container">
-            <button type="submit" className="submit-button">
+            <button
+              type="submit"
+              className="submit-button"
+              disabled={submitting}
+            >
               <Send size={18} />
-              {copy.submitLabel}
+              {submitting ? "Sending…" : copy.submitLabel}
             </button>
           </div>
         </form>
@@ -427,20 +678,16 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
           <h2 className="form-success__title">{copy.successTitle}</h2>
           {createdTicket && (
             <p className="form-success__ticket">
-              Ticket number <strong>{createdTicket.id}</strong>
+              Ticket number <strong>{createdTicket}</strong>
             </p>
           )}
           <p className="form-success__text">{copy.successBody}</p>
           <p className="form-success__note">
-            A notification has been added to your Notifications page. You can
-            track this ticket any time from the home page.
+            Keep your ticket number safe — you can track this ticket any time
+            from the home page.
           </p>
           <div className="form-success__actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={closeSuccess}
-            >
+            <button type="button" className="btn btn-ghost" onClick={closeSuccess}>
               Close
             </button>
             <button
@@ -456,3 +703,5 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     </div>
   );
 };
+
+export default IncidentReportForm;

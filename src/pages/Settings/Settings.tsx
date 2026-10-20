@@ -26,12 +26,23 @@ import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import { useSettings } from '../../context/SettingsContext';
 import { useNotifications, useTickets } from '../../context/AppDataContext';
+import { useAppInfo } from '../../hooks/useCatalogue';
 import { formatRelative } from '../../utils/format';
 import './Settings.css';
 
-const APP_VERSION = '1.4.0';
-const APP_BUILD = '2026.10.12';
-const SUPPORT_EMAIL = 'support@greenhill.edu';
+/** `2026-07-12T09:30:00Z` → `12 Jul 2026, 09:30`. */
+function formatMoment(value: string | null | undefined): string {
+  if (!value) return 'Not recorded yet';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return 'Not recorded yet';
+  return parsed.toLocaleString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -100,11 +111,20 @@ const SettingsCard: React.FC<SettingsCardProps> = ({
 export const Settings: React.FC = () => {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
-  const { profile, resetProfile } = useUser();
+  const {
+    profile,
+    dto,
+    sessions,
+    resetProfile,
+    changePassword,
+    revokeSession,
+  } = useUser();
   const { settings, updateSettings, resetSettings } = useSettings();
   const { clearAll } = useNotifications();
-  const { tickets, deletedTickets, restoreTicket, purgeTicket, emptyBin } =
-    useTickets();
+  // The bin is restore-only: the API has no permanent-delete endpoint.
+  const { tickets, deletedTickets, restoreTicket, syncError } = useTickets();
+  // Version, build, support address and the legal links live on the API.
+  const { appInfo } = useAppInfo();
 
   const [notice, setNotice] = useState('');
   const [dialog, setDialog] = useState<'password' | 'feedback' | null>(null);
@@ -116,6 +136,7 @@ export const Settings: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
 
   const [feedback, setFeedback] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
@@ -125,7 +146,13 @@ export const Settings: React.FC = () => {
     [deletedTickets]
   );
 
-  const handleSavePassword = (event: React.FormEvent) => {
+  /** The device the user is reading this on, straight from the API. */
+  const currentSession = useMemo(
+    () => sessions.find((session) => session.is_current) ?? sessions[0],
+    [sessions]
+  );
+
+  const handleSavePassword = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!currentPassword.trim()) {
       setPasswordError('Enter your current password.');
@@ -139,12 +166,32 @@ export const Settings: React.FC = () => {
       setPasswordError('The two new passwords do not match.');
       return;
     }
+
     setPasswordError('');
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setDialog(null);
-    setNotice('Your password was updated.');
+    setPasswordSaving(true);
+    try {
+      await changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setDialog(null);
+      setNotice('Your password was updated.');
+    } catch (error) {
+      const data = (
+        error as { response?: { data?: Record<string, string[]> } }
+      )?.response?.data;
+      const first = data ? Object.values(data)[0] : undefined;
+      setPasswordError(
+        (Array.isArray(first) && first[0]) ||
+          'Could not update your password.'
+      );
+    } finally {
+      setPasswordSaving(false);
+    }
   };
 
   const handleSendFeedback = (event: React.FormEvent) => {
@@ -173,7 +220,9 @@ export const Settings: React.FC = () => {
       <header className="settings-hero">
         <h1 className="page-title">Settings</h1>
         <p className="page-subtitle">
-          Signed in as <strong>@{profile.username}</strong>
+          Signed in as{' '}
+          <strong>@{dto?.username || profile.username}</strong>
+          {dto?.role ? ` · ${dto.role}` : ''}
         </p>
       </header>
 
@@ -332,7 +381,7 @@ export const Settings: React.FC = () => {
             <span className="settings-row__text">
               <span className="settings-row__label">Password</span>
               <span className="settings-row__desc">
-                Last changed 3 months ago.
+                Last changed {formatMoment(dto?.password_changed_at)}.
               </span>
             </span>
             <button
@@ -383,7 +432,9 @@ export const Settings: React.FC = () => {
             <span className="settings-row__text">
               <span className="settings-row__label">This device</span>
               <span className="settings-row__desc">
-                Chrome · GreenHill Kibuli Campus network
+                {currentSession
+                  ? `${currentSession.device} · ${currentSession.network}`
+                  : 'Reading your signed-in devices…'}
               </span>
             </span>
             <span className="settings-badge settings-badge--active">
@@ -391,6 +442,45 @@ export const Settings: React.FC = () => {
               Current
             </span>
           </div>
+
+          {sessions.length > 1 && (
+            <ul className="settings-device-list">
+              {sessions.map((session) => (
+                <li key={session.id} className="settings-row">
+                  <span className="settings-row__text">
+                    <span className="settings-row__label">
+                      {session.device}
+                    </span>
+                    <span className="settings-row__desc">
+                      {session.network} · active {formatMoment(session.last_active)}
+                    </span>
+                  </span>
+                  {session.is_current ? (
+                    <span className="settings-badge settings-badge--active">
+                      Current
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-ghost settings-row__btn"
+                      onClick={() => {
+                        void revokeSession(session.id).then((ok) => {
+                          setNotice(
+                            ok
+                              ? `Signed out of ${session.device}.`
+                              : 'Could not sign that device out.'
+                          );
+                        });
+                      }}
+                    >
+                      <LogOut size={14} aria-hidden="true" />
+                      Sign out
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </SettingsCard>
 
         {/* ---------------------------------------------------------- */}
@@ -400,7 +490,7 @@ export const Settings: React.FC = () => {
           id="settings-bin"
           icon={<Trash2 size={18} />}
           title="Bin storage"
-          subtitle="Deleted ticket details you can still recover."
+          subtitle="Deleted ticket details you can still recover — nothing is ever erased."
         >
           <div className="settings-bin-summary">
             <div>
@@ -419,9 +509,15 @@ export const Settings: React.FC = () => {
             </div>
           </div>
 
+          {syncError && (
+            <p className="settings-empty" role="alert">
+              {syncError}
+            </p>
+          )}
+
           {deletedTickets.length === 0 ? (
             <p className="settings-empty">
-              The bin is empty. Tickets you delete from <strong>My Requests</strong>{' '}
+              The bin is empty. Tickets you delete from <strong>Dashboard</strong>{' '}
               show up here with their details, and you can restore them any time.
             </p>
           ) : (
@@ -443,35 +539,23 @@ export const Settings: React.FC = () => {
                       <button
                         type="button"
                         className="btn btn-ghost settings-row__btn"
-                        onClick={() => restoreTicket(ticket.id)}
+                        onClick={() => {
+                          restoreTicket(ticket.id);
+                          setNotice(`${ticket.id} was restored to Dashboard.`);
+                        }}
                       >
                         <Undo2 size={14} aria-hidden="true" />
                         Restore
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger settings-row__btn"
-                        onClick={() => purgeTicket(ticket.id)}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                        Delete
                       </button>
                     </div>
                   </li>
                 ))}
               </ul>
 
-              <button
-                type="button"
-                className="btn btn-danger settings-inline-action"
-                onClick={() => {
-                  emptyBin();
-                  setNotice('The bin was emptied.');
-                }}
-              >
-                <Trash2 size={15} aria-hidden="true" />
-                Empty bin permanently
-              </button>
+              <p className="settings-empty">
+                Tickets in the bin are kept so you can restore them later. Only
+                the service desk can remove them for good.
+              </p>
             </>
           )}
         </SettingsCard>
@@ -488,51 +572,41 @@ export const Settings: React.FC = () => {
           <dl className="settings-facts">
             <div>
               <dt>Application</dt>
-              <dd>GreenHill ISMP</dd>
+              <dd>{appInfo.application}</dd>
             </div>
             <div>
               <dt>Version</dt>
-              <dd>{APP_VERSION}</dd>
+              <dd>{appInfo.version}</dd>
             </div>
             <div>
               <dt>Build</dt>
-              <dd>{APP_BUILD}</dd>
+              <dd>{appInfo.build}</dd>
             </div>
             <div>
               <dt>Environment</dt>
-              <dd>Production</dd>
+              <dd>{appInfo.environment}</dd>
             </div>
             <div>
               <dt>Campus</dt>
-              <dd>{profile.campus}</dd>
+              <dd>{dto?.campus_name || profile.campus}</dd>
             </div>
           </dl>
 
           <div className="settings-links">
-            <a className="settings-link" href="/faqs">
-              <BookOpen size={15} aria-hidden="true" />
-              <span>
-                Terms of use
-                <em>Rules for using the school service desk</em>
-              </span>
-              <ExternalLink size={14} aria-hidden="true" />
-            </a>
-            <a className="settings-link" href="/faqs">
-              <ShieldCheck size={15} aria-hidden="true" />
-              <span>
-                Privacy notice
-                <em>How we store your report details</em>
-              </span>
-              <ExternalLink size={14} aria-hidden="true" />
-            </a>
-            <a className="settings-link" href="/faqs">
-              <Info size={15} aria-hidden="true" />
-              <span>
-                Open-source licences
-                <em>Libraries that power ISMP</em>
-              </span>
-              <ExternalLink size={14} aria-hidden="true" />
-            </a>
+            {appInfo.links.map((link) => (
+              <a
+                key={link.label}
+                className="settings-link"
+                href={link.url || '/faqs'}
+              >
+                <BookOpen size={15} aria-hidden="true" />
+                <span>
+                  {link.label}
+                  <em>{link.description}</em>
+                </span>
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            ))}
           </div>
         </SettingsCard>
 
@@ -565,11 +639,13 @@ export const Settings: React.FC = () => {
           <div className="settings-row">
             <span className="settings-row__text">
               <span className="settings-row__label">Contact support</span>
-              <span className="settings-row__desc">{SUPPORT_EMAIL}</span>
+              <span className="settings-row__desc">
+                {appInfo.support_email}
+              </span>
             </span>
             <a
               className="btn btn-ghost settings-row__btn"
-              href={`mailto:${SUPPORT_EMAIL}`}
+              href={`mailto:${appInfo.support_email}`}
             >
               <Mail size={15} aria-hidden="true" />
               Email
@@ -612,9 +688,13 @@ export const Settings: React.FC = () => {
         >
           <div className="settings-row">
             <span className="settings-row__text">
-              <span className="settings-row__label">{profile.email}</span>
+              <span className="settings-row__label">
+                {dto?.email || profile.email}
+              </span>
               <span className="settings-row__desc">
-                {profile.role} · {profile.department}
+                @{dto?.username || profile.username} ·{' '}
+                {dto?.role || profile.role}
+                {dto?.department_name ? ` · ${dto.department_name}` : ''}
               </span>
             </span>
             <button
@@ -701,8 +781,12 @@ export const Settings: React.FC = () => {
             >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary">
-              Update password
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={passwordSaving}
+            >
+              {passwordSaving ? 'Updating…' : 'Update password'}
             </button>
           </div>
         </form>

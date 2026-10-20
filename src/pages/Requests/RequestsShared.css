@@ -1,0 +1,270 @@
+/* --------------------------------------------------------------------------
+   Shared primitives for the requests list and the request detail page.
+   Scoped to both page wrappers so either page can be opened directly.
+   -------------------------------------------------------------------------- */
+
+:is(.requests-page, .ticket-detail-page) .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:is(.requests-page, .ticket-detail-page) .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.18s ease, border-color 0.18s ease,
+    color 0.18s ease, box-shadow 0.18s ease;
+}
+
+:is(.requests-page, .ticket-detail-page) .btn-primary {
+  background: var(--brand-2);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(20, 49, 97, 0.22);
+}
+
+:is(.requests-page, .ticket-detail-page) .btn-primary:hover {
+  background: #153a6d;
+}
+
+:is(.requests-page, .ticket-detail-page) .btn-ghost {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+:is(.requests-page, .ticket-detail-page) .btn-ghost:hover {
+  background: #f5f8fd;
+  color: var(--text);
+}
+
+:is(.requests-page, .ticket-detail-page) .btn-ghost:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+:is(.requests-page, .ticket-detail-page) .btn-sm {
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: 11.5px;
+}
+
+:is(.requests-page, .ticket-detail-page) .type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 10.8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:is(.requests-page, .ticket-detail-page) .type-badge--incident {
+  background: #fdeeee;
+  color: #b34444;
+}
+
+:is(.requests-page, .ticket-detail-page) .type-badge--service {
+  background: #e9f0fe;
+  color: #2d5fae;
+}
+
+:is(.requests-page, .ticket-detail-page) .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:is(.requests-page, .ticket-detail-page) .status-pill--compact {
+  padding: 3px 8px;
+  font-size: 10.5px;
+}
+
+:is(.requests-page, .ticket-detail-page) .status-pill__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+:is(.requests-page, .ticket-detail-page) .status-pill--submitted {
+  background: #eef1f5;
+  color: #586880;
+}
+
+:is(.requests-page, .ticket-detail-page) .status-pill--pending-approval {
+  background: #fff3dd;
+  color: #9a6403;
+}
+
+:is(.requests-page, .ticket-detail-page) .status-pill--approved {
+  background: #e6f2fe;
+  color: #1f63a8;
+}
+
+:is(.requests-page, .ticket-detail-page) .status-pill--rejected {
+  background: #fdeaea;
+  color: #b23c3c;
+}
+
+:is(.requests-page, .ticket-detail-page) .status-pill--in-progress {
+  background: #efe9fd;
+  color: #6a3fd0;
+}
+
+:is(.requests-page, .ticket-detail-page) .status-pill--completed {
+  background: #e1f6ea;
+  color: #12855c;
+}
+
+@keyframes requests-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:is(.requests-page, .ticket-detail-page) .is-spinning {
+  animation: requests-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.requests-page, .ticket-detail-page) .is-spinning {
+    animation: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Empty state                                                                */
+/* -------------------------------------------------------------------------- */
+
+:is(.requests-page, .ticket-detail-page) .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 52px 20px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+:is(.requests-page, .ticket-detail-page) .empty-state svg {
+  margin-bottom: 4px;
+  color: #aab7ca;
+}
+
+:is(.requests-page, .ticket-detail-page) .empty-state h3 {
+  font-size: 14.5px;
+}
+
+:is(.requests-page, .ticket-detail-page) .empty-state p {
+  max-width: 320px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+:is(.requests-page, .ticket-detail-page) .empty-state .btn {
+  margin-top: 10px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Error state                                                                */
+/* -------------------------------------------------------------------------- */
+
+:is(.requests-page, .ticket-detail-page) .error-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 20px;
+  padding: 15px 16px;
+  border: 1px solid #f3cdcd;
+  border-radius: 13px;
+  background: #fdf3f3;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #fbe3e3;
+  color: #b23c3c;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state__body {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state__body strong {
+  display: block;
+  color: #8f2f2f;
+  font-size: 13px;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state__body p {
+  margin-top: 3px;
+  color: #9a5252;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state__hint {
+  color: #8f2f2f !important;
+  font-weight: 500;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state__code {
+  margin-top: 5px;
+  color: #b18383 !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state .btn {
+  align-self: center;
+  flex: none;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state--compact {
+  align-items: center;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #fdf5f5;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state--compact .error-state__icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state--compact .error-state__body strong {
+  font-size: 12px;
+}
+
+:is(.requests-page, .ticket-detail-page) .error-state--compact .error-state__body p {
+  font-size: 11.5px;
+}

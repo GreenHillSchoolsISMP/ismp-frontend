@@ -105,12 +105,18 @@
   margin: 0;
 }
 
+.notification-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 4px;
+}
+
 .notification-card__mark {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-top: 4px;
   border: none;
   background: none;
   padding: 0;
