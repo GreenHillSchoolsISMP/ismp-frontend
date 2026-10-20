@@ -12,6 +12,12 @@ import Profile from './pages/Profile/Profile';
 import Settings from './pages/Settings/Settings';
 import TicketDetail from './pages/incidentreportticket';
 import { FaqsIndex, FaqDetail } from './pages/Faqs/Faqs';
+import SupervisorDashboard from './pages/SupervisorDashboard';
+import Incidents from './pages/Incidents/Incidents';
+import ChangeTicketPriority from './pages/ChangeTicketPriority/ChangeTicketPriority';
+import Reports from './pages/Reports/Reports';
+import Team from './pages/Team/Team';
+import SlaEscalations from './pages/SlaEscalations/SlaEscalations';
 
 export default function App() {
   return (
@@ -20,6 +26,14 @@ export default function App() {
         <div className="app-container">
           <Routes>
             <Route path="/" element={<Home />} />
+
+            {/* Supervisor dashboard */}
+            <Route path="/dashboard" element={<SupervisorDashboard />} />
+            <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />
+            <Route path="/incidents" element={<Incidents />} />
+            <Route path="/reports" element={<Reports />} />
+            <Route path="/team" element={<Team />} />
+            <Route path="/sla-escalations" element={<SlaEscalations />} />
 
             {/* Category pickers */}
             <Route
