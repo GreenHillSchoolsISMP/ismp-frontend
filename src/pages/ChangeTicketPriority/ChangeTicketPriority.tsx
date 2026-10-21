@@ -42,7 +42,7 @@ export const ChangeTicketPriority: React.FC = () => {
                 <th>Department</th>
                 <th>Priority</th>
                 <th>Assignee</th>
-                <th>Set priority</th>
+                <th>Change priority</th>
               </tr>
             </thead>
             <tbody>
@@ -56,20 +56,21 @@ export const ChangeTicketPriority: React.FC = () => {
                   </td>
                   <td>{TECHNICIANS.find((t) => t.id === incident.assigneeId)?.name ?? 'Unassigned'}</td>
                   <td>
-                    <div className="gh-seg">
+                    <select
+                      className="gh-select"
+                      data-testid={`priority-select-${incident.id}`}
+                      aria-label={`Change priority for ${incident.id}`}
+                      value={incident.priority}
+                      onChange={(event) =>
+                        applyPriority(incident.id, event.currentTarget.value as Priority)
+                      }
+                    >
                       {PRIORITIES.map((priority) => (
-                        <button
-                          key={priority}
-                          type="button"
-                          data-testid={`set-priority-${incident.id}-${priority}`}
-                          className={incident.priority === priority ? 'active' : ''}
-                          aria-pressed={incident.priority === priority}
-                          onClick={() => applyPriority(incident.id, priority)}
-                        >
+                        <option key={priority} value={priority}>
                           {priority}
-                        </button>
+                        </option>
                       ))}
-                    </div>
+                    </select>
                   </td>
                 </tr>
               ))}
