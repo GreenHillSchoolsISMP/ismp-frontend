@@ -168,6 +168,7 @@
   gap: 8px;
 }
 
+.profile-edit-btn,
 .profile-form__actions .btn {
   font-size: 13px;
   padding: 9px 14px;

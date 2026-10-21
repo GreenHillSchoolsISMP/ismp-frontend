@@ -1,0 +1,40 @@
+import React from 'react';
+import { NavLink } from 'react-router-dom';
+import { useNotifications } from '../context/AppDataContext';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { NAV_ITEMS } from './navItems';
+import './BottomNav.css';
+
+export const BottomNav: React.FC = () => {
+  const { unreadCount } = useNotifications();
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+
+  // On laptop/desktop widths the horizontal navbar takes over, so the two
+  // navigations are never mounted at the same time.
+  if (isDesktop) return null;
+
+  return (
+    <nav className="bottom-nav" aria-label="Primary">
+      {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className={({ isActive }) =>
+            `nav-item${isActive ? ' active' : ''}`
+          }
+        >
+          <span className="nav-item__icon">
+            <Icon size={22} />
+            {label === 'Notifications' && unreadCount > 0 && (
+              <span className="nav-item__badge" aria-hidden="true">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </span>
+          <span>{label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+};
