@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, HelpCircle, UserRound } from 'lucide-react';
+import { ArrowLeft, HelpCircle, LayoutDashboard, UserRound } from 'lucide-react';
 import { MoreMenu } from './MoreMenu';
 import { DesktopNav } from './DesktopNav';
 import { useUser } from '../context/UserContext';
@@ -64,6 +64,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <MoreMenu
             onSettingsSelect={() => navigate('/settings')}
             items={[
+              {
+                label: 'Lead Dashboard',
+                icon: <LayoutDashboard size={17} />,
+                onSelect: () => navigate('/dashboard'),
+              },
               {
                 label: 'Profile',
                 icon: <UserRound size={17} />,
