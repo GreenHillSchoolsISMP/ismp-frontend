@@ -630,3 +630,9 @@
   flex-wrap: wrap;
 }
 
+.lead-portal-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
