@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import './AdminDashboard.css';
 
-export const AdminDashboard: React.FC = () => {
+export const Admindashboard: React.FC = () => {
   const navigate = useNavigate();
 
   return (
@@ -87,4 +87,4 @@ export const AdminDashboard: React.FC = () => {
   );
 };
 
-export default AdminDashboard;
+export default Admindashboard;
