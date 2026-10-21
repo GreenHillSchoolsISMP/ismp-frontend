@@ -613,3 +613,20 @@
     font-size: 13px;
   }
 }
+
+/* Campus Lead Portal Card */
+.lead-portal-card {
+  background: linear-gradient(135deg, #152445 0%, #1e3a6d 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-top: 10px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: 0 4px 16px rgba(21, 36, 69, 0.15);
+  flex-wrap: wrap;
+}
+
