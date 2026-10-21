@@ -687,6 +687,27 @@
   color: var(--text);
 }
 
+.gh-ticket-description {
+  margin-top: 18px;
+}
+
+.gh-ticket-description h4 {
+  margin: 0 0 6px;
+  color: var(--text-light);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.gh-ticket-description p {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
 .gh-modal-foot {
   display: flex;
   justify-content: flex-end;
