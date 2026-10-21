@@ -1,8 +1,9 @@
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppProviders } from '../context/AppProviders';
 import { seedTickets } from '../test/ticketFixtures';
+import { addTicketCommunication } from '../utils/ticketCommunications';
 import TicketDetailPage from './incidentreportticket';
 
 function renderTicket(ticketId = 'INC-1001') {
@@ -80,6 +81,32 @@ describe('TicketDetailPage', () => {
     expect(screen.getByText('Daniel Mensah')).toBeInTheDocument();
     expect(screen.getByText('IT Support Officer')).toBeInTheDocument();
     expect(screen.getByText('ICT')).toBeInTheDocument();
+  });
+
+  test('shows supervisor action reasons and lets the submitter send feedback', () => {
+    addTicketCommunication({
+      ticketId: 'INC-1001',
+      author: 'Supervisor',
+      type: 'action',
+      action: 'Escalated',
+      message: 'Escalated because the repair is taking longer than expected.',
+    });
+
+    renderTicket();
+
+    expect(
+      screen.getByText('Escalated because the repair is taking longer than expected.')
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('ticket-feedback-message'), {
+      target: { value: 'Thank you for the update. Please share an ETA.' },
+    });
+    fireEvent.click(screen.getByTestId('ticket-feedback-submit'));
+
+    expect(
+      screen.getByText('Thank you for the update. Please share an ETA.')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('ticket-feedback-message')).toHaveValue('');
   });
 
   test('uses the shared GreenHill branded header', () => {
