@@ -63,7 +63,7 @@ export const SupervisorDashboard: React.FC = () => {
     pushToast(`${id} marked as reviewed`, 'success');
   };
 
-  // 5. Recent ticket actions
+  // Recent ticket actions
   const handleAssignTicket = (id: string, technicianId: string) => {
     const tech = TECHNICIANS.find((t) => t.id === technicianId);
     setTickets((prev) =>
@@ -124,11 +124,7 @@ export const SupervisorDashboard: React.FC = () => {
 
           <RecentTicketsTable
             tickets={tickets}
-            technicians={TECHNICIANS}
-            onAssign={handleAssignTicket}
             onView={setViewingTicketId}
-            onEscalate={handleTicketEscalate}
-            onChangePriority={handleTicketChangePriority}
           />
 
       {/* Incident summary and available actions */}
@@ -264,7 +260,7 @@ export const SupervisorDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Ticket detail view opened from the Recent Tickets row actions menu */}
+      {/* Recent ticket summary and available actions */}
       {viewingTicket && (
         <div
           className="gh-modal-overlay"
@@ -312,6 +308,10 @@ export const SupervisorDashboard: React.FC = () => {
                 <dd>{viewingTicket.status}</dd>
               </div>
               <div>
+                <dt>Escalation</dt>
+                <dd>{viewingTicket.escalated ? 'Escalated' : 'Not escalated'}</dd>
+              </div>
+              <div>
                 <dt>Reported By</dt>
                 <dd>{viewingTicket.reportedBy}</dd>
               </div>
@@ -326,6 +326,64 @@ export const SupervisorDashboard: React.FC = () => {
                 </dd>
               </div>
             </dl>
+
+            <section className="gh-ticket-description" aria-label="Ticket description">
+              <h4>Description</h4>
+              <p>{viewingTicket.description}</p>
+            </section>
+
+            <section className="gh-detail-actions" aria-label="Ticket actions">
+              <h4>Actions</h4>
+              <div className="gh-detail-action-group">
+                <h5>Assign to technical team</h5>
+                <div className="gh-detail-action-buttons">
+                  {TECHNICIANS.map((technician) => (
+                    <button
+                      type="button"
+                      key={technician.id}
+                      className={`gh-btn-outline ${viewingTicket.assigneeId === technician.id ? 'selected' : ''}`}
+                      data-testid={`detail-assign-ticket-${viewingTicket.id}-${technician.id}`}
+                      aria-pressed={viewingTicket.assigneeId === technician.id}
+                      onClick={() => handleAssignTicket(viewingTicket.id, technician.id)}
+                    >
+                      {technician.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="gh-detail-action-buttons">
+                <button
+                  type="button"
+                  className="gh-btn-outline danger"
+                  data-testid={`detail-escalate-ticket-${viewingTicket.id}`}
+                  disabled={viewingTicket.escalated}
+                  onClick={() => handleTicketEscalate(viewingTicket.id)}
+                >
+                  {viewingTicket.escalated ? 'Already escalated' : 'Escalate'}
+                </button>
+              </div>
+
+              <div className="gh-detail-action-group">
+                <label htmlFor={`detail-ticket-priority-${viewingTicket.id}`}>Change priority</label>
+                <select
+                  id={`detail-ticket-priority-${viewingTicket.id}`}
+                  className="gh-select"
+                  data-testid={`detail-ticket-priority-${viewingTicket.id}`}
+                  value={viewingTicket.priority}
+                  onChange={(event) =>
+                    handleTicketChangePriority(
+                      viewingTicket.id,
+                      event.currentTarget.value as Priority,
+                    )
+                  }
+                >
+                  {(['Critical', 'High', 'Medium', 'Low'] as Priority[]).map((priority) => (
+                    <option key={priority} value={priority}>{priority}</option>
+                  ))}
+                </select>
+              </div>
+            </section>
 
             <div className="gh-modal-foot">
               <button className="gh-btn-outline" onClick={() => setViewingTicketId(null)}>

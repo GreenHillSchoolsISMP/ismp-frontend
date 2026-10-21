@@ -22,6 +22,7 @@ export type RecentTicketStatus = 'Pending' | 'In Progress' | 'Resolved';
 export interface RecentTicket {
   id: string;
   title: string;
+  description: string;
   department: string;
   campus: string;
   priority: Priority;

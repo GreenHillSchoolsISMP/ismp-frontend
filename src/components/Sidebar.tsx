@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import './sidebar.css';
-import logo from '../assets/ISMPlog.jpeg';
+import logo from '../assets/logo7.jpg';
 
 interface SidebarProps {
   activeItem?: string;
