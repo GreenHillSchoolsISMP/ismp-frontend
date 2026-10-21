@@ -1,4 +1,5 @@
 import React from 'react';
+import { BellRing } from 'lucide-react';
 
 interface TopBarProps {
   title?: string;
@@ -26,8 +27,14 @@ export const TopBar: React.FC<TopBarProps> = ({
         placeholder="Search incidents, services, or anything..."
         onChange={(e) => onSearch?.(e.target.value)}
       />
-      <button data-testid="notifications-btn" className="gh-bell" onClick={onOpenNotifications}>
-        🔔
+      <button
+        type="button"
+        data-testid="notifications-btn"
+        className="gh-bell"
+        aria-label="Open notifications"
+        onClick={onOpenNotifications}
+      >
+        <BellRing size={20} aria-hidden="true" />
         <span className="gh-bell-dot" />
       </button>
       <div className="gh-user">
