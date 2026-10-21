@@ -96,8 +96,26 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
           <tbody>
             {incidents.map((inc) => (
               <tr key={inc.id} data-testid={`incident-row-${inc.id}`}>
-                <td className="gh-id">{inc.id}</td>
-                <td>{inc.title}</td>
+                <td className="gh-id">
+                  <button
+                    type="button"
+                    className="gh-ticket-link"
+                    data-testid={`view-incident-id-${inc.id}`}
+                    onClick={() => onView(inc.id)}
+                  >
+                    {inc.id}
+                  </button>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="gh-ticket-link gh-ticket-link-title"
+                    data-testid={`view-incident-title-${inc.id}`}
+                    onClick={() => onView(inc.id)}
+                  >
+                    {inc.title}
+                  </button>
+                </td>
                 <td className="gh-muted">{inc.department}</td>
                 <td><span data-testid={`priority-${inc.id}`} className={badge(inc.priority)}>{inc.priority}</span></td>
                 <td><span data-testid={`sla-${inc.id}`} className={sla(inc.sla)}>{inc.sla}</span></td>
@@ -130,13 +148,24 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
                           >
                             👤 Reassign
                           </button>
-                          <button
-                            data-testid={`escalate-ticket-${inc.id}`}
-                            className="gh-menu-item danger"
-                            onClick={() => { onEscalate(inc.id); closeMenu(); }}
-                          >
-                            🚨 Escalate
-                          </button>
+                          {(inc.sla === 'At Risk' || inc.sla === 'Breached') && (
+                            <button
+                              data-testid={`escalate-ticket-${inc.id}`}
+                              className="gh-menu-item danger"
+                              onClick={() => { onEscalate(inc.id); closeMenu(); }}
+                            >
+                              🚨 Escalate
+                            </button>
+                          )}
+                          {inc.sla === 'Needs Review' && (
+                            <button
+                              data-testid={`review-ticket-${inc.id}`}
+                              className="gh-menu-item"
+                              onClick={() => { onView(inc.id); closeMenu(); }}
+                            >
+                              Review
+                            </button>
+                          )}
                           <button
                             data-testid={`view-incident-${inc.id}`}
                             className="gh-menu-item"

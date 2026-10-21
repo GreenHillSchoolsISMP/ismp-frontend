@@ -387,6 +387,26 @@
   color: var(--text); 
 }
 
+.gh-ticket-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gh-ticket-link:hover,
+.gh-ticket-link:focus-visible {
+  color: var(--navy);
+  text-decoration: underline;
+}
+
+.gh-ticket-link-title {
+  font-weight: 500;
+}
+
 .gh-muted { 
   color: var(--text-muted); 
 }
@@ -660,6 +680,20 @@
   display: flex;
   justify-content: flex-end;
   margin-top: 20px;
+}
+
+.gh-detail-actions {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.gh-detail-action-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
 }
 
 /* ============================== TOASTS ============================== */
