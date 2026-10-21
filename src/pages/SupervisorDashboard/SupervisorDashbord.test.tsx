@@ -15,79 +15,69 @@ const renderDashboard = () =>
 
 describe('Supervisor Dashboard - Tier 2 Functionality', () => {
   
-  // Test 1: Reassigning a technician
   it('allows the supervisor to reassign a ticket', () => {
-    renderDashboard();
-    const firstId = INITIAL_INCIDENTS[0].id;
-    const assigneeCell = () =>
-      within(screen.getByTestId(`incident-row-${firstId}`)).getAllByRole('cell')[6];
+ renderDashboard();
+ const firstId = INITIAL_INCIDENTS[0].id;
+ const assigneeCell = () =>
+   within(screen.getByTestId(`incident-row-${firstId}`)).getAllByRole('cell')[6];
 
-    expect(assigneeCell()).toHaveTextContent('Daniel O.');
+ expect(assigneeCell()).toHaveTextContent('Daniel O.');
     
-    // Reassign lives in the row actions menu
-    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
-    fireEvent.click(screen.getByTestId(`reassign-${firstId}`));
-    fireEvent.click(screen.getByTestId(`reassign-${firstId}-t3`));
+ fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+ fireEvent.click(screen.getByTestId(`detail-reassign-${firstId}-t3`));
 
-    // Verify the state updated
-    expect(assigneeCell()).toHaveTextContent('Sharon M.');
-    
-    // Verify toast appeared
-    expect(screen.getByText(/reassigned to Sharon M./i)).toBeInTheDocument();
+ expect(assigneeCell()).toHaveTextContent('Sharon M.');
+ expect(screen.getByText(/reassigned to Sharon M./i)).toBeInTheDocument();
   });
 
-  // Test 2: Changing Priority
   it('allows the supervisor to change priority levels', () => {
-    renderDashboard();
-    const firstId = INITIAL_INCIDENTS[0].id;
+ renderDashboard();
+ const firstId = INITIAL_INCIDENTS[0].id;
     
-    // Open menu and click "Set High"
-    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
-    fireEvent.click(screen.getByTestId(`change-priority-${firstId}-High`));
+ fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+ fireEvent.change(screen.getByTestId(`detail-priority-${firstId}`), {
+   target: { value: 'High' },
+ });
 
-    // Verify the priority badge updated
-    const row = screen.getByTestId(`incident-row-${firstId}`);
-    expect(within(row).getByText('High')).toBeInTheDocument();
+ const row = screen.getByTestId(`incident-row-${firstId}`);
+ expect(within(row).getByText('High')).toBeInTheDocument();
   });
 
-  // Test 3: Approving Expenditure
   it('allows the supervisor to approve minor expenditures', () => {
-    renderDashboard();
-    const firstId = INITIAL_INCIDENTS[0].id;
+ renderDashboard();
+ const firstId = INITIAL_INCIDENTS[0].id;
     
-    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
-    fireEvent.click(screen.getByTestId(`approve-expenditure-${firstId}`));
-
-    expect(screen.getByText(/Expenditure approved for/i)).toBeInTheDocument();
+ fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+ fireEvent.click(screen.getByTestId(`detail-approve-expenditure-${firstId}`));
+ expect(screen.getByText(/Expenditure approved for/i)).toBeInTheDocument();
   });
 
-  // Test 4: Escalating SLA Breach
   it('allows the supervisor to escalate an SLA breach', () => {
-    renderDashboard();
-    const firstId = INITIAL_INCIDENTS[0].id;
+ renderDashboard();
+ const firstId = INITIAL_INCIDENTS[0].id;
     
-    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
-    fireEvent.click(screen.getByTestId(`escalate-ticket-${firstId}`));
+ fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+ fireEvent.click(screen.getByTestId(`detail-escalate-${firstId}`));
 
-    // Verify SLA badge changed to Breached
-    const row = screen.getByTestId(`incident-row-${firstId}`);
-    expect(within(row).getByText('Breached')).toBeInTheDocument();
-    expect(screen.getByText(/escalated to Tier 3/i)).toBeInTheDocument();
+ const row = screen.getByTestId(`incident-row-${firstId}`);
+ expect(within(row).getByText('Breached')).toBeInTheDocument();
+ expect(screen.getByText(/escalated to Tier 3/i)).toBeInTheDocument();
   });
-  // Test 5: Viewing incident details
-  it('opens the incident detail view from the actions menu', () => {
-    renderDashboard();
-    const firstId = INITIAL_INCIDENTS[0].id;
+  it('opens the incident summary and shows its available actions from the table Actions button', () => {
+ renderDashboard();
+ const firstId = INITIAL_INCIDENTS[0].id;
 
-    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
-    fireEvent.click(screen.getByTestId(`view-incident-${firstId}`));
+ fireEvent.click(screen.getByTestId(`actions-${firstId}`));
 
-    const modal = screen.getByTestId('incident-modal');
-    expect(within(modal).getByRole('heading', { name: firstId })).toBeInTheDocument();
-    expect(within(modal).getByText(INITIAL_INCIDENTS[0].title)).toBeInTheDocument();
+ const modal = screen.getByTestId('incident-modal');
+ expect(within(modal).getByRole('heading', { name: firstId })).toBeInTheDocument();
+ expect(within(modal).getByText(INITIAL_INCIDENTS[0].title)).toBeInTheDocument();
+ expect(within(modal).getByTestId(`detail-escalate-${firstId}`)).toBeInTheDocument();
+ expect(within(modal).getByTestId(`detail-reassign-${firstId}-t3`)).toBeInTheDocument();
+ expect(within(modal).queryByRole('menu')).not.toBeInTheDocument();
 
-    fireEvent.click(within(modal).getByLabelText('Close'));
-    expect(screen.queryByTestId('incident-modal')).not.toBeInTheDocument();
+ fireEvent.click(within(modal).getByLabelText('Close'));
+ expect(screen.queryByTestId('incident-modal')).not.toBeInTheDocument();
   });
 
   it('opens incident details from the ticket and supports review from the detail actions', () => {
@@ -100,7 +90,6 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(within(modal).getByRole('heading', { name: incident.id })).toBeInTheDocument();
     expect(within(modal).getByText('Needs Review')).toBeInTheDocument();
 
-    fireEvent.click(within(modal).getByTestId(`incident-detail-actions-${incident.id}`));
     fireEvent.click(within(modal).getByTestId(`detail-review-${incident.id}`));
 
     expect(within(screen.getByTestId(`incident-row-${incident.id}`)).getByText('On Track')).toBeInTheDocument();
@@ -113,11 +102,9 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     const modal = () => screen.getByTestId('incident-modal');
 
     fireEvent.click(screen.getByTestId(`view-incident-id-${incident.id}`));
-    fireEvent.click(within(modal()).getByTestId(`incident-detail-actions-${incident.id}`));
-    fireEvent.click(within(modal()).getByTestId(`detail-reassign-${incident.id}`));
     fireEvent.click(within(modal()).getByTestId(`detail-reassign-${incident.id}-t3`));
 
-    expect(within(modal()).getByText('Sharon M.')).toBeInTheDocument();
+    expect(within(modal()).getByTestId(`detail-reassign-${incident.id}-t3`)).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(`${incident.id} reassigned to Sharon M.`, { exact: false })).toBeInTheDocument();
   });
 
