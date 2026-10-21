@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -17,6 +17,10 @@ import { BottomNav } from '../components/BottomNav';
 import { useTickets, assigneeForCategory } from '../context/AppDataContext';
 import type { Ticket, TicketStatus } from '../context/AppDataContext';
 import { formatDate, formatRelative } from '../utils/format';
+import {
+  addTicketCommunication,
+  useTicketCommunications,
+} from '../utils/ticketCommunications';
 import './incidentreportticket.css';
 
 const STEPS: { key: TicketStatus; label: string; hint: string }[] = [
@@ -79,6 +83,9 @@ export default function TicketDetailPage() {
   const navigate = useNavigate();
   const { ticketId = '' } = useParams<{ ticketId: string }>();
   const { tickets } = useTickets();
+  const ticketCommunications = useTicketCommunications();
+  const [feedback, setFeedback] = useState('');
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
   const ticket = useMemo<Ticket | undefined>(
     () =>
@@ -127,6 +134,29 @@ export default function TicketDetailPage() {
   // category owner so every ticket still shows who is responsible.
   const assignee =
     ticket.assignee ?? assigneeForCategory(ticket.categoryId, ticket.categoryName);
+  const ticketUpdates = ticketCommunications.filter(
+    (entry) => entry.ticketId === ticket.id
+  );
+
+  const submitFeedback = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!feedback.trim()) return;
+    try {
+      addTicketCommunication({
+        ticketId: ticket.id,
+        author: 'Ticket submitter',
+        type: 'feedback',
+        action: 'Feedback',
+        message: feedback,
+      });
+      setFeedback('');
+      setFeedbackError(null);
+    } catch (error) {
+      setFeedbackError(
+        error instanceof Error ? error.message : 'Could not send your feedback.'
+      );
+    }
+  };
 
   return (
     <div className="page-shell ticket-page">
@@ -221,6 +251,46 @@ export default function TicketDetailPage() {
       <section className="ticket-card" aria-label="Description">
         <h2 className="ticket-card__title">Description</h2>
         <p className="ticket-description">{ticket.description}</p>
+      </section>
+
+      <section className="ticket-card" aria-label="Ticket updates and feedback">
+        <h2 className="ticket-card__title">Updates and feedback</h2>
+        {ticketUpdates.length === 0 ? (
+          <p className="ticket-empty">There are no updates or feedback on this ticket yet.</p>
+        ) : (
+          <ol className="ticket-updates">
+            {ticketUpdates.map((update) => (
+              <li key={update.id} className="ticket-update">
+                <div className="ticket-update__head">
+                  <strong>{update.author} · {update.action}</strong>
+                  <time dateTime={update.createdAt}>{formatRelative(update.createdAt)}</time>
+                </div>
+                <p>{update.message}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <form className="ticket-feedback" onSubmit={submitFeedback}>
+          <label htmlFor="ticket-feedback-message">Send feedback about this ticket</label>
+          <textarea
+            id="ticket-feedback-message"
+            data-testid="ticket-feedback-message"
+            value={feedback}
+            onChange={(event) => setFeedback(event.currentTarget.value)}
+            placeholder="Share feedback or ask a question about this ticket..."
+            rows={3}
+          />
+          {feedbackError && <p className="ticket-feedback__error" role="alert">{feedbackError}</p>}
+          <button
+            type="submit"
+            className="btn btn-primary"
+            data-testid="ticket-feedback-submit"
+            disabled={!feedback.trim()}
+          >
+            Send feedback
+          </button>
+        </form>
       </section>
 
       <section className="ticket-card" aria-label="Attachments">
