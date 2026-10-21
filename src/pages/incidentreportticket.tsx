@@ -184,7 +184,7 @@ export default function TicketDetailPage() {
         </ol>
       </section>
 
-      <section className="ticket-card" aria-label="Assigned to">
+      {/* <section className="ticket-card" aria-label="Assigned to">
         <h2 className="ticket-card__title">Assigned to</h2>
         <div className="ticket-assignee">
           <span className="ticket-assignee__avatar" aria-hidden="true">
@@ -196,7 +196,7 @@ export default function TicketDetailPage() {
           </span>
           <span className="ticket-assignee__team">{assignee.team}</span>
         </div>
-      </section>
+      </section> */}
 
       <section className="ticket-card" aria-label="Submitted details">
         <h2 className="ticket-card__title">Submitted details</h2>
