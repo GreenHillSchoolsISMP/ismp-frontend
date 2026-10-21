@@ -95,6 +95,80 @@
   letter-spacing: 0;
 }
 
+.ticket-updates {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket-update {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-alt);
+}
+
+.ticket-update__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.ticket-update__head time {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.ticket-update p {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.ticket-feedback {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.ticket-feedback label {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ticket-feedback textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.ticket-feedback textarea:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.ticket-feedback__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+
 /* --- Progress timeline -------------------------------------------------- */
 
 .ticket-timeline {

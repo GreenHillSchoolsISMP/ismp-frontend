@@ -742,6 +742,24 @@
   font-weight: 500;
 }
 
+.gh-action-comment {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.gh-action-comment:focus {
+  outline: 2px solid var(--navy);
+  outline-offset: 1px;
+}
+
 .gh-detail-action-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -756,6 +774,65 @@
   color: var(--navy);
   border-color: var(--navy);
   background: var(--blue-bg);
+}
+
+.gh-detail-actions .gh-btn-outline:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gh-action-history {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.gh-action-history h4 {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gh-action-history > p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.gh-action-history ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gh-action-history li {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.gh-action-history li strong {
+  color: var(--text);
+  font-size: 11px;
+}
+
+.gh-action-history li p {
+  margin: 5px 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.gh-action-history li time {
+  color: var(--text-muted);
+  font-size: 10px;
 }
 
 /* ============================== TOASTS ============================== */
