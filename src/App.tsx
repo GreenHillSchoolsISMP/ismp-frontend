@@ -10,6 +10,7 @@ import Profile from './pages/Profile/Profile';
 import Settings from './pages/Settings/Settings';
 import { FaqsIndex, FaqDetail } from './pages/Faqs/Faqs';
 import ServiceRequestPage from './pages/ServiceRequest/ServiceRequestPage';
+import CampusLeadDashboard from './pages/Dashboard/CampusLeadDashboard';
 
 export default function App() {
   return (
@@ -17,6 +18,12 @@ export default function App() {
       <div className="app-container">
         <Routes>
           <Route path="/" element={<Home />} />
+
+          {/* Lead / Action Officer Dashboard */}
+          <Route path="/dashboard" element={<CampusLeadDashboard />} />
+          <Route path="/campus-lead" element={<CampusLeadDashboard />} />
+          <Route path="/action-officer" element={<CampusLeadDashboard />} />
+          <Route path="/lead-dashboard" element={<CampusLeadDashboard />} />
 
           {/* Category pickers */}
           <Route
