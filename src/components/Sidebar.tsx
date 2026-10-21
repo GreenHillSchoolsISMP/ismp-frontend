@@ -14,7 +14,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import ismpLogo from '../assets/ISMPlog.jpeg';
 import './sidebar.css';
 
@@ -45,7 +45,17 @@ interface SidebarProps {
   onNavigate?: (key: string) => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeItem, onNavigate }) => (
+export const Sidebar: React.FC<SidebarProps> = ({ activeItem, onNavigate }) => {
+  const location = useLocation();
+    
+  // To avoid shadowing the sidebar for the Admin dashboard
+
+  if (location.pathname.startsWith('/admin')) {
+    return null;
+  }
+
+  return ( 
+
   <aside className="gh-sidebar">
     <div className="gh-sidebar-brand">
       <img className="gh-sidebar-logo" src={ismpLogo} alt="ISMP logo" />
@@ -73,5 +83,5 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeItem, onNavigate }) => (
     </nav>
   </aside>
 );
-
+};
 export default Sidebar;

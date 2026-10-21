@@ -19,6 +19,12 @@ import Reports from './pages/Reports/Reports';
 import Team from './pages/Team/Team';
 import SlaEscalations from './pages/SlaEscalations/SlaEscalations';
 
+
+// Importing my AdminDashboard 
+import  Admindashboard  from './pages/Admindashboard/Admindashboard';
+
+
+
 export default function App() {
   return (
     <AppProviders>
@@ -34,6 +40,9 @@ export default function App() {
             <Route path="/reports" element={<Reports />} />
             <Route path="/team" element={<Team />} />
             <Route path="/sla-escalations" element={<SlaEscalations />} />
+
+            {/* Admin dashboard */}
+            <Route path="/admin" element={<Admindashboard />} />
 
             {/* Category pickers */}
             <Route

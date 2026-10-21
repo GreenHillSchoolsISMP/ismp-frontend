@@ -1,11 +1,10 @@
-/* ==========================================================================
-   Left side navigation
-   --------------------------------------------------------------------------
+/* Left side navigation
+
    Desktop (>=1024px): a fixed rail pinned to the left, always visible, with
    the page content shifted clear of it.
    Phones and tablets: the same rail becomes an off-canvas drawer that slides
    in from the left behind the menu button in the app header.
-   ========================================================================== */
+    */
 
 :root {
   --side-nav-width: 236px;
@@ -20,9 +19,11 @@
   }
 }
 
-/* --------------------------------------------------------------------------
+
+
+/*-
    Backdrop (drawer only)
-   -------------------------------------------------------------------------- */
+  - */
 
 .side-nav__backdrop {
   position: fixed;
@@ -42,9 +43,9 @@
   visibility: visible;
 }
 
-/* --------------------------------------------------------------------------
+/*-
    Rail / drawer
-   -------------------------------------------------------------------------- */
+  - */
 
 .side-nav {
   position: fixed;
