@@ -59,6 +59,7 @@ export const RECENT_TICKETS: RecentTicket[] = [
   {
     id: 'INC-1019',
     title: 'Library Wi-Fi dropping in the east wing',
+    description: 'Wi-Fi in the library east wing disconnects repeatedly, interrupting students who are using online learning resources.',
     department: 'ICT',
     priority: 'Low',
     status: 'In Progress',
@@ -69,6 +70,7 @@ export const RECENT_TICKETS: RecentTicket[] = [
   {
     id: 'INC-1020',
     title: ' teacher PC offline during scheduled classes',
+    description: 'The teacher computer is offline during scheduled classes and cannot connect to the school network.',
     department: 'ICT',
     priority: 'High',
     status: 'Pending',
@@ -79,6 +81,7 @@ export const RECENT_TICKETS: RecentTicket[] = [
   {
     id: 'INC-1021',
     title: ' general software inquiry',
+    description: 'A staff member needs assistance with a general software issue. Please contact the reporter to confirm the application and symptoms.',
     department: 'ICT',
     priority: 'Low',
     status: 'In Progress',
@@ -89,6 +92,7 @@ export const RECENT_TICKETS: RecentTicket[] = [
   {
     id: 'INC-1022',
     title: 'core school management server failure',
+    description: 'The core school management server is unavailable, preventing staff from accessing school management services.',
     department: 'ICT',
     priority: 'Low',
     status: 'Resolved',
@@ -99,6 +103,7 @@ export const RECENT_TICKETS: RecentTicket[] = [
   {
     id: 'INC-1023',
     title: 'campus power failure',
+    description: 'A power failure has been reported on the East Campus and may be affecting campus ICT equipment and services.',
     department: 'ICT',
     priority: 'Critical',
     status: 'Resolved',

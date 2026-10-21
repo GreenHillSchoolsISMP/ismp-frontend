@@ -108,51 +108,57 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.getByText(`${incident.id} reassigned to Sharon M.`, { exact: false })).toBeInTheDocument();
   });
 
-  // Test 6: Assigning a recent ticket
-  it('assigns a recent ticket from the row actions menu', () => {
+  it('opens recent ticket details and assigns it to a technician from the summary', () => {
     renderDashboard();
     const ticketId = RECENT_TICKETS[0].id;
+    const modal = () => screen.getByTestId('ticket-modal');
 
     fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
-    fireEvent.click(screen.getByTestId(`assign-ticket-${ticketId}`));
-    fireEvent.click(screen.getByTestId(`assign-ticket-${ticketId}-t2`));
+    expect(within(modal()).getByRole('heading', { name: ticketId })).toBeInTheDocument();
+    expect(within(modal()).getByText(RECENT_TICKETS[0].reportedBy)).toBeInTheDocument();
+    expect(within(modal()).getByText(RECENT_TICKETS[0].description)).toBeInTheDocument();
+    expect(within(modal()).getByRole('heading', { name: 'Actions' })).toBeInTheDocument();
+    expect(within(modal()).getByTestId(`detail-escalate-ticket-${ticketId}`)).toBeInTheDocument();
+    expect(within(modal()).queryByRole('menu')).not.toBeInTheDocument();
+
+    fireEvent.click(within(modal()).getByTestId(`detail-assign-ticket-${ticketId}-t2`));
 
     expect(screen.getByText(`${ticketId} assigned to Grace K.`, { exact: false })).toBeInTheDocument();
+    expect(within(modal()).getByTestId(`detail-assign-ticket-${ticketId}-t2`)).toHaveAttribute('aria-pressed', 'true');
+    expect(within(modal()).getByTestId(`detail-assign-ticket-${ticketId}-t2`)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  // Test 7: Changing a recent ticket priority level
-  it('changes a recent ticket priority level from the row actions menu', () => {
+  it('changes a recent ticket priority from its summary', () => {
     renderDashboard();
     const ticketId = RECENT_TICKETS[0].id;
 
     fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
-    fireEvent.click(screen.getByTestId(`ticket-change-priority-${ticketId}`));
-    fireEvent.click(screen.getByTestId(`ticket-priority-${ticketId}-Critical`));
+    fireEvent.change(screen.getByTestId(`detail-ticket-priority-${ticketId}`), {
+      target: { value: 'Critical' },
+    });
 
     expect(screen.getByTestId(`recent-priority-${ticketId}`)).toHaveTextContent('Critical');
     expect(screen.getByText(`${ticketId} priority set to Critical`, { exact: false })).toBeInTheDocument();
   });
 
-  // Test 8: Escalating a recent ticket
-  it('escalates a recent ticket from the row actions menu', () => {
+  it('escalates a recent ticket from its summary', () => {
     renderDashboard();
     const ticketId = RECENT_TICKETS[0].id;
 
     fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
-    fireEvent.click(screen.getByTestId(`ticket-escalate-${ticketId}`));
+    fireEvent.click(screen.getByTestId(`detail-escalate-ticket-${ticketId}`));
 
     const row = screen.getByTestId(`recent-row-${ticketId}`);
     expect(within(row).getByText('Escalated')).toBeInTheDocument();
+    expect(within(screen.getByTestId('ticket-modal')).getByText('Escalated')).toBeInTheDocument();
     expect(screen.getByText(`${ticketId} escalated to Tier 3`, { exact: false })).toBeInTheDocument();
   });
 
-  // Test 9: Viewing recent ticket details
-  it('opens the recent ticket detail view from the row actions menu', () => {
+  it('closes recent ticket details from the summary', () => {
     renderDashboard();
     const ticketId = RECENT_TICKETS[0].id;
 
     fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
-    fireEvent.click(screen.getByTestId(`view-ticket-${ticketId}`));
 
     const modal = screen.getByTestId('ticket-modal');
     expect(within(modal).getByRole('heading', { name: ticketId })).toBeInTheDocument();
