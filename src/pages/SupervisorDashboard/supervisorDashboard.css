@@ -90,10 +90,21 @@
 
 .gh-bell { 
   position: relative; 
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
   background: none; 
   border: none; 
-  font-size: 20px; 
+  color: var(--text-muted);
   cursor: pointer; 
+  border-radius: 8px;
+}
+
+.gh-bell:hover {
+  color: var(--text);
+  background: #F3F4F6;
 }
 
 .gh-bell-dot {
@@ -683,17 +694,47 @@
 }
 
 .gh-detail-actions {
-  position: relative;
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 18px;
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
 }
 
-.gh-detail-action-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 1;
+.gh-detail-actions h4,
+.gh-detail-action-group h5 {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gh-detail-action-group {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.gh-detail-action-group label {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.gh-detail-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gh-detail-actions .gh-btn-outline.danger {
+  color: var(--red-text);
+}
+
+.gh-detail-actions .gh-btn-outline.selected {
+  color: var(--navy);
+  border-color: var(--navy);
+  background: var(--blue-bg);
 }
 
 /* ============================== TOASTS ============================== */
