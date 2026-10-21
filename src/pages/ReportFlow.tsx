@@ -7,7 +7,7 @@ import type { IncidentFormData } from './Incident Report/types';
 import { getDepartment } from '../data/departments';
 import type { Option } from '../data/departments';
 import { useTickets } from '../context/AppDataContext';
-import type { TicketKind, Ticket } from '../context/AppDataContext';
+import type { Ticket } from '../context/AppDataContext';
 
 const FALLBACK_DEPARTMENT_ID = 'ict';
 
