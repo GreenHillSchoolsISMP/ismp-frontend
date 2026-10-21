@@ -8,6 +8,10 @@ import { ActiveIncidentsTable } from '../../components/ActiveIncidentTable';
 import { RecentTicketsTable } from '../../components/RecentTicketsTable';
 import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
+import {
+  addTicketCommunication,
+  useTicketCommunications,
+} from '../../utils/ticketCommunications';
 import type { Incident, Priority, RecentTicket } from '../../types';
 import { INITIAL_INCIDENTS, RECENT_TICKETS, TECHNICIANS } from '../../data/mockData';
 
@@ -15,13 +19,49 @@ export const SupervisorDashboard: React.FC = () => {
   const [incidents, setIncidents] = useState<Incident[]>(INITIAL_INCIDENTS);
   const [tickets, setTickets] = useState<RecentTicket[]>(RECENT_TICKETS);
   const { toasts, pushToast } = useToasts();
+  const ticketCommunications = useTicketCommunications();
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [viewingTicketId, setViewingTicketId] = useState<string | null>(null);
+  const [incidentActionComment, setIncidentActionComment] = useState('');
+  const [ticketActionComment, setTicketActionComment] = useState('');
   const viewing = incidents.find((i) => i.id === viewingId) ?? null;
   const viewingTicket = tickets.find((t) => t.id === viewingTicketId) ?? null;
 
   const openIncident = (id: string) => {
+    setIncidentActionComment('');
     setViewingId(id);
+  };
+
+  const openRecentTicket = (id: string) => {
+    setTicketActionComment('');
+    setViewingTicketId(id);
+  };
+
+  const recordSupervisorAction = (
+    ticketId: string,
+    action: string,
+    comment: string
+  ): boolean => {
+    if (!comment.trim()) {
+      pushToast('Add a comment explaining this action first.', 'error');
+      return false;
+    }
+    try {
+      addTicketCommunication({
+        ticketId,
+        author: 'Supervisor',
+        type: 'action',
+        action,
+        message: comment,
+      });
+      return true;
+    } catch (error) {
+      pushToast(
+        error instanceof Error ? error.message : 'Could not save the action comment.',
+        'error'
+      );
+      return false;
+    }
   };
 
   // 1. Reassign tickets across campus technicians
@@ -124,14 +164,14 @@ export const SupervisorDashboard: React.FC = () => {
 
           <RecentTicketsTable
             tickets={tickets}
-            onView={setViewingTicketId}
+            onView={openRecentTicket}
           />
 
       {/* Incident summary and available actions */}
       {viewing && (
         <div
           className="gh-modal-overlay"
-          onClick={() => setViewingId(null)}
+          onClick={() => { setViewingId(null); setIncidentActionComment(''); }}
           data-testid="incident-modal"
         >
           <div
@@ -146,7 +186,7 @@ export const SupervisorDashboard: React.FC = () => {
                 <span className="gh-modal-eyebrow">Incident</span>
                 <h3>{viewing.id}</h3>
               </div>
-              <button className="gh-modal-close" onClick={() => setViewingId(null)} aria-label="Close">
+              <button className="gh-modal-close" onClick={() => { setViewingId(null); setIncidentActionComment(''); }} aria-label="Close">
                 ✕
               </button>
             </div>
@@ -184,13 +224,33 @@ export const SupervisorDashboard: React.FC = () => {
 
             <section className="gh-detail-actions" aria-label="Incident actions">
               <h4>Actions</h4>
+              <div className="gh-detail-action-group">
+                <label htmlFor={`incident-action-comment-${viewing.id}`}>
+                  Comment explaining this action
+                </label>
+                <textarea
+                  id={`incident-action-comment-${viewing.id}`}
+                  className="gh-action-comment"
+                  data-testid={`incident-action-comment-${viewing.id}`}
+                  value={incidentActionComment}
+                  onChange={(event) => setIncidentActionComment(event.currentTarget.value)}
+                  placeholder="Explain why you are taking this action..."
+                  rows={3}
+                />
+              </div>
               <div className="gh-detail-action-buttons">
                 {(viewing.sla === 'At Risk' || viewing.sla === 'Breached') && (
                   <button
                     type="button"
                     className="gh-btn-outline danger"
                     data-testid={`detail-escalate-${viewing.id}`}
-                    onClick={() => handleEscalate(viewing.id)}
+                    disabled={!incidentActionComment.trim()}
+                    onClick={() => {
+                      if (recordSupervisorAction(viewing.id, 'Escalated', incidentActionComment)) {
+                        handleEscalate(viewing.id);
+                        setIncidentActionComment('');
+                      }
+                    }}
                   >
                     Escalate
                   </button>
@@ -200,7 +260,13 @@ export const SupervisorDashboard: React.FC = () => {
                     type="button"
                     className="gh-btn-outline"
                     data-testid={`detail-review-${viewing.id}`}
-                    onClick={() => handleReview(viewing.id)}
+                    disabled={!incidentActionComment.trim()}
+                    onClick={() => {
+                      if (recordSupervisorAction(viewing.id, 'Reviewed', incidentActionComment)) {
+                        handleReview(viewing.id);
+                        setIncidentActionComment('');
+                      }
+                    }}
                   >
                     Review
                   </button>
@@ -209,7 +275,13 @@ export const SupervisorDashboard: React.FC = () => {
                   type="button"
                   className="gh-btn-outline"
                   data-testid={`detail-approve-expenditure-${viewing.id}`}
-                  onClick={() => handleApproveExpenditure(viewing.id)}
+                  disabled={!incidentActionComment.trim()}
+                  onClick={() => {
+                    if (recordSupervisorAction(viewing.id, 'Expenditure approved', incidentActionComment)) {
+                      handleApproveExpenditure(viewing.id);
+                      setIncidentActionComment('');
+                    }
+                  }}
                 >
                   Approve Expenditure
                 </button>
@@ -225,7 +297,13 @@ export const SupervisorDashboard: React.FC = () => {
                       className={`gh-btn-outline ${viewing.assigneeId === technician.id ? 'selected' : ''}`}
                       data-testid={`detail-reassign-${viewing.id}-${technician.id}`}
                       aria-pressed={viewing.assigneeId === technician.id}
-                      onClick={() => handleReassign(viewing.id, technician.id)}
+                      disabled={!incidentActionComment.trim()}
+                      onClick={() => {
+                        if (recordSupervisorAction(viewing.id, `Reassigned to ${technician.name}`, incidentActionComment)) {
+                          handleReassign(viewing.id, technician.id);
+                          setIncidentActionComment('');
+                        }
+                      }}
                     >
                       {technician.name}
                     </button>
@@ -240,8 +318,15 @@ export const SupervisorDashboard: React.FC = () => {
                   className="gh-select"
                   data-testid={`detail-priority-${viewing.id}`}
                   value={viewing.priority}
+                  disabled={!incidentActionComment.trim()}
                   onChange={(event) =>
-                    handleChangePriority(viewing.id, event.currentTarget.value as Priority)
+                    {
+                      const priority = event.currentTarget.value as Priority;
+                      if (recordSupervisorAction(viewing.id, `Priority changed to ${priority}`, incidentActionComment)) {
+                        handleChangePriority(viewing.id, priority);
+                        setIncidentActionComment('');
+                      }
+                    }
                   }
                 >
                   {(['Critical', 'High', 'Medium', 'Low'] as Priority[]).map((priority) => (
@@ -251,8 +336,27 @@ export const SupervisorDashboard: React.FC = () => {
               </div>
             </section>
 
+            <section className="gh-action-history" aria-label="Ticket comments and feedback">
+              <h4>Comments and feedback</h4>
+              {ticketCommunications.filter((entry) => entry.ticketId === viewing.id).length === 0 ? (
+                <p>No comments or feedback yet.</p>
+              ) : (
+                <ul>
+                  {ticketCommunications
+                    .filter((entry) => entry.ticketId === viewing.id)
+                    .map((entry) => (
+                      <li key={entry.id}>
+                        <strong>{entry.author} · {entry.action}</strong>
+                        <p>{entry.message}</p>
+                        <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </section>
+
             <div className="gh-modal-foot">
-              <button className="gh-btn-outline" onClick={() => setViewingId(null)}>
+              <button className="gh-btn-outline" onClick={() => { setViewingId(null); setIncidentActionComment(''); }}>
                 Close
               </button>
             </div>
@@ -264,7 +368,7 @@ export const SupervisorDashboard: React.FC = () => {
       {viewingTicket && (
         <div
           className="gh-modal-overlay"
-          onClick={() => setViewingTicketId(null)}
+          onClick={() => { setViewingTicketId(null); setTicketActionComment(''); }}
           data-testid="ticket-modal"
         >
           <div
@@ -279,7 +383,7 @@ export const SupervisorDashboard: React.FC = () => {
                 <span className="gh-modal-eyebrow">Recent Ticket</span>
                 <h3>{viewingTicket.id}</h3>
               </div>
-              <button className="gh-modal-close" onClick={() => setViewingTicketId(null)} aria-label="Close">
+              <button className="gh-modal-close" onClick={() => { setViewingTicketId(null); setTicketActionComment(''); }} aria-label="Close">
                 ✕
               </button>
             </div>
@@ -335,6 +439,20 @@ export const SupervisorDashboard: React.FC = () => {
             <section className="gh-detail-actions" aria-label="Ticket actions">
               <h4>Actions</h4>
               <div className="gh-detail-action-group">
+                <label htmlFor={`ticket-action-comment-${viewingTicket.id}`}>
+                  Comment explaining this action
+                </label>
+                <textarea
+                  id={`ticket-action-comment-${viewingTicket.id}`}
+                  className="gh-action-comment"
+                  data-testid={`ticket-action-comment-${viewingTicket.id}`}
+                  value={ticketActionComment}
+                  onChange={(event) => setTicketActionComment(event.currentTarget.value)}
+                  placeholder="Explain why you are taking this action..."
+                  rows={3}
+                />
+              </div>
+              <div className="gh-detail-action-group">
                 <h5>Assign to technical team</h5>
                 <div className="gh-detail-action-buttons">
                   {TECHNICIANS.map((technician) => (
@@ -344,7 +462,13 @@ export const SupervisorDashboard: React.FC = () => {
                       className={`gh-btn-outline ${viewingTicket.assigneeId === technician.id ? 'selected' : ''}`}
                       data-testid={`detail-assign-ticket-${viewingTicket.id}-${technician.id}`}
                       aria-pressed={viewingTicket.assigneeId === technician.id}
-                      onClick={() => handleAssignTicket(viewingTicket.id, technician.id)}
+                      disabled={!ticketActionComment.trim()}
+                      onClick={() => {
+                        if (recordSupervisorAction(viewingTicket.id, `Assigned to ${technician.name}`, ticketActionComment)) {
+                          handleAssignTicket(viewingTicket.id, technician.id);
+                          setTicketActionComment('');
+                        }
+                      }}
                     >
                       {technician.name}
                     </button>
@@ -357,8 +481,13 @@ export const SupervisorDashboard: React.FC = () => {
                   type="button"
                   className="gh-btn-outline danger"
                   data-testid={`detail-escalate-ticket-${viewingTicket.id}`}
-                  disabled={viewingTicket.escalated}
-                  onClick={() => handleTicketEscalate(viewingTicket.id)}
+                  disabled={viewingTicket.escalated || !ticketActionComment.trim()}
+                  onClick={() => {
+                    if (recordSupervisorAction(viewingTicket.id, 'Escalated', ticketActionComment)) {
+                      handleTicketEscalate(viewingTicket.id);
+                      setTicketActionComment('');
+                    }
+                  }}
                 >
                   {viewingTicket.escalated ? 'Already escalated' : 'Escalate'}
                 </button>
@@ -371,11 +500,15 @@ export const SupervisorDashboard: React.FC = () => {
                   className="gh-select"
                   data-testid={`detail-ticket-priority-${viewingTicket.id}`}
                   value={viewingTicket.priority}
+                  disabled={!ticketActionComment.trim()}
                   onChange={(event) =>
-                    handleTicketChangePriority(
-                      viewingTicket.id,
-                      event.currentTarget.value as Priority,
-                    )
+                    {
+                      const priority = event.currentTarget.value as Priority;
+                      if (recordSupervisorAction(viewingTicket.id, `Priority changed to ${priority}`, ticketActionComment)) {
+                        handleTicketChangePriority(viewingTicket.id, priority);
+                        setTicketActionComment('');
+                      }
+                    }
                   }
                 >
                   {(['Critical', 'High', 'Medium', 'Low'] as Priority[]).map((priority) => (
@@ -385,8 +518,27 @@ export const SupervisorDashboard: React.FC = () => {
               </div>
             </section>
 
+            <section className="gh-action-history" aria-label="Ticket comments and feedback">
+              <h4>Comments and feedback</h4>
+              {ticketCommunications.filter((entry) => entry.ticketId === viewingTicket.id).length === 0 ? (
+                <p>No comments or feedback yet.</p>
+              ) : (
+                <ul>
+                  {ticketCommunications
+                    .filter((entry) => entry.ticketId === viewingTicket.id)
+                    .map((entry) => (
+                      <li key={entry.id}>
+                        <strong>{entry.author} · {entry.action}</strong>
+                        <p>{entry.message}</p>
+                        <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </section>
+
             <div className="gh-modal-foot">
-              <button className="gh-btn-outline" onClick={() => setViewingTicketId(null)}>
+              <button className="gh-btn-outline" onClick={() => { setViewingTicketId(null); setTicketActionComment(''); }}>
                 Close
               </button>
             </div>
