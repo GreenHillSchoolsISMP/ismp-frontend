@@ -109,22 +109,32 @@ export const ActiveIncidentTable: React.FC<ActiveIncidentTableProps> = ({
             </tr>
           </thead>
           <tbody>
-            {incidents.map((incident) => (
-              <tr key={incident.id} data-testid={`incident-row-${incident.id}`}>
-                <td className="gh-id">{incident.id}</td>
-                <td>{incident.title}</td>
-                <td className="gh-muted">{incident.department}</td>
-                <td>
-                  <span data-testid={`priority-${incident.id}`} className={badgeClass(incident.priority)}>
-                    {incident.priority}
-                  </span>
+            {incidents.map((inc) => (
+              <tr key={inc.id} data-testid={`incident-row-${inc.id}`}>
+                <td className="gh-id">
+                  <button
+                    type="button"
+                    className="gh-ticket-link"
+                    data-testid={`view-incident-id-${inc.id}`}
+                    onClick={() => onView(inc.id)}
+                  >
+                    {inc.id}
+                  </button>
                 </td>
                 <td>
-                  <span data-testid={`sla-${incident.id}`} className={slaClass(incident.sla)}>
-                    {incident.sla}
-                  </span>
+                  <button
+                    type="button"
+                    className="gh-ticket-link gh-ticket-link-title"
+                    data-testid={`view-incident-title-${inc.id}`}
+                    onClick={() => onView(inc.id)}
+                  >
+                    {inc.title}
+                  </button>
                 </td>
-                <td className="gh-muted">{incident.opened}</td>
+                <td className="gh-muted">{inc.department}</td>
+                <td><span data-testid={`priority-${inc.id}`} className={badge(inc.priority)}>{inc.priority}</span></td>
+                <td><span data-testid={`sla-${inc.id}`} className={sla(inc.sla)}>{inc.sla}</span></td>
+                <td className="gh-muted">{inc.opened}</td>
                 <td className="gh-assignee">
                   {technicians.find((tech) => tech.id === incident.assigneeId)?.name ?? 'Unassigned'}
                 </td>
@@ -158,16 +168,24 @@ export const ActiveIncidentTable: React.FC<ActiveIncidentTableProps> = ({
                           >
                             👤 Reassign
                           </button>
-                          <button
-                            data-testid={`escalate-ticket-${incident.id}`}
-                            className="gh-menu-item danger"
-                            onClick={() => {
-                              onEscalate(incident.id);
-                              closeMenu();
-                            }}
-                          >
-                            🚨 Escalate
-                          </button>
+                          {(inc.sla === 'At Risk' || inc.sla === 'Breached') && (
+                            <button
+                              data-testid={`escalate-ticket-${inc.id}`}
+                              className="gh-menu-item danger"
+                              onClick={() => { onEscalate(inc.id); closeMenu(); }}
+                            >
+                              🚨 Escalate
+                            </button>
+                          )}
+                          {inc.sla === 'Needs Review' && (
+                            <button
+                              data-testid={`review-ticket-${inc.id}`}
+                              className="gh-menu-item"
+                              onClick={() => { onView(inc.id); closeMenu(); }}
+                            >
+                              Review
+                            </button>
+                          )}
                           <button
                             data-testid={`view-incident-${incident.id}`}
                             className="gh-menu-item"

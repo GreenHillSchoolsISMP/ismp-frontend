@@ -90,6 +90,37 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.queryByTestId('incident-modal')).not.toBeInTheDocument();
   });
 
+  it('opens incident details from the ticket and supports review from the detail actions', () => {
+    renderDashboard();
+    const incident = INITIAL_INCIDENTS.find((item) => item.sla === 'Needs Review')!;
+
+    fireEvent.click(screen.getByTestId(`view-incident-title-${incident.id}`));
+
+    const modal = screen.getByTestId('incident-modal');
+    expect(within(modal).getByRole('heading', { name: incident.id })).toBeInTheDocument();
+    expect(within(modal).getByText('Needs Review')).toBeInTheDocument();
+
+    fireEvent.click(within(modal).getByTestId(`incident-detail-actions-${incident.id}`));
+    fireEvent.click(within(modal).getByTestId(`detail-review-${incident.id}`));
+
+    expect(within(screen.getByTestId(`incident-row-${incident.id}`)).getByText('On Track')).toBeInTheDocument();
+    expect(screen.getByText(`${incident.id} marked as reviewed`, { exact: false })).toBeInTheDocument();
+  });
+
+  it('allows a supervisor to reassign an incident from its detail actions', () => {
+    renderDashboard();
+    const incident = INITIAL_INCIDENTS[0];
+    const modal = () => screen.getByTestId('incident-modal');
+
+    fireEvent.click(screen.getByTestId(`view-incident-id-${incident.id}`));
+    fireEvent.click(within(modal()).getByTestId(`incident-detail-actions-${incident.id}`));
+    fireEvent.click(within(modal()).getByTestId(`detail-reassign-${incident.id}`));
+    fireEvent.click(within(modal()).getByTestId(`detail-reassign-${incident.id}-t3`));
+
+    expect(within(modal()).getByText('Sharon M.')).toBeInTheDocument();
+    expect(screen.getByText(`${incident.id} reassigned to Sharon M.`, { exact: false })).toBeInTheDocument();
+  });
+
   // Test 6: Assigning a recent ticket
   it('assigns a recent ticket from the row actions menu', () => {
     renderDashboard();
