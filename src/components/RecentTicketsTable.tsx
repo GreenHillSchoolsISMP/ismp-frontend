@@ -126,21 +126,21 @@ export const RecentTicketsTable: React.FC<Props> = ({
                           className="gh-menu-item"
                           onClick={() => setMenuView('assign')}
                         >
-                          👤 Assign Ticket
+                          Assign Ticket
                         </button>
                         <button
                           data-testid={`view-ticket-${t.id}`}
                           className="gh-menu-item"
                           onClick={() => { onView(t.id); closeMenu(); }}
                         >
-                          👁 View Ticket
+                           View Ticket
                         </button>
                         <button
                           data-testid={`ticket-escalate-${t.id}`}
                           className="gh-menu-item danger"
                           onClick={() => { onEscalate(t.id); closeMenu(); }}
                         >
-                          🚨 Escalate
+                           Escalate
                         </button>
                         <div className="gh-menu-divider" />
                         <button
@@ -148,7 +148,7 @@ export const RecentTicketsTable: React.FC<Props> = ({
                           className="gh-menu-item"
                           onClick={() => setMenuView('priority')}
                         >
-                          ⚡ Change priority level ›
+                           Change priority level ›
                         </button>
                       </>
                     )}
