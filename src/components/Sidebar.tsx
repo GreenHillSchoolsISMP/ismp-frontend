@@ -17,6 +17,12 @@ import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ismpLogo from '../assets/ISMPlog.jpeg';
 import './sidebar.css';
+import logo from '../assets/logo7.jpg';
+
+interface SidebarProps {
+  activeItem?: string;
+  onNavigate?: (item: string) => void;
+}
 
 export interface SidebarItem {
   key: string;

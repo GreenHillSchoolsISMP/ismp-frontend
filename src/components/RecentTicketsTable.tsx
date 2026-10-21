@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import type { Priority, RecentTicket, Technician } from '../types';
+import React from 'react';
+import { RecentTicket } from '../types';
 
 const PRIORITIES: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
 const MENU_WIDTH = 220;
@@ -16,61 +16,15 @@ interface MenuPosition {
 
 interface RecentTicketsTableProps {
   tickets: RecentTicket[];
-  technicians: Technician[];
-  onAssign: (id: string, technicianId: string) => void;
   onView: (id: string) => void;
-  onEscalate: (id: string) => void;
-  onChangePriority: (id: string, priority: Priority) => void;
 }
 
-export const RecentTicketsTable: React.FC<RecentTicketsTableProps> = ({
-  tickets,
-  technicians,
-  onAssign,
-  onView,
-  onEscalate,
-  onChangePriority,
+const badge = (p: string) => `gh-badge ${p.toLowerCase()}`;
+const statusCls = (s: string) => `gh-status ${s.toLowerCase().replace(' ', '')}`;
+
+export const RecentTicketsTable: React.FC<Props> = ({
+  tickets, onView,
 }) => {
-  const [openMenu, setOpenMenu] = useState<MenuPosition | null>(null);
-  const [menuView, setMenuView] = useState<'main' | 'assign' | 'priority'>('main');
-
-  const toggleMenu = (id: string, trigger: HTMLElement) => {
-    if (openMenu?.id === id) {
-      setOpenMenu(null);
-      return;
-    }
-    const rect = trigger.getBoundingClientRect();
-    const left = Math.max(8, Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
-    const top =
-      window.innerHeight - rect.bottom < MENU_HEIGHT + 12
-        ? Math.max(8, rect.top - MENU_HEIGHT - 6)
-        : rect.bottom + 6;
-    setMenuView('main');
-    setOpenMenu({ id, top, left });
-  };
-
-  const closeMenu = () => {
-    setOpenMenu(null);
-    setMenuView('main');
-  };
-
-  useEffect(() => {
-    if (!openMenu) return;
-    const handleScroll = () => setOpenMenu(null);
-    const handleClick = (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (!target?.closest('.gh-menu') && !target?.closest('.gh-dots')) setOpenMenu(null);
-    };
-    window.addEventListener('scroll', handleScroll, true);
-    window.addEventListener('resize', handleScroll);
-    document.addEventListener('mousedown', handleClick);
-    return () => {
-      window.removeEventListener('scroll', handleScroll, true);
-      window.removeEventListener('resize', handleScroll);
-      document.removeEventListener('mousedown', handleClick);
-    };
-  }, [openMenu]);
-
   return (
     <div className="gh-card">
       <div className="gh-table-head">
@@ -235,6 +189,51 @@ export const RecentTicketsTable: React.FC<RecentTicketsTableProps> = ({
         </table>
       </div>
     </div>
+    <div className="gh-table-wrap">
+      <table className="gh-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Title</th><th>Department</th><th>Campus</th>
+            <th>Priority</th><th>Status</th><th>Reported By</th><th>Reported On</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tickets.map((t) => (
+            <tr key={t.id} data-testid={`recent-row-${t.id}`}>
+              <td className="gh-id">{t.id}</td>
+              <td>{t.title}</td>
+              <td className="gh-muted">{t.department}</td>
+              <td className="gh-muted">{t.campus}</td>
+              <td>
+                <span data-testid={`recent-priority-${t.id}`} className={badge(t.priority)}>
+                  {t.priority}
+                </span>
+              </td>
+              <td>
+                <span data-testid={`recent-status-${t.id}`} className={statusCls(t.status)}>
+                  {t.status}
+                </span>
+                {t.escalated && <span className="gh-escalated">Escalated</span>}
+              </td>
+              <td className="gh-reporter">{t.reportedBy}</td>
+              <td className="gh-muted">{t.reportedOn}</td>
+              <td className="gh-row-actions">
+                <button
+                  type="button"
+                  data-testid={`ticket-actions-${t.id}`}
+                  className="gh-btn-outline"
+                  aria-label={`Open ticket ${t.id}`}
+                  onClick={() => onView(t.id)}
+                >
+                  Open
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
   );
 };
 
