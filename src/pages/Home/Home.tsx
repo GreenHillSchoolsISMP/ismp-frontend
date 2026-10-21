@@ -209,6 +209,22 @@ const Home: React.FC = () => {
         </div>
       </div>
 
+      {/* ----------------------------- Campus Lead Portal ----------------- */}
+      <div className="lead-portal-card">
+        <div className="lead-portal-card__info">
+          <span className="lead-portal-badge">Staff & Operations</span>
+          <h3>Campus Action Officer Dashboard</h3>
+          <p>Real-time incident triage, SLA tracking, and team ticket allocation.</p>
+        </div>
+        <button
+          type="button"
+          className="lead-portal-btn"
+          onClick={() => navigate('/dashboard')}
+        >
+          Open Dashboard <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </div>
+
       {/* --------------------------------- FAQs --------------------------- */}
       <div className="faqs-header">
         <h2>FAQs</h2>
