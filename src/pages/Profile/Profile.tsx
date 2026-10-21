@@ -13,11 +13,8 @@ import {
   CheckCircle2,
   Laptop,
   LogIn,
-  LogOut,
   Mail,
-  Pencil,
   Phone,
-  RotateCcw,
   Save,
   UserRound,
   X,
@@ -77,10 +74,8 @@ export const Profile: React.FC = () => {
     isLoggedIn,
     updateProfile,
     replaceProfile,
-    resetProfile,
     saveProfile,
     signIn,
-    signOut,
     revokeSession,
   } = useUser();
   const { tickets } = useTickets();
@@ -139,13 +134,6 @@ export const Profile: React.FC = () => {
     }),
     [tickets]
   );
-
-  const startEditing = () => {
-    setDraft(profile);
-    setErrors({});
-    setSaved(false);
-    setEditing(true);
-  };
 
   const cancelEditing = () => {
     setDraft(profile);
@@ -206,18 +194,6 @@ export const Profile: React.FC = () => {
       if (!editing) updateProfile({ avatar: dataUrl });
     };
     reader.readAsDataURL(file);
-  };
-
-  const handleReset = () => {
-    resetProfile();
-    setSaved(false);
-    setEditing(false);
-  };
-
-  const handleSignOut = () => {
-    signOut();
-    setEditing(false);
-    setSaved(false);
   };
 
   const handleSignIn = () => {
@@ -326,16 +302,7 @@ export const Profile: React.FC = () => {
           <form className="profile-form" onSubmit={handleSave} noValidate>
             <div className="profile-form__head">
               <h2>Account details</h2>
-              {!editing ? (
-                <button
-                  type="button"
-                  className="btn btn-primary profile-edit-btn"
-                  onClick={startEditing}
-                >
-                  <Pencil size={15} aria-hidden="true" />
-                  Edit
-                </button>
-              ) : (
+              {editing && (
                 <div className="profile-form__actions">
                   <button
                     type="button"
@@ -563,23 +530,8 @@ export const Profile: React.FC = () => {
         </>
       )}
 
-      <div className="profile-footer">
-        {isLoggedIn && (
-          <button type="button" className="btn btn-ghost" onClick={handleReset}>
-            <RotateCcw size={15} aria-hidden="true" />
-            Reset to defaults
-          </button>
-        )}
-        {isLoggedIn ? (
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={handleSignOut}
-          >
-            <LogOut size={15} aria-hidden="true" />
-            Sign out
-          </button>
-        ) : (
+      {!isLoggedIn && (
+        <div className="profile-footer">
           <button
             type="button"
             className="btn btn-primary"
@@ -588,8 +540,8 @@ export const Profile: React.FC = () => {
             <LogIn size={15} aria-hidden="true" />
             Sign in
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       <BottomNav />
     </div>
