@@ -17,12 +17,10 @@ export const SupervisorDashboard: React.FC = () => {
   const { toasts, pushToast } = useToasts();
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [viewingTicketId, setViewingTicketId] = useState<string | null>(null);
-  const [detailActionView, setDetailActionView] = useState<'closed' | 'main' | 'reassign'>('closed');
   const viewing = incidents.find((i) => i.id === viewingId) ?? null;
   const viewingTicket = tickets.find((t) => t.id === viewingTicketId) ?? null;
 
   const openIncident = (id: string) => {
-    setDetailActionView('closed');
     setViewingId(id);
   };
 
@@ -62,7 +60,6 @@ export const SupervisorDashboard: React.FC = () => {
         incident.id === id ? { ...incident, sla: 'On Track' } : incident
       )
     );
-    setDetailActionView('closed');
     pushToast(`${id} marked as reviewed`, 'success');
   };
 
@@ -122,10 +119,6 @@ export const SupervisorDashboard: React.FC = () => {
           <ActiveIncidentsTable
             incidents={incidents}
             technicians={TECHNICIANS}
-            onReassign={handleReassign}
-            onChangePriority={handleChangePriority}
-            onApproveExpenditure={handleApproveExpenditure}
-            onEscalate={handleEscalate}
             onView={openIncident}
           />
 
@@ -138,11 +131,11 @@ export const SupervisorDashboard: React.FC = () => {
             onChangePriority={handleTicketChangePriority}
           />
 
-      {/* Incident detail view opened from the row actions menu */}
+      {/* Incident summary and available actions */}
       {viewing && (
         <div
           className="gh-modal-overlay"
-          onClick={() => { setViewingId(null); setDetailActionView('closed'); }}
+          onClick={() => setViewingId(null)}
           data-testid="incident-modal"
         >
           <div
@@ -157,7 +150,7 @@ export const SupervisorDashboard: React.FC = () => {
                 <span className="gh-modal-eyebrow">Incident</span>
                 <h3>{viewing.id}</h3>
               </div>
-              <button className="gh-modal-close" onClick={() => { setViewingId(null); setDetailActionView('closed'); }} aria-label="Close">
+              <button className="gh-modal-close" onClick={() => setViewingId(null)} aria-label="Close">
                 ✕
               </button>
             </div>
@@ -193,91 +186,77 @@ export const SupervisorDashboard: React.FC = () => {
               </div>
             </dl>
 
-            <div className="gh-detail-actions">
-              <button
-                type="button"
-                className="gh-btn-outline"
-                aria-expanded={detailActionView !== 'closed'}
-                aria-haspopup="true"
-                data-testid={`incident-detail-actions-${viewing.id}`}
-                onClick={() => setDetailActionView((current) => current === 'closed' ? 'main' : 'closed')}
-              >
-                Actions ▾
-              </button>
-              {detailActionView !== 'closed' && (
-                <div className="gh-menu gh-detail-action-menu" role="menu">
-                  {detailActionView === 'main' ? (
-                    <>
-                      <div className="gh-menu-label">Incident actions</div>
-                      {(viewing.sla === 'At Risk' || viewing.sla === 'Breached') && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="gh-menu-item danger"
-                          data-testid={`detail-escalate-${viewing.id}`}
-                          onClick={() => {
-                            handleEscalate(viewing.id);
-                            setDetailActionView('closed');
-                          }}
-                        >
-                          🚨 Escalate
-                        </button>
-                      )}
-                      {viewing.sla === 'Needs Review' && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="gh-menu-item"
-                          data-testid={`detail-review-${viewing.id}`}
-                          onClick={() => handleReview(viewing.id)}
-                        >
-                          Review
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="gh-menu-item"
-                        data-testid={`detail-reassign-${viewing.id}`}
-                        onClick={() => setDetailActionView('reassign')}
-                      >
-                        👤 Reassign
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="gh-menu-item gh-menu-back"
-                        onClick={() => setDetailActionView('main')}
-                      >
-                        ‹ Back
-                      </button>
-                      <div className="gh-menu-label">Reassign to</div>
-                      {TECHNICIANS.map((technician) => (
-                        <button
-                          type="button"
-                          key={technician.id}
-                          role="menuitem"
-                          className={`gh-menu-item ${viewing.assigneeId === technician.id ? 'selected' : ''}`}
-                          data-testid={`detail-reassign-${viewing.id}-${technician.id}`}
-                          onClick={() => {
-                            handleReassign(viewing.id, technician.id);
-                            setDetailActionView('closed');
-                          }}
-                        >
-                          {technician.name}
-                          {viewing.assigneeId === technician.id && <span className="gh-menu-check">✓</span>}
-                        </button>
-                      ))}
-                    </>
-                  )}
+            <section className="gh-detail-actions" aria-label="Incident actions">
+              <h4>Actions</h4>
+              <div className="gh-detail-action-buttons">
+                {(viewing.sla === 'At Risk' || viewing.sla === 'Breached') && (
+                  <button
+                    type="button"
+                    className="gh-btn-outline danger"
+                    data-testid={`detail-escalate-${viewing.id}`}
+                    onClick={() => handleEscalate(viewing.id)}
+                  >
+                    Escalate
+                  </button>
+                )}
+                {viewing.sla === 'Needs Review' && (
+                  <button
+                    type="button"
+                    className="gh-btn-outline"
+                    data-testid={`detail-review-${viewing.id}`}
+                    onClick={() => handleReview(viewing.id)}
+                  >
+                    Review
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="gh-btn-outline"
+                  data-testid={`detail-approve-expenditure-${viewing.id}`}
+                  onClick={() => handleApproveExpenditure(viewing.id)}
+                >
+                  Approve Expenditure
+                </button>
+              </div>
+
+              <div className="gh-detail-action-group">
+                <h5>Reassign to</h5>
+                <div className="gh-detail-action-buttons">
+                  {TECHNICIANS.map((technician) => (
+                    <button
+                      type="button"
+                      key={technician.id}
+                      className={`gh-btn-outline ${viewing.assigneeId === technician.id ? 'selected' : ''}`}
+                      data-testid={`detail-reassign-${viewing.id}-${technician.id}`}
+                      aria-pressed={viewing.assigneeId === technician.id}
+                      onClick={() => handleReassign(viewing.id, technician.id)}
+                    >
+                      {technician.name}
+                    </button>
+                  ))}
                 </div>
-              )}
-            </div>
+              </div>
+
+              <div className="gh-detail-action-group">
+                <label htmlFor={`detail-priority-${viewing.id}`}>Change priority</label>
+                <select
+                  id={`detail-priority-${viewing.id}`}
+                  className="gh-select"
+                  data-testid={`detail-priority-${viewing.id}`}
+                  value={viewing.priority}
+                  onChange={(event) =>
+                    handleChangePriority(viewing.id, event.currentTarget.value as Priority)
+                  }
+                >
+                  {(['Critical', 'High', 'Medium', 'Low'] as Priority[]).map((priority) => (
+                    <option key={priority} value={priority}>{priority}</option>
+                  ))}
+                </select>
+              </div>
+            </section>
 
             <div className="gh-modal-foot">
-              <button className="gh-btn-outline" onClick={() => { setViewingId(null); setDetailActionView('closed'); }}>
+              <button className="gh-btn-outline" onClick={() => setViewingId(null)}>
                 Close
               </button>
             </div>
