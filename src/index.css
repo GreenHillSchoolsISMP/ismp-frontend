@@ -1,10 +1,9 @@
-/* ==========================================================================
-   GreenHill ISMP — global styles + theme tokens
-   Light theme is the default. Dark theme is applied via [data-theme="dark"]
-   on the <html> element by ThemeContext.
-   ========================================================================== */
-
 :root {
+  /* Typography — Montserrat.
+     Every component inherits this, so change the font here only. */
+  --font-sans: 'Montserrat Variable', 'Montserrat', -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
   --bg-app: #f8f9fa;
   --surface: #ffffff;
   --surface-alt: #eef2f6;
@@ -85,17 +84,13 @@ body,
 }
 
 html {
-  /* Stop mobile Safari/Chrome from inflating our px-based type. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  /* Painted on the overscroll/bounce area, so keep it identical to the app
-     surface — otherwise a tint flashes at the edges while scrolling. */
   background-color: var(--bg-app);
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica,
-    Arial, sans-serif;
+  font-family: var(--font-sans);
   background-color: var(--bg-app);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -133,7 +128,7 @@ label {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Respect the home indicator / rounded corners on modern phones. */
+/* Respect the home indicator / rounded corners on phones. */
 :root {
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);

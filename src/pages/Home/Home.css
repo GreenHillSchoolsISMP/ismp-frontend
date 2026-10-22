@@ -601,6 +601,13 @@
     border-radius: 14px;
   }
 
+  /* Montserrat runs wider than the old system stack, so the label is
+     trimmed slightly to keep long department names on one line. */
+  .faq-label {
+    font-size: 11px;
+    padding: 8px 7px;
+  }
+
   .faq-image-container {
     height: auto;
     aspect-ratio: 4 / 5;
