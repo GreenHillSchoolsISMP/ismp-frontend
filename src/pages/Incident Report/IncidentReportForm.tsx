@@ -54,13 +54,6 @@ interface IncidentReportFormProps {
   reporter?: { name: string; avatar?: string };
   /** Opens the signed-in reporter's profile when their avatar is tapped. */
   onOpenProfile?: () => void;
-  /**
-   * Why the form has no choices to offer, if the catalogue could not be read.
-   * Shown above the form so an empty dropdown always has an explanation.
-   */
-  catalogueError?: string;
-  /** Retries the catalogue read that produced `catalogueError`. */
-  onRetryCatalogue?: () => void;
 }
 
 const INITIAL_DATA: IncidentFormData = {
@@ -148,8 +141,6 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   onBack,
   reporter,
   onOpenProfile,
-  catalogueError,
-  onRetryCatalogue,
 }) => {
   const copy = COPY[mode];
 
@@ -203,28 +194,6 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   }, [subcategoriesQuery.subcategories]);
 
   const campusOptions = campusesQuery.options;
-
-  /**
-   * A missing catalogue either came from the department lookup (reported by the
-   * report flow) or from this department's own options. Surfacing it keeps an
-   * empty dropdown from looking like a dead end.
-   */
-  const missingCatalogueMessage =
-    catalogueError ??
-    (mode === "incident" && subcategoriesQuery.isError
-      ? "We could not load this department's subcategories from the service desk."
-      : mode === "service" && servicesQuery.isError
-        ? "We could not load this department's services from the service desk."
-        : undefined);
-
-  const retryCatalogue = () => {
-    if (onRetryCatalogue) {
-      onRetryCatalogue();
-      return;
-    }
-    if (mode === "incident") subcategoriesQuery.refetch();
-    else servicesQuery.refetch();
-  };
 
   // Preselect the first campus returned by the backend.
   useEffect(() => {
@@ -399,19 +368,6 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
             <p className="error-message" role="alert">
               {submitError}
             </p>
-          )}
-
-          {missingCatalogueMessage && (
-            <div className="catalogue-error" role="alert">
-              <span>{missingCatalogueMessage}</span>
-              <button
-                type="button"
-                className="catalogue-error__retry"
-                onClick={retryCatalogue}
-              >
-                Try again
-              </button>
-            </div>
           )}
 
           {/* Title */}
