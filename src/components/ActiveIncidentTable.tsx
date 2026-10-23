@@ -1,21 +1,7 @@
 import React, { useState } from 'react';
 import { Incident, Priority, Technician } from '../types';
 
-const PRIORITIES: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
-const FILTERS = ['All', 'P1', 'P2', 'P3', 'P4'];
-const MENU_WIDTH = 210;
-const MENU_HEIGHT = 340;
-
-const badgeClass = (priority: Priority) => `gh-badge ${priority.toLowerCase()}`;
-const slaClass = (sla: string) => `gh-sla ${sla.toLowerCase().replace(' ', '-')}`;
-
-interface MenuPosition {
-  id: string;
-  top: number;
-  left: number;
-}
-
-interface ActiveIncidentTableProps {
+interface Props {
   incidents: Incident[];
   technicians: Technician[];
   onView: (id: string) => void;
@@ -36,14 +22,14 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
       <div className="gh-table-head">
         <h2>Active Incidents</h2>
         <div className="gh-filters">
-          {FILTERS.map((option) => (
+          {FILTERS.map((f) => (
             <button
-              key={option}
-              data-testid={`filter-${option}`}
-              className={`gh-filter ${filter === option ? 'active' : ''}`}
-              onClick={() => setFilter(option)}
+              key={f}
+              data-testid={`filter-${f}`}
+              className={`gh-filter ${activeFilter === f ? 'active' : ''}`}
+              onClick={() => setActiveFilter(f)}
             >
-              {option}
+              {f}
             </button>
           ))}
           <button className="gh-filter">Today ▾</button>
@@ -54,14 +40,8 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
         <table className="gh-table">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Title</th>
-              <th>Department</th>
-              <th>Priority</th>
-              <th>SLA</th>
-              <th>Opened</th>
-              <th>Assignee</th>
-              <th>Actions</th>
+              <th>ID</th><th>Title</th><th>Department</th><th>Priority</th>
+              <th>SLA</th><th>Opened</th><th>Assignee</th><th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -92,7 +72,7 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
                 <td><span data-testid={`sla-${inc.id}`} className={sla(inc.sla)}>{inc.sla}</span></td>
                 <td className="gh-muted">{inc.opened}</td>
                 <td className="gh-assignee">
-                  {technicians.find((tech) => tech.id === incident.assigneeId)?.name ?? 'Unassigned'}
+                  {technicians.find((t) => t.id === inc.assigneeId)?.name ?? 'Unassigned'}
                 </td>
                 <td className="gh-row-actions">
                   <button
@@ -117,5 +97,3 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
     </div>
   );
 };
-
-export default ActiveIncidentTable;
