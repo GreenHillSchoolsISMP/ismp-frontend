@@ -12,7 +12,7 @@ import Profile from './pages/Profile/Profile';
 import Settings from './pages/Settings/Settings';
 import TicketDetail from './pages/incidentreportticket';
 import { FaqsIndex, FaqDetail } from './pages/Faqs/Faqs';
-import SupervisorDashboard from './pages/SupervisorDashboard';
+import { SupervisorDashboard } from './pages/SupervisorDashboard';
 import Incidents from './pages/Incidents/Incidents';
 import ChangeTicketPriority from './pages/ChangeTicketPriority/ChangeTicketPriority';
 import Reports from './pages/Reports/Reports';

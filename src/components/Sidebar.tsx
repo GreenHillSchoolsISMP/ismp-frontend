@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import ismpLogo from '../assets/ISMPlog.jpeg';
 import './sidebar.css';
 import logo from '../assets/logo7.jpg';
 
@@ -54,7 +53,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ activeItem, onNavigate }) => (
   <aside className="gh-sidebar">
     <div className="gh-sidebar-brand">
-      <img className="gh-sidebar-logo" src={ismpLogo} alt="ISMP logo" />
+      <img className="gh-sidebar-logo" src={logo} alt="ISMP logo" />
       <span className="gh-sidebar-brand-name">ISMP</span>
     </div>
 
