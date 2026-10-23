@@ -30,12 +30,7 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
    * server, and posting one is rejected with
    * `Invalid pk "<id>" - object does not exist`.
    */
-  const {
-    departments,
-    isLoading: departmentsLoading,
-    isError: departmentsError,
-    refetch: refetchDepartments,
-  } = useDepartments({ allowFallback: false });
+  const { departments } = useDepartments({ allowFallback: false });
   const { services } = useServices(
     mode === 'service' ? departmentId : undefined,
     { allowFallback: false }
@@ -57,16 +52,6 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       departments[0]
     );
   }, [departments, departmentId]);
-
-  /**
-   * Why the form has nothing to offer, if it has nothing to offer. Without this
-   * the user would be left with an empty dropdown and no explanation.
-   */
-  const catalogueError = departmentsError
-    ? 'We could not load the department catalogue from the service desk.'
-    : !department && !departmentsLoading
-      ? 'The service desk catalogue is empty, so there is no department to report to.'
-      : undefined;
 
   const handleSubmit = async (data: IncidentFormData): Promise<string> => {
     const kind: TicketKind = mode === 'service' ? 'service' : 'incident';
@@ -162,10 +147,6 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       onSubmit={handleSubmit}
       onBack={() => navigate(basePath)}
       onFinish={() => navigate('/requests')}
-      catalogueError={catalogueError}
-      onRetryCatalogue={() => {
-        refetchDepartments();
-      }}
     />
   );
 };
