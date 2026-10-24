@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
-import { INITIAL_INCIDENTS, TECHNICIANS } from '../../data/mockData';
 import { useToasts } from '../../hooks/useToasts';
+import { INITIAL_INCIDENTS, TECHNICIANS } from '../../data/mockData';
+import type { Incident } from '../../types';
 
 export const SlaEscalations: React.FC = () => {
-  const [incidents, setIncidents] = useState(INITIAL_INCIDENTS);
+  const [incidents, setIncidents] = useState<Incident[]>(INITIAL_INCIDENTS);
   const { toasts, pushToast } = useToasts();
 
-  const atRiskRows = incidents.filter((incident) => incident.sla === 'Breached' || incident.sla === 'At Risk');
+  const queue = incidents.filter((i) => i.sla === 'Breached' || i.sla === 'At Risk');
 
   const escalate = (id: string) => {
-    setIncidents((prev) => prev.map((item) => (item.id === id ? { ...item, sla: 'Breached' } : item)));
+    setIncidents((current) => current.map((i) => (i.id === id ? { ...i, sla: 'Breached' } : i)));
     pushToast(`${id} escalated to Tier 3`, 'warning');
   };
 
@@ -23,7 +24,7 @@ export const SlaEscalations: React.FC = () => {
     >
       <div className="gh-section-head">
         <h2>SLA Escalation Queue</h2>
-        <span className="gh-muted">{atRiskRows.length} incidents need attention</span>
+        <span className="gh-muted">{queue.length} incidents need attention</span>
       </div>
 
       <div className="gh-card">
@@ -45,7 +46,7 @@ export const SlaEscalations: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {atRiskRows.map((incident) => (
+              {queue.map((incident) => (
                 <tr key={incident.id} data-testid={`escalation-row-${incident.id}`}>
                   <td className="gh-id">{incident.id}</td>
                   <td>{incident.title}</td>
@@ -56,7 +57,7 @@ export const SlaEscalations: React.FC = () => {
                   <td>
                     <span className={`gh-sla ${incident.sla.toLowerCase().replace(' ', '-')}`}>{incident.sla}</span>
                   </td>
-                  <td>{TECHNICIANS.find((tech) => tech.id === incident.assigneeId)?.name ?? 'Unassigned'}</td>
+                  <td>{TECHNICIANS.find((t) => t.id === incident.assigneeId)?.name ?? 'Unassigned'}</td>
                   <td>
                     <button
                       type="button"
@@ -74,7 +75,7 @@ export const SlaEscalations: React.FC = () => {
           </table>
         </div>
 
-        {atRiskRows.length === 0 && <p className="gh-empty">No breaches right now. Great work.</p>}
+        {queue.length === 0 && <p className="gh-empty">No breaches right now. Great work.</p>}
       </div>
 
       <ToastStack toasts={toasts} />
