@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
-import { INITIAL_INCIDENTS, TECHNICIANS } from '../../data/mockData';
 import { useToasts } from '../../hooks/useToasts';
-import type { Priority } from '../../types';
+import { INITIAL_INCIDENTS, TECHNICIANS } from '../../data/mockData';
+import type { Incident, Priority } from '../../types';
 
 const PRIORITIES: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
 
 export const ChangeTicketPriority: React.FC = () => {
-  const [incidents, setIncidents] = useState(INITIAL_INCIDENTS);
+  const [incidents, setIncidents] = useState<Incident[]>(INITIAL_INCIDENTS);
   const { toasts, pushToast } = useToasts();
 
-  const setPriority = (id: string, priority: Priority) => {
-    setIncidents((prev) => prev.map((item) => (item.id === id ? { ...item, priority } : item)));
+  const applyPriority = (id: string, priority: Priority) => {
+    setIncidents((current) => current.map((i) => (i.id === id ? { ...i, priority } : i)));
     pushToast(`${id} priority set to ${priority}`, 'info');
   };
 
@@ -42,7 +42,7 @@ export const ChangeTicketPriority: React.FC = () => {
                 <th>Department</th>
                 <th>Priority</th>
                 <th>Assignee</th>
-                <th>Set priority</th>
+                <th>Change priority</th>
               </tr>
             </thead>
             <tbody>
@@ -54,22 +54,23 @@ export const ChangeTicketPriority: React.FC = () => {
                   <td>
                     <span className={`gh-badge ${incident.priority.toLowerCase()}`}>{incident.priority}</span>
                   </td>
-                  <td>{TECHNICIANS.find((tech) => tech.id === incident.assigneeId)?.name ?? 'Unassigned'}</td>
+                  <td>{TECHNICIANS.find((t) => t.id === incident.assigneeId)?.name ?? 'Unassigned'}</td>
                   <td>
-                    <div className="gh-seg">
+                    <select
+                      className="gh-select"
+                      data-testid={`priority-select-${incident.id}`}
+                      aria-label={`Change priority for ${incident.id}`}
+                      value={incident.priority}
+                      onChange={(event) =>
+                        applyPriority(incident.id, event.currentTarget.value as Priority)
+                      }
+                    >
                       {PRIORITIES.map((priority) => (
-                        <button
-                          key={priority}
-                          type="button"
-                          data-testid={`set-priority-${incident.id}-${priority}`}
-                          className={incident.priority === priority ? 'active' : ''}
-                          aria-pressed={incident.priority === priority}
-                          onClick={() => setPriority(incident.id, priority)}
-                        >
+                        <option key={priority} value={priority}>
                           {priority}
-                        </button>
+                        </option>
                       ))}
-                    </div>
+                    </select>
                   </td>
                 </tr>
               ))}
