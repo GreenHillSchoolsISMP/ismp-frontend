@@ -24,8 +24,11 @@ export const SupervisorDashboard: React.FC = () => {
   const [viewingTicketId, setViewingTicketId] = useState<string | null>(null);
   const [incidentActionComment, setIncidentActionComment] = useState('');
   const [ticketActionComment, setTicketActionComment] = useState('');
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [selectedTechnicians, setSelectedTechnicians] = useState<Record<string, string>>({});
   const viewing = incidents.find((i) => i.id === viewingId) ?? null;
   const viewingTicket = tickets.find((t) => t.id === viewingTicketId) ?? null;
+  const unassignedIncidents = incidents.filter((incident) => !incident.assigneeId);
 
   const openIncident = (id: string) => {
     setIncidentActionComment('');
@@ -71,6 +74,27 @@ export const SupervisorDashboard: React.FC = () => {
       prev.map((i) => (i.id === id ? { ...i, assigneeId: technicianId } : i))
     );
     pushToast(`${id} reassigned to ${tech?.name}`, 'success');
+  };
+
+  const handleAssignUnassigned = (id: string) => {
+    const technicianId = selectedTechnicians[id];
+    const technician = TECHNICIANS.find((item) => item.id === technicianId);
+    const incident = incidents.find((item) => item.id === id);
+
+    if (!incident || incident.assigneeId || !technician) {
+      pushToast('Choose a technician for an unassigned incident.', 'error');
+      return;
+    }
+
+    setIncidents((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, assigneeId: technician.id } : item))
+    );
+    setSelectedTechnicians((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    pushToast(`${id} assigned to ${technician.name}`, 'success');
   };
 
   // 2. Change priority levels
@@ -151,7 +175,7 @@ export const SupervisorDashboard: React.FC = () => {
           </div>
 
           <ActionBanner
-            onAssign={() => pushToast('Open Assign Technician dialog', 'info')}
+            onAssign={() => setAssignDialogOpen(true)}
             onEscalate={() => pushToast('Open SLA Escalation queue', 'warning')}
             onFilter={() => pushToast('Open filter panel', 'info')}
           />
@@ -167,7 +191,86 @@ export const SupervisorDashboard: React.FC = () => {
             onView={openRecentTicket}
           />
 
-      {/* Incident summary and available actions */}
+          {assignDialogOpen && (
+            <div
+              className="gh-modal-overlay"
+              data-testid="assign-dialog"
+              onClick={() => setAssignDialogOpen(false)}
+            >
+              <section
+                className="gh-modal gh-assign-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="assign-dialog-title"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="gh-modal-head">
+                  <div>
+                    <span className="gh-modal-eyebrow">Incident queue</span>
+                    <h3 id="assign-dialog-title">Assign an unassigned incident</h3>
+                  </div>
+                  <button
+                    type="button"
+                    className="gh-modal-close"
+                    aria-label="Close assign dialog"
+                    onClick={() => setAssignDialogOpen(false)}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {unassignedIncidents.length === 0 ? (
+                  <p className="gh-empty">There are no unassigned incidents right now.</p>
+                ) : (
+                  <ul className="gh-assign-list">
+                    {unassignedIncidents.map((incident) => (
+                      <li key={incident.id} data-testid={`unassigned-incident-${incident.id}`}>
+                        <div className="gh-assign-incident">
+                          <strong>{incident.id} · {incident.title}</strong>
+                          <span>{incident.department} · {incident.priority} priority</span>
+                        </div>
+                        <div className="gh-assign-controls">
+                          <label className="gh-sr-only" htmlFor={`assign-tech-${incident.id}`}>
+                            Technician for {incident.id}
+                          </label>
+                          <select
+                            id={`assign-tech-${incident.id}`}
+                            className="gh-select"
+                            value={selectedTechnicians[incident.id] ?? ''}
+                            onChange={(event) => {
+                              const technicianId = event.currentTarget.value;
+                              setSelectedTechnicians((prev) => ({
+                                ...prev,
+                                [incident.id]: technicianId,
+                              }));
+                            }}
+                          >
+                            <option value="">Select a technician</option>
+                            {TECHNICIANS.map((technician) => (
+                              <option key={technician.id} value={technician.id}>
+                                {technician.name}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            className="gh-btn-primary"
+                            data-testid={`assign-incident-${incident.id}`}
+                            disabled={!selectedTechnicians[incident.id]}
+                            onClick={() => handleAssignUnassigned(incident.id)}
+                          >
+                            Assign
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          )}
+
+          {/* Incident summary and available actions */}
       {viewing && (
         <div
           className="gh-modal-overlay"

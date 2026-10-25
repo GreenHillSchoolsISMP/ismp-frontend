@@ -629,6 +629,64 @@
   padding: 20px 22px;
 }
 
+.gh-assign-modal {
+  max-width: 620px;
+}
+
+.gh-assign-list {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gh-assign-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.gh-assign-incident {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.gh-assign-incident strong {
+  color: var(--text);
+}
+
+.gh-assign-incident span {
+  color: var(--text-muted);
+}
+
+.gh-assign-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gh-assign-controls .gh-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gh-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 .gh-modal-head {
   display: flex;
   justify-content: space-between;

@@ -15,6 +15,25 @@ const renderDashboard = () =>
 
 describe('Supervisor Dashboard - Tier 2 Functionality', () => {
   
+  it('opens the unassigned incidents and assigns one to a selected technician', () => {
+    renderDashboard();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Assign Technician' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Assign an unassigned incident' });
+    const incident = INITIAL_INCIDENTS.find((item) => !item.assigneeId)!;
+    expect(within(dialog).getByTestId(`unassigned-incident-${incident.id}`)).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText(`Technician for ${incident.id}`), {
+      target: { value: 't3' },
+    });
+    fireEvent.click(within(dialog).getByTestId(`assign-incident-${incident.id}`));
+
+    expect(within(screen.getByTestId(`incident-row-${incident.id}`)).getByText('Sharon M.')).toBeInTheDocument();
+    expect(within(dialog).queryByTestId(`unassigned-incident-${incident.id}`)).not.toBeInTheDocument();
+    expect(screen.getByText(`${incident.id} assigned to Sharon M.`, { exact: false })).toBeInTheDocument();
+  });
+
   it('allows the supervisor to reassign a ticket', () => {
  renderDashboard();
  const firstId = INITIAL_INCIDENTS[0].id;

@@ -42,7 +42,6 @@ export const INITIAL_INCIDENTS: Incident[] = [
     priority: 'Medium',
     sla: 'Needs Review',
     opened: '3d ago',
-    assigneeId: 't4',
   },
   {
     id: 'INC-1028',
