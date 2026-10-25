@@ -2,6 +2,7 @@ import { render, screen, fireEvent, within, cleanup } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, afterEach } from 'vitest';
 import { SupervisorDashboard } from './supervisorDashboard';
+import { SlaEscalations } from '../SlaEscalations/SlaEscalations';
 import { INITIAL_INCIDENTS, RECENT_TICKETS } from '../../data/mockData';
 
 afterEach(cleanup);
@@ -9,25 +10,28 @@ afterEach(cleanup);
 const renderDashboard = () =>
   render(
     <MemoryRouter initialEntries={['/dashboard']}>
-      <SupervisorDashboard />
+      <Routes>
+        <Route path="/dashboard" element={<SupervisorDashboard />} />
+        <Route path="/sla-escalations" element={<SlaEscalations />} />
+      </Routes>
     </MemoryRouter>,
   );
 
 describe('Supervisor Dashboard - Tier 2 Functionality', () => {
   
-  it('opens the escalation queue and lists escalated incidents with their resolution targets', () => {
+  it('navigates to the escalation page and displays escalated incidents in a card', () => {
     renderDashboard();
 
     fireEvent.click(screen.getByRole('button', { name: 'SLA Escalation Queue' }));
 
-    const dialog = screen.getByRole('dialog', { name: 'SLA Escalation Queue' });
     const incident = INITIAL_INCIDENTS.find((item) => item.escalated)!;
-    const row = within(dialog).getByTestId(`escalated-incident-${incident.id}`);
+    const row = screen.getByTestId(`escalation-row-${incident.id}`);
 
+    expect(screen.getByRole('heading', { name: 'SLA Escalation Queue' })).toBeInTheDocument();
     expect(within(row).getByText(incident.id)).toBeInTheDocument();
     expect(within(row).getByText(incident.description!)).toBeInTheDocument();
     expect(within(row).getByText(incident.resolutionTarget!)).toBeInTheDocument();
-    expect(within(dialog).queryByTestId('escalated-incident-INC-1024')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('opens the unassigned incidents and assigns one to a selected technician', () => {
