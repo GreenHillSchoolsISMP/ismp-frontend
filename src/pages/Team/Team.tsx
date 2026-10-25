@@ -11,7 +11,8 @@ export const Team: React.FC = () => (
 
     <div className="gh-card-grid">
       {TECHNICIANS.map((technician) => {
-        const assigned = INITIAL_INCIDENTS.filter((incident) => incident.assigneeId === technician.id);
+        const assigned = INITIAL_INCIDENTS.filter((i) => i.assigneeId === technician.id);
+
         return (
           <div key={technician.id} className="gh-card gh-person" data-testid={`team-card-${technician.id}`}>
             <div className="gh-person-head">

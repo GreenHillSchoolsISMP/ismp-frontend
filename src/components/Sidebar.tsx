@@ -1,20 +1,20 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
-  AlertTriangle,
-  ArrowUpDown,
-  BarChart3,
   Bell,
   BookOpen,
+  ChartColumn,
   ClipboardList,
-  Clock,
-  Home,
+  FileText,
+  House,
   LayoutDashboard,
+  ListFilter,
   Settings,
+  TriangleAlert,
   Users,
   Wrench,
+  type LucideIcon,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import './sidebar.css';
 import logo from '../assets/logo7.jpg';
 
@@ -31,24 +31,19 @@ export interface SidebarItem {
 }
 
 export const SIDEBAR_ITEMS: SidebarItem[] = [
-  { key: 'home', label: 'HOME', icon: Home, path: '/' },
-  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
-  { key: 'change-priority', label: 'Change ticket priority', icon: ArrowUpDown, path: '/change-ticket-priority' },
-  { key: 'incidents', label: 'Incidents', icon: AlertTriangle, path: '/incidents' },
-  { key: 'service-requests', label: 'Service Request', icon: Wrench, path: '/request-service' },
-  { key: 'my-requests', label: 'My Requests', icon: ClipboardList, path: '/requests' },
-  { key: 'reports', label: 'Reports', icon: BarChart3, path: '/reports' },
-  { key: 'knowledge-base', label: 'Knowledge Base', icon: BookOpen, path: '/faqs' },
-  { key: 'team', label: 'Team', icon: Users, path: '/team' },
-  { key: 'sla-escalations', label: 'SLA Escalations', icon: Clock, path: '/sla-escalations' },
-  { key: 'notifications', label: 'Notifications', icon: Bell, path: '/notifications' },
-  { key: 'settings', label: 'Settings', icon: Settings, path: '/settings' },
+  { key: 'home',             label: 'HOME',                   icon: House,           path: '/' },
+  { key: 'dashboard',        label: 'Dashboard',              icon: LayoutDashboard, path: '/dashboard' },
+  { key: 'change-priority',  label: 'Change ticket priority', icon: ListFilter,      path: '/change-ticket-priority' },
+  { key: 'incidents',        label: 'Incidents',              icon: TriangleAlert,   path: '/incidents' },
+  { key: 'service-requests', label: 'Service Request',        icon: Wrench,          path: '/request-service' },
+  { key: 'my-requests',      label: 'My Requests',            icon: ClipboardList,   path: '/requests' },
+  { key: 'reports',          label: 'Reports',                icon: ChartColumn,     path: '/reports' },
+  { key: 'knowledge-base',   label: 'Knowledge Base',         icon: BookOpen,        path: '/faqs' },
+  { key: 'team',             label: 'Team',                   icon: Users,           path: '/team' },
+  { key: 'sla-escalations',  label: 'SLA Escalations',        icon: FileText,        path: '/sla-escalations' },
+  { key: 'notifications',    label: 'Notifications',          icon: Bell,            path: '/notifications' },
+  { key: 'settings',         label: 'Settings',               icon: Settings,        path: '/settings' },
 ];
-
-interface SidebarProps {
-  activeItem?: string;
-  onNavigate?: (key: string) => void;
-}
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeItem, onNavigate }) => (
   <aside className="gh-sidebar">
@@ -78,5 +73,3 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeItem, onNavigate }) => (
     </nav>
   </aside>
 );
-
-export default Sidebar;

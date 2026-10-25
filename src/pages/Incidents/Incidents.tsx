@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { INITIAL_INCIDENTS, TECHNICIANS } from '../../data/mockData';
 import type { SlaStatus } from '../../types';
