@@ -1,4 +1,9 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Menu } from 'lucide-react';
+import { CREST_IMAGE } from './publicAssets';
+import { navKeyForScreen, type PublicNavKey, type PublicScreen } from './constants';
 import { DecorativeCurves } from './components/DecorativeCurves';
+import { RightSidebar, SIDEBAR_ID } from './components/RightSidebar';
 import '../../styles/brand.css';
 import './PublicReport.css';
 
@@ -7,12 +12,68 @@ import './PublicReport.css';
  * it can render outside the staff layout and never scrolls the document.
  */
 export default function PublicReport() {
+  const [screen, setScreen] = useState<PublicScreen>('start');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    menuButtonRef.current?.focus();
+  }, []);
+
+  const handleNavigate = useCallback((key: PublicNavKey) => {
+    setDrawerOpen(false);
+    setScreen(key === 'report' ? 'categories' : key);
+  }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeDrawer();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen, closeDrawer]);
+
   return (
     <div className="gh-brand pr-app">
       <main className="pr-main">
         <DecorativeCurves />
+
+        <div className="pr-topbar">
+          <img src={CREST_IMAGE} alt="" />
+          <b>
+            GREENHILL
+            <br />
+            SCHOOLS
+          </b>
+          <button
+            type="button"
+            ref={menuButtonRef}
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={drawerOpen}
+            aria-controls={SIDEBAR_ID}
+          >
+            <Menu className="pr-ico" aria-hidden="true" />
+          </button>
+        </div>
+
         <div className="pr-stage" />
       </main>
+
+      <RightSidebar
+        active={navKeyForScreen(screen)}
+        onNavigate={handleNavigate}
+        open={drawerOpen}
+        onClose={closeDrawer}
+      />
+
+      {drawerOpen ? (
+        <div className="pr-scrim" onClick={closeDrawer} aria-hidden="true" />
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,129 @@
+import { render, screen, cleanup } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { RightSidebar } from './RightSidebar';
+import type { PublicNavKey } from '../constants';
+
+function renderSidebar(overrides: Partial<Parameters<typeof RightSidebar>[0]> = {}) {
+  const props = {
+    active: 'report' as PublicNavKey,
+    onNavigate: vi.fn(),
+    open: false,
+    onClose: vi.fn(),
+    ...overrides,
+  };
+  render(
+    <MemoryRouter>
+      <RightSidebar {...props} />
+    </MemoryRouter>
+  );
+  return props;
+}
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('RightSidebar', () => {
+  it('shows the school brand and the section it belongs to', () => {
+    renderSidebar();
+    expect(screen.getByAltText('GreenHill Schools crest')).toBeInTheDocument();
+    expect(screen.getByText('Public reporting')).toBeInTheDocument();
+    expect(screen.getByLabelText('Menu and information')).toBeInTheDocument();
+  });
+
+  it('lists the three public destinations', () => {
+    renderSidebar();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(nav).toBeInTheDocument();
+    for (const label of [
+      'Report an incident',
+      'Track your report',
+      'Notification settings',
+    ]) {
+      expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    }
+  });
+
+  it('marks only the active destination as current', () => {
+    renderSidebar({ active: 'track' });
+    expect(screen.getByRole('button', { name: 'Track your report' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Report an incident' })
+    ).not.toHaveAttribute('aria-current');
+    expect(
+      screen.getByRole('button', { name: 'Notification settings' })
+    ).not.toHaveAttribute('aria-current');
+  });
+
+  it('reports the chosen destination', async () => {
+    const user = userEvent.setup();
+    const props = renderSidebar();
+
+    await user.click(screen.getByRole('button', { name: 'Track your report' }));
+
+    expect(props.onNavigate).toHaveBeenCalledWith('track');
+  });
+
+  it('opens "How it works" first and keeps one panel open at a time', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    const how = screen.getByRole('button', { name: 'How it works' });
+    const questions = screen.getByRole('button', { name: 'Questions' });
+    const privacy = screen.getByRole('button', { name: 'Your privacy' });
+
+    expect(how).toHaveAttribute('aria-expanded', 'true');
+    expect(questions).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Choose what the incident is about.')).toBeInTheDocument();
+
+    await user.click(questions);
+
+    expect(questions).toHaveAttribute('aria-expanded', 'true');
+    expect(how).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Who can see my report?')).toBeInTheDocument();
+    expect(
+      document.getElementById('pr-acc-how')
+    ).toHaveAttribute('hidden');
+
+    await user.click(privacy);
+    expect(privacy).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/Data Protection and Privacy Act, 2019/)).toBeInTheDocument();
+  });
+
+  it('links staff to the sign-in page', () => {
+    renderSidebar();
+    expect(screen.getByRole('link', { name: /School staff\?.*Sign in/s })).toHaveAttribute(
+      'href',
+      '/login'
+    );
+  });
+
+  it('exposes a close button that reports the close action', async () => {
+    const user = userEvent.setup();
+    const props = renderSidebar({ open: true });
+
+    await user.click(screen.getByRole('button', { name: 'Close menu' }));
+
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('is a closed drawer unless opened', () => {
+    renderSidebar();
+    expect(screen.getByLabelText('Menu and information')).not.toHaveClass('open');
+    cleanup();
+
+    renderSidebar({ open: true });
+    expect(screen.getByLabelText('Menu and information')).toHaveClass('open');
+  });
+
+  it('moves focus to the close button when the drawer opens', () => {
+    renderSidebar({ open: true });
+    expect(screen.getByRole('button', { name: 'Close menu' })).toHaveFocus();
+  });
+});
