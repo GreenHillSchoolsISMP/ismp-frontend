@@ -76,6 +76,8 @@ describe('Requests list', () => {
         screen.getByText('Replacement badge after a name change.')
       ).toBeInTheDocument()
     );
+    expect(screen.getByText('Access Control')).toBeInTheDocument();
+    expect(screen.queryByText('35')).not.toBeInTheDocument();
   });
 
   test('narrows the list with the status filter', async () => {

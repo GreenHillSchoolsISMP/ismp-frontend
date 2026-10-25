@@ -52,7 +52,8 @@ export interface RawServiceRequest {
   description?: string | null;
   status: string;
   service_name?: string | null;
-  category?: number | null;
+  category?: number | string | null;
+  category_name?: string | null;
   campus_name?: string | null;
   service_location?: string | null;
   urgency?: string | null;
@@ -227,7 +228,12 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
     id: raw.ticketNumber,
     kind: 'service',
     title,
-    category: raw.service_name ?? 'Service request',
+    category:
+      raw.category_name?.trim() ||
+      (typeof raw.category === 'string' && !/^\d+$/.test(raw.category.trim())
+        ? raw.category.trim()
+        : raw.service_name?.trim()) ||
+      'Service request',
     service: raw.service_name ?? undefined,
     location: raw.service_location ?? raw.campus_name ?? 'Not specified',
     status,
