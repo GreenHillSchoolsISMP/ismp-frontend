@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CircleCheck, Clock, Tickets, Timer } from 'lucide-react';
 import './supervisorDashboard.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
@@ -8,6 +8,7 @@ import { ActionBanner } from '../../components/ActionBanner';
 import { ActiveIncidentsTable } from '../../components/ActiveIncidentTable';
 import { RecentTicketsTable } from '../../components/RecentTicketsTable';
 import { ToastStack } from '../../components/ToastStack';
+import { IncidentDetailsPage } from './IncidentDetailsPage';
 import { useToasts } from '../../hooks/useToasts';
 import {
   addTicketCommunication,
@@ -18,23 +19,27 @@ import { INITIAL_INCIDENTS, RECENT_TICKETS, TECHNICIANS } from '../../data/mockD
 
 export const SupervisorDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const [incidents, setIncidents] = useState<Incident[]>(INITIAL_INCIDENTS);
+  const location = useLocation();
+  const { incidentId } = useParams<{ incidentId: string }>();
+  const routeState = location.state as { incidents?: Incident[] } | null;
+  const [incidents, setIncidents] = useState<Incident[]>(
+    () => routeState?.incidents ?? INITIAL_INCIDENTS
+  );
   const [tickets, setTickets] = useState<RecentTicket[]>(RECENT_TICKETS);
   const { toasts, pushToast } = useToasts();
   const ticketCommunications = useTicketCommunications();
-  const [viewingId, setViewingId] = useState<string | null>(null);
   const [viewingTicketId, setViewingTicketId] = useState<string | null>(null);
   const [incidentActionComment, setIncidentActionComment] = useState('');
   const [ticketActionComment, setTicketActionComment] = useState('');
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedTechnicians, setSelectedTechnicians] = useState<Record<string, string>>({});
-  const viewing = incidents.find((i) => i.id === viewingId) ?? null;
+  const viewing = incidents.find((i) => i.id === incidentId) ?? null;
   const viewingTicket = tickets.find((t) => t.id === viewingTicketId) ?? null;
   const unassignedIncidents = incidents.filter((incident) => !incident.assigneeId);
 
   const openIncident = (id: string) => {
     setIncidentActionComment('');
-    setViewingId(id);
+    navigate(`/incidents/${encodeURIComponent(id)}`, { state: { incidents } });
   };
 
   const openRecentTicket = (id: string) => {
@@ -153,6 +158,25 @@ export const SupervisorDashboard: React.FC = () => {
     );
     pushToast(`${id} escalated to Tier 3`, 'warning');
   };
+
+  if (incidentId) {
+    return (
+      <IncidentDetailsPage
+        incident={viewing}
+        comments={ticketCommunications.filter((entry) => entry.ticketId === incidentId)}
+        comment={incidentActionComment}
+        setComment={setIncidentActionComment}
+        toasts={toasts}
+        onBack={() => navigate('/dashboard', { state: { incidents } })}
+        onRecordAction={recordSupervisorAction}
+        onEscalate={handleEscalate}
+        onReview={handleReview}
+        onApproveExpenditure={handleApproveExpenditure}
+        onReassign={handleReassign}
+        onChangePriority={handleChangePriority}
+      />
+    );
+  }
 
   return (
     <DashboardLayout
@@ -277,203 +301,6 @@ export const SupervisorDashboard: React.FC = () => {
               </section>
             </div>
           )}
-
-          {/* Incident summary and available actions */}
-      {viewing && (
-        <div
-          className="gh-modal-overlay"
-          onClick={() => { setViewingId(null); setIncidentActionComment(''); }}
-          data-testid="incident-modal"
-        >
-          <div
-            className="gh-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Incident ${viewing.id}`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="gh-modal-head">
-              <div>
-                <span className="gh-modal-eyebrow">Incident</span>
-                <h3>{viewing.id}</h3>
-              </div>
-              <button className="gh-modal-close" onClick={() => { setViewingId(null); setIncidentActionComment(''); }} aria-label="Close">
-                ✕
-              </button>
-            </div>
-
-            <p className="gh-modal-title">{viewing.title}</p>
-
-            <dl className="gh-modal-grid">
-              <div>
-                <dt>Department</dt>
-                <dd>{viewing.department}</dd>
-              </div>
-              <div>
-                <dt>Priority</dt>
-                <dd>
-                  <span className={`gh-badge ${viewing.priority.toLowerCase()}`}>{viewing.priority}</span>
-                </dd>
-              </div>
-              <div>
-                <dt>Status</dt>
-                <dd>
-                  <span className={`gh-sla ${viewing.sla.toLowerCase().replace(' ', '-')}`}>{viewing.sla}</span>
-                </dd>
-              </div>
-              <div>
-                <dt>Opened</dt>
-                <dd>{viewing.opened}</dd>
-              </div>
-              <div>
-                <dt>Assignee</dt>
-                <dd>
-                  {TECHNICIANS.find((t) => t.id === viewing.assigneeId)?.name ?? 'Unassigned'}
-                </dd>
-              </div>
-            </dl>
-
-            <section className="gh-detail-actions" aria-label="Incident actions">
-              <h4>Actions</h4>
-              <div className="gh-detail-action-group">
-                <label htmlFor={`incident-action-comment-${viewing.id}`}>
-                  Comment explaining this action
-                </label>
-                <textarea
-                  id={`incident-action-comment-${viewing.id}`}
-                  className="gh-action-comment"
-                  data-testid={`incident-action-comment-${viewing.id}`}
-                  value={incidentActionComment}
-                  onChange={(event) => setIncidentActionComment(event.currentTarget.value)}
-                  placeholder="Explain why you are taking this action..."
-                  rows={3}
-                />
-              </div>
-              <div className="gh-detail-action-buttons">
-                {(viewing.sla === 'At Risk' || viewing.sla === 'Breached') && (
-                  <button
-                    type="button"
-                    className="gh-btn-outline danger"
-                    data-testid={`detail-escalate-${viewing.id}`}
-                    disabled={!incidentActionComment.trim()}
-                    onClick={() => {
-                      if (recordSupervisorAction(viewing.id, 'Escalated', incidentActionComment)) {
-                        handleEscalate(viewing.id);
-                        setIncidentActionComment('');
-                      }
-                    }}
-                  >
-                    Escalate
-                  </button>
-                )}
-                {viewing.sla === 'Needs Review' && (
-                  <button
-                    type="button"
-                    className="gh-btn-outline"
-                    data-testid={`detail-review-${viewing.id}`}
-                    disabled={!incidentActionComment.trim()}
-                    onClick={() => {
-                      if (recordSupervisorAction(viewing.id, 'Reviewed', incidentActionComment)) {
-                        handleReview(viewing.id);
-                        setIncidentActionComment('');
-                      }
-                    }}
-                  >
-                    Review
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="gh-btn-outline"
-                  data-testid={`detail-approve-expenditure-${viewing.id}`}
-                  disabled={!incidentActionComment.trim()}
-                  onClick={() => {
-                    if (recordSupervisorAction(viewing.id, 'Expenditure approved', incidentActionComment)) {
-                      handleApproveExpenditure(viewing.id);
-                      setIncidentActionComment('');
-                    }
-                  }}
-                >
-                  Approve Expenditure
-                </button>
-              </div>
-
-              <div className="gh-detail-action-group">
-                <h5>Reassign to</h5>
-                <div className="gh-detail-action-buttons">
-                  {TECHNICIANS.map((technician) => (
-                    <button
-                      type="button"
-                      key={technician.id}
-                      className={`gh-btn-outline ${viewing.assigneeId === technician.id ? 'selected' : ''}`}
-                      data-testid={`detail-reassign-${viewing.id}-${technician.id}`}
-                      aria-pressed={viewing.assigneeId === technician.id}
-                      disabled={!incidentActionComment.trim()}
-                      onClick={() => {
-                        if (recordSupervisorAction(viewing.id, `Reassigned to ${technician.name}`, incidentActionComment)) {
-                          handleReassign(viewing.id, technician.id);
-                          setIncidentActionComment('');
-                        }
-                      }}
-                    >
-                      {technician.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="gh-detail-action-group">
-                <label htmlFor={`detail-priority-${viewing.id}`}>Change priority</label>
-                <select
-                  id={`detail-priority-${viewing.id}`}
-                  className="gh-select"
-                  data-testid={`detail-priority-${viewing.id}`}
-                  value={viewing.priority}
-                  disabled={!incidentActionComment.trim()}
-                  onChange={(event) =>
-                    {
-                      const priority = event.currentTarget.value as Priority;
-                      if (recordSupervisorAction(viewing.id, `Priority changed to ${priority}`, incidentActionComment)) {
-                        handleChangePriority(viewing.id, priority);
-                        setIncidentActionComment('');
-                      }
-                    }
-                  }
-                >
-                  {(['Critical', 'High', 'Medium', 'Low'] as Priority[]).map((priority) => (
-                    <option key={priority} value={priority}>{priority}</option>
-                  ))}
-                </select>
-              </div>
-            </section>
-
-            <section className="gh-action-history" aria-label="Ticket comments and feedback">
-              <h4>Comments and feedback</h4>
-              {ticketCommunications.filter((entry) => entry.ticketId === viewing.id).length === 0 ? (
-                <p>No comments or feedback yet.</p>
-              ) : (
-                <ul>
-                  {ticketCommunications
-                    .filter((entry) => entry.ticketId === viewing.id)
-                    .map((entry) => (
-                      <li key={entry.id}>
-                        <strong>{entry.author} · {entry.action}</strong>
-                        <p>{entry.message}</p>
-                        <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time>
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </section>
-
-            <div className="gh-modal-foot">
-              <button className="gh-btn-outline" onClick={() => { setViewingId(null); setIncidentActionComment(''); }}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Recent ticket summary and available actions */}
       {viewingTicket && (
