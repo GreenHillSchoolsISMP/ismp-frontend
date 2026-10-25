@@ -62,6 +62,7 @@ const INITIAL_DATA: IncidentFormData = {
   subcategory: "",
   campus: "",
   location: "",
+  required_by: "",
   description: "",
   attachments: [],
 };
@@ -131,6 +132,11 @@ const SelectChevron: React.FC = () => (
     <ChevronDown size={18} />
   </span>
 );
+
+function toLocalDateTimeValue(date: Date): string {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
+}
 
 export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   mode = "incident",
@@ -272,6 +278,13 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     if (!formData.location.trim()) next.location = "Location is required";
     if (!formData.description.trim())
       next.description = "Description is required";
+    if (
+      mode === "service" &&
+      formData.required_by &&
+      new Date(formData.required_by).getTime() < Date.now()
+    ) {
+      next.required_by = "Required-by date and time cannot be in the past";
+    }
 
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -513,6 +526,28 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
             </div>
             {errors.campus && <p className="error-message">{errors.campus}</p>}
           </div>
+
+          {mode === "service" && (
+            <div className="form-group">
+              <label htmlFor="required_by" className="form-label">
+                Required by (optional)
+              </label>
+              <input
+                id="required_by"
+                name="required_by"
+                type="datetime-local"
+                value={formData.required_by}
+                min={toLocalDateTimeValue(new Date())}
+                onChange={handleChange}
+                className={`form-input ${
+                  errors.required_by ? "has-error" : ""
+                }`}
+              />
+              {errors.required_by && (
+                <p className="error-message">{errors.required_by}</p>
+              )}
+            </div>
+          )}
 
           {/* Location */}
           <div className="form-group">
