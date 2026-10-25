@@ -1,20 +1,20 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
-import { INITIAL_INCIDENTS, TECHNICIANS } from '../../data/mockData';
+import { INITIAL_INCIDENTS } from '../../data/mockData';
 import type { Incident } from '../../types';
 
 export const SlaEscalations: React.FC = () => {
-  const [incidents, setIncidents] = useState<Incident[]>(INITIAL_INCIDENTS);
+  const location = useLocation();
+  const routeState = location.state as { incidents?: Incident[] } | null;
+  const [incidents] = useState<Incident[]>(
+    routeState?.incidents ?? INITIAL_INCIDENTS
+  );
   const { toasts, pushToast } = useToasts();
 
-  const queue = incidents.filter((i) => i.sla === 'Breached' || i.sla === 'At Risk');
-
-  const escalate = (id: string) => {
-    setIncidents((current) => current.map((i) => (i.id === id ? { ...i, sla: 'Breached' } : i)));
-    pushToast(`${id} escalated to Tier 3`, 'warning');
-  };
+  const queue = incidents.filter((incident) => incident.escalated);
 
   return (
     <DashboardLayout
@@ -24,58 +24,36 @@ export const SlaEscalations: React.FC = () => {
     >
       <div className="gh-section-head">
         <h2>SLA Escalation Queue</h2>
-        <span className="gh-muted">{queue.length} incidents need attention</span>
+        <span className="gh-muted">{queue.length} escalated incidents</span>
       </div>
 
       <div className="gh-card">
         <div className="gh-table-head">
-          <h2>Breached and at-risk incidents</h2>
+          <h2>Escalated incidents</h2>
         </div>
 
         <div className="gh-table-wrap">
           <table className="gh-table">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Title</th>
-                <th>Department</th>
-                <th>Priority</th>
-                <th>SLA</th>
-                <th>Assignee</th>
-                <th>Actions</th>
+                <th>Ticket number</th>
+                <th>Description</th>
+                <th>Should be solved by</th>
               </tr>
             </thead>
             <tbody>
               {queue.map((incident) => (
                 <tr key={incident.id} data-testid={`escalation-row-${incident.id}`}>
                   <td className="gh-id">{incident.id}</td>
-                  <td>{incident.title}</td>
-                  <td className="gh-muted">{incident.department}</td>
-                  <td>
-                    <span className={`gh-badge ${incident.priority.toLowerCase()}`}>{incident.priority}</span>
-                  </td>
-                  <td>
-                    <span className={`gh-sla ${incident.sla.toLowerCase().replace(' ', '-')}`}>{incident.sla}</span>
-                  </td>
-                  <td>{TECHNICIANS.find((t) => t.id === incident.assigneeId)?.name ?? 'Unassigned'}</td>
-                  <td>
-                    <button
-                      type="button"
-                      data-testid={`escalate-now-${incident.id}`}
-                      className="gh-btn-outline"
-                      disabled={incident.sla === 'Breached'}
-                      onClick={() => escalate(incident.id)}
-                    >
-                      {incident.sla === 'Breached' ? 'Escalated' : 'Escalate to Tier 3'}
-                    </button>
-                  </td>
+                  <td>{incident.description ?? incident.title}</td>
+                  <td>{incident.resolutionTarget ?? 'SLA target not set'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        {queue.length === 0 && <p className="gh-empty">No breaches right now. Great work.</p>}
+        {queue.length === 0 && <p className="gh-empty">There are no escalated incidents right now.</p>}
       </div>
 
       <ToastStack toasts={toasts} />
