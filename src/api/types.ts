@@ -160,9 +160,13 @@ export interface IncidentSubmission {
 /** Payload used by the reporting form when submitting a service request. */
 export interface ServiceRequestSubmission {
   service: number;
-  category: string;
+  category: number;
+  campus: number;
+  title: string;
+  service_location: string;
+  required_by?: string;
   description: string;
-  reportedBy: string;
+  attachments?: File[];
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -428,6 +428,48 @@ describe("Incident Report Form", () => {
         expect(
           screen.getByRole("option", { name: "New ID Badge" })
         ).toBeInTheDocument()
+      );
+    });
+
+    it("submits the optional required-by date with service form data", async () => {
+      const user = userEvent.setup();
+      const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("REQ-TEST-1");
+      renderForm({ mode: "service", onSubmit: handleSubmit });
+
+      await user.type(titleInput(), "New staff ID badge");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: "New ID Badge" })
+        ).toBeInTheDocument()
+      );
+      await user.selectOptions(serviceSelect(), "20");
+      await user.type(locationInput(), "Administration block");
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
+
+      const requiredBy = screen.getByLabelText(/required by/i);
+      const requestedTime = new Date(Date.now() + 60 * 60 * 1000);
+      const localRequestedTime = new Date(
+        requestedTime.getTime() - requestedTime.getTimezoneOffset() * 60_000
+      )
+        .toISOString()
+        .slice(0, 16);
+      fireEvent.change(requiredBy, { target: { value: localRequestedTime } });
+
+      expect(requiredBy).toHaveAttribute("min");
+      expect(requiredBy).not.toBeRequired();
+
+      await user.click(screen.getByRole("button", { name: /submit request/i }));
+
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
+      expect(handleSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "New staff ID badge",
+          category: "20",
+          campus: "1",
+          location: "Administration block",
+          required_by: localRequestedTime,
+          description: "Replacement for a damaged badge",
+        })
       );
     });
   });

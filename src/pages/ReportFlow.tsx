@@ -66,28 +66,32 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
 
     if (mode === 'service') {
       const service = services.find((item) => String(item.id) === data.category);
+      if (!service) {
+        throw new Error(
+          'The selected service is unavailable. Please choose a service and try again.'
+        );
+      }
 
       const ticket = await submitServiceRequest({
         service: Number(data.category),
-        category: service?.category_name || service?.name || 'Service request',
-        description: [
-          data.title,
-          '',
-          data.description,
-          data.location ? `Location: ${data.location}` : '',
-        ]
-          .filter(Boolean)
-          .join('\n'),
-        reportedBy: profile.fullName || profile.username || 'Anonymous',
+        category: service.category,
+        campus: Number(data.campus),
+        title: data.title,
+        service_location: data.location,
+        required_by: data.required_by
+          ? new Date(data.required_by).toISOString()
+          : undefined,
+        description: data.description,
+        attachments: data.attachments,
       });
 
       recordTicket({
         id: ticket.ticketNumber,
         kind,
-        categoryId: department?.id ?? '',
-        categoryName: service?.name ?? department?.name ?? 'Service request',
+        categoryId: department.id,
+        categoryName: service.name,
         title: data.title,
-        subcategory: service?.name ?? '',
+        subcategory: service.name,
         location: data.location,
         description: data.description,
         campus: campusName(data.campus),
