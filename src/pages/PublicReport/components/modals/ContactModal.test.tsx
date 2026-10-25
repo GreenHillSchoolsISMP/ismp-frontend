@@ -13,6 +13,7 @@ import { ContactModal } from './ContactModal';
 interface HarnessProps {
   allowAnonymous?: boolean;
   sending?: boolean;
+  error?: string | null;
   initial?: Partial<ContactDraft>;
   onSend: (contact: ContactDraft) => void;
   onBack: () => void;
@@ -21,6 +22,7 @@ interface HarnessProps {
 function Harness({
   allowAnonymous = true,
   sending = false,
+  error = null,
   initial,
   onSend,
   onBack,
@@ -43,6 +45,7 @@ function Harness({
       contact={contact}
       errors={errors}
       sending={sending}
+      error={error}
       allowAnonymous={allowAnonymous}
       onTextChange={(field, value) => {
         setContact((current) => ({ ...current, [field]: value }));
@@ -258,5 +261,38 @@ describe('ContactModal', () => {
     await user.keyboard('{Escape}');
 
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces a send that failed without losing what was typed', () => {
+    renderContact({
+      allowAnonymous: false,
+      error: 'Could not reach the server.',
+      initial: { name: NAME, phone: PHONE },
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Could not reach the server.'
+    );
+    expect(document.getElementById('pr-c-name')).toHaveValue(NAME);
+    expect(document.getElementById('pr-c-phone')).toHaveValue(PHONE);
+  });
+
+  it('sends again once the details are complete despite an earlier failure', async () => {
+    const user = userEvent.setup();
+    const { onSend } = renderContact({
+      allowAnonymous: false,
+      error: 'Could not reach the server.',
+    });
+
+    await fillInDetails(user);
+    await user.click(screen.getByRole('button', { name: /Send report/ }));
+
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing about failure while the pop-up is fresh', () => {
+    renderContact({ allowAnonymous: false });
+
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

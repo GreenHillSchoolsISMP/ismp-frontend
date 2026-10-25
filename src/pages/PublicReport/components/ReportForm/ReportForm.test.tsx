@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { Shield } from 'lucide-react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import type { Department } from '../../../../data/departments';
+import { submitPublicReport } from '../../../../api/publicReport';
 import {
   useCampuses,
   useDepartmentSubcategories,
@@ -25,6 +26,15 @@ vi.mock('../../../../hooks/useCatalogue', () => ({
 
 vi.mock('../../hooks/useGeolocation', () => ({
   useGeolocation: vi.fn(),
+}));
+
+vi.mock('../../../../api/publicReport', () => ({
+  submitPublicReport: vi.fn(),
+  failureMessage: vi.fn((error: unknown) =>
+    error instanceof Error
+      ? error.message
+      : 'Your report could not be sent. Check your connection and try again.'
+  ),
 }));
 
 const DEPARTMENT: Department = {
@@ -73,10 +83,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderForm(department: Department = DEPARTMENT) {
+function renderForm(department: Department = DEPARTMENT, onDone?: () => void) {
   const onBack = vi.fn();
   const utils = render(
-    <ReportForm department={department} onBack={onBack} />
+    <ReportForm department={department} onBack={onBack} onDone={onDone} />
   );
   return { ...utils, onBack };
 }
@@ -662,5 +672,197 @@ describe('ReportForm part 2', () => {
     expect(screen.getByLabelText('What happened?')).toHaveValue(
       'The socket in Block B sparked twice.'
     );
+  });
+});
+
+describe('ReportForm sending', () => {
+  const RECEIPT = {
+    ticketNumber: 'INC-2026-0317',
+    trackingCode: null,
+    departmentName: 'Security',
+    anonymous: false,
+  };
+
+  function tick(seconds: number) {
+    for (let step = 0; step < seconds; step += 1) {
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+    }
+  }
+
+  let onDone: () => void;
+
+  /** Answers both parts and opens the contact pop-up. */
+  function openContact(department: Department = DEPARTMENT) {
+    onDone = vi.fn();
+    vi.useFakeTimers();
+    renderForm(department, onDone);
+
+    fireEvent.change(screen.getByLabelText('What kind of problem?'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Which campus?'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Where exactly?'), {
+      target: { value: 'Block B' },
+    });
+    tick(2);
+    tick(5);
+
+    fireEvent.change(screen.getByLabelText('When did it happen?'), {
+      target: { value: '2026-10-01T09:30' },
+    });
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'The socket in Block B sparked twice.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+    const done = screen.getByRole('dialog', {
+      name: 'Form completed successfully',
+    });
+    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
+  }
+
+  function fillContact() {
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Mary Nakimuli' },
+    });
+    fireEvent.change(screen.getByLabelText('Phone number'), {
+      target: { value: '0772 123 456' },
+    });
+    fireEvent.change(screen.getByLabelText('I am a…'), {
+      target: { value: 'Parent/guardian' },
+    });
+    fireEvent.click(document.getElementById('pr-c-consent') as HTMLElement);
+  }
+
+  async function pressSend() {
+    fireEvent.click(screen.getByRole('button', { name: /Send report/ }));
+    await act(async () => {});
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('sends the answers and the details of a named report', async () => {
+    const submit = vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
+    openContact();
+    fillContact();
+
+    await pressSend();
+
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit.mock.calls[0][0]).toEqual({
+      department: 7,
+      subcategory: 1,
+      campus: 1,
+      title: 'Theft at Block B',
+      location: 'Block B',
+      description: 'The socket in Block B sparked twice.',
+      occurredAt: new Date(2026, 9, 1, 9, 30).toISOString(),
+      latitude: undefined,
+      longitude: undefined,
+      accuracy: undefined,
+      name: 'Mary Nakimuli',
+      phone: '+256772123456',
+      email: '',
+      role: 'Parent/guardian',
+      anonymous: false,
+      attachments: [],
+    });
+  });
+
+  it('sends an anonymous report with no contact details at all', async () => {
+    const submit = vi.mocked(submitPublicReport).mockResolvedValue({
+      ...RECEIPT,
+      trackingCode: 'K7M2QP',
+      anonymous: true,
+    });
+    openContact({ ...DEPARTMENT, allowAnonymous: true });
+
+    fireEvent.click(screen.getByRole('radio', { name: /Stay anonymous/ }));
+    await pressSend();
+
+    const sent = submit.mock.calls[0][0];
+    expect(sent.anonymous).toBe(true);
+    expect(sent.name).toBeUndefined();
+    expect(sent.phone).toBeUndefined();
+    expect(sent.email).toBeUndefined();
+    expect(sent.role).toBeUndefined();
+  });
+
+  it('confirms the report and closes the details pop-up', async () => {
+    vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
+    openContact();
+    fillContact();
+
+    await pressSend();
+
+    expect(screen.queryByRole('dialog', { name: 'Your contact details' })).toBeNull();
+    const sent = screen.getByRole('dialog', { name: 'Report sent' });
+    expect(within(sent).getByText('INC-2026-0317')).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('keeps the pop-up and the typed details when the send fails', async () => {
+    vi.mocked(submitPublicReport).mockRejectedValue(
+      new Error('Could not reach the server.')
+    );
+    openContact();
+    fillContact();
+
+    await pressSend();
+
+    expect(
+      screen.getByRole('dialog', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Report sent' })).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Could not reach the server.'
+    );
+    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+    expect(
+      screen.getByRole('button', { name: /Send report/ })
+    ).toBeEnabled();
+  });
+
+  it('sends again after a failure', async () => {
+    const submit = vi
+      .mocked(submitPublicReport)
+      .mockRejectedValueOnce(new Error('Could not reach the server.'))
+      .mockResolvedValue(RECEIPT);
+    openContact();
+    fillContact();
+
+    await pressSend();
+    await pressSend();
+
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(
+      screen.getByRole('dialog', { name: 'Report sent' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('clears everything and leaves the page on Done', async () => {
+    vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
+    openContact();
+    fillContact();
+    await pressSend();
+
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Report sent' })).getByRole(
+        'button',
+        { name: 'Done' }
+      )
+    );
+
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('What kind of problem?')).toHaveValue('');
+    expect(screen.getByLabelText('Where exactly?')).toHaveValue('');
+    expect(screen.queryByLabelText('What happened?')).toBeNull();
   });
 });

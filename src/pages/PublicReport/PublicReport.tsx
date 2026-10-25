@@ -89,6 +89,10 @@ export default function PublicReport() {
             <ReportForm
               department={department}
               onBack={() => setScreen('categories')}
+              onDone={() => {
+                setDepartment(null);
+                setScreen('start');
+              }}
             />
           ) : null}
         </div>
