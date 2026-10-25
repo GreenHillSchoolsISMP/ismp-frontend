@@ -62,6 +62,26 @@ export const PART1_GPS_NOTICE_DELAY_MS = 2500;
  */
 export const PART2_BAR_FADE_DELAY_MS = 1100;
 
+/** The answers offered by "I am a…" on the contact pop-up. */
+export const CONTACT_ROLES = [
+  'Parent/guardian',
+  'Visitor',
+  'Community member',
+  'Other',
+] as const;
+
+/**
+ * The contact pop-up's controls, in reading order, so the first thing that
+ * needs an answer is also the first thing to take the caret.
+ */
+export const CONTACT_FIELDS = [
+  'name',
+  'phone',
+  'email',
+  'role',
+  'consent',
+] as const;
+
 /** A field only counts as complete once it holds something usable. */
 export function isFieldFilled(field: ReportField, draft: ReportDraft): boolean {
   if (field === 'where') return draft.where.trim().length >= 2;

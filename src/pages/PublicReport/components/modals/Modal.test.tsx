@@ -7,6 +7,7 @@ function renderModal(props: {
   dismissible?: boolean;
   onClose?: () => void;
   small?: boolean;
+  autoFocusSelector?: string;
 }) {
   const onClose = props.onClose ?? vi.fn();
   const utils = render(
@@ -16,6 +17,7 @@ function renderModal(props: {
       small={props.small}
       dismissible={props.dismissible}
       onClose={onClose}
+      autoFocusSelector={props.autoFocusSelector}
     >
       <h2 id="pr-m-t">Part 1 complete</h2>
       <p id="pr-m-d">Body copy.</p>
@@ -52,6 +54,18 @@ describe('Modal', () => {
 
   it('moves focus into the dialog when it opens', () => {
     renderModal({});
+
+    expect(screen.getByRole('dialog')).toHaveFocus();
+  });
+
+  it('puts the caret on the control it was pointed at', () => {
+    renderModal({ autoFocusSelector: 'button:last-of-type' });
+
+    expect(screen.getByRole('button', { name: 'Last' })).toHaveFocus();
+  });
+
+  it('falls back to the dialog when that control is not there', () => {
+    renderModal({ autoFocusSelector: '.pr-not-here' });
 
     expect(screen.getByRole('dialog')).toHaveFocus();
   });

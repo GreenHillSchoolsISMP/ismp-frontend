@@ -23,7 +23,16 @@ import {
   type ReportField,
 } from '../../types';
 import { useGeolocation } from '../../hooks/useGeolocation';
+import {
+  EMPTY_CONTACT,
+  type ContactDraft,
+  type ContactErrors,
+  type ContactField,
+  type ContactTextField,
+} from '../../contact';
 import { Modal } from '../modals/Modal';
+import { ContactModal } from '../modals/ContactModal';
+import { FormCompleteModal } from '../modals/FormCompleteModal';
 import { FieldError, invalidProps } from './fieldState';
 import { LocationCard } from './LocationCard';
 import { PartOneNotice } from './PartOneNotice';
@@ -58,6 +67,11 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
   const [part, setPart] = useState<ReportPart>(1);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [barGone, setBarGone] = useState(false);
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [contact, setContact] = useState<ContactDraft>(EMPTY_CONTACT);
+  const [contactErrors, setContactErrors] = useState<ContactErrors>({});
+  const [sending, setSending] = useState(false);
   /** Guards against the notice opening by itself twice for one department. */
   const autoNoticeRef = useRef(false);
   /** Set for the idle delay only when a location reading just landed. */
@@ -220,14 +234,65 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
     const found = validatePartTwo();
     setErrors(found);
     const first = PART_TWO_FIELDS.find((field) => found[field]);
-    if (first) focusField(first);
-    // The "Form completed successfully" pop-up opens from here once it lands.
+    if (first) {
+      focusField(first);
+      return;
+    }
+    setBarGone(true);
+    setCompleteOpen(true);
   };
 
   const editPartOne = () => {
     focusPartRef.current = true;
     setPart(1);
     setErrors({});
+  };
+
+  const reviewReport = () => setCompleteOpen(false);
+
+  const openContact = () => {
+    setCompleteOpen(false);
+    setContactErrors({});
+    setContactOpen(true);
+  };
+
+  const backToReport = () => {
+    setContactOpen(false);
+    setContactErrors({});
+    // Leaving the pop-up cancels whatever was on its way.
+    setSending(false);
+  };
+
+  const clearContactError = (field: ContactField) =>
+    setContactErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+
+  const updateContact = (field: ContactTextField, value: string) => {
+    setContact((current) => {
+      const next = { ...current };
+      next[field] = value;
+      return next;
+    });
+    clearContactError(field);
+  };
+
+  const updateConsent = (consent: boolean) => {
+    setContact((current) => ({ ...current, consent }));
+    clearContactError('consent');
+  };
+
+  const changeMode = (anonymous: boolean) => {
+    setContact((current) => ({ ...current, anonymous }));
+    setContactErrors({});
+  };
+
+  const sendReport = (details: ContactDraft) => {
+    setContact(details);
+    // Step A9 sends the report from here, then opens the confirmation pop-up.
   };
 
   return (
@@ -359,6 +424,25 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
         <Modal labelledBy="pr-m-t" describedBy="pr-m-d" small>
           <PartOneNotice onDone={finishNotice} />
         </Modal>
+      )}
+
+      {completeOpen && (
+        <FormCompleteModal onReview={reviewReport} onSubmit={openContact} />
+      )}
+
+      {contactOpen && (
+        <ContactModal
+          contact={contact}
+          errors={contactErrors}
+          sending={sending}
+          allowAnonymous={department.allowAnonymous}
+          onTextChange={updateContact}
+          onConsentChange={updateConsent}
+          onModeChange={changeMode}
+          onErrors={setContactErrors}
+          onSend={sendReport}
+          onBack={backToReport}
+        />
       )}
     </section>
   );

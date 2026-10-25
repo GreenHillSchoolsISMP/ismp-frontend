@@ -1609,3 +1609,151 @@ textarea.pr-input {
   padding-top: 12px;
   resize: vertical;
 }
+
+/* Pop-up actions and the contact form
+   ---------------------------------------------------------------- */
+
+.pr-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.pr-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-top: 16px;
+}
+
+.pr-btn-line {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+}
+
+.pr-btn-line:hover {
+  background: var(--surface-2);
+}
+
+.gh-brand .pr-btn-line {
+  color: var(--ink);
+}
+
+.pr-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pr-opt2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pr-opt2 label {
+  position: relative;
+  cursor: pointer;
+}
+
+.pr-opt2 input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pr-opt2 span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 11px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.pr-opt2 span b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.pr-opt2 span .pr-ico {
+  width: 16px;
+  height: 16px;
+}
+
+.pr-opt2 input:checked + span {
+  border-color: var(--navy-800);
+  box-shadow: inset 0 0 0 1px var(--navy-800);
+  background: var(--surface-2);
+}
+
+.pr-opt2 input:focus-visible + span {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.pr-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pr-check input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--navy-800);
+}
+
+/* Out of sight, but still submitted, so bots fill it in and people cannot. */
+.pr-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.pr-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+}
+
+.pr-notice .pr-ico {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.pr-notice-info {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+@media (max-width: 540px) {
+  .pr-opt2 {
+    grid-template-columns: 1fr;
+  }
+
+  .pr-acts .pr-btn {
+    flex: 1;
+  }
+}
