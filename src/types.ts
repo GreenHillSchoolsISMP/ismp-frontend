@@ -5,11 +5,14 @@ export type SlaStatus = 'Breached' | 'At Risk' | 'On Track' | 'Needs Review';
 export interface Incident {
   id: string;
   title: string;
+  description?: string;
   department: string;
   priority: Priority;
   sla: SlaStatus;
   opened: string;
+  resolutionTarget?: string;
   assigneeId?: string;
+  escalated?: boolean;
 }
 
 export interface Technician {

@@ -25,10 +25,12 @@ export const SupervisorDashboard: React.FC = () => {
   const [incidentActionComment, setIncidentActionComment] = useState('');
   const [ticketActionComment, setTicketActionComment] = useState('');
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [escalationQueueOpen, setEscalationQueueOpen] = useState(false);
   const [selectedTechnicians, setSelectedTechnicians] = useState<Record<string, string>>({});
   const viewing = incidents.find((i) => i.id === viewingId) ?? null;
   const viewingTicket = tickets.find((t) => t.id === viewingTicketId) ?? null;
   const unassignedIncidents = incidents.filter((incident) => !incident.assigneeId);
+  const escalatedIncidents = incidents.filter((incident) => incident.escalated);
 
   const openIncident = (id: string) => {
     setIncidentActionComment('');
@@ -113,7 +115,9 @@ export const SupervisorDashboard: React.FC = () => {
   // 4. Manage SLA breach escalations
   const handleEscalate = (id: string) => {
     setIncidents((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, sla: 'Breached' as const } : i))
+      prev.map((i) =>
+        i.id === id ? { ...i, sla: 'Breached' as const, escalated: true } : i
+      )
     );
     pushToast(`${id} escalated to Tier 3`, 'warning');
   };
@@ -176,7 +180,7 @@ export const SupervisorDashboard: React.FC = () => {
 
           <ActionBanner
             onAssign={() => setAssignDialogOpen(true)}
-            onEscalate={() => pushToast('Open SLA Escalation queue', 'warning')}
+            onEscalate={() => setEscalationQueueOpen(true)}
             onFilter={() => pushToast('Open filter panel', 'info')}
           />
 
@@ -190,6 +194,66 @@ export const SupervisorDashboard: React.FC = () => {
             tickets={tickets}
             onView={openRecentTicket}
           />
+
+          {escalationQueueOpen && (
+            <div
+              className="gh-modal-overlay"
+              data-testid="escalation-queue-dialog"
+              onClick={() => setEscalationQueueOpen(false)}
+            >
+              <section
+                className="gh-modal gh-escalation-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="escalation-queue-title"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="gh-modal-head">
+                  <div>
+                    <span className="gh-modal-eyebrow">Supervisor dashboard</span>
+                    <h3 id="escalation-queue-title">SLA Escalation Queue</h3>
+                  </div>
+                  <button
+                    type="button"
+                    className="gh-modal-close"
+                    aria-label="Close escalation queue"
+                    onClick={() => setEscalationQueueOpen(false)}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <p className="gh-escalation-summary">
+                  {escalatedIncidents.length} escalated incident{escalatedIncidents.length === 1 ? '' : 's'}
+                </p>
+
+                {escalatedIncidents.length === 0 ? (
+                  <p className="gh-empty">There are no escalated incidents right now.</p>
+                ) : (
+                  <div className="gh-table-wrap">
+                    <table className="gh-table gh-escalation-table">
+                      <thead>
+                        <tr>
+                          <th>Ticket number</th>
+                          <th>Description</th>
+                          <th>Should be solved by</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {escalatedIncidents.map((incident) => (
+                          <tr key={incident.id} data-testid={`escalated-incident-${incident.id}`}>
+                            <td className="gh-id">{incident.id}</td>
+                            <td>{incident.description ?? incident.title}</td>
+                            <td>{incident.resolutionTarget ?? 'SLA target not set'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
 
           {assignDialogOpen && (
             <div
