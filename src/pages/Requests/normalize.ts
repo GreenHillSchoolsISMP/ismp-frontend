@@ -224,15 +224,20 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
           ? 'pending'
           : undefined;
 
+  const categoryName = raw.category_name?.trim();
+  const categoryValue =
+    typeof raw.category === 'string' ? raw.category.trim() : raw.category;
+
   return {
     id: raw.ticketNumber,
     kind: 'service',
     title,
     category:
-      raw.category_name?.trim() ||
-      (typeof raw.category === 'string' && !/^\d+$/.test(raw.category.trim())
-        ? raw.category.trim()
-        : raw.service_name?.trim()) ||
+      (categoryName && !/^\d+$/.test(categoryName) ? categoryName : undefined) ||
+      (typeof categoryValue === 'string' && !/^\d+$/.test(categoryValue)
+        ? categoryValue
+        : undefined) ||
+      raw.service_name?.trim() ||
       'Service request',
     service: raw.service_name ?? undefined,
     location: raw.service_location ?? raw.campus_name ?? 'Not specified',

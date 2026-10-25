@@ -203,12 +203,23 @@ export function binTicketToTicket(dto: BinTicketDto): Ticket {
     categoryName: dto.categoryName ?? '',
     title: dto.title ?? '',
     subcategory: dto.subcategory ?? '',
-    location: dto.location ?? '',
+    location: dto.service_location ?? dto.location ?? '',
     description: dto.description ?? '',
-    campus: dto.campus ?? '',
+    campus: dto.campus_name ?? String(dto.campus ?? ''),
     status: mapTicketStatus(dto.status),
     createdAt: dto.createdAt,
   };
+}
+
+function preserveSubmittedDetail(value: string, cached: string | undefined): string {
+  const trimmed = value.trim();
+  if (
+    cached &&
+    (!trimmed || trimmed === 'Not specified' || /^\d+$/.test(trimmed))
+  ) {
+    return cached;
+  }
+  return value;
 }
 
 /** The same row, kept in the bin with the moment it was removed. */
@@ -311,7 +322,19 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         fetchBinTickets(),
         fetchNotifications(),
       ]);
-      setTickets(mine.results.map(binTicketToTicket));
+      setTickets((previous) =>
+        mine.results.map((dto) => {
+          const ticket = binTicketToTicket(dto);
+          const cached = previous.find((item) => item.id === ticket.id);
+          if (!cached) return ticket;
+
+          return {
+            ...ticket,
+            campus: preserveSubmittedDetail(ticket.campus, cached.campus),
+            location: preserveSubmittedDetail(ticket.location, cached.location),
+          };
+        })
+      );
       setDeletedTickets(bin.results.map(binTicketToDeletedTicket));
       setNotifications(alerts.map(dtoToNotification));
       loadedFromBackend.current = true;
