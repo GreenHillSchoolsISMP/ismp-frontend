@@ -1748,6 +1748,86 @@ textarea.pr-input {
   color: var(--warn);
 }
 
+.pr-notice-bad {
+  margin-top: 16px;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* The confirmation pop-up
+   ---------------------------------------------------------------- */
+
+.pr-refbox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.pr-refbox-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.pr-refbox b {
+  font-size: 19px;
+  letter-spacing: 0.04em;
+}
+
+.pr-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gh-brand .pr-copy {
+  color: var(--ink);
+}
+
+.pr-copy:hover {
+  background: var(--surface-3);
+}
+
+.pr-copy .pr-ico {
+  width: 15px;
+  height: 15px;
+}
+
+.pr-sent-note {
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.pr-sent-toast {
+  margin-top: 8px;
+  color: var(--ok);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pr-sent-toast:empty {
+  display: none;
+}
+
 @media (max-width: 540px) {
   .pr-opt2 {
     grid-template-columns: 1fr;

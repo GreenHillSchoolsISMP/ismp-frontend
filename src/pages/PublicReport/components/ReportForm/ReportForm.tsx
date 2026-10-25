@@ -24,7 +24,14 @@ import {
 } from '../../types';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import {
+  failureMessage,
+  submitPublicReport,
+  type PublicReportReceipt,
+} from '../../../../api/publicReport';
+import { isoFromLocalDateTime } from '../../datetime';
+import {
   EMPTY_CONTACT,
+  normalisePhone,
   type ContactDraft,
   type ContactErrors,
   type ContactField,
@@ -33,6 +40,7 @@ import {
 import { Modal } from '../modals/Modal';
 import { ContactModal } from '../modals/ContactModal';
 import { FormCompleteModal } from '../modals/FormCompleteModal';
+import { ReportSentModal } from '../modals/ReportSentModal';
 import { FieldError, invalidProps } from './fieldState';
 import { LocationCard } from './LocationCard';
 import { PartOneNotice } from './PartOneNotice';
@@ -43,6 +51,8 @@ interface ReportFormProps {
   department: Department;
   /** Returns to the team picker. */
   onBack: () => void;
+  /** Returns to the start of the page, with nothing kept. */
+  onDone?: () => void;
 }
 
 /** Replaces any existing GPS reading so repeated taps stay idempotent. */
@@ -60,7 +70,7 @@ function focusField(field: ReportField) {
  * The report itself, in two parts. Part 1 asks which kind of problem it is,
  * where on campus, and exactly where; part 2 asks what happened.
  */
-export function ReportForm({ department, onBack }: ReportFormProps) {
+export function ReportForm({ department, onBack, onDone }: ReportFormProps) {
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
   const [errors, setErrors] = useState<ReportErrors>({});
   const [files, setFiles] = useState<File[]>([]);
@@ -72,6 +82,10 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
   const [contact, setContact] = useState<ContactDraft>(EMPTY_CONTACT);
   const [contactErrors, setContactErrors] = useState<ContactErrors>({});
   const [sending, setSending] = useState(false);
+  /** What the server said when the report could not be sent. */
+  const [sendError, setSendError] = useState<string | null>(null);
+  /** Set once the backend has the report, and the pop-up can show the refs. */
+  const [receipt, setReceipt] = useState<PublicReportReceipt | null>(null);
   /** Guards against the notice opening by itself twice for one department. */
   const autoNoticeRef = useRef(false);
   /** Set for the idle delay only when a location reading just landed. */
@@ -259,6 +273,7 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
   const backToReport = () => {
     setContactOpen(false);
     setContactErrors({});
+    setSendError(null);
     // Leaving the pop-up cancels whatever was on its way.
     setSending(false);
   };
@@ -290,9 +305,57 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
     setContactErrors({});
   };
 
-  const sendReport = (details: ContactDraft) => {
+  const sendReport = async (details: ContactDraft) => {
     setContact(details);
-    // Step A9 sends the report from here, then opens the confirmation pop-up.
+    setSendError(null);
+    setSending(true);
+    try {
+      const sent = await submitPublicReport({
+        department: Number(department.id),
+        subcategory: Number(draft.subcategoryId),
+        campus: Number(draft.campusId),
+        title: `${label(subcategories.options, draft.subcategoryId) || 'Report'} at ${draft.where.trim()}`,
+        location: draft.where.trim(),
+        description: draft.description.trim(),
+        occurredAt: isoFromLocalDateTime(draft.when),
+        latitude: draft.latitude,
+        longitude: draft.longitude,
+        accuracy: draft.accuracy,
+        name: details.anonymous ? undefined : details.name.trim(),
+        phone: details.anonymous
+          ? undefined
+          : normalisePhone(details.phone) ?? undefined,
+        email: details.anonymous ? undefined : details.email.trim(),
+        role: details.anonymous ? undefined : details.role,
+        anonymous: details.anonymous,
+        attachments: files,
+      });
+      setContactOpen(false);
+      setReceipt(sent);
+    } catch (error) {
+      // The pop-up stays open with everything still typed in it, so the same
+      // Send button can be pressed again.
+      setSendError(failureMessage(error));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const finishReport = () => {
+    setReceipt(null);
+    setDraft(EMPTY_REPORT_DRAFT);
+    setErrors({});
+    setFiles([]);
+    setPart(1);
+    setBarGone(false);
+    setNoticeOpen(false);
+    setCompleteOpen(false);
+    setContactOpen(false);
+    setContact(EMPTY_CONTACT);
+    setContactErrors({});
+    setSendError(null);
+    autoNoticeRef.current = false;
+    (onDone ?? onBack)();
   };
 
   return (
@@ -435,6 +498,7 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
           contact={contact}
           errors={contactErrors}
           sending={sending}
+          error={sendError}
           allowAnonymous={department.allowAnonymous}
           onTextChange={updateContact}
           onConsentChange={updateConsent}
@@ -442,6 +506,14 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
           onErrors={setContactErrors}
           onSend={sendReport}
           onBack={backToReport}
+        />
+      )}
+
+      {receipt && (
+        <ReportSentModal
+          receipt={receipt}
+          departmentName={department.name}
+          onDone={finishReport}
         />
       )}
     </section>

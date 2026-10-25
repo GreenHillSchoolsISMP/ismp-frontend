@@ -15,6 +15,8 @@ interface ContactModalProps {
   errors: ContactErrors;
   /** True while the report is on its way, so nothing can be pressed twice. */
   sending: boolean;
+  /** What the server said when the last attempt failed. */
+  error?: string | null;
   /** Only the teams that accept anonymous reports offer the choice. */
   allowAnonymous: boolean;
   onTextChange: (field: ContactTextField, value: string) => void;
@@ -35,6 +37,7 @@ export function ContactModal({
   contact,
   errors,
   sending,
+  error,
   allowAnonymous,
   onTextChange,
   onConsentChange,
@@ -249,6 +252,12 @@ export function ContactModal({
             Only the team handling your report sees this.
           </span>
         </div>
+
+        {error ? (
+          <p className="pr-notice pr-notice-bad" role="alert">
+            {error}
+          </p>
+        ) : null}
 
         <div className="pr-acts">
           <button type="button" className="pr-btn pr-btn-line" onClick={onBack}>
