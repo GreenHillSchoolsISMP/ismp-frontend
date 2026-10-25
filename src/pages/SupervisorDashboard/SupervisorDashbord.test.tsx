@@ -168,6 +168,27 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(within(page()).getByText('Assigning this to the next available technician.')).toBeInTheDocument();
   });
 
+  it('allows reassignment, escalation, and priority changes without requiring a comment', () => {
+    renderDashboard();
+    const incident = INITIAL_INCIDENTS[0];
+    const page = () => screen.getByTestId('incident-page');
+
+    fireEvent.click(screen.getByTestId(`view-incident-id-${incident.id}`));
+
+    fireEvent.click(within(page()).getByTestId(`detail-reassign-${incident.id}-t3`));
+    expect(within(page()).getByTestId(`detail-reassign-${incident.id}-t3`))
+      .toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(within(page()).getByTestId(`detail-escalate-${incident.id}`));
+    expect(within(page()).getByText('Breached')).toBeInTheDocument();
+
+    fireEvent.change(within(page()).getByTestId(`detail-priority-${incident.id}`), {
+      target: { value: 'High' },
+    });
+    expect(within(page()).getByTestId(`detail-priority-${incident.id}`)).toHaveValue('High');
+    expect(within(page()).getAllByText('No additional comment provided.')).toHaveLength(3);
+  });
+
   it('opens recent ticket details and assigns it to a technician from the summary', () => {
     renderDashboard();
     const ticketId = RECENT_TICKETS[0].id;
