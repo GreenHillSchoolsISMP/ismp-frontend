@@ -199,6 +199,78 @@ describe('Public report categories screen', () => {
   });
 });
 
+describe('Public report form screen', () => {
+  function renderWithCatalogue() {
+    installApiMock();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/report']}>
+          <PublicReport />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+  }
+
+  async function openForm() {
+    const user = userEvent.setup();
+    const { container } = renderWithCatalogue();
+    const stage = container.querySelector('.pr-stage') as HTMLElement;
+
+    await user.click(
+      within(stage).getByRole('button', { name: /Report an incident/ })
+    );
+    await user.click(
+      await within(stage).findByRole('button', { name: /Security/ })
+    );
+
+    return { user, container, stage };
+  }
+
+  it('opens the form for the team that was picked', async () => {
+    const { stage } = await openForm();
+
+    expect(
+      within(stage).getByRole('heading', {
+        level: 2,
+        name: 'Security: tell us what happened',
+      })
+    ).toBeInTheDocument();
+    expect(within(stage).getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '0'
+    );
+    expect(within(stage).getByLabelText('Where exactly?')).toBeInTheDocument();
+  });
+
+  it('replaces the team picker once the form opens', async () => {
+    const { stage } = await openForm();
+
+    expect(
+      within(stage).queryByRole('heading', {
+        level: 2,
+        name: 'What is the incident about?',
+      })
+    ).toBeNull();
+  });
+
+  it('goes back to the team picker from the form', async () => {
+    const { user, stage } = await openForm();
+
+    await user.click(within(stage).getByRole('button', { name: 'Categories' }));
+
+    expect(
+      within(stage).getByRole('heading', {
+        level: 2,
+        name: 'What is the incident about?',
+      })
+    ).toBeInTheDocument();
+  });
+});
+
 describe('Public report route', () => {
   it('serves the public page at /report without the staff shell', () => {
     installApiMock();

@@ -223,7 +223,9 @@ export function useDepartment(id: string | undefined): Department | undefined {
   );
 }
 
-export function useCampuses() {
+export function useCampuses(catalogueOptions: CatalogueOptions = {}) {
+  const { allowFallback = true } = catalogueOptions;
+
   const query = useQuery({
     queryKey: queryKeys.campuses,
     queryFn: fetchCampuses,
@@ -232,7 +234,8 @@ export function useCampuses() {
   const campuses = remoteOrFallback(
     query.data,
     query.isLoading,
-    FALLBACK_CAMPUSES
+    FALLBACK_CAMPUSES,
+    allowFallback
   );
 
   const options = useMemo<Option[]>(
