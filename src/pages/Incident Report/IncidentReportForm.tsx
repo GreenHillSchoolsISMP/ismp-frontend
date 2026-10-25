@@ -202,6 +202,11 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     return [...groups.entries()].map(([label, items]) => ({ label, items }));
   }, [subcategoriesQuery.subcategories]);
 
+  const titlePlaceholder =
+    mode === "incident" && department
+      ? `e.g. ${department.shortName || department.name} issue affecting [location]`
+      : copy.titlePlaceholder;
+
   const campusOptions = campusesQuery.options;
 
   /**
@@ -387,7 +392,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
           <h1 className="form-title">{copy.heading}</h1>
           <p className="form-subtitle">{copy.subtitle}</p>
           <div className="form-department">
-            <span className="form-department__label">Department</span>
+            <span className="form-department__label">Category</span>
             <span className="form-department__value">
               {department?.name ?? "Loading…"}
             </span>
@@ -429,7 +434,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                 type="text"
                 value={formData.title}
                 onChange={handleChange}
-                placeholder={copy.titlePlaceholder}
+                placeholder={titlePlaceholder}
                 className={`form-input ${errors.title ? "has-error" : ""}`}
               />
             </div>
