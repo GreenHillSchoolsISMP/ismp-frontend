@@ -1,5 +1,7 @@
 // import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './api/queryClient';
 import { AppProviders } from './context/AppProviders';
 import { SideNavProvider } from './components/SideNav';
 import Home from './pages/Home/Home';
@@ -18,8 +20,30 @@ import ChangeTicketPriority from './pages/ChangeTicketPriority/ChangeTicketPrior
 import Reports from './pages/Reports/Reports';
 import Team from './pages/Team/Team';
 import SlaEscalations from './pages/SlaEscalations/SlaEscalations';
+import PublicReport from './pages/PublicReport/PublicReport';
 
 export default function App() {
+  return (
+    <Routes>
+      {/*
+        Public reporting sits outside the staff shell: it must not mount the
+        side navigation, the session providers or any staff data query.
+      */}
+      <Route
+        path="/report"
+        element={
+          <QueryClientProvider client={queryClient}>
+            <PublicReport />
+          </QueryClientProvider>
+        }
+      />
+
+      <Route path="*" element={<StaffApp />} />
+    </Routes>
+  );
+}
+
+function StaffApp() {
   return (
     <AppProviders>
       <SideNavProvider>
