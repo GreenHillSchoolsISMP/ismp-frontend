@@ -861,7 +861,7 @@
     padding 0.45s ease;
 }
 
-.pr-pbar-gone {
+.pr-pbar.pr-pbar-gone {
   max-height: 0;
   padding-top: 0;
   padding-bottom: 0;
@@ -1104,6 +1104,20 @@
 .pr-btn-navy {
   padding: 8px 8px 8px 22px;
   background: var(--navy-800);
+  color: #fff;
+}
+
+/* `.gh-brand button` in brand.css resets `color: inherit` at 0,1,1, so the
+   button colours above need one extra class to win the cascade. */
+.gh-brand .pr-btn-gold {
+  color: var(--gold-ink);
+}
+
+.gh-brand .pr-btn-ghost {
+  color: #fff;
+}
+
+.gh-brand .pr-btn-navy {
   color: #fff;
 }
 
@@ -1448,4 +1462,150 @@
     left: 20px;
     right: 20px;
   }
+}
+
+/* ---------- Report form (part 2) ---------- */
+.pr-p1sum {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--ok-soft);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.pr-p1sum-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.pr-ok-dot {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: #fff;
+}
+
+.pr-ok-dot .pr-ico {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+
+/* Empty until every detail is in, so it takes no room and still gets read. */
+.pr-done-note {
+  margin: 0 0 14px;
+  color: var(--ok);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.pr-done-note:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ok-soft);
+}
+
+.pr-done-note .pr-ico {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.pr-legend {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.pr-hint {
+  color: var(--ink-3);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.pr-drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.pr-field .pr-drop {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 400;
+}
+
+.pr-drop:hover {
+  border-color: var(--blue-500);
+}
+
+/* The input itself is visually hidden, so the box shows where the keyboard is. */
+.pr-drop:focus-within {
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 4px rgba(44, 91, 224, 0.15);
+}
+
+.pr-drop .pr-hint {
+  display: block;
+  margin-top: 2px;
+}
+
+.pr-drop-ico {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--blue-500);
+}
+
+.pr-drop-ico .pr-ico {
+  width: 18px;
+  height: 18px;
+}
+
+.pr-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-files li {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+textarea.pr-input {
+  min-height: 96px;
+  padding-top: 12px;
+  resize: vertical;
 }

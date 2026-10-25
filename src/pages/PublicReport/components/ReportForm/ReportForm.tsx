@@ -9,8 +9,11 @@ import {
   filledCount,
   isFieldFilled,
   PART_ONE_FIELDS,
+  PART_TWO_FIELDS,
   PART1_GPS_NOTICE_DELAY_MS,
   PART1_NOTICE_DELAY_MS,
+  PART2_BAR_FADE_DELAY_MS,
+  REPORT_FIELD_COUNT,
   type ReportPart,
 } from '../../constants';
 import {
@@ -21,8 +24,10 @@ import {
 } from '../../types';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { Modal } from '../modals/Modal';
+import { FieldError, invalidProps } from './fieldState';
 import { LocationCard } from './LocationCard';
 import { PartOneNotice } from './PartOneNotice';
+import { PartTwoFields } from './PartTwoFields';
 import { ProgressBar } from './ProgressBar';
 
 interface ReportFormProps {
@@ -37,6 +42,11 @@ function withGpsReading(where: string, latitude: number, longitude: number) {
   return `GPS ${latitude.toFixed(5)}, ${longitude.toFixed(5)} · ${rest}`;
 }
 
+/** Focuses the field the person still has to answer. */
+function focusField(field: ReportField) {
+  document.getElementById(`pr-f-${field}`)?.focus();
+}
+
 /**
  * The report itself, in two parts. Part 1 asks which kind of problem it is,
  * where on campus, and exactly where; part 2 asks what happened.
@@ -44,12 +54,16 @@ function withGpsReading(where: string, latitude: number, longitude: number) {
 export function ReportForm({ department, onBack }: ReportFormProps) {
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
   const [errors, setErrors] = useState<ReportErrors>({});
+  const [files, setFiles] = useState<File[]>([]);
   const [part, setPart] = useState<ReportPart>(1);
   const [noticeOpen, setNoticeOpen] = useState(false);
-  /** Guards against the notice opening twice for the same department. */
-  const noticeShownRef = useRef(false);
+  const [barGone, setBarGone] = useState(false);
+  /** Guards against the notice opening by itself twice for one department. */
+  const autoNoticeRef = useRef(false);
   /** Set for the idle delay only when a location reading just landed. */
   const idleDelayRef = useRef(PART1_NOTICE_DELAY_MS);
+  /** True when the next part to render should take the caret with it. */
+  const focusPartRef = useRef(false);
 
   const subcategories = useDepartmentSubcategories(department.id, {
     allowFallback: false,
@@ -58,6 +72,12 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
   const { state: locationState, request: requestLocation } = useGeolocation();
 
   const filled = useMemo(() => filledCount(draft), [draft]);
+  const allFilled = filled === REPORT_FIELD_COUNT;
+
+  const label = (
+    options: readonly { value: string; label: string }[],
+    id: string
+  ) => options.find((option) => option.value === id)?.label ?? '';
 
   const clearError = (field: ReportField) =>
     setErrors((current) => {
@@ -84,6 +104,16 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
     clearError('where');
   }, []);
 
+  const updateWhen = useCallback((value: string) => {
+    setDraft((current) => ({ ...current, when: value }));
+    clearError('when');
+  }, []);
+
+  const updateDescription = useCallback((value: string) => {
+    setDraft((current) => ({ ...current, description: value }));
+    clearError('description');
+  }, []);
+
   // Fold a fresh GPS reading into the free-text place, keeping anything the
   // person already typed after it, then put the caret back in that field.
   useEffect(() => {
@@ -108,16 +138,16 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
   }, [locationState]);
 
   const openNotice = useCallback(() => {
-    if (noticeShownRef.current) return;
-    noticeShownRef.current = true;
+    autoNoticeRef.current = true;
     setErrors({});
     setNoticeOpen(true);
   }, []);
 
   // The notice also opens by itself once the last answer has settled, so
-  // nobody is left wondering what to do next.
+  // nobody is left wondering what to do next. Coming back to edit part 1 does
+  // not bring it back on its own; Next still asks for it.
   useEffect(() => {
-    if (part !== 1 || noticeOpen || noticeShownRef.current) return;
+    if (part !== 1 || noticeOpen || autoNoticeRef.current) return;
     const ready = PART_ONE_FIELDS.every((field) => isFieldFilled(field, draft));
     if (!ready) return;
 
@@ -129,9 +159,30 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
 
   const finishNotice = useCallback(() => {
     setNoticeOpen(false);
+    focusPartRef.current = true;
     setPart(2);
-    document.getElementById('pr-f-when')?.focus();
   }, []);
+
+  // Each part opens with the caret on its first field, once it is on screen.
+  useEffect(() => {
+    if (!focusPartRef.current) return;
+    focusPartRef.current = false;
+    focusField(part === 1 ? 'subcategory' : 'when');
+  }, [part]);
+
+  // The bar has done its job once nothing is missing, so it fades away and the
+  // green note takes over. Removing a detail brings it straight back.
+  useEffect(() => {
+    if (part !== 2 || !allFilled) {
+      setBarGone(false);
+      return;
+    }
+    const timer = window.setTimeout(
+      () => setBarGone(true),
+      PART2_BAR_FADE_DELAY_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [part, allFilled]);
 
   const validatePartOne = (): ReportErrors => {
     const found: ReportErrors = {};
@@ -143,31 +194,41 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
     return found;
   };
 
-  const handleNext = () => {
-    const found = validatePartOne();
-    setErrors(found);
-    const first = PART_ONE_FIELDS.find((field) => found[field]);
-    if (first) {
-      document.getElementById(`pr-f-${first}`)?.focus();
-      return;
+  const validatePartTwo = (): ReportErrors => {
+    const found: ReportErrors = {};
+    if (!draft.when) found.when = 'Tell us when it happened.';
+    if (draft.description.trim().length < 10) {
+      found.description =
+        'Please describe what happened (at least 10 characters).';
     }
-    openNotice();
+    return found;
   };
 
-  const invalid = (field: ReportField) =>
-    errors[field]
-      ? {
-          'aria-invalid': true,
-          'aria-describedby': `pr-e-${field}`,
-        }
-      : {};
+  const handleSubmit = () => {
+    if (part === 1) {
+      const found = validatePartOne();
+      setErrors(found);
+      const first = PART_ONE_FIELDS.find((field) => found[field]);
+      if (first) {
+        focusField(first);
+        return;
+      }
+      openNotice();
+      return;
+    }
 
-  const fieldError = (field: ReportField) =>
-    errors[field] ? (
-      <span className="pr-err" id={`pr-e-${field}`}>
-        {errors[field]}
-      </span>
-    ) : null;
+    const found = validatePartTwo();
+    setErrors(found);
+    const first = PART_TWO_FIELDS.find((field) => found[field]);
+    if (first) focusField(first);
+    // The "Form completed successfully" pop-up opens from here once it lands.
+  };
+
+  const editPartOne = () => {
+    focusPartRef.current = true;
+    setPart(1);
+    setErrors({});
+  };
 
   return (
     <section
@@ -179,7 +240,7 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          handleNext();
+          handleSubmit();
         }}
       >
         <div className="pr-panel-head">
@@ -194,69 +255,90 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
           </div>
         </div>
 
-        <ProgressBar part={part} filled={filled} />
+        <ProgressBar part={part} filled={filled} gone={barGone} />
 
         <div className="pr-panel-body">
-          <LocationCard state={locationState} onRequest={requestLocation} />
+          {part === 1 ? (
+            <>
+              <LocationCard state={locationState} onRequest={requestLocation} />
 
-          <div className="pr-grid2">
-            <div className="pr-field">
-              <label htmlFor="pr-f-subcategory">What kind of problem?</label>
-              <select
-                className="pr-input"
-                id="pr-f-subcategory"
-                value={draft.subcategoryId}
-                onChange={(event) =>
-                  chooseOption('subcategory', event.target.value)
-                }
-                {...invalid('subcategory')}
-              >
-                <option value="">Choose one</option>
-                {subcategories.options.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              {fieldError('subcategory')}
-            </div>
+              <div className="pr-grid2">
+                <div className="pr-field">
+                  <label htmlFor="pr-f-subcategory">
+                    What kind of problem?
+                  </label>
+                  <select
+                    className="pr-input"
+                    id="pr-f-subcategory"
+                    value={draft.subcategoryId}
+                    onChange={(event) =>
+                      chooseOption('subcategory', event.target.value)
+                    }
+                    {...invalidProps({ errors, field: 'subcategory' })}
+                  >
+                    <option value="">Choose one</option>
+                    {subcategories.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError errors={errors} field="subcategory" />
+                </div>
 
-            <div className="pr-field">
-              <label htmlFor="pr-f-campus">Which campus?</label>
-              <select
-                className="pr-input"
-                id="pr-f-campus"
-                value={draft.campusId}
-                onChange={(event) => chooseOption('campus', event.target.value)}
-                {...invalid('campus')}
-              >
-                <option value="">Choose a campus</option>
-                {campuses.options.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              {fieldError('campus')}
-            </div>
+                <div className="pr-field">
+                  <label htmlFor="pr-f-campus">Which campus?</label>
+                  <select
+                    className="pr-input"
+                    id="pr-f-campus"
+                    value={draft.campusId}
+                    onChange={(event) =>
+                      chooseOption('campus', event.target.value)
+                    }
+                    {...invalidProps({ errors, field: 'campus' })}
+                  >
+                    <option value="">Choose a campus</option>
+                    {campuses.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError errors={errors} field="campus" />
+                </div>
 
-            <div className="pr-field pr-full">
-              <label htmlFor="pr-f-where">Where exactly?</label>
-              <div className="pr-inp">
-                <MapPin className="pr-ico" aria-hidden="true" />
-                <input
-                  className="pr-input"
-                  id="pr-f-where"
-                  type="text"
-                  placeholder="e.g. Block B, Room 201"
-                  value={draft.where}
-                  onChange={(event) => updateWhere(event.target.value)}
-                  {...invalid('where')}
-                />
+                <div className="pr-field pr-full">
+                  <label htmlFor="pr-f-where">Where exactly?</label>
+                  <div className="pr-inp">
+                    <MapPin className="pr-ico" aria-hidden="true" />
+                    <input
+                      className="pr-input"
+                      id="pr-f-where"
+                      type="text"
+                      placeholder="e.g. Block B, Room 201"
+                      value={draft.where}
+                      onChange={(event) => updateWhere(event.target.value)}
+                      {...invalidProps({ errors, field: 'where' })}
+                    />
+                  </div>
+                  <FieldError errors={errors} field="where" />
+                </div>
               </div>
-              {fieldError('where')}
-            </div>
-          </div>
+            </>
+          ) : (
+            <PartTwoFields
+              draft={draft}
+              errors={errors}
+              subcategory={label(subcategories.options, draft.subcategoryId)}
+              campus={label(campuses.options, draft.campusId)}
+              files={files}
+              allFilled={allFilled}
+              onWhen={updateWhen}
+              onDescription={updateDescription}
+              onFiles={setFiles}
+              onEditPartOne={editPartOne}
+            />
+          )}
         </div>
 
         <div className="pr-panel-foot">
@@ -265,7 +347,7 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
             Only the team handling your report sees it.
           </span>
           <button type="submit" className="pr-btn pr-btn-navy">
-            Next
+            {part === 1 ? 'Next' : 'Submit'}
             <span className="pr-arrow">
               <ArrowRight className="pr-ico" aria-hidden="true" />
             </span>

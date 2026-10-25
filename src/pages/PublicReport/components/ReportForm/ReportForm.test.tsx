@@ -395,3 +395,188 @@ describe("ReportForm part 1 notice", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe('ReportForm part 2', () => {
+  /** Answers part 1, waits out the notice and lands on part 2. */
+  function tick(seconds: number) {
+    for (let step = 0; step < seconds; step += 1) {
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+    }
+  }
+
+  function openPartTwo() {
+    vi.useFakeTimers();
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('What kind of problem?'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Which campus?'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Where exactly?'), {
+      target: { value: 'Block B' },
+    });
+
+    tick(2);
+    tick(5);
+  }
+
+  function answerPartTwo() {
+    fireEvent.change(screen.getByLabelText('When did it happen?'), {
+      target: { value: '2026-10-01T09:30' },
+    });
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'The socket in Block B sparked twice.' },
+    });
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('recaps part 1 and asks the two remaining questions', () => {
+    openPartTwo();
+
+    expect(
+      screen.getByText('Theft · GreenHill Main — Kasoa · Block B')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByLabelText('When did it happen?')).toHaveAttribute(
+      'type',
+      'datetime-local'
+    );
+    expect(
+      screen.getByLabelText('What happened?').tagName
+    ).toBe('TEXTAREA');
+    expect(screen.getByText('Photos or documents')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Next/ })).toBeNull();
+  });
+
+  it('opens part 2 with the caret in its first field', () => {
+    openPartTwo();
+
+    expect(screen.getByLabelText('When did it happen?')).toHaveFocus();
+  });
+
+  it('goes back to part 1 from Edit with the first field ready to type', () => {
+    openPartTwo();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+    expect(screen.getByLabelText('What kind of problem?')).toHaveFocus();
+    expect(
+      screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Photos or documents')).toBeNull();
+  });
+
+  it('asks through the notice again when Next is pressed after an edit', () => {
+    openPartTwo();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+    tick(5);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+
+    expect(
+      screen.getByRole('dialog', { name: 'Part 1 complete' })
+    ).toBeInTheDocument();
+  });
+
+  it('counts the two answers on the bar', () => {
+    openPartTwo();
+
+    answerPartTwo();
+
+    expect(
+      screen.getByText('Part 2 of 2 · 5 of 5 fields complete')
+    ).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
+  });
+
+  it('shows the green note and then fades the bar once nothing is missing', () => {
+    openPartTwo();
+
+    answerPartTwo();
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'All the required details are filled in.'
+    );
+    expect(document.querySelector('.pr-pbar')).not.toHaveClass('pr-pbar-gone');
+
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+
+    expect(document.querySelector('.pr-pbar')).toHaveClass('pr-pbar-gone');
+  });
+
+  it('brings the bar back when a detail is taken away again', () => {
+    openPartTwo();
+    answerPartTwo();
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'Too short' },
+    });
+
+    expect(document.querySelector('.pr-pbar')).not.toHaveClass('pr-pbar-gone');
+    expect(
+      screen.getByText('Part 2 of 2 · 4 of 5 fields complete')
+    ).toBeInTheDocument();
+  });
+
+  it('blocks Submit until both part 2 answers hold', () => {
+    openPartTwo();
+
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+
+    expect(
+      screen.getByText('Tell us when it happened.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Please describe what happened (at least 10 characters).')
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('When did it happen?')).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+    expect(screen.getByLabelText('When did it happen?')).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('takes a short description as still unanswered', () => {
+    openPartTwo();
+
+    fireEvent.change(screen.getByLabelText('When did it happen?'), {
+      target: { value: '2026-10-01T09:30' },
+    });
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'Broken' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+
+    expect(
+      screen.getByText('Please describe what happened (at least 10 characters).')
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('What happened?')).toHaveFocus();
+  });
+
+  it('accepts a complete part 2 without raising a pop-up', () => {
+    openPartTwo();
+    answerPartTwo();
+
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+
+    expect(screen.queryByText(/at least 10 characters/)).toBeNull();
+    expect(screen.queryByText('Tell us when it happened.')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
