@@ -29,6 +29,7 @@ function CreateTicketProbe() {
         Create ticket
       </button>
       <p data-testid="assignee">{tickets[0]?.assignee?.name ?? 'none'}</p>
+      <p data-testid="ticket-title">{tickets[0]?.title ?? 'none'}</p>
       <p data-testid="ticket-campus">{tickets[0]?.campus ?? 'none'}</p>
       <p data-testid="ticket-location">{tickets[0]?.location ?? 'none'}</p>
     </div>
@@ -65,7 +66,8 @@ describe('AppDataContext tickets', () => {
       kind: 'service',
       categoryId: '35',
       categoryName: 'Access Control',
-      title: 'Bus leaves before pickup time',
+      title: 'New ID Badge',
+      service_name: 'New ID Badge',
       subcategory: 'Routing',
       location: '',
       description: '',
@@ -99,6 +101,9 @@ describe('AppDataContext tickets', () => {
     );
     expect(await screen.findByTestId('ticket-location')).toHaveTextContent(
       'Main gate'
+    );
+    expect(screen.getByTestId('ticket-title')).toHaveTextContent(
+      'Bus leaves before pickup time'
     );
   });
 });

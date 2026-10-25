@@ -198,12 +198,19 @@ export function mapTicketStatus(raw: string): TicketStatus {
 
 /** A row from `GET /tickets/` or `GET /tickets/bin/` → the UI ticket shape. */
 export function binTicketToTicket(dto: BinTicketDto): Ticket {
+  const title =
+    (typeof dto.title === 'string' && !/^\d+$/.test(dto.title.trim())
+      ? dto.title.trim()
+      : undefined) ||
+    dto.service_name?.trim() ||
+    'Service request';
+
   return {
     id: dto.id,
     kind: dto.kind === 'service' ? 'service' : 'incident',
     categoryId: String(dto.categoryId ?? ''),
     categoryName: dto.categoryName ?? '',
-    title: dto.title ?? '',
+    title,
     subcategory: dto.subcategory ?? '',
     location: dto.service_location ?? dto.location ?? '',
     description: dto.description ?? '',
@@ -333,6 +340,10 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
           return {
             ...ticket,
+            title:
+              cached.kind === 'service'
+                ? cached.title
+                : preserveSubmittedDetail(ticket.title, cached.title),
             categoryName: preserveSubmittedDetail(
               ticket.categoryName,
               cached.categoryName

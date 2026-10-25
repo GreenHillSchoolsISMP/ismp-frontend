@@ -303,7 +303,9 @@ export interface BinTicketDto {
   kind: "incident" | "service";
   categoryId: string;
   categoryName: string;
-  title: string;
+  title: string | number;
+  service_name?: string;
+  service?: string | number | null;
   subcategory: string;
   location?: string;
   service_location?: string;
