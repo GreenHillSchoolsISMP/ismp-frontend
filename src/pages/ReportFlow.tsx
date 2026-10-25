@@ -88,13 +88,16 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       recordTicket({
         id: ticket.ticketNumber,
         kind,
-        categoryId: department.id,
-        categoryName: service.name,
+        categoryId: String(service.category),
+        categoryName: service.category_name,
         title: data.title,
         subcategory: service.name,
         location: data.location,
         description: data.description,
         campus: campusName(data.campus),
+        requiredBy: data.required_by
+          ? new Date(data.required_by).toISOString()
+          : undefined,
       });
 
       return ticket.ticketNumber;
