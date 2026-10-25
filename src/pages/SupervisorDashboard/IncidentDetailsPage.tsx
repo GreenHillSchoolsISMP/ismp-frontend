@@ -49,7 +49,8 @@ export const IncidentDetailsPage = ({
   }
 
   const submitAction = (action: string, callback: () => void) => {
-    if (onRecordAction(incident.id, action, comment)) {
+    const actionComment = comment.trim() || 'No additional comment provided.';
+    if (onRecordAction(incident.id, action, actionComment)) {
       callback();
       setComment('');
     }
@@ -115,7 +116,7 @@ export const IncidentDetailsPage = ({
           <h4>Actions</h4>
           <div className="gh-detail-action-group">
             <label htmlFor={`incident-action-comment-${incident.id}`}>
-              Comment explaining this action
+              Optional comment explaining this action
             </label>
             <textarea
               id={`incident-action-comment-${incident.id}`}
@@ -123,7 +124,7 @@ export const IncidentDetailsPage = ({
               data-testid={`incident-action-comment-${incident.id}`}
               value={comment}
               onChange={(event) => setComment(event.currentTarget.value)}
-              placeholder="Explain why you are taking this action..."
+              placeholder="Add context for this action (optional)..."
               rows={3}
             />
           </div>
@@ -133,7 +134,6 @@ export const IncidentDetailsPage = ({
                 type="button"
                 className="gh-btn-outline danger"
                 data-testid={`detail-escalate-${incident.id}`}
-                disabled={!comment.trim()}
                 onClick={() => submitAction('Escalated', () => onEscalate(incident.id))}
               >
                 Escalate
@@ -144,7 +144,6 @@ export const IncidentDetailsPage = ({
                 type="button"
                 className="gh-btn-outline"
                 data-testid={`detail-review-${incident.id}`}
-                disabled={!comment.trim()}
                 onClick={() => submitAction('Reviewed', () => onReview(incident.id))}
               >
                 Review
@@ -154,7 +153,6 @@ export const IncidentDetailsPage = ({
               type="button"
               className="gh-btn-outline"
               data-testid={`detail-approve-expenditure-${incident.id}`}
-              disabled={!comment.trim()}
               onClick={() =>
                 submitAction('Expenditure approved', () => onApproveExpenditure(incident.id))
               }
@@ -173,7 +171,6 @@ export const IncidentDetailsPage = ({
                   className={`gh-btn-outline ${incident.assigneeId === technician.id ? 'selected' : ''}`}
                   data-testid={`detail-reassign-${incident.id}-${technician.id}`}
                   aria-pressed={incident.assigneeId === technician.id}
-                  disabled={!comment.trim()}
                   onClick={() =>
                     submitAction(`Reassigned to ${technician.name}`, () =>
                       onReassign(incident.id, technician.id)
@@ -193,7 +190,6 @@ export const IncidentDetailsPage = ({
               className="gh-select"
               data-testid={`detail-priority-${incident.id}`}
               value={incident.priority}
-              disabled={!comment.trim()}
               onChange={(event) => {
                 const priority = event.currentTarget.value as Priority;
                 submitAction(`Priority changed to ${priority}`, () =>
