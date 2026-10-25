@@ -1,4 +1,4 @@
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -95,14 +95,38 @@ describe('Public report drawer', () => {
     const user = userEvent.setup();
     renderPublicReport();
 
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(screen.getByRole('button', { name: 'Track your report' }));
+    await user.click(within(nav).getByRole('button', { name: 'Track your report' }));
 
     expect(screen.getByLabelText('Menu and information')).not.toHaveClass('open');
-    expect(screen.getByRole('button', { name: 'Track your report' })).toHaveAttribute(
+    expect(within(nav).getByRole('button', { name: 'Track your report' })).toHaveAttribute(
       'aria-current',
       'page'
     );
+  });
+});
+
+describe('Public report start screen', () => {
+  it('opens on the start screen inside the stage', () => {
+    const { container } = renderPublicReport();
+    const stage = container.querySelector('.pr-stage');
+
+    expect(
+      within(stage as HTMLElement).getByRole('heading', {
+        level: 1,
+        name: /Report an incident\./,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('shows the round corner photo next to the start screen only', () => {
+    const { container } = renderPublicReport();
+    const photo = container.querySelector('.pr-main > .pr-sidephoto');
+
+    expect(photo).not.toBeNull();
+    expect(photo).toHaveAttribute('aria-hidden', 'true');
   });
 });
 

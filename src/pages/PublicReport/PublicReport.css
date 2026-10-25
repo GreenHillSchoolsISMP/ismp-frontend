@@ -345,6 +345,374 @@
   height: 20px;
 }
 
+/* ---------- Start screen ---------- */
+.pr-start {
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.pr-start-copy {
+  flex: 1 1 560px;
+  max-width: 640px;
+  min-width: 0;
+}
+
+.pr-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pr-eyebrow::before {
+  content: '';
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+
+.pr-start h1 {
+  font-size: clamp(32px, 3.8vw, 54px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.pr-start h1 em {
+  position: relative;
+  color: var(--gold);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+/* Hand-drawn underline behind the emphasised word. */
+.pr-start h1 em::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.02em;
+  height: 0.12em;
+  border-radius: 4px;
+  background: rgba(245, 197, 24, 0.35);
+}
+
+.pr-lead {
+  margin-top: 18px;
+  max-width: 46ch;
+  font-size: clamp(15px, 1.25vw, 18px);
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.pr-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 30px;
+}
+
+.pr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.pr-btn:hover {
+  transform: translateY(-1px);
+}
+
+.pr-btn-gold {
+  min-height: 54px;
+  padding: 12px 14px 12px 28px;
+  background: var(--gold);
+  color: var(--gold-ink);
+  font-size: 16px;
+  box-shadow: 0 10px 26px rgba(245, 197, 24, 0.32);
+}
+
+.pr-arrow {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--navy-900);
+  color: var(--gold);
+}
+
+.pr-btn-ghost {
+  min-height: 54px;
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  font-size: 16px;
+}
+
+.pr-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 30px;
+}
+
+.pr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.09);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.pr-chip-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(245, 197, 24, 0.18);
+  color: var(--gold);
+}
+
+.pr-chip-dot .pr-ico {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- Photo collage (wide screens) ---------- */
+.pr-collage {
+  position: relative;
+  flex: 0 1 380px;
+  min-width: 300px;
+  height: min(420px, 60vh);
+}
+
+.pr-ph {
+  position: absolute;
+  overflow: hidden;
+  border: 6px solid #fff;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.pr-ph img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pr-ph-a {
+  top: 0;
+  right: 0;
+  width: 88%;
+  height: 68%;
+  transform: rotate(2deg);
+}
+
+.pr-ph-b {
+  bottom: 0;
+  left: 0;
+  width: 58%;
+  height: 44%;
+  transform: rotate(-4deg);
+}
+
+.pr-float {
+  position: absolute;
+  right: 4%;
+  bottom: 6%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 250px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #fff;
+  color: #16203a;
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: var(--shadow);
+}
+
+.pr-float b {
+  display: block;
+  font-size: 14px;
+}
+
+.pr-float-badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--navy-900);
+}
+
+/* ---------- Round corner photo (narrow screens) ---------- */
+.pr-sidephoto {
+  position: absolute;
+  z-index: 1;
+  top: -11vh;
+  right: -6vh;
+  display: none;
+  width: min(40vh, 330px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  animation: pr-sp-in 0.7s ease both;
+}
+
+.pr-sp-img {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 5px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: #10214f;
+  box-shadow: 0 24px 60px rgba(4, 10, 30, 0.55);
+}
+
+.pr-sp-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% 60%;
+}
+
+/* Vignette so the photograph melts into the navy field. */
+.pr-sp-img::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    200deg,
+    rgba(14, 31, 77, 0.05) 20%,
+    rgba(14, 31, 77, 0.35) 60%,
+    rgba(11, 22, 56, 0.7) 100%
+  );
+}
+
+.pr-sp-ring,
+.pr-sp-ring2,
+.pr-sp-dot {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.pr-sp-ring {
+  inset: -16px;
+  border: 2px solid rgba(245, 197, 24, 0.75);
+}
+
+.pr-sp-ring2 {
+  inset: -38px;
+  border: 1px dashed rgba(183, 160, 240, 0.45);
+  animation: pr-spin 60s linear infinite;
+}
+
+.pr-sp-dot {
+  left: 4%;
+  bottom: 12%;
+  width: 14px;
+  height: 14px;
+  background: var(--gold);
+  box-shadow: 0 0 0 5px rgba(245, 197, 24, 0.18);
+}
+
+.pr-sp-dot-alt {
+  left: -22px;
+  top: 46%;
+  bottom: auto;
+  width: 9px;
+  height: 9px;
+  background: #8ec5ff;
+  box-shadow: 0 0 0 4px rgba(142, 197, 255, 0.2);
+}
+
+@keyframes pr-sp-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1180px) {
+  .pr-collage {
+    display: none;
+  }
+
+  .pr-sidephoto {
+    display: block;
+  }
+}
+
+@media (max-width: 540px) {
+  .pr-sidephoto {
+    top: -62px;
+    right: -56px;
+    width: min(54vw, 230px);
+  }
+
+  .pr-sp-ring2 {
+    inset: -28px;
+  }
+
+  .pr-sp-ring {
+    inset: -12px;
+  }
+
+  .pr-start h1 {
+    font-size: 32px;
+  }
+
+  .pr-chips {
+    margin-top: 20px;
+  }
+}
+
 @media (max-width: 900px) {
   .pr-app {
     grid-template-columns: 1fr;

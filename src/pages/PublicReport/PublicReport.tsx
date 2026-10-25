@@ -3,6 +3,7 @@ import { Menu } from 'lucide-react';
 import { CREST_IMAGE } from './publicAssets';
 import { navKeyForScreen, type PublicNavKey, type PublicScreen } from './constants';
 import { DecorativeCurves } from './components/DecorativeCurves';
+import { CornerPhoto, StartScreen } from './components/StartScreen';
 import { RightSidebar, SIDEBAR_ID } from './components/RightSidebar';
 import '../../styles/brand.css';
 import './PublicReport.css';
@@ -40,6 +41,7 @@ export default function PublicReport() {
   return (
     <div className="gh-brand pr-app">
       <main className="pr-main">
+        {screen === 'start' ? <CornerPhoto /> : null}
         <DecorativeCurves />
 
         <div className="pr-topbar">
@@ -61,7 +63,14 @@ export default function PublicReport() {
           </button>
         </div>
 
-        <div className="pr-stage" />
+        <div className="pr-stage">
+          {screen === 'start' ? (
+            <StartScreen
+              onReport={() => setScreen('categories')}
+              onTrack={() => setScreen('track')}
+            />
+          ) : null}
+        </div>
       </main>
 
       <RightSidebar
