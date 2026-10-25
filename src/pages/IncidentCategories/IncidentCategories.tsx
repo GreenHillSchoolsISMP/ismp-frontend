@@ -162,7 +162,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
       {!isLoading && !isError && (
         <section>
           <h2 className="categories-section-title">
-            {trimmedQuery ? `Results (${filtered.length})` : 'All Departments'}
+            {trimmedQuery ? `Results (${filtered.length})` : 'All Categories'}
           </h2>
 
           {filtered.length === 0 ? (
