@@ -15,6 +15,21 @@ const renderDashboard = () =>
 
 describe('Supervisor Dashboard - Tier 2 Functionality', () => {
   
+  it('opens the escalation queue and lists escalated incidents with their resolution targets', () => {
+    renderDashboard();
+
+    fireEvent.click(screen.getByRole('button', { name: 'SLA Escalation Queue' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'SLA Escalation Queue' });
+    const incident = INITIAL_INCIDENTS.find((item) => item.escalated)!;
+    const row = within(dialog).getByTestId(`escalated-incident-${incident.id}`);
+
+    expect(within(row).getByText(incident.id)).toBeInTheDocument();
+    expect(within(row).getByText(incident.description!)).toBeInTheDocument();
+    expect(within(row).getByText(incident.resolutionTarget!)).toBeInTheDocument();
+    expect(within(dialog).queryByTestId('escalated-incident-INC-1024')).not.toBeInTheDocument();
+  });
+
   it('opens the unassigned incidents and assigns one to a selected technician', () => {
     renderDashboard();
 
