@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IncidentReportForm } from "./IncidentReportForm";
 import type { IncidentFormData } from "./types";
+import type { Department } from "../../data/departments";
 import { installApiMock } from "../../test/apiMock";
 
 type SubmitHandler = (data: IncidentFormData) => Promise<string | void>;
@@ -16,6 +17,7 @@ function renderForm(props: {
   onSubmit?: SubmitHandler;
   departmentId?: string;
   mode?: "incident" | "service";
+  department?: Department;
 } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -129,16 +131,56 @@ describe("Incident Report Form", () => {
       ).toBeInTheDocument();
     });
 
-    it("records the parent category of the chosen subcategory", async () => {
+    it("keeps the incident title placeholder based on the selected department", async () => {
       const user = userEvent.setup();
-      renderForm();
+      renderForm({
+        department: {
+          id: "1",
+          name: "Information and Communication Technology",
+          description: "",
+          shortName: "ICT",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+        },
+      });
 
       await chooseSubcategory(user, "100");
 
       expect(subcategorySelect()).toHaveValue("100");
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. ICT issue affecting [location]"
+      );
       await chooseSubcategory(user, "101");
       expect(subcategorySelect()).toHaveValue("101");
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. ICT issue affecting [location]"
+      );
       expect(SUBCATEGORY_PARENT["101"]).toBe("11");
+    });
+
+    it("uses the selected non-ICT department in the incident title placeholder", () => {
+      renderForm({
+        departmentId: "3",
+        department: {
+          id: "3",
+          name: "Security",
+          description: "",
+          shortName: "Security",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+        },
+      });
+
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. Security issue affecting [location]"
+      );
     });
   });
 
