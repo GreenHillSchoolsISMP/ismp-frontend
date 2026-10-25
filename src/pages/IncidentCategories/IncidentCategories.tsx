@@ -15,14 +15,14 @@ interface IncidentCategoriesProps {
 const COPY = {
   incident: {
     title: 'Incident Categories',
-    subtitle: 'Choose the department the issue belongs to.',
-    searchPlaceholder: 'Search incident categories by department…',
+    subtitle: 'Choose the category the issue belongs to.',
+    searchPlaceholder: 'Search incident categories…',
     basePath: '/report-incident',
   },
   service: {
     title: 'Service Categories',
-    subtitle: 'Select the department responsible for providing the service.',
-    searchPlaceholder: 'Search service categories by department…',
+    subtitle: 'Select the category responsible for providing the service.',
+    searchPlaceholder: 'Search service categories…',
     basePath: '/request-service',
   },
 } as const;
@@ -115,8 +115,8 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
         {trimmedQuery ? (
           <p className="categories-search__hint" role="status">
             {filtered.length === 1
-              ? '1 department matches'
-              : `${filtered.length} departments match`}{' '}
+              ? '1 category matches'
+              : `${filtered.length} categories match`}{' '}
             “{trimmedQuery}”.
           </p>
         ) : null}
@@ -124,14 +124,14 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
 
       {isLoading && (
         <div className="empty-state" role="status">
-          <h3>Loading departments…</h3>
+          <h3>Loading categories…</h3>
           <p>Fetching the latest catalogue from the ISMP service.</p>
         </div>
       )}
 
       {isError && (
         <div className="empty-state" role="alert">
-          <h3>We couldn't load the departments</h3>
+          <h3>We couldn't load the categories</h3>
           <p>Check that the ISMP service is running, then try again.</p>
           <button type="button" className="btn btn-ghost" onClick={refetch}>
             Try again
@@ -163,7 +163,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
       {!isLoading && !isError && (
       <section>
         <h2 className="categories-section-title">
-          {trimmedQuery ? `Results (${filtered.length})` : 'All Departments'}
+          {trimmedQuery ? `Results (${filtered.length})` : 'All Categories'}
         </h2>
 
         {filtered.length === 0 ? (
@@ -171,7 +171,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
             <h3>No categories found</h3>
             <p>
               Nothing matched “{trimmedQuery}”. Try a different word, or clear
-              the search to see every department.
+              the search to see every category.
             </p>
             <button
               type="button"
