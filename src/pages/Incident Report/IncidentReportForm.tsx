@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Building2,
   Camera,
+  CalendarClock,
   CheckCircle2,
   ChevronDown,
   FileText,
@@ -532,17 +533,22 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
               <label htmlFor="required_by" className="form-label">
                 Required by (optional)
               </label>
-              <input
-                id="required_by"
-                name="required_by"
-                type="datetime-local"
-                value={formData.required_by}
-                min={toLocalDateTimeValue(new Date())}
-                onChange={handleChange}
-                className={`form-input ${
-                  errors.required_by ? "has-error" : ""
-                }`}
-              />
+              <div className="input-wrapper">
+                <span className="input-icon">
+                  <CalendarClock size={18} />
+                </span>
+                <input
+                  id="required_by"
+                  name="required_by"
+                  type="datetime-local"
+                  value={formData.required_by}
+                  min={toLocalDateTimeValue(new Date())}
+                  onChange={handleChange}
+                  className={`form-input ${
+                    errors.required_by ? "has-error" : ""
+                  }`}
+                />
+              </div>
               {errors.required_by && (
                 <p className="error-message">{errors.required_by}</p>
               )}

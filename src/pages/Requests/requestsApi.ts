@@ -12,6 +12,7 @@
  */
 
 import { apiClient } from '../../api/client';
+import type { ServiceCategoryDto } from '../../api/types';
 import { toRequestError } from './apiErrors';
 import {
   mapPriority as mapPrioritySafe,
@@ -216,7 +217,35 @@ async function fetchServiceDetail(
       ENDPOINTS.serviceDetail(id),
       { signal }
     );
-    return normalizeTicket(response.data, 'service');
+    const raw = response.data;
+    const hasCategoryName =
+      typeof raw.category_name === 'string' && raw.category_name.trim().length > 0;
+    const categoryId =
+      typeof raw.category === 'number'
+        ? raw.category
+        : typeof raw.category === 'string' && /^\d+$/.test(raw.category.trim())
+          ? Number(raw.category)
+          : undefined;
+
+    if (hasCategoryName || categoryId === undefined) {
+      return normalizeTicket(raw, 'service');
+    }
+
+    const categories = await apiClient.get<ServiceCategoryDto[]>(
+      '/service-categories/',
+      { signal }
+    );
+    const categoryName = categories.data.find(
+      (category) => category.id === categoryId
+    )?.name;
+
+    return normalizeTicket(
+      {
+        ...raw,
+        category_name: categoryName,
+      },
+      'service'
+    );
   } catch (error) {
     throw toRequestError(error);
   }
