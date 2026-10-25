@@ -48,7 +48,7 @@ export interface RawIncident {
 export interface RawServiceRequest {
   id: number;
   ticketNumber: string;
-  title?: string | null;
+  title?: string | number | null;
   description?: string | null;
   status: string;
   service_name?: string | null;
@@ -212,7 +212,14 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
   const status = mapStatus(raw.status);
   const createdAt = raw.createdAt;
   const updatedAt = raw.updatedAt ?? createdAt;
-  const title = raw.title?.trim() || raw.service_name?.trim() || 'Service request';
+  const submittedTitle =
+    typeof raw.title === 'string' ? raw.title.trim() : '';
+  const title =
+    (submittedTitle && !/^\d+$/.test(submittedTitle)
+      ? submittedTitle
+      : undefined) ||
+    raw.service_name?.trim() ||
+    'Service request';
   const reporter = raw.reportedBy?.trim() || 'You';
 
   const approvalState: ApprovalState | undefined =

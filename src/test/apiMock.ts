@@ -360,6 +360,7 @@ export const FIXTURES = {
   /** `GET /service-requests/<ticket_number>/` — the full record. */
   serviceDetail: {
     ticketNumber: "SRV-TEST-1",
+    title: "35",
     service_name: "New ID Badge",
     category: 35,
     category_name: "35",
