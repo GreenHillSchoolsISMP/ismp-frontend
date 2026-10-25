@@ -362,6 +362,7 @@ export const FIXTURES = {
     ticketNumber: "SRV-TEST-1",
     service_name: "New ID Badge",
     category: 35,
+    category_name: "35",
     status: "IN_PROGRESS",
     description: "Replacement badge after a name change.",
     campus_name: "Greenhill Kibuli",
