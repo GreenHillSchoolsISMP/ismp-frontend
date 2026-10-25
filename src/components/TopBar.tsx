@@ -4,7 +4,7 @@ import { BellRing } from 'lucide-react';
 interface TopBarProps {
   title?: string;
   subtitle?: string;
-  onSearch?: (value: string) => void;
+  onSearch?: (v: string) => void;
   onOpenNotifications?: () => void;
 }
 
@@ -19,14 +19,13 @@ export const TopBar: React.FC<TopBarProps> = ({
       <h1>{title}</h1>
       <p>{subtitle}</p>
     </div>
-
     <div className="gh-topbar-actions">
       <input
         data-testid="global-search"
         className="gh-search"
         type="text"
         placeholder="Search incidents, services, or anything..."
-        onChange={(event) => onSearch?.(event.target.value)}
+        onChange={(e) => onSearch?.(e.target.value)}
       />
       <button
         type="button"
@@ -48,5 +47,3 @@ export const TopBar: React.FC<TopBarProps> = ({
     </div>
   </header>
 );
-
-export default TopBar;

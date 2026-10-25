@@ -14,5 +14,3 @@ export const ToastStack: React.FC<ToastStackProps> = ({ toasts }) => (
     ))}
   </div>
 );
-
-export default ToastStack;
