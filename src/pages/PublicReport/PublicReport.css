@@ -1294,3 +1294,158 @@
     flex-basis: 100%;
   }
 }
+
+/* Pop-ups
+   ---------------------------------------------------------------- */
+
+@keyframes pr-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pr-modal-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 12, 32, 0.62);
+  backdrop-filter: blur(3px);
+  animation: pr-fade 0.18s ease both;
+}
+
+.pr-modal {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.pr-modal::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 0;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, var(--gold), var(--blue-500));
+}
+
+.pr-modal:focus {
+  outline: none;
+}
+
+.pr-modal-small {
+  width: min(380px, 100%);
+  text-align: left;
+}
+
+.pr-modal h2 {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pr-modal .pr-sub {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-modal-wrap {
+    animation: none;
+  }
+}
+
+.pr-timer {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+
+.pr-timer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.pr-timer circle {
+  fill: none;
+  stroke-width: 3.2;
+}
+
+.pr-timer .pr-tr-bg {
+  stroke: var(--surface-3);
+}
+
+.pr-timer .pr-tr-fg {
+  stroke: var(--gold);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1s linear;
+}
+
+.pr-timer b {
+  position: relative;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.pr-done-ico {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.pr-done-ico .pr-ico {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.6;
+}
+
+.pr-done-ico-blue {
+  background: var(--blue-500);
+  color: #fff;
+}
+
+.pr-done-ico-green {
+  background: #17803d;
+  color: #fff;
+}
+
+@media (max-width: 540px) {
+  .pr-modal {
+    padding: 20px;
+    border-radius: 20px;
+  }
+
+  .pr-modal::before {
+    left: 20px;
+    right: 20px;
+  }
+}

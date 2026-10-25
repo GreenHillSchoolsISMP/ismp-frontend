@@ -269,6 +269,35 @@ describe('Public report form screen', () => {
       })
     ).toBeInTheDocument();
   });
+
+  it('raises the part 1 notice above the whole page', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithCatalogue();
+    const stage = container.querySelector('.pr-stage') as HTMLElement;
+
+    await user.click(
+      within(stage).getByRole('button', { name: /Report an incident/ })
+    );
+    await user.click(await within(stage).findByRole('button', { name: /ICT/ }));
+
+    await user.selectOptions(
+      within(stage).getByLabelText('What kind of problem?'),
+      '100'
+    );
+    await user.selectOptions(
+      within(stage).getByLabelText('Which campus?'),
+      '1'
+    );
+    await user.type(
+      within(stage).getByLabelText('Where exactly?'),
+      'Block B'
+    );
+    await user.click(within(stage).getByRole('button', { name: /Next/ }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Part 1 complete' });
+    expect(stage.contains(dialog)).toBe(false);
+    expect(within(dialog).getByText('5')).toBeInTheDocument();
+  });
 });
 
 describe('Public report route', () => {

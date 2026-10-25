@@ -44,6 +44,18 @@ export const PART_ONE_FIELDS = ['subcategory', 'campus', 'where'] as const;
 /** Fields shown on part 2 of the form, in reading order. */
 export const PART_TWO_FIELDS = ['when', 'description'] as const;
 
+/**
+ * How long the "Part 1 complete" notice waits before part 2 opens by itself.
+ * The only place this number is written down.
+ */
+export const PART1_NOTICE_SECONDS = 5;
+
+/** Idle time after the last answer before that notice opens on its own. */
+export const PART1_NOTICE_DELAY_MS = 1100;
+
+/** The same, for a location reading, so the person can read the card first. */
+export const PART1_GPS_NOTICE_DELAY_MS = 2500;
+
 /** A field only counts as complete once it holds something usable. */
 export function isFieldFilled(field: ReportField, draft: ReportDraft): boolean {
   if (field === 'where') return draft.where.trim().length >= 2;

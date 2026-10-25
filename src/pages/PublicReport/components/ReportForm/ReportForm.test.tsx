@@ -1,4 +1,11 @@
-import { render, screen, cleanup } from '@testing-library/react';
+import {
+  render,
+  screen,
+  cleanup,
+  within,
+  act,
+  fireEvent,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Shield } from 'lucide-react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
@@ -269,5 +276,122 @@ describe('ReportForm', () => {
       'Location access is blocked.'
     );
     expect(screen.getByLabelText('Where exactly?')).toHaveValue('Block B');
+  });
+});
+
+describe("ReportForm part 1 notice", () => {
+  async function completePartOne(user: ReturnType<typeof userEvent.setup>) {
+    await user.selectOptions(
+      screen.getByLabelText("What kind of problem?"),
+      "1"
+    );
+    await user.selectOptions(screen.getByLabelText("Which campus?"), "1");
+    await user.type(screen.getByLabelText("Where exactly?"), "Block B");
+  }
+
+  /** Fills part 1 without the timers user-event would need. */
+  function fillPartOne() {
+    fireEvent.change(screen.getByLabelText("What kind of problem?"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText("Which campus?"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText("Where exactly?"), {
+      target: { value: "Block B" },
+    });
+  }
+
+  function tick(seconds: number) {
+    for (let step = 0; step < seconds; step += 1) {
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+    }
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("opens the notice when Next is pressed", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await completePartOne(user);
+    await user.click(screen.getByRole("button", { name: /Next/ }));
+
+    const dialog = screen.getByRole("dialog", { name: "Part 1 complete" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveAttribute("aria-describedby", "pr-m-d");
+    expect(within(dialog).queryByRole("button")).toBeNull();
+    expect(within(dialog).getByText("5")).toBeInTheDocument();
+  });
+
+  it("cannot be dismissed with Escape or a click outside", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await completePartOne(user);
+    await user.click(screen.getByRole("button", { name: /Next/ }));
+    await user.keyboard("{Escape}");
+    await user.click(document.querySelector(".pr-modal-wrap") as HTMLElement);
+
+    expect(
+      screen.getByRole("dialog", { name: "Part 1 complete" })
+    ).toBeInTheDocument();
+  });
+
+  it("opens the notice on its own once the answers settle", () => {
+    vi.useFakeTimers();
+    renderForm();
+
+    fillPartOne();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    tick(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    tick(1);
+    expect(
+      screen.getByRole("dialog", { name: "Part 1 complete" })
+    ).toBeInTheDocument();
+  });
+
+  it("waits while part 1 is still unanswered", () => {
+    vi.useFakeTimers();
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText("What kind of problem?"), {
+      target: { value: "1" },
+    });
+    tick(5);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens part 2 when the countdown runs out", () => {
+    vi.useFakeTimers();
+    renderForm();
+
+    fillPartOne();
+    tick(2);
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+
+    tick(5);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.getByText("Part 2 of 2 \u00b7 3 of 5 fields complete")
+    ).toBeInTheDocument();
+  });
+
+  it("keeps part 1 open when Next finds a gap", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(screen.getByRole("button", { name: /Next/ }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

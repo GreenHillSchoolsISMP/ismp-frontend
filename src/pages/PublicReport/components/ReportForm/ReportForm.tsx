@@ -1,11 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, MapPin, Shield } from 'lucide-react';
 import type { Department } from '../../../../data/departments';
 import {
   useCampuses,
   useDepartmentSubcategories,
 } from '../../../../hooks/useCatalogue';
-import { filledCount, PART_ONE_FIELDS, type ReportPart } from '../../constants';
+import {
+  filledCount,
+  isFieldFilled,
+  PART_ONE_FIELDS,
+  PART1_GPS_NOTICE_DELAY_MS,
+  PART1_NOTICE_DELAY_MS,
+  type ReportPart,
+} from '../../constants';
 import {
   EMPTY_REPORT_DRAFT,
   type ReportDraft,
@@ -13,7 +20,9 @@ import {
   type ReportField,
 } from '../../types';
 import { useGeolocation } from '../../hooks/useGeolocation';
+import { Modal } from '../modals/Modal';
 import { LocationCard } from './LocationCard';
+import { PartOneNotice } from './PartOneNotice';
 import { ProgressBar } from './ProgressBar';
 
 interface ReportFormProps {
@@ -35,7 +44,12 @@ function withGpsReading(where: string, latitude: number, longitude: number) {
 export function ReportForm({ department, onBack }: ReportFormProps) {
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
   const [errors, setErrors] = useState<ReportErrors>({});
-  const part: ReportPart = 1;
+  const [part, setPart] = useState<ReportPart>(1);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  /** Guards against the notice opening twice for the same department. */
+  const noticeShownRef = useRef(false);
+  /** Set for the idle delay only when a location reading just landed. */
+  const idleDelayRef = useRef(PART1_NOTICE_DELAY_MS);
 
   const subcategories = useDepartmentSubcategories(department.id, {
     allowFallback: false,
@@ -74,6 +88,7 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
   // person already typed after it, then put the caret back in that field.
   useEffect(() => {
     if (locationState.status !== 'success') return;
+    idleDelayRef.current = PART1_GPS_NOTICE_DELAY_MS;
     setDraft((current) => ({
       ...current,
       where: withGpsReading(
@@ -92,6 +107,32 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
     input?.setSelectionRange(input.value.length, input.value.length);
   }, [locationState]);
 
+  const openNotice = useCallback(() => {
+    if (noticeShownRef.current) return;
+    noticeShownRef.current = true;
+    setErrors({});
+    setNoticeOpen(true);
+  }, []);
+
+  // The notice also opens by itself once the last answer has settled, so
+  // nobody is left wondering what to do next.
+  useEffect(() => {
+    if (part !== 1 || noticeOpen || noticeShownRef.current) return;
+    const ready = PART_ONE_FIELDS.every((field) => isFieldFilled(field, draft));
+    if (!ready) return;
+
+    const delay = idleDelayRef.current;
+    idleDelayRef.current = PART1_NOTICE_DELAY_MS;
+    const timer = window.setTimeout(openNotice, delay);
+    return () => window.clearTimeout(timer);
+  }, [draft, part, noticeOpen, openNotice]);
+
+  const finishNotice = useCallback(() => {
+    setNoticeOpen(false);
+    setPart(2);
+    document.getElementById('pr-f-when')?.focus();
+  }, []);
+
   const validatePartOne = (): ReportErrors => {
     const found: ReportErrors = {};
     if (!draft.subcategoryId) found.subcategory = 'Choose the kind of problem.';
@@ -106,7 +147,11 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
     const found = validatePartOne();
     setErrors(found);
     const first = PART_ONE_FIELDS.find((field) => found[field]);
-    if (first) document.getElementById(`pr-f-${first}`)?.focus();
+    if (first) {
+      document.getElementById(`pr-f-${first}`)?.focus();
+      return;
+    }
+    openNotice();
   };
 
   const invalid = (field: ReportField) =>
@@ -227,6 +272,12 @@ export function ReportForm({ department, onBack }: ReportFormProps) {
           </button>
         </div>
       </form>
+
+      {noticeOpen && (
+        <Modal labelledBy="pr-m-t" describedBy="pr-m-d" small>
+          <PartOneNotice onDone={finishNotice} />
+        </Modal>
+      )}
     </section>
   );
 }
