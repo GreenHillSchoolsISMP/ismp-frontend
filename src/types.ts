@@ -9,7 +9,7 @@ export interface Incident {
   priority: Priority;
   sla: SlaStatus;
   opened: string;
-  assigneeId: string;
+  assigneeId?: string;
 }
 
 export interface Technician {
