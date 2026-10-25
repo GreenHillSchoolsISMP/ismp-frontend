@@ -4,6 +4,7 @@ import { CREST_IMAGE } from './publicAssets';
 import { navKeyForScreen, type PublicNavKey, type PublicScreen } from './constants';
 import { DecorativeCurves } from './components/DecorativeCurves';
 import { CornerPhoto, StartScreen } from './components/StartScreen';
+import { CategoriesScreen } from './components/CategoriesScreen';
 import { RightSidebar, SIDEBAR_ID } from './components/RightSidebar';
 import '../../styles/brand.css';
 import './PublicReport.css';
@@ -68,6 +69,13 @@ export default function PublicReport() {
             <StartScreen
               onReport={() => setScreen('categories')}
               onTrack={() => setScreen('track')}
+            />
+          ) : null}
+
+          {screen === 'categories' ? (
+            <CategoriesScreen
+              onBack={() => setScreen('start')}
+              onPick={() => setScreen('form')}
             />
           ) : null}
         </div>

@@ -2,6 +2,7 @@ import { render, screen, cleanup, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from '../../App';
 import { apiClient } from '../../api/client';
 import { installApiMock } from '../../test/apiMock';
@@ -127,6 +128,74 @@ describe('Public report start screen', () => {
 
     expect(photo).not.toBeNull();
     expect(photo).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+describe('Public report categories screen', () => {
+  function renderWithCatalogue() {
+    installApiMock();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/report']}>
+          <PublicReport />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+  }
+
+  it('opens the team picker from the start screen button', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithCatalogue();
+    const stage = container.querySelector('.pr-stage') as HTMLElement;
+
+    await user.click(
+      within(stage).getByRole('button', { name: /Report an incident/ })
+    );
+
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'What is the incident about?',
+      })
+    ).toBeInTheDocument();
+    expect(
+      await within(stage).findByRole('button', { name: /Security/ })
+    ).toBeInTheDocument();
+  });
+
+  it('replaces the start screen when the picker opens', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithCatalogue();
+    const stage = container.querySelector('.pr-stage') as HTMLElement;
+
+    await user.click(
+      within(stage).getByRole('button', { name: /Report an incident/ })
+    );
+
+    expect(within(stage).queryByRole('heading', { level: 1 })).toBeNull();
+    expect(container.querySelector('.pr-main > .pr-sidephoto')).toBeNull();
+  });
+
+  it('goes back to the start screen', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithCatalogue();
+    const stage = container.querySelector('.pr-stage') as HTMLElement;
+
+    await user.click(
+      within(stage).getByRole('button', { name: /Report an incident/ })
+    );
+    await user.click(within(stage).getByRole('button', { name: /Back/ }));
+
+    expect(
+      within(stage).getByRole('heading', {
+        level: 1,
+        name: /Report an incident\./,
+      })
+    ).toBeInTheDocument();
   });
 });
 

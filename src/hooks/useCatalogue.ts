@@ -195,6 +195,8 @@ export function useDepartments(
           tagline: department.tagline?.trim() || visual.tagline,
           about: department.about?.trim() || visual.about,
           faqs: faqsForDepartment(department.name, faqsData),
+          icon: visual.icon,
+          allowAnonymous: visual.allowAnonymous,
         };
       }),
     [departmentData, faqsData]
