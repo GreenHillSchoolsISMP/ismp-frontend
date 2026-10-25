@@ -1,3 +1,5 @@
+import type { ReportDraft, ReportField } from './types';
+
 /** Where staff sign in. The public page never uses staff authentication. */
 export const STAFF_SIGN_IN_PATH = '/login';
 
@@ -25,4 +27,36 @@ export const PUBLIC_NAV_ITEMS: readonly PublicNavItem[] = [
 export function navKeyForScreen(screen: PublicScreen): PublicNavKey {
   if (screen === 'track' || screen === 'notify') return screen;
   return 'report';
+}
+
+/** The two halves of the report form. Part 1 opens first. */
+export type ReportPart = 1 | 2;
+
+/**
+ * Every field the progress bar counts. The five required details span both
+ * parts, so the bar keeps its meaning while the person moves between them.
+ */
+export const REPORT_FIELD_COUNT = 5;
+
+/** Fields shown on part 1 of the form, in reading order. */
+export const PART_ONE_FIELDS = ['subcategory', 'campus', 'where'] as const;
+
+/** Fields shown on part 2 of the form, in reading order. */
+export const PART_TWO_FIELDS = ['when', 'description'] as const;
+
+/** A field only counts as complete once it holds something usable. */
+export function isFieldFilled(field: ReportField, draft: ReportDraft): boolean {
+  if (field === 'where') return draft.where.trim().length >= 2;
+  if (field === 'description') return draft.description.trim().length >= 10;
+  if (field === 'when') return draft.when.length > 0;
+  if (field === 'campus') return draft.campusId.length > 0;
+  return draft.subcategoryId.length > 0;
+}
+
+/** How many of the five required details are already filled in. */
+export function filledCount(draft: ReportDraft): number {
+  return (
+    PART_ONE_FIELDS.filter((field) => isFieldFilled(field, draft)).length +
+    PART_TWO_FIELDS.filter((field) => isFieldFilled(field, draft)).length
+  );
 }

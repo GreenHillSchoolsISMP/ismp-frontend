@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Menu } from 'lucide-react';
+import type { Department } from '../../data/departments';
 import { CREST_IMAGE } from './publicAssets';
 import { navKeyForScreen, type PublicNavKey, type PublicScreen } from './constants';
 import { DecorativeCurves } from './components/DecorativeCurves';
 import { CornerPhoto, StartScreen } from './components/StartScreen';
 import { CategoriesScreen } from './components/CategoriesScreen';
+import { ReportForm } from './components/ReportForm/ReportForm';
 import { RightSidebar, SIDEBAR_ID } from './components/RightSidebar';
 import '../../styles/brand.css';
 import './PublicReport.css';
@@ -15,6 +17,7 @@ import './PublicReport.css';
  */
 export default function PublicReport() {
   const [screen, setScreen] = useState<PublicScreen>('start');
+  const [department, setDepartment] = useState<Department | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -75,7 +78,17 @@ export default function PublicReport() {
           {screen === 'categories' ? (
             <CategoriesScreen
               onBack={() => setScreen('start')}
-              onPick={() => setScreen('form')}
+              onPick={(picked) => {
+                setDepartment(picked);
+                setScreen('form');
+              }}
+            />
+          ) : null}
+
+          {screen === 'form' && department ? (
+            <ReportForm
+              department={department}
+              onBack={() => setScreen('categories')}
             />
           ) : null}
         </div>
