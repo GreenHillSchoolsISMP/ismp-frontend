@@ -1,4 +1,10 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 interface ModalProps {
@@ -10,6 +16,11 @@ interface ModalProps {
   small?: boolean;
   /** Escape and a click on the backdrop close the dialog when true. */
   dismissible?: boolean;
+  /**
+   * Selector for the control that should take the caret on opening. Without
+   * one the dialog itself is focused, which is the right place for a message.
+   */
+  autoFocusSelector?: string;
   onClose?: () => void;
   children: ReactNode;
 }
@@ -33,11 +44,15 @@ export function Modal({
   describedBy,
   small = false,
   dismissible = false,
+  autoFocusSelector,
   onClose,
   children,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
+  // Captured once: the target belongs to this opening, so a later prop change
+  // must not move the caret out of whatever the person is typing in.
+  const [initialFocus] = useState(autoFocusSelector);
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -47,13 +62,16 @@ export function Modal({
     const opener = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    dialogRef.current?.focus();
+    const target = initialFocus
+      ? dialogRef.current?.querySelector<HTMLElement>(initialFocus)
+      : null;
+    (target ?? dialogRef.current)?.focus();
 
     return () => {
       document.body.style.overflow = previousOverflow;
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [initialFocus]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

@@ -73,10 +73,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderForm() {
+function renderForm(department: Department = DEPARTMENT) {
   const onBack = vi.fn();
   const utils = render(
-    <ReportForm department={DEPARTMENT} onBack={onBack} />
+    <ReportForm department={department} onBack={onBack} />
   );
   return { ...utils, onBack };
 }
@@ -406,9 +406,9 @@ describe('ReportForm part 2', () => {
     }
   }
 
-  function openPartTwo() {
+  function openPartTwo(department: Department = DEPARTMENT) {
     vi.useFakeTimers();
-    renderForm();
+    renderForm(department);
 
     fireEvent.change(screen.getByLabelText('What kind of problem?'), {
       target: { value: '1' },
@@ -569,7 +569,7 @@ describe('ReportForm part 2', () => {
     expect(screen.getByLabelText('What happened?')).toHaveFocus();
   });
 
-  it('accepts a complete part 2 without raising a pop-up', () => {
+  it('opens the completed pop-up once both parts hold an answer', () => {
     openPartTwo();
     answerPartTwo();
 
@@ -577,6 +577,90 @@ describe('ReportForm part 2', () => {
 
     expect(screen.queryByText(/at least 10 characters/)).toBeNull();
     expect(screen.queryByText('Tell us when it happened.')).toBeNull();
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Form completed successfully',
+    });
+    expect(
+      within(dialog).getByText(
+        'All the required details are filled in. You can submit your report now.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: 'Review' })
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: 'Submit' })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the answers where they were when Review closes it', () => {
+    openPartTwo();
+    answerPartTwo();
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('When did it happen?')).toHaveValue(
+      '2026-10-01T09:30'
+    );
+    expect(screen.getByLabelText('What happened?')).toHaveValue(
+      'The socket in Block B sparked twice.'
+    );
+    expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
+  });
+
+  it('asks for the contact details of a team that takes names only', () => {
+    openPartTwo();
+    answerPartTwo();
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+
+    const done = screen.getByRole('dialog', {
+      name: 'Form completed successfully',
+    });
+    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
+
+    expect(
+      screen.getByRole('dialog', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+  });
+
+  it('offers the choice of staying anonymous where the team allows it', () => {
+    openPartTwo({ ...DEPARTMENT, allowAnonymous: true });
+    answerPartTwo();
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+
+    const done = screen.getByRole('dialog', {
+      name: 'Form completed successfully',
+    });
+    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
+
+    expect(
+      screen.getByRole('dialog', { name: 'How would you like to report?' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: /Stay anonymous/ })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps what was typed when the contact pop-up is closed again', () => {
+    openPartTwo({ ...DEPARTMENT, allowAnonymous: true });
+    answerPartTwo();
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+
+    const done = screen.getByRole('dialog', {
+      name: 'Form completed successfully',
+    });
+    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Mary Nakimuli' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('What happened?')).toHaveValue(
+      'The socket in Block B sparked twice.'
+    );
   });
 });
