@@ -25,6 +25,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/dashboard" element={<SupervisorDashboard />} />
           <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
+          <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
           <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />
           <Route path="/incidents" element={<Incidents />} />
           <Route path="/reports" element={<Reports />} />

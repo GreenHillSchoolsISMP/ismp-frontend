@@ -13,6 +13,7 @@ const renderDashboard = () =>
       <Routes>
         <Route path="/dashboard" element={<SupervisorDashboard />} />
         <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
+        <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
         <Route path="/sla-escalations" element={<SlaEscalations />} />
       </Routes>
     </MemoryRouter>,
@@ -192,24 +193,24 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
   it('opens recent ticket details and assigns it to a technician from the summary', () => {
     renderDashboard();
     const ticketId = RECENT_TICKETS[0].id;
-    const modal = () => screen.getByTestId('ticket-modal');
+    const page = () => screen.getByTestId('recent-ticket-page');
 
     fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
-    expect(within(modal()).getByRole('heading', { name: ticketId })).toBeInTheDocument();
-    expect(within(modal()).getByText(RECENT_TICKETS[0].reportedBy)).toBeInTheDocument();
-    expect(within(modal()).getByText(RECENT_TICKETS[0].description)).toBeInTheDocument();
-    expect(within(modal()).getByRole('heading', { name: 'Actions' })).toBeInTheDocument();
-    expect(within(modal()).getByTestId(`detail-escalate-ticket-${ticketId}`)).toBeInTheDocument();
-    expect(within(modal()).queryByRole('menu')).not.toBeInTheDocument();
+    expect(within(page()).getByRole('heading', { name: ticketId })).toBeInTheDocument();
+    expect(within(page()).getByText(RECENT_TICKETS[0].reportedBy)).toBeInTheDocument();
+    expect(within(page()).getByText(RECENT_TICKETS[0].description)).toBeInTheDocument();
+    expect(within(page()).getByRole('heading', { name: 'Actions' })).toBeInTheDocument();
+    expect(within(page()).getByTestId(`detail-escalate-ticket-${ticketId}`)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    fireEvent.change(within(modal()).getByTestId(`ticket-action-comment-${ticketId}`), {
+    fireEvent.change(within(page()).getByTestId(`ticket-action-comment-${ticketId}`), {
       target: { value: 'Assigning this to the technician covering the library.' },
     });
-    fireEvent.click(within(modal()).getByTestId(`detail-assign-ticket-${ticketId}-t2`));
+    fireEvent.click(within(page()).getByTestId(`detail-assign-ticket-${ticketId}-t2`));
 
     expect(screen.getByText(`${ticketId} assigned to Grace K.`, { exact: false })).toBeInTheDocument();
-    expect(within(modal()).getByTestId(`detail-assign-ticket-${ticketId}-t2`)).toHaveAttribute('aria-pressed', 'true');
-    expect(within(modal()).getByText('Assigning this to the technician covering the library.')).toBeInTheDocument();
+    expect(within(page()).getByTestId(`detail-assign-ticket-${ticketId}-t2`)).toHaveAttribute('aria-pressed', 'true');
+    expect(within(page()).getByText('Assigning this to the technician covering the library.')).toBeInTheDocument();
   });
 
   it('changes a recent ticket priority from its summary', () => {
@@ -224,7 +225,7 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
       target: { value: 'Critical' },
     });
 
-    expect(screen.getByTestId(`recent-priority-${ticketId}`)).toHaveTextContent('Critical');
+    expect(within(screen.getByTestId('recent-ticket-page')).getByTestId(`detail-ticket-priority-${ticketId}`)).toHaveValue('Critical');
     expect(screen.getByText(`${ticketId} priority set to Critical`, { exact: false })).toBeInTheDocument();
   });
 
@@ -238,25 +239,23 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     });
     fireEvent.click(screen.getByTestId(`detail-escalate-ticket-${ticketId}`));
 
-    const row = screen.getByTestId(`recent-row-${ticketId}`);
-    expect(within(row).getByText('Escalated')).toBeInTheDocument();
-    expect(within(screen.getByTestId('ticket-modal')).getByText('Escalated')).toBeInTheDocument();
+    expect(within(screen.getByTestId('recent-ticket-page')).getByText('Escalated')).toBeInTheDocument();
     expect(screen.getByText(`${ticketId} escalated to Tier 3`, { exact: false })).toBeInTheDocument();
-    expect(within(screen.getByTestId('ticket-modal')).getByText('Escalating because the outage is ongoing.')).toBeInTheDocument();
+    expect(within(screen.getByTestId('recent-ticket-page')).getByText('Escalating because the outage is ongoing.')).toBeInTheDocument();
   });
 
-  it('closes recent ticket details from the summary', () => {
+  it('returns to the dashboard from the recent ticket detail page', () => {
     renderDashboard();
     const ticketId = RECENT_TICKETS[0].id;
 
     fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
 
-    const modal = screen.getByTestId('ticket-modal');
-    expect(within(modal).getByRole('heading', { name: ticketId })).toBeInTheDocument();
-    expect(within(modal).getByText(RECENT_TICKETS[0].reportedBy)).toBeInTheDocument();
+    const page = screen.getByTestId('recent-ticket-page');
+    expect(within(page).getByRole('heading', { name: ticketId })).toBeInTheDocument();
+    expect(within(page).getByText(RECENT_TICKETS[0].reportedBy)).toBeInTheDocument();
 
-    fireEvent.click(within(modal).getByLabelText('Close'));
-    expect(screen.queryByTestId('ticket-modal')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to dashboard' }));
+    expect(screen.getByTestId(`recent-row-${ticketId}`)).toBeInTheDocument();
   });
 
 
