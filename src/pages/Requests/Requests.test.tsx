@@ -67,9 +67,13 @@ describe('Requests list', () => {
 
     fireEvent.click((await screen.findAllByText('New ID Badge'))[0]);
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'New ID Badge' })
-    ).toBeInTheDocument();
+    const title = await screen.findByRole('heading', {
+      level: 1,
+      name: 'New ID Badge',
+    });
+    expect(title).toBeInTheDocument();
+    expect(title.closest('.detail-head')).not.toHaveTextContent('Ticket #');
+    expect(title.closest('.detail-head')).not.toHaveTextContent('SRV-TEST-1');
 
     await waitFor(() =>
       expect(
