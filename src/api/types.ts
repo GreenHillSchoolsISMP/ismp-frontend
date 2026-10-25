@@ -310,6 +310,7 @@ export interface BinTicketDto {
   description: string;
   campus: string | number;
   campus_name?: string;
+  required_by?: string | null;
   status: string;
   createdAt: string;
   /** `null` for live tickets — only the bin carries a removal timestamp. */

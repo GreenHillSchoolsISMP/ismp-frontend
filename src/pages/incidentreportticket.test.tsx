@@ -2,7 +2,10 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppProviders } from '../context/AppProviders';
-import { seedTickets } from '../test/ticketFixtures';
+import {
+  seedTickets,
+  SUBMITTED_SERVICE_TICKET,
+} from '../test/ticketFixtures';
 import { addTicketCommunication } from '../utils/ticketCommunications';
 import TicketDetailPage from './incidentreportticket';
 
@@ -60,6 +63,24 @@ describe('TicketDetailPage', () => {
         'The ceiling-mounted projector in Classroom 2A does not switch on at all.'
       )
     ).toBeInTheDocument();
+  });
+
+  test('shows service category name and required-by date in submitted details', () => {
+    seedTickets([SUBMITTED_SERVICE_TICKET]);
+    renderTicket(SUBMITTED_SERVICE_TICKET.id);
+
+    const details = screen.getByRole('heading', {
+      name: 'Submitted details',
+    }).parentElement;
+    expect(details).toHaveTextContent('Access Control');
+    expect(details).not.toHaveTextContent('35');
+    expect(details).toHaveTextContent('Required by');
+    expect(details).toHaveTextContent(
+      new Date(SUBMITTED_SERVICE_TICKET.requiredBy!).toLocaleDateString(
+        undefined,
+        { day: 'numeric', month: 'short', year: 'numeric' }
+      )
+    );
   });
 
   test('lists the attachments submitted with the report', () => {

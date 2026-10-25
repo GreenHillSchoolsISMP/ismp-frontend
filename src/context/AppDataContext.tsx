@@ -49,6 +49,7 @@ export interface Ticket {
   location: string;
   description: string;
   campus: string;
+  requiredBy?: string;
   status: TicketStatus;
   createdAt: string;
   assignee?: TicketAssignee;
@@ -143,6 +144,7 @@ export interface NewTicketInput {
   location: string;
   description: string;
   campus: string;
+  requiredBy?: string;
   attachments?: TicketAttachment[];
 }
 
@@ -206,6 +208,7 @@ export function binTicketToTicket(dto: BinTicketDto): Ticket {
     location: dto.service_location ?? dto.location ?? '',
     description: dto.description ?? '',
     campus: dto.campus_name ?? String(dto.campus ?? ''),
+    requiredBy: dto.required_by ?? undefined,
     status: mapTicketStatus(dto.status),
     createdAt: dto.createdAt,
   };
@@ -330,8 +333,17 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
           return {
             ...ticket,
+            categoryName: preserveSubmittedDetail(
+              ticket.categoryName,
+              cached.categoryName
+            ),
             campus: preserveSubmittedDetail(ticket.campus, cached.campus),
             location: preserveSubmittedDetail(ticket.location, cached.location),
+            requiredBy:
+              preserveSubmittedDetail(
+                ticket.requiredBy ?? '',
+                cached.requiredBy
+              ) || undefined,
           };
         })
       );
@@ -421,6 +433,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         location: target.location,
         description: target.description,
         campus: target.campus,
+        requiredBy: target.requiredBy,
         status: target.status,
         createdAt: target.createdAt,
       };
