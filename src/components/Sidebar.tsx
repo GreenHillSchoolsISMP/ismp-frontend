@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import './sidebar.css';
-import logo from '../assets/logo7.jpg';
+import { StaffLogo } from './StaffLogo';
 
 interface SidebarProps {
   activeItem?: string;
@@ -31,7 +31,7 @@ export interface SidebarItem {
 }
 
 export const SIDEBAR_ITEMS: SidebarItem[] = [
-  { key: 'home',             label: 'HOME',                   icon: House,           path: '/' },
+  { key: 'home',             label: 'HOME',                   icon: House,           path: '/staff' },
   { key: 'dashboard',        label: 'Dashboard',              icon: LayoutDashboard, path: '/dashboard' },
   { key: 'change-priority',  label: 'Change ticket priority', icon: ListFilter,      path: '/change-ticket-priority' },
   { key: 'incidents',        label: 'Incidents',              icon: TriangleAlert,   path: '/incidents' },
@@ -48,7 +48,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
 export const Sidebar: React.FC<SidebarProps> = ({ activeItem, onNavigate }) => (
   <aside className="gh-sidebar">
     <div className="gh-sidebar-brand">
-      <img className="gh-sidebar-logo" src={logo} alt="ISMP logo" />
+      <StaffLogo alt="ISMP logo" className="gh-sidebar-logo" />
       <span className="gh-sidebar-brand-name">ISMP</span>
     </div>
 

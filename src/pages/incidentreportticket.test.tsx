@@ -134,8 +134,8 @@ describe('TicketDetailPage', () => {
     renderTicket();
 
     expect(
-      screen.getByRole('link', { name: 'GreenHill ISMP home' })
-    ).toBeInTheDocument();
+      screen.queryByRole('link', { name: 'GreenHill ISMP home' })
+    ).not.toBeInTheDocument();
     expect(screen.getByText('GreenHill Schools')).toBeInTheDocument();
   });
 
