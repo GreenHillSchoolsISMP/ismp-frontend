@@ -1,0 +1,192 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Bell,
+  ChevronDown,
+  Flag,
+  HelpCircle,
+  List,
+  LogIn,
+  Search,
+  Shield,
+  X,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { CREST_IMAGE } from '../publicAssets';
+import {
+  PUBLIC_NAV_ITEMS,
+  STAFF_SIGN_IN_PATH,
+  type PublicNavKey,
+} from '../constants';
+
+export const SIDEBAR_ID = 'public-report-sidebar';
+
+const NAV_ICONS: Record<PublicNavKey, LucideIcon> = {
+  report: Flag,
+  track: Search,
+  notify: Bell,
+};
+
+type AccordionKey = 'how' | 'faq' | 'privacy';
+
+interface AccordionProps {
+  sheetId: string;
+  heading: string;
+  icon: LucideIcon;
+  expanded: boolean;
+  onExpand: () => void;
+  children: ReactNode;
+}
+
+function Accordion({
+  sheetId,
+  heading,
+  icon: Icon,
+  expanded,
+  onExpand,
+  children,
+}: AccordionProps) {
+  return (
+    <div className="pr-acc">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={sheetId}
+        onClick={onExpand}
+      >
+        <Icon className="pr-ico" aria-hidden="true" />
+        {heading}
+        <ChevronDown className="pr-ico pr-chevron" aria-hidden="true" />
+      </button>
+      <div className="pr-acc-body" id={sheetId} hidden={!expanded}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+interface RightSidebarProps {
+  active: PublicNavKey;
+  onNavigate: (key: PublicNavKey) => void;
+  /** Drawer state; only meaningful below the 900px breakpoint. */
+  open: boolean;
+  onClose: () => void;
+}
+
+export function RightSidebar({ active, onNavigate, open, onClose }: RightSidebarProps) {
+  const [expanded, setExpanded] = useState<AccordionKey>('how');
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (open) closeRef.current?.focus();
+  }, [open]);
+
+  return (
+    <aside
+      id={SIDEBAR_ID}
+      className={`pr-side${open ? ' open' : ''}`}
+      aria-label="Menu and information"
+    >
+      <div className="pr-brand">
+        <img src={CREST_IMAGE} alt="GreenHill Schools crest" />
+        <span>
+          <b>
+            GREENHILL
+            <br />
+            SCHOOLS
+          </b>
+          <small>Public reporting</small>
+        </span>
+        <button
+          type="button"
+          ref={closeRef}
+          className="pr-close"
+          onClick={onClose}
+          aria-label="Close menu"
+        >
+          <X className="pr-ico" aria-hidden="true" />
+        </button>
+      </div>
+
+      <nav className="pr-nav" aria-label="Main">
+        {PUBLIC_NAV_ITEMS.map((item) => {
+          const Icon = NAV_ICONS[item.key];
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => onNavigate(item.key)}
+              aria-current={active === item.key ? 'page' : undefined}
+            >
+              <span className="pr-nav-ni">
+                <Icon className="pr-ico" aria-hidden="true" />
+              </span>
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="pr-info">
+        <Accordion
+          sheetId="pr-acc-how"
+          heading="How it works"
+          icon={List}
+          expanded={expanded === 'how'}
+          onExpand={() => setExpanded('how')}
+        >
+          <ol className="pr-how">
+            <li>Choose what the incident is about.</li>
+            <li>Tell us what happened, then add your contact details.</li>
+            <li>Keep your ticket number and track progress here any time.</li>
+          </ol>
+        </Accordion>
+
+        <Accordion
+          sheetId="pr-acc-faq"
+          heading="Questions"
+          icon={HelpCircle}
+          expanded={expanded === 'faq'}
+          onExpand={() => setExpanded('faq')}
+        >
+          <dl className="pr-faq">
+            <dt>Who can see my report?</dt>
+            <dd>
+              Only the team handling it. Your contact details are never shown on the
+              tracker.
+            </dd>
+            <dt>How long will it take?</dt>
+            <dd>Urgent reports are looked at first. You’ll see each step as it happens.</dd>
+            <dt>Can I stay anonymous?</dt>
+            <dd>
+              Yes, for sensitive topics like safety, bullying, wellbeing and staff
+              matters.
+            </dd>
+            <dt>How do I track my report?</dt>
+            <dd>Use “Track your report” with your ticket number and the details you gave.</dd>
+          </dl>
+        </Accordion>
+
+        <Accordion
+          sheetId="pr-acc-privacy"
+          heading="Your privacy"
+          icon={Shield}
+          expanded={expanded === 'privacy'}
+          onExpand={() => setExpanded('privacy')}
+        >
+          <p>
+            We use your details only to follow up on your report, in line with the Data
+            Protection and Privacy Act, 2019.
+          </p>
+        </Accordion>
+      </div>
+
+      <Link className="pr-staff" to={STAFF_SIGN_IN_PATH}>
+        <span>School staff?</span>
+        <b>
+          Sign in <LogIn className="pr-ico" aria-hidden="true" />
+        </b>
+      </Link>
+    </aside>
+  );
+}
