@@ -411,6 +411,12 @@
   color: rgba(255, 255, 255, 0.86);
 }
 
+/* `.gh-brand p` zeroes margins at 0,1,1, so the gap above restates it with
+   one extra class. */
+.gh-brand .pr-lead {
+  margin-top: 18px;
+}
+
 .pr-cta {
   display: flex;
   flex-wrap: wrap;
@@ -827,6 +833,7 @@
 .pr-cat-text {
   display: block;
   min-width: 0;
+  margin-top: 3px;
 }
 
 .pr-cat-text b {
@@ -1096,8 +1103,24 @@
   color: #fff;
 }
 
-/* `.gh-brand button` in brand.css resets `color: inherit` at 0,1,1, so the
-   button colours above need one extra class to win the cascade. */
+/* `.gh-brand button` in brand.css resets `font: inherit` and `color: inherit`
+   at 0,1,1, so the button typography and colours above need one extra class
+   to win the cascade. */
+.gh-brand .pr-btn {
+  font-weight: 700;
+}
+
+.gh-brand .pr-btn-gold,
+.gh-brand .pr-btn-ghost {
+  font-size: 16px;
+}
+
+.gh-brand .pr-back {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
 .gh-brand .pr-btn-gold {
   color: var(--gold-ink);
 }
@@ -1224,6 +1247,11 @@
   .pr-stage {
     padding: 16px;
   }
+
+  .pr-btn-gold,
+  .pr-btn-ghost {
+    min-height: 50px;
+  }
 }
 
 /* ---------- Category panel (responsive) ---------- */
@@ -1275,15 +1303,6 @@
 }
 
 @media (max-width: 540px) {
-  .pr-pbar {
-    padding-top: 12px;
-    padding-bottom: 10px;
-  }
-
-  .pr-pbar-top {
-    font-size: 12.5px;
-  }
-
   .pr-panel-foot {
     padding-bottom: 14px;
   }
