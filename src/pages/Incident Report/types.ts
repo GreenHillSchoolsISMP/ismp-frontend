@@ -16,3 +16,11 @@ export interface IncidentFormErrors {
 }
 
 export type IncidentFormField = keyof IncidentFormData;
+
+/** The questions of the guided report form, in the order they are asked. */
+export type IncidentFormStep =
+  | "title"
+  | "subcategory"
+  | "location"
+  | "description"
+  | "attachments";

@@ -1,8 +1,15 @@
 
 import "./IncidentReportForm.css";
-import React, { ChangeEvent, FormEvent, useMemo, useState } from "react";
+import React, {
+  ChangeEvent,
+  FormEvent,
+  KeyboardEvent,
+  useMemo,
+  useState,
+} from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   Building2,
   Camera,
   CheckCircle2,
@@ -13,7 +20,11 @@ import {
   Send,
   X,
 } from "lucide-react";
-import type { IncidentFormData, IncidentFormErrors } from "./types";
+import type {
+  IncidentFormData,
+  IncidentFormErrors,
+  IncidentFormStep,
+} from "./types";
 import type { Department } from "../../data/departments";
 import { DEPARTMENTS } from "../../data/departments";
 import type { Ticket } from "../../context/AppDataContext";
@@ -54,6 +65,25 @@ const INITIAL_DATA: IncidentFormData = {
   attachments: [],
 };
 
+/** Questions asked one at a time, in this order. */
+const STEPS: IncidentFormStep[] = [
+  "title",
+  "subcategory",
+  "location",
+  "description",
+  "attachments",
+];
+
+/** Steps whose answer is required before the form can move on. */
+type RequiredStep = Exclude<IncidentFormStep, "attachments">;
+
+const REQUIRED_STEPS: RequiredStep[] = [
+  "title",
+  "subcategory",
+  "location",
+  "description",
+];
+
 interface FormCopy {
   heading: string;
   subtitle: string;
@@ -63,6 +93,8 @@ interface FormCopy {
   successTitle: string;
   successBody: string;
   titleError: string;
+  reviewHeading: string;
+  reviewLabel: string;
 }
 
 const COPY: Record<FormMode, FormCopy> = {
@@ -78,6 +110,8 @@ const COPY: Record<FormMode, FormCopy> = {
     successBody:
       "Your incident has been logged and routed to the right department.",
     titleError: "Incident title is required",
+    reviewHeading: "Review your incident",
+    reviewLabel: "Review Incident",
   },
   service: {
     heading: "Request Service",
@@ -90,6 +124,8 @@ const COPY: Record<FormMode, FormCopy> = {
     successBody:
       "Your request has been received and will be handled shortly.",
     titleError: "Request title is required",
+    reviewHeading: "Review your request",
+    reviewLabel: "Review Request",
   },
 };
 
@@ -119,9 +155,50 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
 
   const [formData, setFormData] = useState<IncidentFormData>(INITIAL_DATA);
   const [errors, setErrors] = useState<IncidentFormErrors>({});
-  const [charCount, setCharCount] = useState(0);
   const [createdTicket, setCreatedTicket] = useState<Ticket | null>(null);
   const [successOpen, setSuccessOpen] = useState(false);
+  /** Index of the question being asked; `STEPS.length` means the review screen. */
+  const [stepIndex, setStepIndex] = useState(0);
+
+  const isReview = stepIndex >= STEPS.length;
+  const currentStep: IncidentFormStep | null = isReview
+    ? null
+    : STEPS[stepIndex];
+
+  // Question 1 starts at 0% and the review screen at 100%.
+  const progress = Math.round(
+    ((isReview ? STEPS.length : stepIndex) / STEPS.length) * 100
+  );
+
+  /** Validation message for one question, or undefined when it is answered. */
+  const errorForStep = (step: RequiredStep): string | undefined => {
+    switch (step) {
+      case "title":
+        return formData.title.trim() ? undefined : copy.titleError;
+      case "subcategory":
+        return formData.subcategory ? undefined : "Please select a subcategory";
+      case "location":
+        return formData.location.trim() ? undefined : "Location is required";
+      case "description":
+        return formData.description.trim()
+          ? undefined
+          : "Description is required";
+      default:
+        return undefined;
+    }
+  };
+
+  const clearStepError = (step: RequiredStep) => {
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next[step];
+      return next;
+    });
+  };
+
+  const showStepError = (step: RequiredStep, message: string) => {
+    setErrors((prev) => ({ ...prev, [step]: message }));
+  };
 
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -129,12 +206,14 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
 
-    if (errors[name as keyof IncidentFormErrors]) {
-      setErrors((prev) => ({ ...prev, [name]: undefined }));
+    if (name !== "attachments" && errors[name as RequiredStep]) {
+      clearStepError(name as RequiredStep);
     }
 
-    if (name === "description") {
-      setCharCount(value.length);
+    // A dropdown answer is complete the moment an option is chosen, so the
+    // next question is shown straight away.
+    if (name === "subcategory" && value) {
+      setStepIndex((prev) => Math.min(prev + 1, STEPS.length));
     }
   };
 
@@ -157,6 +236,41 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     }));
   };
 
+  /** Shows the next question, but only when the current answer is valid. */
+  const goToNextStep = () => {
+    if (!currentStep) return;
+
+    if (currentStep !== "attachments") {
+      const message = errorForStep(currentStep);
+      if (message) {
+        showStepError(currentStep, message);
+        return;
+      }
+      clearStepError(currentStep);
+    }
+
+    setStepIndex((prev) => Math.min(prev + 1, STEPS.length));
+  };
+
+  const goToPreviousStep = () => {
+    setStepIndex((prev) => Math.max(prev - 1, 0));
+  };
+
+  /** Enter completes a single-line question. */
+  const handleEnterToContinue = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    goToNextStep();
+  };
+
+  /** The description allows line breaks, so it is completed with Ctrl/Cmd+Enter. */
+  const handleDescriptionKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      goToNextStep();
+    }
+  };
+
   const validate = (): boolean => {
     const next: IncidentFormErrors = {};
     if (!formData.title.trim()) next.title = copy.titleError;
@@ -166,6 +280,13 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
       next.description = "Description is required";
 
     setErrors(next);
+
+    // Send the user back to the first unanswered question.
+    const firstInvalid = REQUIRED_STEPS.findIndex((step) => next[step]);
+    if (firstInvalid >= 0) {
+      setStepIndex(STEPS.indexOf(REQUIRED_STEPS[firstInvalid]));
+    }
+
     return Object.keys(next).length === 0;
   };
 
@@ -177,18 +298,44 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     setSuccessOpen(true);
   };
 
+  const resetForm = () => {
+    setFormData(INITIAL_DATA);
+    setErrors({});
+    setStepIndex(0);
+  };
+
   const closeSuccess = () => {
     setSuccessOpen(false);
     setCreatedTicket(null);
-    setFormData(INITIAL_DATA);
-    setCharCount(0);
-    setErrors({});
+    resetForm();
   };
 
   const finishAndClose = () => {
     closeSuccess();
     onFinish?.();
   };
+
+  const selectedOptionLabel =
+    options.find((option) => option.value === formData.subcategory)?.label ??
+    formData.subcategory;
+
+  const reviewRows: {
+    step: IncidentFormStep;
+    label: string;
+    value: string;
+  }[] = [
+    { step: "title", label: copy.titleLabel.trim(), value: formData.title },
+    { step: "subcategory", label: "Subcategory", value: selectedOptionLabel },
+    { step: "location", label: "Location", value: formData.location },
+    { step: "description", label: "Description", value: formData.description },
+  ];
+
+  // Questions that cannot advance on their own (typing only) offer a button so
+  // they also work on touch devices.
+  const showContinueButton =
+    currentStep === "description" ||
+    currentStep === "attachments" ||
+    (currentStep === "subcategory" && Boolean(formData.subcategory));
 
   return (
     <div className="form-page">
@@ -248,201 +395,353 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="incident-form" noValidate>
-          {/* Incident Type */}
-          <div className="form-group">
-            <label htmlFor="title" className="form-label">
-              {copy.titleLabel} <span className="required-asterisk">*</span>
-            </label>
-            <div className="input-wrapper">
-              <span className="input-icon">
-                <FileText size={18} />
-              </span>
-              <input
-                id="title"
-                name="title"
-                type="text"
-                value={formData.title}
-                onChange={handleChange}
-                placeholder={copy.titlePlaceholder}
-                className={`form-input ${errors.title ? "has-error" : ""}`}
-              />
-            </div>
-            {errors.title && <p className="error-message">{errors.title}</p>}
-          </div>
-
-          {/* Subcategory */}
-          <div className="form-group">
-            <label htmlFor="subcategory" className="form-label">
-              Subcategory <span className="required-asterisk">*</span>
-            </label>
-            <div className="input-wrapper">
-              <span className="input-icon">
-                <Layers size={18} />
-              </span>
-              <select
-                id="subcategory"
-                name="subcategory"
-                value={formData.subcategory}
-                onChange={handleChange}
-                className={`form-select ${
-                  errors.subcategory ? "has-error" : ""
-                }`}
-              >
-                <option value="">
-                  Select a {mode === "service" ? "service type" : "subcategory"}
-                </option>
-                {options.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+          <div className="wizard-progress-block">
+            <div
+              className="wizard-progress"
+              role="progressbar"
+              aria-label="Form progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+            >
               <span
-                className="input-chevron"
-                data-testid="subcategory-chevron"
-              >
-                <ChevronDown size={18} />
-              </span>
-            </div>
-            {errors.subcategory && (
-              <p className="error-message">{errors.subcategory}</p>
-            )}
-          </div>
-
-          {/* Campus */}
-          <div className="form-group">
-            <label htmlFor="campus" className="form-label">
-              Campus
-            </label>
-            <div className="input-wrapper">
-              <span className="input-icon">
-                <Building2 size={18} />
-              </span>
-              <input
-                id="campus"
-                name="campus"
-                type="text"
-                value={formData.campus}
-                disabled
-                className="form-input campus-input"
-              />
-              <span className="campus-badge">Auto-selected</span>
-            </div>
-          </div>
-
-          {/* Location */}
-          <div className="form-group">
-            <label htmlFor="location" className="form-label">
-              Location <span className="required-asterisk">*</span>
-            </label>
-            <div className="input-wrapper">
-              <span className="input-icon">
-                <MapPin size={18} />
-              </span>
-              <input
-                id="location"
-                name="location"
-                type="text"
-                value={formData.location}
-                onChange={handleChange}
-                placeholder="e.g. Classroom 2A, Playground, Main Office..."
-                className={`form-input ${errors.location ? "has-error" : ""}`}
+                className="wizard-progress__bar"
+                style={{ width: `${progress}%` }}
               />
             </div>
-            {errors.location && (
-              <p className="error-message">{errors.location}</p>
-            )}
+            <p
+              className="wizard-counter"
+              data-testid="wizard-counter"
+              aria-live="polite"
+            >
+              {isReview
+                ? copy.reviewLabel
+                : `Question ${stepIndex + 1} of ${STEPS.length}`}
+            </p>
           </div>
 
-          {/* Description */}
-          <div className="form-group">
-            <label htmlFor="description" className="form-label">
-              Description <span className="required-asterisk">*</span>
-            </label>
-            <div className="input-wrapper input-wrapper-textarea">
-              <span className="input-icon input-icon-top">
-                <FileText size={18} />
-              </span>
-              <textarea
-                id="description"
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                maxLength={1000}
-                rows={4}
-                placeholder="Please describe what happened, including relevant details..."
-                className={`form-textarea ${
-                  errors.description ? "has-error" : ""
-                }`}
-              />
-              <span className="char-counter">{charCount}/1000</span>
-            </div>
-            {errors.description && (
-              <p className="error-message">{errors.description}</p>
-            )}
-          </div>
-
-          {/* File Upload */}
-          <div className="form-group">
-            <label className="form-label">Photos / Attachments</label>
-            <div className="file-upload-box">
-              <input
-                type="file"
-                multiple
-                onChange={handleFileUpload}
-                className="file-upload-input"
-                data-testid="file-upload-input"
-              />
-              <div
-                className="file-upload-icon-wrapper"
-                data-testid="file-upload-icon"
-              >
-                <Camera size={22} />
-              </div>
-              <p className="file-upload-title">
-                Tap to add photos or attachments
-              </p>
-              <p className="file-upload-subtitle">
-                You can add multiple files (photos, documents, etc.)
-              </p>
-              {formData.attachments.length > 0 && (
-                <p className="file-upload-success">
-                  {formData.attachments.length} file(s) selected
+          <div
+            className={`wizard-step ${isReview ? "wizard-step--review" : ""}`}
+            data-testid="wizard-step"
+          >
+            {currentStep === "title" && (
+              <div className="form-group">
+                <label htmlFor="title" className="form-label">
+                  {copy.titleLabel} <span className="required-asterisk">*</span>
+                </label>
+                <div className="input-wrapper">
+                  <span className="input-icon">
+                    <FileText size={18} />
+                  </span>
+                  <input
+                    id="title"
+                    name="title"
+                    type="text"
+                    value={formData.title}
+                    onChange={handleChange}
+                    onKeyDown={handleEnterToContinue}
+                    enterKeyHint="next"
+                    autoFocus
+                    placeholder={copy.titlePlaceholder}
+                    className={`form-input ${errors.title ? "has-error" : ""}`}
+                  />
+                </div>
+                {errors.title && (
+                  <p className="error-message">{errors.title}</p>
+                )}
+                <p className="wizard-hint">
+                  Press Enter to continue once your title is ready.
                 </p>
-              )}
-            </div>
-            {formData.attachments.length > 0 && (
-              <ul className="file-upload-list" data-testid="file-upload-list">
-                {formData.attachments.map((file, index) => (
-                  <li
-                    key={`${file.name}-${index}`}
-                    className="file-upload-item"
+              </div>
+            )}
+
+            {currentStep === "subcategory" && (
+              <div className="form-group">
+                <label htmlFor="subcategory" className="form-label">
+                  Subcategory <span className="required-asterisk">*</span>
+                </label>
+                <div className="input-wrapper">
+                  <span className="input-icon">
+                    <Layers size={18} />
+                  </span>
+                  <select
+                    id="subcategory"
+                    name="subcategory"
+                    value={formData.subcategory}
+                    onChange={handleChange}
+                    onKeyDown={handleEnterToContinue}
+                    autoFocus
+                    className={`form-select ${
+                      errors.subcategory ? "has-error" : ""
+                    }`}
                   >
-                    <span className="file-upload-item__name" title={file.name}>
-                      {file.name}
+                    <option value="">
+                      Select a {mode === "service" ? "service type" : "subcategory"}
+                    </option>
+                    {options.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span
+                    className="input-chevron"
+                    data-testid="subcategory-chevron"
+                  >
+                    <ChevronDown size={18} />
+                  </span>
+                </div>
+                {errors.subcategory && (
+                  <p className="error-message">{errors.subcategory}</p>
+                )}
+                <p className="wizard-hint">
+                  Choosing a subcategory moves you to the next question.
+                </p>
+              </div>
+            )}
+
+            {currentStep === "location" && (
+              <>
+                <div className="form-group">
+                  <label htmlFor="location" className="form-label">
+                    Location <span className="required-asterisk">*</span>
+                  </label>
+                  <div className="input-wrapper">
+                    <span className="input-icon">
+                      <MapPin size={18} />
                     </span>
-                    <button
-                      type="button"
-                      className="file-upload-remove"
-                      onClick={() => handleRemoveAttachment(index)}
-                      aria-label={`Remove ${file.name}`}
-                      title={`Remove ${file.name}`}
-                    >
-                      <X size={15} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                    <input
+                      id="location"
+                      name="location"
+                      type="text"
+                      value={formData.location}
+                      onChange={handleChange}
+                      onKeyDown={handleEnterToContinue}
+                      enterKeyHint="next"
+                      autoFocus
+                      placeholder="e.g. Classroom 2A, Playground, Main Office..."
+                      className={`form-input ${
+                        errors.location ? "has-error" : ""
+                      }`}
+                    />
+                  </div>
+                  {errors.location && (
+                    <p className="error-message">{errors.location}</p>
+                  )}
+                  <p className="wizard-hint">
+                    Press Enter to continue once the location is filled in.
+                  </p>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="campus" className="form-label">
+                    Campus
+                  </label>
+                  <div className="input-wrapper">
+                    <span className="input-icon">
+                      <Building2 size={18} />
+                    </span>
+                    <input
+                      id="campus"
+                      name="campus"
+                      type="text"
+                      value={formData.campus}
+                      disabled
+                      className="form-input campus-input"
+                    />
+                    <span className="campus-badge">Auto-selected</span>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {currentStep === "description" && (
+              <div className="form-group">
+                <label htmlFor="description" className="form-label">
+                  Description <span className="required-asterisk">*</span>
+                </label>
+                <div className="input-wrapper input-wrapper-textarea">
+                  <span className="input-icon input-icon-top">
+                    <FileText size={18} />
+                  </span>
+                  <textarea
+                    id="description"
+                    name="description"
+                    value={formData.description}
+                    onChange={handleChange}
+                    onKeyDown={handleDescriptionKeyDown}
+                    maxLength={1000}
+                    rows={4}
+                    autoFocus
+                    placeholder="Please describe what happened, including relevant details..."
+                    className={`form-textarea ${
+                      errors.description ? "has-error" : ""
+                    }`}
+                  />
+                  <span className="char-counter">
+                    {formData.description.length}/1000
+                  </span>
+                </div>
+                {errors.description && (
+                  <p className="error-message">{errors.description}</p>
+                )}
+                <p className="wizard-hint">
+                  Press Ctrl + Enter (or Continue) to move on when you are done.
+                </p>
+              </div>
+            )}
+
+            {currentStep === "attachments" && (
+              <div className="form-group">
+                <label className="form-label">Photos / Attachments</label>
+                <div className="file-upload-box">
+                  <input
+                    type="file"
+                    multiple
+                    onChange={handleFileUpload}
+                    className="file-upload-input"
+                    data-testid="file-upload-input"
+                  />
+                  <div
+                    className="file-upload-icon-wrapper"
+                    data-testid="file-upload-icon"
+                  >
+                    <Camera size={22} />
+                  </div>
+                  <p className="file-upload-title">
+                    Tap to add photos or attachments
+                  </p>
+                  <p className="file-upload-subtitle">
+                    You can add multiple files (photos, documents, etc.)
+                  </p>
+                  {formData.attachments.length > 0 && (
+                    <p className="file-upload-success">
+                      {formData.attachments.length} file(s) selected
+                    </p>
+                  )}
+                </div>
+                {formData.attachments.length > 0 && (
+                  <ul
+                    className="file-upload-list"
+                    data-testid="file-upload-list"
+                  >
+                    {formData.attachments.map((file, index) => (
+                      <li
+                        key={`${file.name}-${index}`}
+                        className="file-upload-item"
+                      >
+                        <span
+                          className="file-upload-item__name"
+                          title={file.name}
+                        >
+                          {file.name}
+                        </span>
+                        <button
+                          type="button"
+                          className="file-upload-remove"
+                          onClick={() => handleRemoveAttachment(index)}
+                          aria-label={`Remove ${file.name}`}
+                          title={`Remove ${file.name}`}
+                        >
+                          <X size={15} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="wizard-hint">
+                  Attachments are optional. Continue when you are ready to
+                  review.
+                </p>
+              </div>
+            )}
+
+            {isReview && (
+              <div className="review-panel" data-testid="review-panel">
+                <h2 className="review-title">{copy.reviewHeading}</h2>
+                <p className="review-subtitle">
+                  Check your answers, then submit. Use Edit to change anything.
+                </p>
+
+                <dl className="review-list">
+                  {reviewRows.map((row) => (
+                    <div className="review-row" key={row.step}>
+                      <dt className="review-row__label">{row.label}</dt>
+                      <dd className="review-row__value">
+                        <span className="review-row__text">{row.value}</span>
+                        <button
+                          type="button"
+                          className="review-row__edit"
+                          onClick={() => setStepIndex(STEPS.indexOf(row.step))}
+                          aria-label={`Edit ${row.label.toLowerCase()}`}
+                        >
+                          Edit
+                        </button>
+                      </dd>
+                    </div>
+                  ))}
+
+                  <div className="review-row">
+                    <dt className="review-row__label">Campus</dt>
+                    <dd className="review-row__value">
+                      <span className="review-row__text">{formData.campus}</span>
+                    </dd>
+                  </div>
+
+                  <div className="review-row">
+                    <dt className="review-row__label">Attachments</dt>
+                    <dd className="review-row__value">
+                      {formData.attachments.length > 0 ? (
+                        <ul className="review-attachments">
+                          {formData.attachments.map((file, index) => (
+                            <li key={`${file.name}-${index}`}>{file.name}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span className="review-row__text review-row__text--muted">
+                          No files attached
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
             )}
           </div>
 
-          {/* Submit */}
-          <div className="submit-container">
-            <button type="submit" className="submit-button">
-              <Send size={18} />
-              {copy.submitLabel}
-            </button>
+          <div className="wizard-nav">
+            {stepIndex > 0 && (
+              <button
+                type="button"
+                className="wizard-back"
+                data-testid="wizard-back"
+                onClick={goToPreviousStep}
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                Back
+              </button>
+            )}
+
+            {showContinueButton && !isReview && (
+              <button
+                type="button"
+                className="wizard-continue"
+                onClick={goToNextStep}
+              >
+                {currentStep === "attachments" ? "Review" : "Continue"}
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            )}
           </div>
+
+          {isReview && (
+            <div className="submit-container">
+              <button type="submit" className="submit-button">
+                <Send size={18} />
+                {copy.submitLabel}
+              </button>
+            </div>
+          )}
         </form>
       </div>
 
