@@ -67,15 +67,21 @@ describe('Requests list', () => {
 
     fireEvent.click((await screen.findAllByText('New ID Badge'))[0]);
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'New ID Badge' })
-    ).toBeInTheDocument();
+    const title = await screen.findByRole('heading', {
+      level: 1,
+      name: 'New ID Badge',
+    });
+    expect(title).toBeInTheDocument();
+    expect(title.closest('.detail-head')).not.toHaveTextContent('Ticket #');
+    expect(title.closest('.detail-head')).not.toHaveTextContent('SRV-TEST-1');
 
     await waitFor(() =>
       expect(
         screen.getByText('Replacement badge after a name change.')
       ).toBeInTheDocument()
     );
+    expect(screen.getByText('Access Control')).toBeInTheDocument();
+    expect(screen.queryByText('35')).not.toBeInTheDocument();
   });
 
   test('narrows the list with the status filter', async () => {

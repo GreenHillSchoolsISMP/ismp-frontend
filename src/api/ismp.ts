@@ -145,7 +145,23 @@ export async function submitIncident(
 export async function submitServiceRequest(
   payload: ServiceRequestSubmission
 ): Promise<TicketDto> {
-  const { data } = await apiClient.post<TicketDto>("/services/", payload);
+  const form = new FormData();
+  form.append("service", String(payload.service));
+  form.append("category", String(payload.category));
+  form.append("campus", String(payload.campus));
+  form.append("title", payload.title);
+  form.append("service_location", payload.service_location);
+  if (payload.required_by) form.append("required_by", payload.required_by);
+  form.append("description", payload.description);
+  for (const file of payload.attachments ?? []) {
+    form.append("attachments", file);
+  }
+
+  const { data } = await apiClient.post<TicketDto>(
+    "/services/",
+    form,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
   return data;
 }
 

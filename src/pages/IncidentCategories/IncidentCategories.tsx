@@ -77,7 +77,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
 
   return (
     <div className="page-shell categories-page">
-      <AppHeader showBack onBack={() => navigate('/')} />
+      <AppHeader showBack onBack={() => navigate('/staff')} />
 
       <header className="categories-head">
         <h1 className="page-title">{copy.title}</h1>
@@ -162,7 +162,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
       {!isLoading && !isError && (
         <section>
           <h2 className="categories-section-title">
-            {trimmedQuery ? `Results (${filtered.length})` : 'All Departments'}
+            {trimmedQuery ? `Results (${filtered.length})` : 'All Categories'}
           </h2>
 
           {filtered.length === 0 ? (

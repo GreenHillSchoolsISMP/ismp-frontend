@@ -1,0 +1,72 @@
+import { ArrowLeft } from 'lucide-react';
+import type { TrackIdentity } from '../tracking';
+import { TicketSearch } from './TicketSearch';
+import { TrackResultCard } from './TrackResultCard';
+
+interface TrackScreenProps {
+  /** Who proved the report is theirs; null until "Confirm it's you" is done. */
+  identity: TrackIdentity | null;
+  /** When searching opens again after too many failures; 0 means now. */
+  lockedUntil: number;
+  /** A ticket carried over from a report that was just sent. */
+  initialTicket?: string;
+  /** Reopens the "Confirm it's you" pop-up. */
+  onConfirmIdentity: () => void;
+  onHome: () => void;
+  /** "Not you? Start again": forgets the confirmed details. */
+  onStartAgain: () => void;
+  /** The backend answered, but not with a report. */
+  onAttemptFailed: () => void;
+  onAttemptMatched: () => void;
+  /** The pause is over, so searching is allowed again. */
+  onUnlock: () => void;
+}
+
+/**
+ * "Track your report": the shared ticket search, followed by the result card,
+ * which is the only thing that ever shows a report.
+ */
+export function TrackScreen({
+  identity,
+  lockedUntil,
+  initialTicket,
+  onConfirmIdentity,
+  onHome,
+  onStartAgain,
+  onAttemptFailed,
+  onAttemptMatched,
+  onUnlock,
+}: TrackScreenProps) {
+  return (
+    <section className="pr-screen on pr-panelwrap" aria-labelledby="pr-track-heading">
+      <div className="pr-panel">
+        <div className="pr-panel-head">
+          <button type="button" className="pr-back" onClick={onHome}>
+            <ArrowLeft className="pr-ico" aria-hidden="true" />
+            Home
+          </button>
+          <div className="pr-grow">
+            <h2 id="pr-track-heading">Track your report</h2>
+            <p>See exactly where your report is, step by step.</p>
+          </div>
+        </div>
+
+        <div className="pr-panel-body">
+          <TicketSearch
+            identity={identity}
+            lockedUntil={lockedUntil}
+            initialTicket={initialTicket}
+            actionLabel="Track"
+            onConfirmIdentity={onConfirmIdentity}
+            onStartAgain={onStartAgain}
+            onAttemptFailed={onAttemptFailed}
+            onAttemptMatched={onAttemptMatched}
+            onUnlock={onUnlock}
+          >
+            {(ticket) => <TrackResultCard ticket={ticket} />}
+          </TicketSearch>
+        </div>
+      </div>
+    </section>
+  );
+}

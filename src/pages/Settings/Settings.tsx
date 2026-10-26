@@ -881,7 +881,7 @@ export const Settings: React.FC = () => {
             className="btn btn-primary"
             onClick={() => {
               setLogoutStage(null);
-              navigate('/');
+              navigate('/staff');
             }}
           >
             <LogOut size={15} aria-hidden="true" />
