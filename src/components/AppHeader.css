@@ -46,10 +46,6 @@
 .app-header__logo {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  object-fit: cover;
-  background: var(--surface-alt);
-  flex: 0 0 auto;
 }
 
 .app-header__brand {
@@ -165,7 +161,6 @@
   .app-header__logo {
     width: 34px;
     height: 34px;
-    border-radius: 8px;
   }
 
   .app-header__brand-name {

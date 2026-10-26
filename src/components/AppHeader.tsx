@@ -2,9 +2,9 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, HelpCircle, Menu, UserRound } from 'lucide-react';
 import { MoreMenu } from './MoreMenu';
+import { StaffLogo } from './StaffLogo';
 import { useSideNav } from './SideNav';
 import { useUser } from '../context/UserContext';
-import logo from '../assets/finalloggo.jpeg';
 import './AppHeader.css';
 
 interface AppHeaderProps {
@@ -56,7 +56,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         </div>
 
         <div className="app-header__center">
-          <img src={logo} alt="" className="app-header__logo" />
+          <StaffLogo alt="" className="app-header__logo" />
           <span className="app-header__brand">
             <span className="app-header__brand-name">GreenHill Schools</span>
             <span className="app-header__brand-sub">ISMP</span>

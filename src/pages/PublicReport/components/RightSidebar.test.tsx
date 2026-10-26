@@ -43,6 +43,15 @@ describe('RightSidebar', () => {
     expect(crest.closest('button')).toBeNull();
   });
 
+  it('keeps the public crest unchanged, never the staff logo', () => {
+    renderSidebar();
+    const crest = screen.getByAltText('GreenHill Schools crest');
+
+    expect(crest.getAttribute('src')).toContain('greenhill-crest-white');
+    expect(crest.getAttribute('src')).not.toContain('ISMPlog');
+    expect(document.querySelector('.staff-logo')).toBeNull();
+  });
+
   it('lists the three public destinations', () => {
     renderSidebar();
     const nav = screen.getByRole('navigation', { name: 'Main' });

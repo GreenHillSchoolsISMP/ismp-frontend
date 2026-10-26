@@ -87,19 +87,32 @@ describe('Side navigation', () => {
 
     const headerLogo = document.querySelector('.app-header__logo');
     expect(headerLogo).not.toBeNull();
-    expect(headerLogo?.tagName).toBe('IMG');
     expect(headerLogo?.closest('a')).toBeNull();
     expect(headerLogo?.closest('button')).toBeNull();
 
     const drawerLogo = document.querySelector('.side-nav__logo');
     expect(drawerLogo).not.toBeNull();
-    expect(drawerLogo?.tagName).toBe('IMG');
     expect(drawerLogo?.closest('a')).toBeNull();
     expect(drawerLogo?.closest('button')).toBeNull();
 
     expect(
       screen.queryByRole('link', { name: 'GreenHill ISMP home' })
     ).not.toBeInTheDocument();
+  });
+
+  test('both logos use the circular staff badge and the new logo file', () => {
+    renderNav();
+
+    for (const selector of ['.app-header__logo', '.side-nav__logo']) {
+      const badge = document.querySelector(selector);
+      expect(badge).not.toBeNull();
+      expect(badge).toHaveClass('staff-logo');
+
+      const image = badge?.querySelector('img');
+      expect(image).not.toBeNull();
+      expect(image).toHaveClass('staff-logo__image');
+      expect(image?.getAttribute('src')).toContain('ISMPlog');
+    }
   });
 
   test('the header button opens the drawer and Escape closes it', () => {
