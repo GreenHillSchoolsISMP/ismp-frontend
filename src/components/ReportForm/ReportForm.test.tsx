@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { IncidentReportForm } from "./IncidentReportForm";
+import { ReportForm } from "./ReportForm";
 import type { IncidentFormData } from "./types";
 import type { Department } from "../../data/departments";
 import { installApiMock } from "../../test/apiMock";
@@ -27,7 +27,7 @@ function renderForm(props: {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <IncidentReportForm departmentId="1" {...props} />
+      <ReportForm departmentId="1" {...props} />
     </QueryClientProvider>
   );
 }

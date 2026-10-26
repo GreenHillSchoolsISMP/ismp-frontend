@@ -1,5 +1,5 @@
 
-import "./IncidentReportForm.css";
+import "./ReportForm.css";
 import React, { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -35,7 +35,7 @@ import { StaffLogo } from "../../components/StaffLogo";
 
 export type FormMode = "incident" | "service";
 
-interface IncidentReportFormProps {
+interface ReportFormProps {
   /** "incident" (default) or "service". */
   mode?: FormMode;
   /**
@@ -184,7 +184,7 @@ function toLocalDateTimeValue(date: Date): string {
   return localDate.toISOString().slice(0, 16);
 }
 
-export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
+export const ReportForm: React.FC<ReportFormProps> = ({
   mode = "incident",
   departmentId,
   department,
@@ -780,4 +780,4 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   );
 };
 
-export default IncidentReportForm;
+export default ReportForm;
