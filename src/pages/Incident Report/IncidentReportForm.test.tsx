@@ -187,6 +187,102 @@ describe("Incident Report Form", () => {
         "e.g. Security issue affecting [location]"
       );
     });
+
+    it("uses the ICT examples in the incident description placeholder", () => {
+      renderForm({
+        department: {
+          id: "1",
+          name: "Information and Communication Technology",
+          description: "",
+          shortName: "ICT",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+          icon: Laptop,
+          allowAnonymous: false,
+        },
+      });
+
+      expect(descriptionInput()).toHaveAttribute(
+        "placeholder",
+        "Describe the ICT issue (e.g. campus outage, classroom failure, individual hardware)..."
+      );
+    });
+
+    it("uses the Facilities examples in the incident description placeholder", () => {
+      renderForm({
+        departmentId: "4",
+        department: {
+          id: "4",
+          name: "Facilities Management",
+          description: "",
+          shortName: "Facilities",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+          icon: Laptop,
+          allowAnonymous: false,
+        },
+      });
+
+      expect(descriptionInput()).toHaveAttribute(
+        "placeholder",
+        "Describe the facilities issue (e.g. critical utility breakdown, health and structural hazards, routine maintenance/repair)..."
+      );
+    });
+
+    it.each([
+      [
+        "Security",
+        "Describe the security issue (e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management)...",
+      ],
+      [
+        "Transport",
+        "Describe the transport issue (e.g. Active Transit Breakdown, Scheduled Run Unavailability, Fleet Maintenance/Repair, Route & Schedule Changes)...",
+      ],
+      [
+        "Student Life",
+        "Describe the Student Affairs issue (e.g. Student Health / Crisis, Disciplinary & Behaviour Case, Welfare Inquiries & Requests)...",
+      ],
+      [
+        "Administration",
+        "Describe the Administration issue (e.g. Core Exam / Academic Blocker, Executive Meeting Logistics, Document Processing & Records, General Office Supplies)...",
+      ],
+      [
+        "HR",
+        "Describe the HR issue (e.g. Payroll/ Contract Blocker, Physical altercation, Accidents (on/off campus), Onboarding/ Covering, Staff Disciplinary/ Grievance/ Lack of compliance, Routine Inquiries & Records)...",
+      ],
+      [
+        "Marketing",
+        "Describe the Marketing issue (e.g. Severe Brand / PR Emergency, Escalated Parent Relations, Digital Platform Outage)...",
+      ],
+      [
+        "Pastoral",
+        "Describe the Boarding/Pastoral issue (e.g. Residential Emergency, Living Condition Failure, Pastoral & Matron Care Issue)...",
+      ],
+    ])(
+      "uses the %s examples in the incident description placeholder",
+      (name, placeholder) => {
+        renderForm({
+          department: {
+            id: "1",
+            name,
+            description: "",
+            shortName: name,
+            image: "",
+            tagline: "",
+            about: "",
+            faqs: [],
+            icon: Laptop,
+            allowAnonymous: false,
+          },
+        });
+
+        expect(descriptionInput()).toHaveAttribute("placeholder", placeholder);
+      }
+    );
   });
 
   //  CAMPUS DROPDOWN
