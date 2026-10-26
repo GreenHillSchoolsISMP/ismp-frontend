@@ -17,6 +17,7 @@ import {
 } from '../../../../hooks/useCatalogue';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import type { GeolocationState } from '../../hooks/useGeolocation';
+import type { TrackIdentity } from '../../tracking';
 import { ReportForm } from './ReportForm';
 
 vi.mock('../../../../hooks/useCatalogue', () => ({
@@ -83,10 +84,21 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderForm(department: Department = DEPARTMENT, onDone?: () => void) {
+type OnTrack = (identity: TrackIdentity, ticketNumber: string) => void;
+
+function renderForm(
+  department: Department = DEPARTMENT,
+  onDone?: () => void,
+  onTrack?: OnTrack
+) {
   const onBack = vi.fn();
   const utils = render(
-    <ReportForm department={department} onBack={onBack} onDone={onDone} />
+    <ReportForm
+      department={department}
+      onBack={onBack}
+      onDone={onDone}
+      onTrack={onTrack}
+    />
   );
   return { ...utils, onBack };
 }
@@ -694,10 +706,13 @@ describe('ReportForm sending', () => {
   let onDone: () => void;
 
   /** Answers both parts and opens the contact pop-up. */
-  function openContact(department: Department = DEPARTMENT) {
+  function openContact(
+    department: Department = DEPARTMENT,
+    onTrack?: OnTrack
+  ) {
     onDone = vi.fn();
     vi.useFakeTimers();
-    renderForm(department, onDone);
+    renderForm(department, onDone, onTrack);
 
     fireEvent.change(screen.getByLabelText('What kind of problem?'), {
       target: { value: '1' },
@@ -864,5 +879,63 @@ describe('ReportForm sending', () => {
     expect(screen.getByLabelText('What kind of problem?')).toHaveValue('');
     expect(screen.getByLabelText('Where exactly?')).toHaveValue('');
     expect(screen.queryByLabelText('What happened?')).toBeNull();
+  });
+
+  it('offers to follow the report only when the tracker is there', async () => {
+    vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
+    openContact();
+    fillContact();
+    await pressSend();
+
+    const sent = screen.getByRole('dialog', { name: 'Report sent' });
+    expect(
+      within(sent).queryByRole('button', { name: /Track this report/ })
+    ).toBeNull();
+  });
+
+  it('follows the report with the details that were typed', async () => {
+    vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
+    const track = vi.fn<OnTrack>();
+    openContact(DEPARTMENT, track);
+    fillContact();
+    await pressSend();
+
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Report sent' })).getByRole(
+        'button',
+        { name: /Track this report/ }
+      )
+    );
+
+    expect(track).toHaveBeenCalledWith(
+      { mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' },
+      'INC-2026-0317'
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('What kind of problem?')).toHaveValue('');
+  });
+
+  it('follows an anonymous report with its tracking code', async () => {
+    vi.mocked(submitPublicReport).mockResolvedValue({
+      ...RECEIPT,
+      trackingCode: 'K7M2QP',
+      anonymous: true,
+    });
+    const track = vi.fn<OnTrack>();
+    openContact({ ...DEPARTMENT, allowAnonymous: true }, track);
+
+    fireEvent.click(screen.getByRole('radio', { name: /Stay anonymous/ }));
+    await pressSend();
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Report sent' })).getByRole(
+        'button',
+        { name: /Track this report/ }
+      )
+    );
+
+    expect(track).toHaveBeenCalledWith(
+      { mode: 'anon', code: 'K7M2QP' },
+      'INC-2026-0317'
+    );
   });
 });

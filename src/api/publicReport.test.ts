@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "./client";
 import {
   failureMessage,
+  lookupPublicReport,
   newTrackingCode,
   submitPublicReport,
   type PublicReportFields,
@@ -168,6 +169,125 @@ describe("submitPublicReport", () => {
     await expect(submitPublicReport(NAMED)).rejects.toMatchObject({
       message: "Could not reach the server.",
     });
+  });
+});
+
+describe("lookupPublicReport", () => {
+  it("sends the ticket with the name and phone in one request", async () => {
+    const post = postReturns({ ticket_number: "INC-2026-0317" });
+
+    await lookupPublicReport({
+      ticketNumber: "INC-2026-0317",
+      name: "Mary Nakimuli",
+      phone: "+256772123456",
+    });
+
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0][0]).toBe("/incidents/track/");
+    expect(post.mock.calls[0][1]).toEqual({
+      ticket_number: "INC-2026-0317",
+      name: "Mary Nakimuli",
+      phone: "+256772123456",
+    });
+  });
+
+  it("sends the tracking code instead of a name for an anonymous report", async () => {
+    const post = postReturns({ ticket_number: "INC-2026-0298" });
+
+    await lookupPublicReport({
+      ticketNumber: "INC-2026-0298",
+      trackingCode: "K7P2QX",
+    });
+
+    expect(post.mock.calls[0][1]).toEqual({
+      ticket_number: "INC-2026-0298",
+      tracking_code: "K7P2QX",
+    });
+  });
+
+  it("reads the report out of the answer", async () => {
+    postReturns({
+      ticket: {
+        ticket_number: "INC-2026-0317",
+        title: "Theft at Block B",
+        status: "In Progress",
+        times: ["2026-10-01T09:30:00Z", "2026-10-02T08:00:00Z"],
+        category: "Security",
+        campus_name: "Main — Kasoa",
+        officer: { first_name: "Ivan", role: "ICT Technician" },
+        updates: [
+          { created_at: "2026-10-02T12:00:00Z", message: "Work started." },
+        ],
+      },
+    });
+
+    const outcome = await lookupPublicReport({ ticketNumber: "INC-2026-0317" });
+
+    expect(outcome).toEqual({
+      found: true,
+      ticket: {
+        ticketNumber: "INC-2026-0317",
+        title: "Theft at Block B",
+        status: "In Progress",
+        times: [
+          "2026-10-01T09:30:00Z",
+          "2026-10-02T08:00:00Z",
+          null,
+          null,
+        ],
+        category: "Security",
+        campus: "Main — Kasoa",
+        officer: "Ivan, ICT Technician",
+        updates: [{ at: "2026-10-02T12:00:00Z", message: "Work started." }],
+      },
+    });
+  });
+
+  it("puts the newest update first", async () => {
+    postReturns({
+      ticket_number: "INC-2026-0317",
+      updates: [
+        { at: "2026-10-01T09:00:00Z", message: "Received." },
+        { at: "2026-10-04T09:00:00Z", message: "Resolved." },
+      ],
+    });
+
+    const outcome = await lookupPublicReport({ ticketNumber: "INC-2026-0317" });
+
+    expect(outcome.found && outcome.ticket.updates.map((u) => u.message)).toEqual([
+      "Resolved.",
+      "Received.",
+    ]);
+  });
+
+  it("answers a wrong ticket and a wrong name the same way", async () => {
+    vi.spyOn(apiClient, "post").mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 404, data: {} },
+    });
+
+    await expect(
+      lookupPublicReport({ ticketNumber: "INC-2026-0000", name: "Nobody" })
+    ).resolves.toEqual({ found: false });
+  });
+
+  it("says nothing matched when the answer holds no report", async () => {
+    postReturns({ found: false });
+
+    await expect(
+      lookupPublicReport({ ticketNumber: "INC-2026-0000" })
+    ).resolves.toEqual({ found: false });
+  });
+
+  it("passes a server failure back to the caller", async () => {
+    vi.spyOn(apiClient, "post").mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 500, data: { detail: "Server error." } },
+    });
+
+    await expect(
+      lookupPublicReport({ ticketNumber: "INC-2026-0317" })
+    ).rejects.toMatchObject({ status: 500 });
   });
 });
 

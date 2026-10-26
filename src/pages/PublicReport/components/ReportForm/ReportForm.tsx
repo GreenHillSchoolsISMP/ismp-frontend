@@ -29,6 +29,7 @@ import {
   type PublicReportReceipt,
 } from '../../../../api/publicReport';
 import { isoFromLocalDateTime } from '../../datetime';
+import { identityFromReceipt, type TrackIdentity } from '../../tracking';
 import {
   EMPTY_CONTACT,
   normalisePhone,
@@ -53,6 +54,11 @@ interface ReportFormProps {
   onBack: () => void;
   /** Returns to the start of the page, with nothing kept. */
   onDone?: () => void;
+  /**
+   * Follows the report that was just sent: the details that were typed count
+   * as confirmed, so the tracker opens on the ticket straight away.
+   */
+  onTrack?: (identity: TrackIdentity, ticketNumber: string) => void;
 }
 
 /** Replaces any existing GPS reading so repeated taps stay idempotent. */
@@ -70,7 +76,7 @@ function focusField(field: ReportField) {
  * The report itself, in two parts. Part 1 asks which kind of problem it is,
  * where on campus, and exactly where; part 2 asks what happened.
  */
-export function ReportForm({ department, onBack, onDone }: ReportFormProps) {
+export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormProps) {
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
   const [errors, setErrors] = useState<ReportErrors>({});
   const [files, setFiles] = useState<File[]>([]);
@@ -358,6 +364,13 @@ export function ReportForm({ department, onBack, onDone }: ReportFormProps) {
     (onDone ?? onBack)();
   };
 
+  /** "Track this report": clears the form, then opens the tracker on the ticket. */
+  const trackReport = (identity: TrackIdentity, ticketNumber: string) => {
+    const followUp = onTrack;
+    finishReport();
+    followUp?.(identity, ticketNumber);
+  };
+
   return (
     <section
       className="pr-screen on pr-panelwrap"
@@ -514,6 +527,14 @@ export function ReportForm({ department, onBack, onDone }: ReportFormProps) {
           receipt={receipt}
           departmentName={department.name}
           onDone={finishReport}
+          onTrack={
+            onTrack
+              ? () => {
+                  const identity = identityFromReceipt(receipt, contact);
+                  if (identity) trackReport(identity, receipt.ticketNumber);
+                }
+              : undefined
+          }
         />
       )}
     </section>
