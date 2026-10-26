@@ -1,0 +1,121 @@
+import {
+  render,
+  screen,
+  cleanup,
+  fireEvent,
+  within,
+} from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { AppProviders } from '../context/AppProviders';
+import { installApiMock } from '../test/apiMock';
+import { AppHeader } from './AppHeader';
+import { SideNavProvider } from './SideNav';
+
+function renderNav(path = '/requests') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppProviders>
+        <SideNavProvider>
+          <AppHeader />
+          <Routes>
+            <Route path="/" element={<p>dashboard page</p>} />
+            <Route path="/requests" element={<p>requests page</p>} />
+            <Route path="/settings" element={<p>settings page</p>} />
+          </Routes>
+        </SideNavProvider>
+      </AppProviders>
+    </MemoryRouter>
+  );
+}
+
+const drawer = () =>
+  screen.getByRole('complementary', { name: 'Application sections' });
+
+describe('Side navigation', () => {
+  beforeEach(() => {
+    installApiMock();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+    document.body.style.overflow = '';
+  });
+
+  test('renders every destination grouped by section', () => {
+    renderNav();
+
+    expect(
+      screen.getByRole('navigation', { name: 'Sections' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Workspace')).toBeInTheDocument();
+    expect(screen.getByText('Raise a request')).toBeInTheDocument();
+    expect(screen.getByText('Account')).toBeInTheDocument();
+
+    const expected: [string, string][] = [
+      ['Home', '/'],
+      ['Dashboard', '/requests'],
+      ['Notifications', '/notifications'],
+      ['Report an incident', '/report-incident'],
+      ['Request a service', '/request-service'],
+      ['Profile', '/profile'],
+      ['Settings', '/settings'],
+      ['Help & FAQs', '/faqs'],
+    ];
+
+    for (const [label, href] of expected) {
+      const link = screen.getByRole('link', { name: label });
+      expect(link).toHaveAttribute('href', href);
+    }
+  });
+
+  test('highlights the section matching the current route', () => {
+    renderNav('/requests');
+
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveClass(
+      'is-active'
+    );
+    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass(
+      'is-active'
+    );
+  });
+
+  test('the header button opens the drawer and Escape closes it', () => {
+    renderNav();
+
+    expect(drawer()).not.toHaveClass('is-open');
+
+    const toggle = screen.getByRole('button', { name: 'Open navigation' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAttribute('aria-controls', 'side-nav');
+
+    fireEvent.click(toggle);
+
+    expect(drawer()).toHaveClass('is-open');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(drawer()).getByRole('button', { name: 'Close navigation' })
+    ).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('hidden');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(drawer()).not.toHaveClass('is-open');
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  test('picking a link navigates and dismisses the drawer', () => {
+    renderNav();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open navigation' })
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
+
+    expect(screen.getByText('settings page')).toBeInTheDocument();
+    expect(drawer()).not.toHaveClass('is-open');
+  });
+});

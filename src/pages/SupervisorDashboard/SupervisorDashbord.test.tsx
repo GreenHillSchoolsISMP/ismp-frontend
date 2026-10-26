@@ -1,0 +1,226 @@
+import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { describe, it, expect, afterEach } from 'vitest';
+import { SupervisorDashboard } from './supervisorDashboard';
+import { INITIAL_INCIDENTS, RECENT_TICKETS } from '../../data/mockData';
+
+afterEach(cleanup);
+
+const renderDashboard = () =>
+  render(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <SupervisorDashboard />
+    </MemoryRouter>,
+  );
+
+describe('Supervisor Dashboard - Tier 2 Functionality', () => {
+  
+  it('allows the supervisor to reassign a ticket', () => {
+ renderDashboard();
+ const firstId = INITIAL_INCIDENTS[0].id;
+ const assigneeCell = () =>
+   within(screen.getByTestId(`incident-row-${firstId}`)).getAllByRole('cell')[6];
+
+ expect(assigneeCell()).toHaveTextContent('Daniel O.');
+    
+ fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+ fireEvent.change(screen.getByTestId(`incident-action-comment-${firstId}`), {
+   target: { value: 'Assigning to cover the ICT shift.' },
+ });
+ fireEvent.click(screen.getByTestId(`detail-reassign-${firstId}-t3`));
+
+ expect(assigneeCell()).toHaveTextContent('Sharon M.');
+ expect(document.querySelector('.gh-toast-container')).toHaveTextContent(/reassigned to Sharon M./i);
+  });
+
+  it('allows the supervisor to change priority levels', () => {
+ renderDashboard();
+ const firstId = INITIAL_INCIDENTS[0].id;
+    
+ fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+ fireEvent.change(screen.getByTestId(`incident-action-comment-${firstId}`), {
+   target: { value: 'Priority raised due to widespread impact.' },
+ });
+ fireEvent.change(screen.getByTestId(`detail-priority-${firstId}`), {
+   target: { value: 'High' },
+ });
+
+ const row = screen.getByTestId(`incident-row-${firstId}`);
+ expect(within(row).getByText('High')).toBeInTheDocument();
+  });
+
+  it('allows the supervisor to approve minor expenditures', () => {
+ renderDashboard();
+ const firstId = INITIAL_INCIDENTS[0].id;
+    
+ fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+ fireEvent.change(screen.getByTestId(`incident-action-comment-${firstId}`), {
+   target: { value: 'The requested replacement is approved.' },
+ });
+ fireEvent.click(screen.getByTestId(`detail-approve-expenditure-${firstId}`));
+ expect(screen.getByText(/Expenditure approved for/i)).toBeInTheDocument();
+  });
+
+  it('allows the supervisor to escalate an SLA breach', () => {
+ renderDashboard();
+ const firstId = INITIAL_INCIDENTS[0].id;
+    
+ fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+ fireEvent.change(screen.getByTestId(`incident-action-comment-${firstId}`), {
+   target: { value: 'The incident is at risk of breaching its SLA.' },
+ });
+ fireEvent.click(screen.getByTestId(`detail-escalate-${firstId}`));
+
+ const row = screen.getByTestId(`incident-row-${firstId}`);
+ expect(within(row).getByText('Breached')).toBeInTheDocument();
+ expect(screen.getByText(/escalated to Tier 3/i)).toBeInTheDocument();
+  });
+  it('opens the incident summary and shows its available actions from the table Actions button', () => {
+ renderDashboard();
+ const firstId = INITIAL_INCIDENTS[0].id;
+
+ fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+
+ const modal = screen.getByTestId('incident-modal');
+ expect(within(modal).getByRole('heading', { name: firstId })).toBeInTheDocument();
+ expect(within(modal).getByText(INITIAL_INCIDENTS[0].title)).toBeInTheDocument();
+ expect(within(modal).getByTestId(`detail-escalate-${firstId}`)).toBeInTheDocument();
+ expect(within(modal).getByTestId(`detail-reassign-${firstId}-t3`)).toBeInTheDocument();
+ expect(within(modal).queryByRole('menu')).not.toBeInTheDocument();
+
+ fireEvent.click(within(modal).getByLabelText('Close'));
+ expect(screen.queryByTestId('incident-modal')).not.toBeInTheDocument();
+  });
+
+  it('opens incident details from the ticket and supports review from the detail actions', () => {
+    renderDashboard();
+    const incident = INITIAL_INCIDENTS.find((item) => item.sla === 'Needs Review')!;
+
+    fireEvent.click(screen.getByTestId(`view-incident-title-${incident.id}`));
+
+    const modal = screen.getByTestId('incident-modal');
+    expect(within(modal).getByRole('heading', { name: incident.id })).toBeInTheDocument();
+    expect(within(modal).getByText('Needs Review')).toBeInTheDocument();
+
+    fireEvent.change(within(modal).getByTestId(`incident-action-comment-${incident.id}`), {
+      target: { value: 'Checking the reporter details before proceeding.' },
+    });
+    fireEvent.click(within(modal).getByTestId(`detail-review-${incident.id}`));
+
+    expect(within(screen.getByTestId(`incident-row-${incident.id}`)).getByText('On Track')).toBeInTheDocument();
+    expect(screen.getByText(`${incident.id} marked as reviewed`, { exact: false })).toBeInTheDocument();
+    expect(within(modal).getByText('Checking the reporter details before proceeding.')).toBeInTheDocument();
+  });
+
+  it('allows a supervisor to reassign an incident from its detail actions', () => {
+    renderDashboard();
+    const incident = INITIAL_INCIDENTS[0];
+    const modal = () => screen.getByTestId('incident-modal');
+
+    fireEvent.click(screen.getByTestId(`view-incident-id-${incident.id}`));
+    fireEvent.change(within(modal()).getByTestId(`incident-action-comment-${incident.id}`), {
+      target: { value: 'Assigning this to the next available technician.' },
+    });
+    fireEvent.click(within(modal()).getByTestId(`detail-reassign-${incident.id}-t3`));
+
+    expect(within(modal()).getByTestId(`detail-reassign-${incident.id}-t3`)).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(`${incident.id} reassigned to Sharon M.`, { exact: false })).toBeInTheDocument();
+    expect(within(modal()).getByText('Assigning this to the next available technician.')).toBeInTheDocument();
+  });
+
+  it('opens recent ticket details and assigns it to a technician from the summary', () => {
+    renderDashboard();
+    const ticketId = RECENT_TICKETS[0].id;
+    const modal = () => screen.getByTestId('ticket-modal');
+
+    fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
+    expect(within(modal()).getByRole('heading', { name: ticketId })).toBeInTheDocument();
+    expect(within(modal()).getByText(RECENT_TICKETS[0].reportedBy)).toBeInTheDocument();
+    expect(within(modal()).getByText(RECENT_TICKETS[0].description)).toBeInTheDocument();
+    expect(within(modal()).getByRole('heading', { name: 'Actions' })).toBeInTheDocument();
+    expect(within(modal()).getByTestId(`detail-escalate-ticket-${ticketId}`)).toBeInTheDocument();
+    expect(within(modal()).queryByRole('menu')).not.toBeInTheDocument();
+
+    fireEvent.change(within(modal()).getByTestId(`ticket-action-comment-${ticketId}`), {
+      target: { value: 'Assigning this to the technician covering the library.' },
+    });
+    fireEvent.click(within(modal()).getByTestId(`detail-assign-ticket-${ticketId}-t2`));
+
+    expect(screen.getByText(`${ticketId} assigned to Grace K.`, { exact: false })).toBeInTheDocument();
+    expect(within(modal()).getByTestId(`detail-assign-ticket-${ticketId}-t2`)).toHaveAttribute('aria-pressed', 'true');
+    expect(within(modal()).getByText('Assigning this to the technician covering the library.')).toBeInTheDocument();
+  });
+
+  it('changes a recent ticket priority from its summary', () => {
+    renderDashboard();
+    const ticketId = RECENT_TICKETS[0].id;
+
+    fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
+    fireEvent.change(screen.getByTestId(`ticket-action-comment-${ticketId}`), {
+      target: { value: 'Raised because multiple classes are affected.' },
+    });
+    fireEvent.change(screen.getByTestId(`detail-ticket-priority-${ticketId}`), {
+      target: { value: 'Critical' },
+    });
+
+    expect(screen.getByTestId(`recent-priority-${ticketId}`)).toHaveTextContent('Critical');
+    expect(screen.getByText(`${ticketId} priority set to Critical`, { exact: false })).toBeInTheDocument();
+  });
+
+  it('escalates a recent ticket from its summary', () => {
+    renderDashboard();
+    const ticketId = RECENT_TICKETS[0].id;
+
+    fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
+    fireEvent.change(screen.getByTestId(`ticket-action-comment-${ticketId}`), {
+      target: { value: 'Escalating because the outage is ongoing.' },
+    });
+    fireEvent.click(screen.getByTestId(`detail-escalate-ticket-${ticketId}`));
+
+    const row = screen.getByTestId(`recent-row-${ticketId}`);
+    expect(within(row).getByText('Escalated')).toBeInTheDocument();
+    expect(within(screen.getByTestId('ticket-modal')).getByText('Escalated')).toBeInTheDocument();
+    expect(screen.getByText(`${ticketId} escalated to Tier 3`, { exact: false })).toBeInTheDocument();
+    expect(within(screen.getByTestId('ticket-modal')).getByText('Escalating because the outage is ongoing.')).toBeInTheDocument();
+  });
+
+  it('closes recent ticket details from the summary', () => {
+    renderDashboard();
+    const ticketId = RECENT_TICKETS[0].id;
+
+    fireEvent.click(screen.getByTestId(`ticket-actions-${ticketId}`));
+
+    const modal = screen.getByTestId('ticket-modal');
+    expect(within(modal).getByRole('heading', { name: ticketId })).toBeInTheDocument();
+    expect(within(modal).getByText(RECENT_TICKETS[0].reportedBy)).toBeInTheDocument();
+
+    fireEvent.click(within(modal).getByLabelText('Close'));
+    expect(screen.queryByTestId('ticket-modal')).not.toBeInTheDocument();
+  });
+
+
+  // Sidebar navigation: every item points at its own route
+  it('navigates to the page linked from a sidebar item', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <Routes>
+          <Route path="/dashboard" element={<SupervisorDashboard />} />
+          <Route path="/incidents" element={<h1>Incident Queue page</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId('nav-incidents'));
+
+    expect(await screen.findByRole('heading', { name: 'Incident Queue page' })).toBeInTheDocument();
+  });
+
+  it('marks the sidebar item matching the current route as active', () => {
+    renderDashboard();
+
+    expect(screen.getByTestId('nav-dashboard')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-incidents')).not.toHaveAttribute('aria-current');
+    expect(screen.getByTestId('nav-incidents')).toHaveAttribute('href', '/incidents');
+  });
+
+});

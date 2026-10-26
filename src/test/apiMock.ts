@@ -1,0 +1,478 @@
+import { vi } from "vitest";
+import { apiClient } from "../api/client";
+import type {
+  AppInfoDto,
+  BinTicketListDto,
+  CampusDto,
+  CategoryDto,
+  DepartmentDto,
+  DepartmentFaqsDto,
+  GeneralFaqDto,
+  HelpContentDto,
+  IncidentDto,
+  NotificationDto,
+  PopularDepartmentDto,
+  ProfileDto,
+  ServiceDto,
+  SubcategoryDto,
+  TicketDto,
+  TrackTicketDto,
+  UserSessionDto,
+} from "../api/types";
+
+/**
+ * Fixture payloads that mirror the Django API. Tests install the mock below so
+ * components can be exercised without a running backend.
+ */
+export const FIXTURES = {
+  departments: [
+    { id: 1, name: "ICT", description: "Technology" },
+    { id: 2, name: "Facilities Management", description: "Buildings" },
+    { id: 3, name: "Security", description: "Safety" },
+    { id: 4, name: "Transport", description: "Buses" },
+    { id: 5, name: "Student Affairs", description: "Welfare" },
+  ] as DepartmentDto[],
+
+  campuses: [
+    { id: 1, name: "Greenhill Kibuli", location: "Kibuli" },
+    { id: 2, name: "Greenhill International", location: "Kansanga" },
+  ] as CampusDto[],
+
+  categories: [
+    {
+      id: 10,
+      name: "Campus Outage",
+      description: "",
+      department: 1,
+      department_name: "ICT",
+    },
+    {
+      id: 11,
+      name: "Classroom Tech Failure",
+      description: "",
+      department: 1,
+      department_name: "ICT",
+    },
+  ] as CategoryDto[],
+
+  subcategories: {
+    10: [
+      {
+        id: 100,
+        name: "Network Outage",
+        priority: "P1",
+        sla: "2-4 hours",
+        description: "",
+      },
+    ],
+    11: [
+      {
+        id: 101,
+        name: "Projector Failure",
+        priority: "P2",
+        sla: "4-8 hours",
+        description: "",
+      },
+    ],
+  } as Record<number, SubcategoryDto[]>,
+
+  /**
+   * `GET /departments/<id>/subcategories/` — every subcategory of a
+   * department, flattened, with the parent category on each row.
+   */
+  departmentSubcategories: {
+    1: [
+      {
+        id: 100,
+        name: "Network Outage",
+        priority: "P1",
+        sla: "2-4 hours",
+        description: "",
+        category: 10,
+        category_name: "Campus Outage",
+        department: 1,
+        department_name: "ICT",
+      },
+      {
+        id: 101,
+        name: "Projector Failure",
+        priority: "P2",
+        sla: "4-8 hours",
+        description: "",
+        category: 11,
+        category_name: "Classroom Tech Failure",
+        department: 1,
+        department_name: "ICT",
+      },
+    ],
+  } as Record<number, SubcategoryDto[]>,
+
+  popularDepartments: [
+    {
+      id: 2,
+      name: "Facilities Management",
+      short_name: "Facilities",
+      tagline: "Buildings, grounds and repairs",
+      description: "Buildings",
+    },
+  ] as PopularDepartmentDto[],
+
+  popularFaqs: [
+    {
+      id: 1,
+      question: "How do I report an incident?",
+      answer: "Open Report Incident and pick a subcategory.",
+    },
+  ] as GeneralFaqDto[],
+
+  appInfo: {
+    application: "GreenHill ISMP",
+    version: "1.4.0",
+    build: "2026.10.12",
+    environment: "Production",
+    support_email: "support@greenhill.edu",
+    links: [
+      {
+        label: "Terms of use",
+        description: "How the service desk may be used.",
+        url: "/faqs",
+        icon: "book-open",
+      },
+    ],
+  } as AppInfoDto,
+
+  profile: {
+    id: 1,
+    username: "okello.john",
+    email: "okello.john@greenhill.edu",
+    full_name: "Okello John",
+    phone: "+256 72 000 0000",
+    role: "Staff",
+    bio: "Front office coordinator at GreenHill Schools.",
+    campus: 1,
+    campus_name: "Greenhill Kibuli",
+    department: 6,
+    department_name: "Administration",
+    avatar: "",
+    initials: "OJ",
+    two_factor: false,
+    login_alerts: true,
+    notify_ticket_updates: true,
+    notify_reminders: true,
+    notify_announcements: true,
+    notify_email_digest: false,
+    theme: "light",
+    reduce_motion: false,
+    last_login_at: new Date().toISOString(),
+    password_changed_at: new Date().toISOString(),
+  } as ProfileDto,
+
+  profileSessions: [
+    {
+      id: 1,
+      device: "Chrome · Windows",
+      network: "GreenHill Kibuli Campus network",
+      is_current: true,
+      last_active: new Date().toISOString(),
+    },
+  ] as UserSessionDto[],
+
+  notifications: [
+    {
+      id: 1,
+      kind: "announcement",
+      title: "Welcome to the GreenHill service desk",
+      message: "Report incidents and request services from here.",
+      read: false,
+      ticket_number: "",
+      created_at: new Date().toISOString(),
+    },
+  ] as NotificationDto[],
+
+  bin: {
+    count: 0,
+    results: [],
+  } as BinTicketListDto,
+
+  services: [
+    {
+      id: 20,
+      name: "New ID Badge",
+      description: "Replacement badges",
+      category: 10,
+      category_name: "Access Control",
+      department: 2,
+      department_name: "Facilities Management",
+      approval_person: "Facilities Manager",
+      fulfilment_target: "3 working days",
+      requirements: "Photo",
+      eligibility: "All staff",
+      requires_purchase: false,
+    },
+  ] as ServiceDto[],
+
+  faqs: {
+    ICT: [
+      {
+        question: "How do I request ICT support?",
+        answer: "Submit an incident and the ICT team will respond.",
+      },
+    ],
+    Facilities: [
+      {
+        question: "How do I report a maintenance problem?",
+        answer: "Use the report incident form and pick Facilities.",
+      },
+    ],
+    Security: [
+      {
+        question: "How do I report a security concern?",
+        answer: "Report it immediately to the security desk.",
+      },
+    ],
+    Transport: [
+      {
+        question: "How do I report a transport problem?",
+        answer: "Log a transport incident so the team can follow up.",
+      },
+    ],
+  } as DepartmentFaqsDto,
+
+  help: {
+    "report-incident": {
+      title: "Report an Incident",
+      text: "Use this option to report a problem that needs attention.",
+      sections: [
+        { heading: "What to include", text: "A clear title and location." },
+      ],
+    },
+    "request-service": {
+      title: "Request a Service",
+      text: "Use this option to request a school service.",
+      sections: [
+        { heading: "Choosing a service", text: "Pick the closest match." },
+      ],
+    },
+  } as Record<string, HelpContentDto>,
+
+  tickets: {
+    "INC-TEST-1": {
+      ticket_number: "INC-TEST-1",
+      title: "Projector will not power on",
+      status: "IN_PROGRESS",
+      progress_message: "Your incident is being worked on by the service team.",
+      priority: "P2",
+      sla: "4-8 hours",
+      department_name: "ICT",
+      category_name: "Classroom Tech Failure",
+      campus_name: "Greenhill Kibuli",
+      last_updated: new Date().toISOString(),
+    },
+  } as Record<string, TrackTicketDto>,
+
+  createdIncident: {
+    id: 1,
+    department: 1,
+    department_name: "ICT",
+    category: 11,
+    category_name: "Classroom Tech Failure",
+    subcategory: 101,
+    subcategory_name: "Projector Failure",
+    campus: 1,
+    campus_name: "Greenhill Kibuli",
+    reporter_name: "Okello John",
+    reporter_email: "okello.john@greenhill.edu",
+    reporter_phone: "+256 72 000 0000",
+    title: "Projector will not power on",
+    location: "Classroom 2A",
+    required_by: null,
+    description: "The projector does not switch on.",
+    priority: "P2",
+    sla: "4-8 hours",
+    ticket_number: "INC-TEST-1",
+    status: "OPEN",
+    created_at: new Date().toISOString(),
+    attachment_count: 0,
+  } as IncidentDto,
+
+  createdTicket: {
+    id: 2,
+    ticketNumber: "SRV-TEST-1",
+    ticket_type: "SERVICE",
+    status: "OPEN",
+    service: 20,
+    category: "Access Control",
+    description: "New ID badge",
+    reportedBy: "Okello John",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  } as TicketDto,
+
+  /** `GET /incidents/history/` — paginated, newest first. */
+  incidentHistory: {
+    count: 1,
+    next: null,
+    previous: null,
+    results: [
+      {
+        id: 1,
+        ticket_number: "INC-TEST-1",
+        title: "Projector will not power on",
+        description: "The projector does not switch on.",
+        category_name: "Classroom Tech Failure",
+        subcategory_name: "Projector Failure",
+        campus_name: "Greenhill Kibuli",
+        location: "Classroom 2A",
+        status: "IN_PROGRESS",
+        priority: "P2",
+        sla: "4-8 hours",
+        required_by: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        reporter_name: "Okello John",
+        reporter_email: "okello.john@greenhill.edu",
+        reporter_phone: "+256 72 000 0000",
+        attachment_count: 0,
+      },
+    ],
+  },
+
+  /** `GET /service-requests/` — paginated, newest first. */
+  serviceHistory: {
+    count: 1,
+    next: null,
+    previous: null,
+    results: [
+      {
+        ticketNumber: "SRV-TEST-1",
+        service_name: "New ID Badge",
+        createdAt: new Date().toISOString(),
+        campus_name: "Greenhill Kibuli",
+        status: "PENDING",
+      },
+    ],
+  },
+
+  /** `GET /service-requests/<ticket_number>/` — the full record. */
+  serviceDetail: {
+    ticketNumber: "SRV-TEST-1",
+    service_name: "New ID Badge",
+    status: "IN_PROGRESS",
+    description: "Replacement badge after a name change.",
+    campus_name: "Greenhill Kibuli",
+    service_location: "Administration block",
+    urgency: "MEDIUM",
+    reportedBy: "Okello John",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    attachment_count: 0,
+    resolution: null,
+  },
+};
+
+function notFound(message: string) {
+  return Object.assign(new Error(message), {
+    isAxiosError: true,
+    response: { status: 404, data: { error: message } },
+  });
+}
+
+/**
+ * Replaces every network call the app makes with fixture data.
+ * Call `vi.restoreAllMocks()` in `afterEach` to undo it.
+ */
+export function installApiMock() {
+  vi.spyOn(apiClient, "get").mockImplementation((async (url: string) => {
+    if (url === "/departments/") return { data: FIXTURES.departments };
+    if (url === "/departments/popular/")
+      return { data: FIXTURES.popularDepartments };
+    if (url === "/campuses/") return { data: FIXTURES.campuses };
+    if (url === "/faqs/") return { data: FIXTURES.faqs };
+    if (url === "/faqs/popular/") return { data: FIXTURES.popularFaqs };
+    if (url === "/app-info/") return { data: FIXTURES.appInfo };
+    if (url === "/profile/") return { data: FIXTURES.profile };
+    if (url === "/profile/settings/") return { data: FIXTURES.profile };
+    if (url === "/profile/sessions/") return { data: FIXTURES.profileSessions };
+    if (url === "/notifications/") return { data: FIXTURES.notifications };
+    if (url === "/tickets/bin/") return { data: FIXTURES.bin };
+    if (url === "/tickets/") return { data: FIXTURES.bin };
+    if (url === "/categories/") return { data: FIXTURES.categories };
+
+    // The "My Requests" page reads both history endpoints.
+    if (url === "/incidents/history/") return { data: FIXTURES.incidentHistory };
+    if (url === "/service-requests/") return { data: FIXTURES.serviceHistory };
+
+    if (url.startsWith("/incidents/") && url !== "/incidents/history/") {
+      const number = decodeURIComponent(url.split("/")[2]);
+      const incident = FIXTURES.incidentHistory.results.find(
+        (row) => row.ticket_number === number
+      );
+      if (!incident) throw notFound("Incident not found");
+      return { data: incident };
+    }
+
+    if (url.startsWith("/service-requests/")) {
+      const number = decodeURIComponent(url.split("/")[2]);
+      if (number !== FIXTURES.serviceDetail.ticketNumber)
+        throw notFound("Service request not found.");
+      return { data: FIXTURES.serviceDetail };
+    }
+
+    // Flattened department subcategories: /departments/<id>/subcategories/
+    if (url.startsWith("/departments/") && url.endsWith("/subcategories/")) {
+      const id = Number(url.split("/")[2]);
+      return { data: FIXTURES.departmentSubcategories[id] ?? [] };
+    }
+
+    if (url.startsWith("/categories/") && url.endsWith("/subcategories/")) {
+      const id = Number(url.split("/")[2]);
+      return { data: FIXTURES.subcategories[id] ?? [] };
+    }
+
+    if (url === "/services/") return { data: FIXTURES.services };
+
+    if (url.startsWith("/help/")) {
+      const key = decodeURIComponent(url.split("/")[2]);
+      const content = FIXTURES.help[key];
+      if (!content) throw notFound("Help content not found.");
+      return { data: content };
+    }
+
+    if (url.startsWith("/tickets/track/")) {
+      const number = decodeURIComponent(url.split("/")[3]);
+      const ticket = FIXTURES.tickets[number];
+      if (!ticket) throw notFound("Ticket not found");
+      return { data: ticket };
+    }
+
+    throw new Error(`Unmocked API GET: ${url}`);
+  }) as never);
+
+  vi.spyOn(apiClient, "post").mockImplementation((async (url: string) => {
+    if (url === "/services/") return { data: FIXTURES.createdTicket };
+    if (url === "/incidents/") return { data: FIXTURES.createdIncident };
+    if (url === "/notifications/read-all/") return { data: { updated: 1 } };
+    if (url === "/notifications/clear/") return { data: undefined };
+    if (url === "/profile/password/")
+      return {
+        data: {
+          detail: "Password updated.",
+          password_changed_at: new Date().toISOString(),
+        },
+      };
+    if (url.startsWith("/notifications/")) return { data: FIXTURES.notifications[0] };
+    if (url.startsWith("/tickets/")) return { data: FIXTURES.bin.results[0] };
+    throw new Error(`Unmocked API POST: ${url}`);
+  }) as never);
+
+  vi.spyOn(apiClient, "patch").mockImplementation((async (url: string) => {
+    if (url === "/profile/") return { data: FIXTURES.profile };
+    if (url === "/profile/settings/") return { data: FIXTURES.profile };
+    throw new Error(`Unmocked API PATCH: ${url}`);
+  }) as never);
+
+  vi.spyOn(apiClient, "delete").mockImplementation((async (url: string) => {
+    if (url.startsWith("/profile/sessions/")) return { data: undefined };
+    throw new Error(`Unmocked API DELETE: ${url}`);
+  }) as never);
+}
