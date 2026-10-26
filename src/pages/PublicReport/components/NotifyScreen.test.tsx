@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getPublicNotificationSettings,
-  lookupPublicReport,
+  trackPublicReport,
   type PublicReportTicket,
 } from '../../../api/publicReport';
 import { ANONYMOUS_NOTIFICATIONS_MESSAGE } from '../notifications';
@@ -11,8 +11,8 @@ import { NotifyScreen } from './NotifyScreen';
 
 vi.mock('../../../api/publicReport', () => ({
   getPublicNotificationSettings: vi.fn(),
-  lookupPublicReport: vi.fn(),
   savePublicNotificationSettings: vi.fn(),
+  trackPublicReport: vi.fn(),
 }));
 
 const MARY = {
@@ -25,11 +25,11 @@ const TICKET: PublicReportTicket = {
   ticketNumber: 'INC-2026-0317',
   title: 'Theft at Block B',
   status: 'In Progress',
-  times: ['2026-10-01T09:30:00Z', null, null, null],
-  category: 'Security',
+  progressMessage: 'A guard was posted at the gate.',
+  department: 'Security',
+  category: 'Theft',
   campus: 'Main — Kasoa',
-  officer: 'Ivan, ICT Technician',
-  updates: [],
+  lastUpdated: '2026-10-04T09:00:00Z',
 };
 
 type Props = React.ComponentProps<typeof NotifyScreen>;
@@ -51,10 +51,7 @@ function renderNotify(overrides: Partial<Props> = {}) {
 }
 
 function ticketFound() {
-  vi.mocked(lookupPublicReport).mockResolvedValue({
-    found: true,
-    ticket: TICKET,
-  });
+  vi.mocked(trackPublicReport).mockResolvedValue(TICKET);
 }
 
 function settingsFound() {
@@ -97,20 +94,6 @@ describe('NotifyScreen', () => {
     expect(props.onHome).toHaveBeenCalledTimes(1);
   });
 
-  it('asks who it is before any report can be opened', async () => {
-    const user = userEvent.setup();
-    const props = renderNotify({ identity: null });
-
-    expect(
-      screen.getByText('Confirm it’s you first, then search for your ticket.')
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText('Ticket number')).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: /Confirm it’s you/ }));
-
-    expect(props.onConfirmIdentity).toHaveBeenCalledTimes(1);
-  });
-
   it('opens the settings of a ticket once it has been matched', async () => {
     const user = userEvent.setup();
     ticketFound();
@@ -120,11 +103,8 @@ describe('NotifyScreen', () => {
     await user.type(screen.getByLabelText('Ticket number'), 'inc-2026-0317');
     await user.click(screen.getByRole('button', { name: /Open settings/ }));
 
-    expect(lookupPublicReport).toHaveBeenCalledWith({
-      ticketNumber: 'INC-2026-0317',
-      name: 'Mary Nakimuli',
-      phone: '+256772123456',
-    });
+    expect(trackPublicReport).toHaveBeenCalledWith('INC-2026-0317');
+    expect(getPublicNotificationSettings).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('switch', { name: 'SMS' })).toBeChecked();
   });
 
@@ -139,6 +119,20 @@ describe('NotifyScreen', () => {
     expect(
       await screen.findByText(ANONYMOUS_NOTIFICATIONS_MESSAGE)
     ).toBeInTheDocument();
+    expect(getPublicNotificationSettings).not.toHaveBeenCalled();
+  });
+
+  it('keeps the switches away while nobody has been confirmed', async () => {
+    const user = userEvent.setup();
+    ticketFound();
+    renderNotify({ identity: null });
+
+    expect(screen.getByLabelText('Ticket number')).toBeEnabled();
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-2026-0317');
+    await user.click(screen.getByRole('button', { name: /Open settings/ }));
+
+    expect(trackPublicReport).toHaveBeenCalledWith('INC-2026-0317');
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(getPublicNotificationSettings).not.toHaveBeenCalled();
   });
 });

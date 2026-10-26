@@ -91,6 +91,13 @@ export function isFieldFilled(field: ReportField, draft: ReportDraft): boolean {
   return draft.subcategoryId.length > 0;
 }
 
+/**
+ * While false, "Track your report" and "Notification settings" work from the
+ * ticket number alone: the "Confirm it's you" pop-up is skipped and the
+ * identity code stays in place for the day the backend can check it.
+ */
+export const PUBLIC_IDENTITY_CHECK_ENABLED = false;
+
 /** How many of the five required details are already filled in. */
 export function filledCount(draft: ReportDraft): number {
   return (

@@ -30,14 +30,14 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * One report as the person who sent it sees it: how far it has got, who is
- * handling it and the updates meant for them. Internal notes, phone numbers
- * and email addresses never reach this card.
+ * One report as the person who sent it sees it: how far it has got, the latest
+ * line meant for them, and where it belongs. Priority, SLA, step dates and
+ * whoever is handling it stay inside the school and never reach this card.
  */
 export function TrackResultCard({ ticket }: TrackResultCardProps) {
   const status = canonicalStatus(ticket.status);
   const stage = stageOf(status);
-  const reported = formatTrackDate(ticket.times[0]);
+  const updated = formatTrackDate(ticket.lastUpdated);
 
   return (
     <article className="pr-result" aria-label="Report progress">
@@ -58,7 +58,6 @@ export function TrackResultCard({ ticket }: TrackResultCardProps) {
                 ? 'now'
                 : 'wait';
           const Icon = state === 'done' ? Check : index === 2 ? Pause : Clock;
-          const when = formatTrackDate(ticket.times[index]);
 
           return (
             <div
@@ -72,38 +71,22 @@ export function TrackResultCard({ ticket }: TrackResultCardProps) {
                 )}
               </span>
               {name}
-              {when ? (
-                <small>
-                  <time dateTime={ticket.times[index] ?? undefined}>{when}</time>
-                </small>
-              ) : null}
             </div>
           );
         })}
       </div>
 
+      <h3 className="pr-result-h">Latest update</h3>
+      <p className="pr-latest">
+        {ticket.progressMessage || 'No public updates yet.'}
+      </p>
+
       <div className="pr-kv">
+        <Fact label="Department" value={ticket.department || '—'} />
         <Fact label="Category" value={ticket.category || '—'} />
         <Fact label="Campus" value={ticket.campus || '—'} />
-        <Fact label="Reported" value={reported ?? '—'} />
-        <Fact label="Handled by" value={ticket.officer || 'Not yet assigned'} />
+        <Fact label="Last updated" value={updated ?? '—'} />
       </div>
-
-      <h3 className="pr-result-h">Updates</h3>
-      {ticket.updates.length === 0 ? (
-        <p className="pr-muted">No public updates yet.</p>
-      ) : (
-        <ul className="pr-updates">
-          {ticket.updates.map((update) => (
-            <li key={`${update.at}-${update.message}`}>
-              {update.message}
-              <small>
-                <time dateTime={update.at}>{formatTrackDate(update.at)}</time>
-              </small>
-            </li>
-          ))}
-        </ul>
-      )}
     </article>
   );
 }

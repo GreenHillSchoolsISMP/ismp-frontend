@@ -1,6 +1,6 @@
 import { apiClient, toApiError } from "./client";
-import { submitIncident } from "./ismp";
-import type { IncidentDto, IncidentSubmission } from "./types";
+import { submitIncident, trackTicket } from "./ismp";
+import type { IncidentDto, IncidentSubmission, TrackTicketDto } from "./types";
 import { formatReportWhen } from "../pages/PublicReport/datetime";
 
 /**
@@ -131,26 +131,23 @@ export async function submitPublicReport(
   };
 }
 
-/** One public update on a report. Internal notes never reach this list. */
-export interface PublicReportUpdate {
-  at: string;
-  message: string;
-}
-
-/** What the tracker shows once the backend has confirmed who is asking. */
+/**
+ * One report as the public tracker shows it. Priority, SLA, stage dates and
+ * whoever is handling it stay inside the school: the page never asks for them
+ * and so has no way to show them.
+ */
 export interface PublicReportTicket {
   ticketNumber: string;
   title: string;
   /** The backend's own wording; the tracker maps it onto its four steps. */
   status: string;
-  /** When each of the four steps was reached, in order, or null. */
-  times: (string | null)[];
+  /** The latest line meant for the person who reported. */
+  progressMessage: string;
+  /** The team that owns the report, as the backend names it. */
+  department: string | null;
   category: string;
   campus: string;
-  /** First name and role only, never a staff account. */
-  officer: string | null;
-  /** Public updates, newest first. */
-  updates: PublicReportUpdate[];
+  lastUpdated: string;
 }
 
 /**
@@ -167,17 +164,6 @@ export interface PublicTrackQuery {
   trackingCode?: string;
 }
 
-export type PublicTrackOutcome =
-  | { found: true; ticket: PublicReportTicket }
-  | { found: false };
-
-/**
- * TODO(backend): the public tracker endpoint below is the shape this page
- * expects; `docs/public-report-backend.md` lists the fields, and the backend
- * must count failed attempts itself rather than trusting the browser.
- */
-const TRACK_PATH = "/incidents/track/";
-
 /** Answers that mean "not this ticket, or not your details". */
 const NO_MATCH_STATUSES = [400, 401, 403, 404];
 
@@ -187,104 +173,43 @@ function readRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-/** "Ivan, ICT Technician": a first name and a role, nothing more. */
-function readOfficer(value: unknown): string | null {
-  if (typeof value === "string") return value.trim() || null;
-
-  const record = readRecord(value);
-  if (!record) return null;
-
-  const name = readText(record, "first_name", "firstName", "name", "full_name");
-  if (!name) return null;
-  const role = readText(record, "role", "title", "position", "job_title");
-  return role ? `${name}, ${role}` : name;
-}
-
-/** The four step dates, from whichever shape the server sends them in. */
-function readTimes(source: Record<string, unknown>): (string | null)[] {
-  const list = source.times ?? source.status_times ?? source.timeline;
-
-  if (Array.isArray(list)) {
-    return [0, 1, 2, 3].map((index) => {
-      const entry = list[index];
-      if (typeof entry === "string") return entry;
-      const record = readRecord(entry);
-      return record
-        ? readText(record, "at", "date", "time", "reached_at")
-        : null;
-    });
-  }
-
-  const record = readRecord(list);
-  if (!record) return [null, null, null, null];
-  return ["reported", "in_progress", "on_hold", "resolved"].map((key) =>
-    readText(record, key)
-  );
-}
-
-function readUpdates(source: Record<string, unknown>): PublicReportUpdate[] {
-  const list = source.updates ?? source.public_updates;
-  if (!Array.isArray(list)) return [];
-
-  const updates: PublicReportUpdate[] = [];
-  for (const entry of list) {
-    if (Array.isArray(entry)) {
-      const [at, message] = entry;
-      if (typeof at === "string" && typeof message === "string") {
-        updates.push({ at, message });
-      }
-      continue;
+/**
+ * Asks the backend what happened to one ticket. Null means nothing matched,
+ * which is the same answer for a wrong ticket and for one that is not this
+ * person's. Anything else that went wrong is thrown, so the caller can tell a
+ * failed request from a search that found nothing.
+ */
+export async function trackPublicReport(
+  ticketNumber: string
+): Promise<PublicReportTicket | null> {
+  let tracked: TrackTicketDto;
+  try {
+    tracked = await trackTicket(ticketNumber);
+  } catch (error) {
+    const failure = toApiError(error);
+    if (failure.status !== null && NO_MATCH_STATUSES.includes(failure.status)) {
+      return null;
     }
-
-    const record = readRecord(entry);
-    if (!record) continue;
-    const message = readText(record, "message", "body", "text", "summary");
-    const at = readText(record, "at", "created_at", "createdAt", "date");
-    if (message && at) updates.push({ at, message });
+    throw failure;
   }
-
-  // Newest first, whichever order the server used.
-  return updates.sort(
-    (left, right) => (Date.parse(right.at) || 0) - (Date.parse(left.at) || 0)
-  );
-}
-
-function readTicket(payload: unknown): PublicReportTicket | null {
-  const source = readRecord(payload);
-  if (!source) return null;
-  if (source.found === false || source.exists === false) return null;
-
-  const wrapped =
-    readRecord(source.ticket) ??
-    readRecord(source.report) ??
-    readRecord(source.result);
-  const record = wrapped ?? source;
-
-  const ticketNumber = readText(
-    record,
-    "ticket_number",
-    "ticketNumber",
-    "reference",
-    "number"
-  );
-  if (!ticketNumber) return null;
 
   return {
-    ticketNumber,
-    title: readText(record, "title", "subject") ?? "Report",
-    status: readText(record, "status", "state") ?? "Reported",
-    times: readTimes(record),
-    category:
-      readText(record, "category", "category_name", "department_name") ?? "",
-    campus: readText(record, "campus_name", "campus") ?? "",
-    officer: readOfficer(record.officer ?? record.assigned_to ?? record.handler),
-    updates: readUpdates(record),
+    ticketNumber: tracked.ticket_number,
+    title: tracked.title,
+    status: tracked.status,
+    progressMessage: tracked.progress_message,
+    department: tracked.department_name,
+    category: tracked.category_name,
+    campus: tracked.campus_name,
+    lastUpdated: tracked.last_updated,
   };
 }
 
 /**
  * The ticket number with the proof of identity, which is how every protected
- * public request travels: the server alone decides whether they match.
+ * public request travels: the server alone decides whether they match. The
+ * notification screens are the only callers left until the tracker can check
+ * identity itself.
  */
 function identityBody(query: PublicTrackQuery): Record<string, string> {
   const body: Record<string, string> = { ticket_number: query.ticketNumber };
@@ -292,33 +217,6 @@ function identityBody(query: PublicTrackQuery): Record<string, string> {
   if (query.name) body.name = query.name;
   if (query.phone) body.phone = query.phone;
   return body;
-}
-
-/**
- * Asks the backend what happened to one report. The ticket number goes out
- * with the name and phone, or with the tracking code, in a single request;
- * the answer is either the ticket or nothing at all.
- */
-export async function lookupPublicReport(
-  query: PublicTrackQuery
-): Promise<PublicTrackOutcome> {
-  let payload: unknown;
-  try {
-    const { data } = await apiClient.post<unknown>(
-      TRACK_PATH,
-      identityBody(query)
-    );
-    payload = data;
-  } catch (error) {
-    const failure = toApiError(error);
-    if (failure.status !== null && NO_MATCH_STATUSES.includes(failure.status)) {
-      return { found: false };
-    }
-    throw failure;
-  }
-
-  const ticket = readTicket(payload);
-  return ticket ? { found: true, ticket } : { found: false };
 }
 
 /**
