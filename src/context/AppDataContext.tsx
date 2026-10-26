@@ -49,6 +49,7 @@ export interface Ticket {
   location: string;
   description: string;
   campus: string;
+  requiredBy?: string;
   status: TicketStatus;
   createdAt: string;
   assignee?: TicketAssignee;
@@ -143,6 +144,7 @@ export interface NewTicketInput {
   location: string;
   description: string;
   campus: string;
+  requiredBy?: string;
   attachments?: TicketAttachment[];
 }
 
@@ -196,19 +198,38 @@ export function mapTicketStatus(raw: string): TicketStatus {
 
 /** A row from `GET /tickets/` or `GET /tickets/bin/` → the UI ticket shape. */
 export function binTicketToTicket(dto: BinTicketDto): Ticket {
+  const title =
+    (typeof dto.title === 'string' && !/^\d+$/.test(dto.title.trim())
+      ? dto.title.trim()
+      : undefined) ||
+    dto.service_name?.trim() ||
+    'Service request';
+
   return {
     id: dto.id,
     kind: dto.kind === 'service' ? 'service' : 'incident',
     categoryId: String(dto.categoryId ?? ''),
     categoryName: dto.categoryName ?? '',
-    title: dto.title ?? '',
+    title,
     subcategory: dto.subcategory ?? '',
-    location: dto.location ?? '',
+    location: dto.service_location ?? dto.location ?? '',
     description: dto.description ?? '',
-    campus: dto.campus ?? '',
+    campus: dto.campus_name ?? String(dto.campus ?? ''),
+    requiredBy: dto.required_by ?? undefined,
     status: mapTicketStatus(dto.status),
     createdAt: dto.createdAt,
   };
+}
+
+function preserveSubmittedDetail(value: string, cached: string | undefined): string {
+  const trimmed = value.trim();
+  if (
+    cached &&
+    (!trimmed || trimmed === 'Not specified' || /^\d+$/.test(trimmed))
+  ) {
+    return cached;
+  }
+  return value;
 }
 
 /** The same row, kept in the bin with the moment it was removed. */
@@ -311,7 +332,32 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         fetchBinTickets(),
         fetchNotifications(),
       ]);
-      setTickets(mine.results.map(binTicketToTicket));
+      setTickets((previous) =>
+        mine.results.map((dto) => {
+          const ticket = binTicketToTicket(dto);
+          const cached = previous.find((item) => item.id === ticket.id);
+          if (!cached) return ticket;
+
+          return {
+            ...ticket,
+            title:
+              cached.kind === 'service'
+                ? cached.title
+                : preserveSubmittedDetail(ticket.title, cached.title),
+            categoryName: preserveSubmittedDetail(
+              ticket.categoryName,
+              cached.categoryName
+            ),
+            campus: preserveSubmittedDetail(ticket.campus, cached.campus),
+            location: preserveSubmittedDetail(ticket.location, cached.location),
+            requiredBy:
+              preserveSubmittedDetail(
+                ticket.requiredBy ?? '',
+                cached.requiredBy
+              ) || undefined,
+          };
+        })
+      );
       setDeletedTickets(bin.results.map(binTicketToDeletedTicket));
       setNotifications(alerts.map(dtoToNotification));
       loadedFromBackend.current = true;
@@ -398,6 +444,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         location: target.location,
         description: target.description,
         campus: target.campus,
+        requiredBy: target.requiredBy,
         status: target.status,
         createdAt: target.createdAt,
       };

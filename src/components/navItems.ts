@@ -22,7 +22,7 @@ export interface NavItemConfig {
  * two can never drift apart.
  */
 export const NAV_ITEMS: NavItemConfig[] = [
-  { to: '/', label: 'Home', icon: HomeIcon, end: true },
+  { to: '/staff', label: 'Home', icon: HomeIcon, end: true },
   { to: '/requests', label: 'Requests', icon: ClipboardList, end: false },
   { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
   { to: '/profile', label: 'Profile', icon: User, end: false },
@@ -44,7 +44,7 @@ export const SIDE_NAV_GROUPS: SideNavGroupConfig[] = [
   {
     label: 'Workspace',
     items: [
-      { to: '/', label: 'Home', icon: HomeIcon, end: true },
+      { to: '/staff', label: 'Home', icon: HomeIcon, end: true },
       { to: '/requests', label: 'Dashboard', icon: ClipboardList, end: false },
       { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
     ],
