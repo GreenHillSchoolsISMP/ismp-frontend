@@ -14,10 +14,10 @@ interface DashboardLayoutProps {
 
 /** Maps the current route back to its sidebar entry so the active pill follows the URL. */
 export const activeKeyForPath = (pathname: string): string | undefined => {
-  if (pathname === '/') return 'home';
+  if (pathname === '/staff') return 'home';
 
   const candidates = SIDEBAR_ITEMS.filter(
-    (item) => item.path !== '/' && (pathname === item.path || pathname.startsWith(`${item.path}/`)),
+    (item) => item.path !== '/staff' && (pathname === item.path || pathname.startsWith(`${item.path}/`)),
   ).sort((a, b) => b.path.length - a.path.length);
 
   return candidates[0]?.key;

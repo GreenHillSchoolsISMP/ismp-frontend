@@ -31,7 +31,7 @@ import {
 import { toApiError } from "../../api/client";
 import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
-import finalLogo from "../../assets/finalloggo.jpeg";
+import { StaffLogo } from "../../components/StaffLogo";
 
 export type FormMode = "incident" | "service";
 
@@ -409,11 +409,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
           </button>
 
           <div className="header-logo-wrap">
-            <img
-              src={finalLogo}
-              alt="GreenHill Schools logo"
-              className="header-logo"
-            />
+            <StaffLogo alt="GreenHill Schools logo" className="header-logo" />
             <div className="header-logo-tag">ISMP</div>
           </div>
 
