@@ -247,13 +247,16 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     return [...groups.entries()].map(([label, items]) => ({ label, items }));
   }, [subcategoriesQuery.subcategories]);
 
+  // Both modes suggest examples that belong to the selected category; the
+  // generic prompt is only a fallback for an unknown department.
   const departmentName = department?.shortName || department?.name || "";
   const titlePlaceholder =
-    mode === "incident"
-      ? INCIDENT_TITLE_PLACEHOLDERS.find(({ pattern }) =>
-          pattern.test(departmentName)
-        )?.text ?? "Please describe what happened, including relevant details..."
-      : copy.titlePlaceholder;
+    INCIDENT_TITLE_PLACEHOLDERS.find(({ pattern }) =>
+      pattern.test(departmentName)
+    )?.text ??
+    (mode === "incident"
+      ? "Please describe what happened, including relevant details..."
+      : copy.titlePlaceholder);
 
   const campusOptions = campusesQuery.options;
 
