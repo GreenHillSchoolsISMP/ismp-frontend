@@ -315,18 +315,20 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
     setContact(details);
     setSendError(null);
     setSending(true);
+    // The category is only sent when the chosen subcategory row carries one.
+    const chosen = subcategories.subcategories.find(
+      (row) => String(row.id) === draft.subcategoryId
+    );
     try {
       const sent = await submitPublicReport({
         department: Number(department.id),
+        category: chosen?.category,
         subcategory: Number(draft.subcategoryId),
+        subcategoryName: label(subcategories.options, draft.subcategoryId),
         campus: Number(draft.campusId),
-        title: `${label(subcategories.options, draft.subcategoryId) || 'Report'} at ${draft.where.trim()}`,
         location: draft.where.trim(),
         description: draft.description.trim(),
         occurredAt: isoFromLocalDateTime(draft.when),
-        latitude: draft.latitude,
-        longitude: draft.longitude,
-        accuracy: draft.accuracy,
         name: details.anonymous ? undefined : details.name.trim(),
         phone: details.anonymous
           ? undefined
