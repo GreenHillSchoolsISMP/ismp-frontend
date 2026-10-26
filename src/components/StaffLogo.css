@@ -1,0 +1,18 @@
+/* Shared staff logo badge. Callers only set the width and height. */
+.staff-logo {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #fff;
+  overflow: hidden;
+}
+
+.staff-logo__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* The artwork sits off-centre inside its own white margin, so enlarge it and
+     nudge it back to sit centred with even padding inside the circle. */
+  transform: translate(-10%, -5.9%) scale(1.5);
+}

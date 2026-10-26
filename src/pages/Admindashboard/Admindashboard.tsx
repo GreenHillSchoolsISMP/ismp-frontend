@@ -16,7 +16,7 @@ export const Admindashboard: React.FC = () => {
           <span>ISMP Admin</span>
         </div>
         <nav className="admin-nav">
-          <a href="#home" onClick={() => navigate('/')} className="admin-nav-item">Home</a>
+          <a href="#home" onClick={() => navigate('/staff')} className="admin-nav-item">Home</a>
           <a href="#dashboard" className="admin-nav-item active">Dashboard</a>
           <a href="#tickets" className="admin-nav-item">Tickets</a>
           <a href="#users" className="admin-nav-item">Users</a>
