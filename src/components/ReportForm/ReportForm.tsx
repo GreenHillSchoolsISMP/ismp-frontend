@@ -33,6 +33,7 @@ import { toApiError } from "../../api/client";
 import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
 import { StaffLogo } from "../../components/StaffLogo";
+import { ProgressBar } from "./parts/ProgressBar";
 
 export type FormMode = "incident" | "service";
 
@@ -267,6 +268,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     );
   }, [campusOptions]);
 
+  // Land the caret in the first field so keyboard users can start immediately.
+  useEffect(() => {
+    document.getElementById("title")?.focus({ preventScroll: true });
+  }, []);
+
   /* ----------------------------------------------------------- event handlers */
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -395,9 +401,53 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     onFinish?.();
   };
 
+  // Mirrors the checks in validate() so the progress bar only counts a detail
+  // once it would actually pass.
+  const filledCount = [
+    formData.title.trim().length > 0,
+    mode === "service" ? formData.category !== "" : formData.subcategory !== "",
+    formData.campus !== "",
+    formData.location.trim().length > 0,
+    formData.description.trim().length > 0,
+  ].filter(Boolean).length;
+
   /* ------------------------------------------------------------------ render */
   return (
-    <div className="form-page">
+    <div className="form-page gh-brand">
+      {/* Artwork band behind the top of the card. */}
+      <div className="form-art" aria-hidden="true">
+        <svg
+          className="form-art-curves"
+          viewBox="0 0 1200 220"
+          preserveAspectRatio="xMidYMid slice"
+          focusable="false"
+        >
+          <path
+            d="M1210 6C1044 46 962 130 782 158S470 190 300 150"
+            fill="none"
+            stroke="rgba(245,197,24,.5)"
+            strokeWidth="2"
+          />
+          <path
+            d="M1220 214C1062 170 940 96 830 14"
+            fill="none"
+            stroke="rgba(183,140,240,.45)"
+            strokeWidth="2"
+          />
+          <path
+            d="M-20 188C160 150 300 198 452 178S700 120 860 132"
+            fill="none"
+            stroke="rgba(255,255,255,.14)"
+            strokeWidth="2"
+          />
+          <circle cx="1044" cy="46" r="6" fill="#F5C518" />
+          <circle cx="782" cy="158" r="7" fill="#F5C518" />
+          <circle cx="900" cy="84" r="5" fill="#8EC5FF" />
+          <circle cx="470" cy="178" r="4" fill="#8EC5FF" />
+          <circle cx="300" cy="150" r="4" fill="#F5C518" />
+        </svg>
+      </div>
+
       <div className="form-card">
         <header className="form-header">
           <button
@@ -448,6 +498,8 @@ export const ReportForm: React.FC<ReportFormProps> = ({
             </span>
           </div>
         </div>
+
+        <ProgressBar part={1} filled={filledCount} />
 
         <form onSubmit={handleSubmit} className="incident-form" noValidate>
           {submitError && (
@@ -686,30 +738,29 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                 className="file-upload-input"
                 data-testid="file-upload-input"
               />
-              <div
-                className="file-upload-icon-wrapper"
-                data-testid="file-upload-icon"
-              >
-                <Camera size={22} />
+              <div className="file-upload-icon-wrapper" data-testid="file-upload-icon">
+                <Camera size={24} aria-hidden="true" />
               </div>
-              <p className="file-upload-title">
-                Tap to add photos or attachments
-              </p>
-              <p className="file-upload-subtitle">
-                Accepted files: {describeAcceptedTypes(attachmentRules)}. Up to{" "}
-                {attachmentRules.max_attachments} files,{" "}
-                {totalSizeMb(attachmentRules)} MB combined.
-              </p>
-              {attachmentError && (
-                <p className="error-message" role="alert">
-                  {attachmentError}
+              <div className="file-upload-copy">
+                <p className="file-upload-title">
+                  Tap to add photos or attachments
                 </p>
-              )}
-              {formData.attachments.length > 0 && (
-                <p className="file-upload-success">
-                  {formData.attachments.length} file(s) selected
+                <p className="file-upload-subtitle">
+                  Accepted files: {describeAcceptedTypes(attachmentRules)}. Up to{" "}
+                  {attachmentRules.max_attachments} files,{" "}
+                  {totalSizeMb(attachmentRules)} MB combined.
                 </p>
-              )}
+                {attachmentError && (
+                  <p className="error-message" role="alert">
+                    {attachmentError}
+                  </p>
+                )}
+                {formData.attachments.length > 0 && (
+                  <p className="file-upload-success">
+                    {formData.attachments.length} file(s) selected
+                  </p>
+                )}
+              </div>
             </div>
             {formData.attachments.length > 0 && (
               <ul className="file-upload-list" data-testid="file-upload-list">
@@ -740,8 +791,12 @@ export const ReportForm: React.FC<ReportFormProps> = ({
               className="submit-button"
               disabled={submitting}
             >
-              <Send size={18} />
-              {submitting ? "Sending…" : copy.submitLabel}
+              <span className="submit-label">
+                {submitting ? "Sending…" : copy.submitLabel}
+              </span>
+              <span className="submit-icon" aria-hidden="true">
+                <Send size={18} />
+              </span>
             </button>
           </div>
         </form>
