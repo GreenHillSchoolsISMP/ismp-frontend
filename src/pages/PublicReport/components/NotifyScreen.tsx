@@ -1,4 +1,6 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Bell } from 'lucide-react';
+import { PUBLIC_NOTIFICATIONS_ENABLED } from '../constants';
+import { NOTIFICATIONS_SOON_MESSAGE } from '../notifications';
 import type { TrackIdentity } from '../tracking';
 import { NotificationSettingsCard } from './NotificationSettingsCard';
 import { TicketSearch } from './TicketSearch';
@@ -22,7 +24,8 @@ interface NotifyScreenProps {
 
 /**
  * "Notification settings": the same search as the tracker, so nobody can change
- * how somebody else is told about their report, followed by the switches.
+ * how somebody else is told about their report, followed by the switches. While
+ * notifications are switched off it is a short "coming soon" note instead.
  */
 export function NotifyScreen({
   identity,
@@ -49,22 +52,32 @@ export function NotifyScreen({
         </div>
 
         <div className="pr-panel-body">
-          <TicketSearch
-            identity={identity}
-            lockedUntil={lockedUntil}
-            actionLabel="Open settings"
-            onConfirmIdentity={onConfirmIdentity}
-            onStartAgain={onStartAgain}
-            onAttemptFailed={onAttemptFailed}
-            onAttemptMatched={onAttemptMatched}
-            onUnlock={onUnlock}
-          >
-            {(ticket, confirmed) =>
-              confirmed ? (
-                <NotificationSettingsCard ticket={ticket} identity={confirmed} />
-              ) : null
-            }
-          </TicketSearch>
+          {PUBLIC_NOTIFICATIONS_ENABLED ? (
+            <TicketSearch
+              identity={identity}
+              lockedUntil={lockedUntil}
+              actionLabel="Open settings"
+              onConfirmIdentity={onConfirmIdentity}
+              onStartAgain={onStartAgain}
+              onAttemptFailed={onAttemptFailed}
+              onAttemptMatched={onAttemptMatched}
+              onUnlock={onUnlock}
+            >
+              {(ticket, confirmed) =>
+                confirmed ? (
+                  <NotificationSettingsCard
+                    ticket={ticket}
+                    identity={confirmed}
+                  />
+                ) : null
+              }
+            </TicketSearch>
+          ) : (
+            <div className="pr-result pr-soon">
+              <Bell className="pr-ico" aria-hidden="true" />
+              <p>{NOTIFICATIONS_SOON_MESSAGE}</p>
+            </div>
+          )}
         </div>
       </div>
     </section>

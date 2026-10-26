@@ -98,6 +98,13 @@ export function isFieldFilled(field: ReportField, draft: ReportDraft): boolean {
  */
 export const PUBLIC_IDENTITY_CHECK_ENABLED = false;
 
+/**
+ * While false, "Notification settings" opens a short "coming soon" note
+ * instead of the switches, and the settings card stays in the code for the day
+ * the backend ships the endpoints behind it.
+ */
+export const PUBLIC_NOTIFICATIONS_ENABLED = false;
+
 /** How many of the five required details are already filled in. */
 export function filledCount(draft: ReportDraft): number {
   return (
