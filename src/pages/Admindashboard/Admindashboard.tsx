@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
-import './AdminDashboard.css';
+import './Admindashboard.css';
 
 export const Admindashboard: React.FC = () => {
   const navigate = useNavigate();

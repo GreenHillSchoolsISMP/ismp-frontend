@@ -21,6 +21,7 @@ import { ChangeTicketPriority } from './pages/ChangeTicketPriority/ChangeTicketP
 import { Reports } from './pages/Reports/Reports';
 import { Team } from './pages/Team/Team';
 import { SlaEscalations } from './pages/SlaEscalations/SlaEscalations';
+import { Admindashboard } from './pages/Admindashboard/Admindashboard';
 
 export default function App() {
   return (
@@ -58,6 +59,7 @@ function StaffApp() {
             <Route path="/staff" element={<Home />} />
 
             <Route path="/dashboard" element={<SupervisorDashboard />} />
+            <Route path="/admin" element={<Admindashboard />} />
             <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
             <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
             <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />
