@@ -23,6 +23,8 @@ import { Team } from './pages/Team/Team';
 import { SlaEscalations } from './pages/SlaEscalations/SlaEscalations';
 import { Admindashboard } from './pages/Admindashboard/Admindashboard';
 
+import {Admindashboard} from './pages/Admindashboard/Admindashboard';
+
 export default function App() {
   return (
     <Routes>
@@ -67,6 +69,7 @@ function StaffApp() {
             <Route path="/reports" element={<Reports />} />
             <Route path="/team" element={<Team />} />
             <Route path="/sla-escalations" element={<SlaEscalations />} />
+            <Route path="/admin-dashboard" element={<Admindashboard />} />
 
             {/* Category pickers */}
             <Route
