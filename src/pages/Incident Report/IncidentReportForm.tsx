@@ -22,6 +22,12 @@ import {
   useDepartmentSubcategories,
   useServices,
 } from "../../hooks/useCatalogue";
+import { useAttachmentRules } from "../../hooks/useAttachmentRules";
+import {
+  checkNewAttachments,
+  describeAcceptedTypes,
+  totalSizeMb,
+} from "../../utils/attachmentRules";
 import { toApiError } from "../../api/client";
 import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
@@ -67,10 +73,6 @@ const INITIAL_DATA: IncidentFormData = {
   description: "",
   attachments: [],
 };
-
-const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
-const ATTACHMENT_SIZE_ERROR =
-  "The file uploaded is too big. Please attach a file that is less than 10MB and try submitting again.";
 
 interface FormCopy {
   heading: string;
@@ -193,6 +195,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   onOpenProfile,
 }) => {
   const copy = COPY[mode];
+  const attachmentRules = useAttachmentRules();
 
   /* ---------------------------------------------------------------- API data */
   const campusesQuery = useCampuses();
@@ -294,16 +297,19 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     }
   };
 
-  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
+ const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files ?? []);
-    const validFiles = selected.filter((file) => file.size < MAX_ATTACHMENT_SIZE);
-    const hasOversizedFile = validFiles.length !== selected.length;
+    const { files, error } = checkNewAttachments(
+      formData.attachments,
+      selected,
+      attachmentRules
+    );
 
-    setAttachmentError(hasOversizedFile ? ATTACHMENT_SIZE_ERROR : null);
-    if (validFiles.length > 0) {
+    setAttachmentError(error);
+    if (files.length > 0) {
       setFormData((prev) => ({
         ...prev,
-        attachments: [...prev.attachments, ...validFiles],
+        attachments: [...prev.attachments, ...files],
       }));
     }
     // Clear the native input so the same file can be re-selected after removal.
@@ -315,6 +321,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
       ...prev,
       attachments: prev.attachments.filter((_, i) => i !== index),
     }));
+    setAttachmentError(null);
   };
 
   const validate = (): boolean => {
@@ -356,11 +363,22 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
       setCharCount(0);
       setErrors({});
       setAttachmentError(null);
-    } catch (error) {
+    }  catch (error) {
       const apiError = toApiError(error);
-      setSubmitError(
-        apiError.message || "Something went wrong. Please try again."
-      );
+      const attachmentMessages = apiError.fields?.attachments;
+
+      if (Array.isArray(attachmentMessages) && attachmentMessages.length > 0) {
+        // Show the server's reason beside the upload box, where the user can
+        // act on it, and point to it from the top of the form.
+        setAttachmentError(attachmentMessages.join(" "));
+        setSubmitError(
+          "Your attachments could not be accepted. See the message under Photos / Attachments."
+        );
+      } else {
+        setSubmitError(
+          apiError.message || "Something went wrong. Please try again."
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -662,6 +680,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
               <input
                 type="file"
                 multiple
+                accept={attachmentRules.accept}
                 onChange={handleFileUpload}
                 className="file-upload-input"
                 data-testid="file-upload-input"
@@ -676,7 +695,9 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                 Tap to add photos or attachments
               </p>
               <p className="file-upload-subtitle">
-                You can add multiple files (photos, documents, etc.)
+                Accepted files: {describeAcceptedTypes(attachmentRules)}. Up to{" "}
+                {attachmentRules.max_attachments} files,{" "}
+                {totalSizeMb(attachmentRules)} MB combined.
               </p>
               {attachmentError && (
                 <p className="error-message" role="alert">
