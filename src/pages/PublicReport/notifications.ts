@@ -42,5 +42,9 @@ export const NOT_AVAILABLE_MESSAGE =
 /** The confirmation that the switches were stored. */
 export const NOTIFICATION_SAVED_MESSAGE = 'Notification settings saved.';
 
+/** Shown instead of the switches while notifications are switched off. */
+export const NOTIFICATIONS_SOON_MESSAGE =
+  'Getting updates by SMS, WhatsApp or email is coming soon. Keep your ticket number and check progress with Track your report.';
+
 /** How long that confirmation stays on screen. */
 export const NOTIFICATION_SAVED_MS = 3000;

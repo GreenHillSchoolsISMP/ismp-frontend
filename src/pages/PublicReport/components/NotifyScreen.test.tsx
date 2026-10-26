@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getPublicNotificationSettings,
+  savePublicNotificationSettings,
   trackPublicReport,
-  type PublicReportTicket,
 } from '../../../api/publicReport';
-import { ANONYMOUS_NOTIFICATIONS_MESSAGE } from '../notifications';
+import { NOTIFICATIONS_SOON_MESSAGE } from '../notifications';
 import { NotifyScreen } from './NotifyScreen';
 
 vi.mock('../../../api/publicReport', () => ({
@@ -15,28 +15,11 @@ vi.mock('../../../api/publicReport', () => ({
   trackPublicReport: vi.fn(),
 }));
 
-const MARY = {
-  mode: 'named',
-  name: 'Mary Nakimuli',
-  phone: '+256772123456',
-} as const;
-
-const TICKET: PublicReportTicket = {
-  ticketNumber: 'INC-2026-0317',
-  title: 'Theft at Block B',
-  status: 'In Progress',
-  progressMessage: 'A guard was posted at the gate.',
-  department: 'Security',
-  category: 'Theft',
-  campus: 'Main — Kasoa',
-  lastUpdated: '2026-10-04T09:00:00Z',
-};
-
 type Props = React.ComponentProps<typeof NotifyScreen>;
 
 function renderNotify(overrides: Partial<Props> = {}) {
   const props: Props = {
-    identity: MARY,
+    identity: null,
     lockedUntil: 0,
     onConfirmIdentity: vi.fn(),
     onHome: vi.fn(),
@@ -48,28 +31,6 @@ function renderNotify(overrides: Partial<Props> = {}) {
   };
   render(<NotifyScreen {...props} />);
   return props;
-}
-
-function ticketFound() {
-  vi.mocked(trackPublicReport).mockResolvedValue(TICKET);
-}
-
-function settingsFound() {
-  vi.mocked(getPublicNotificationSettings).mockResolvedValue({
-    status: 'found',
-    settings: {
-      phone: '+256 772 ••• 456',
-      hasEmail: true,
-      prefs: {
-        sms: true,
-        whatsapp: false,
-        email: true,
-        status: true,
-        info: true,
-        resolved: true,
-      },
-    },
-  });
 }
 
 afterEach(() => {
@@ -94,45 +55,37 @@ describe('NotifyScreen', () => {
     expect(props.onHome).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the settings of a ticket once it has been matched', async () => {
-    const user = userEvent.setup();
-    ticketFound();
-    settingsFound();
+  it('says that updates by SMS, WhatsApp or email are coming', () => {
     renderNotify();
 
-    await user.type(screen.getByLabelText('Ticket number'), 'inc-2026-0317');
-    await user.click(screen.getByRole('button', { name: /Open settings/ }));
-
-    expect(trackPublicReport).toHaveBeenCalledWith('INC-2026-0317');
-    expect(getPublicNotificationSettings).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole('switch', { name: 'SMS' })).toBeChecked();
+    expect(screen.getByText(NOTIFICATIONS_SOON_MESSAGE)).toBeInTheDocument();
   });
 
-  it('explains that an anonymous report has no notifications to set', async () => {
-    const user = userEvent.setup();
-    ticketFound();
-    renderNotify({ identity: { mode: 'anon', code: 'K7P2QX' } });
+  it('asks for no ticket and offers no switches while it is coming', () => {
+    renderNotify();
 
-    await user.type(screen.getByLabelText('Ticket number'), 'INC-2026-0298');
-    await user.click(screen.getByRole('button', { name: /Open settings/ }));
-
+    expect(screen.queryByLabelText('Ticket number')).toBeNull();
     expect(
-      await screen.findByText(ANONYMOUS_NOTIFICATIONS_MESSAGE)
-    ).toBeInTheDocument();
-    expect(getPublicNotificationSettings).not.toHaveBeenCalled();
+      screen.queryByRole('button', { name: /Open settings/ })
+    ).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 
-  it('keeps the switches away while nobody has been confirmed', async () => {
-    const user = userEvent.setup();
-    ticketFound();
-    renderNotify({ identity: null });
+  it('makes no request while it is coming', () => {
+    renderNotify();
 
-    expect(screen.getByLabelText('Ticket number')).toBeEnabled();
-    await user.type(screen.getByLabelText('Ticket number'), 'INC-2026-0317');
-    await user.click(screen.getByRole('button', { name: /Open settings/ }));
-
-    expect(trackPublicReport).toHaveBeenCalledWith('INC-2026-0317');
-    expect(screen.queryByRole('switch')).toBeNull();
+    expect(trackPublicReport).not.toHaveBeenCalled();
     expect(getPublicNotificationSettings).not.toHaveBeenCalled();
+    expect(savePublicNotificationSettings).not.toHaveBeenCalled();
+  });
+
+  it('shows the same note whoever is looking', () => {
+    renderNotify({
+      identity: { mode: 'anon', code: 'K7P2QX' },
+      lockedUntil: Date.now() + 60_000,
+    });
+
+    expect(screen.getByText(NOTIFICATIONS_SOON_MESSAGE)).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 });

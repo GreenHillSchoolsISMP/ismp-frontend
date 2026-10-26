@@ -2165,6 +2165,23 @@ textarea.pr-input {
   margin-top: 20px;
 }
 
+/* The short note that stands in for the switches until notifications ship. */
+.pr-soon {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 0;
+  font-size: 14.5px;
+}
+
+.pr-soon .pr-ico {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--ink-3);
+}
+
 .pr-prefs-note {
   margin-top: 16px;
 }

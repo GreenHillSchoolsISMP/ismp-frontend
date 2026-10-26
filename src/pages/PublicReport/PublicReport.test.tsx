@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from '../../App';
 import { apiClient } from '../../api/client';
 import { installApiMock } from '../../test/apiMock';
+import { NOTIFICATIONS_SOON_MESSAGE } from './notifications';
 import PublicReport from './PublicReport';
 
 function renderPublicReport() {
@@ -140,6 +141,8 @@ describe('Public report drawer', () => {
     expect(
       screen.getByText('Choose how we keep you updated about your report.')
     ).toBeInTheDocument();
+    expect(screen.getByText(NOTIFICATIONS_SOON_MESSAGE)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Ticket number')).toBeNull();
     expect(
       within(nav).getByRole('button', { name: 'Notification settings' })
     ).toHaveAttribute('aria-current', 'page');
