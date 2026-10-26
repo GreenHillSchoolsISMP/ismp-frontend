@@ -173,6 +173,46 @@ const INCIDENT_TITLE_PLACEHOLDERS: { pattern: RegExp; text: string }[] = [
   },
 ];
 
+/** Service examples offered for the selected category (service mode). */
+const SERVICE_TITLE_PLACEHOLDERS: { pattern: RegExp; text: string }[] = [
+  {
+    pattern: /ict|information|technology/i,
+    text: "e.g. New staff hardware provisioning, Software license / installation request, Shared folder / system access permission, Classroom A/V setup for an upcoming event",
+  },
+  {
+    pattern: /facilit/i,
+    text: "e.g. Event furniture arrangement (hall setup, extra chairs), Office or classroom painting / refurbishment, Room signage / notice board installation, Additional office furniture allocation",
+  },
+  {
+    pattern: /security/i,
+    text: "e.g. Access management: Visitor clearance pass, contractor badge provisioning, parking decal issuance; Event security detail reservation (date, location, amount of security); Extended campus access outside normal hours",
+  },
+  {
+    pattern: /transport/i,
+    text: "e.g. School bus booking for field trip or sport fixture, Special staff transit/transfer, Route adjustment for temporary student pickup",
+  },
+  {
+    pattern: /student/i,
+    text: "e.g. New student locker allocation, Student ID card replacement, Hostel / room swap request",
+  },
+  {
+    pattern: /admin/i,
+    text: "e.g. Business card / ID printing, Stationery and printer paper bulk order, Executive boardroom reservation & catering setup",
+  },
+  {
+    pattern: /\bhr\b|human resources?/i,
+    text: "e.g. Employment / salary confirmation letter, Leave application adjustments, Medical insurance dependant addition",
+  },
+  {
+    pattern: /marketing|communication|strateg/i,
+    text: "e.g. Graphic design for school events (posters, banners), Campus photographer / videographer booking",
+  },
+  {
+    pattern: /pastoral|boarding/i,
+    text: "e.g. Boarding room swap request, Boarder weekend leave / exeat pass authorisation, Special dietary notice to boarding kitchen",
+  },
+];
+
 const SelectChevron: React.FC = () => (
   <span className="input-chevron" data-testid="subcategory-chevron">
     <ChevronDown size={18} />
@@ -250,8 +290,12 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   // Both modes suggest examples that belong to the selected category; the
   // generic prompt is only a fallback for an unknown department.
   const departmentName = department?.shortName || department?.name || "";
+  const categoryPlaceholders =
+    mode === "incident"
+      ? INCIDENT_TITLE_PLACEHOLDERS
+      : SERVICE_TITLE_PLACEHOLDERS;
   const titlePlaceholder =
-    INCIDENT_TITLE_PLACEHOLDERS.find(({ pattern }) =>
+    categoryPlaceholders.find(({ pattern }) =>
       pattern.test(departmentName)
     )?.text ??
     (mode === "incident"

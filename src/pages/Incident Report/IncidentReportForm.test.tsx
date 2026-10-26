@@ -636,9 +636,65 @@ describe("Incident Report Form", () => {
 
       expect(titleInput()).toHaveAttribute(
         "placeholder",
-        "e.g. Campus outage, Classroom failure, Individual hardware"
+        "e.g. New staff hardware provisioning, Software license / installation request, Shared folder / system access permission, Classroom A/V setup for an upcoming event"
       );
     });
+
+    it.each([
+      [
+        "Facilities Management",
+        "e.g. Event furniture arrangement (hall setup, extra chairs), Office or classroom painting / refurbishment, Room signage / notice board installation, Additional office furniture allocation",
+      ],
+      [
+        "Security",
+        "e.g. Access management: Visitor clearance pass, contractor badge provisioning, parking decal issuance; Event security detail reservation (date, location, amount of security); Extended campus access outside normal hours",
+      ],
+      [
+        "Transport",
+        "e.g. School bus booking for field trip or sport fixture, Special staff transit/transfer, Route adjustment for temporary student pickup",
+      ],
+      [
+        "Student Affairs",
+        "e.g. New student locker allocation, Student ID card replacement, Hostel / room swap request",
+      ],
+      [
+        "Administration",
+        "e.g. Business card / ID printing, Stationery and printer paper bulk order, Executive boardroom reservation & catering setup",
+      ],
+      [
+        "Human Resources",
+        "e.g. Employment / salary confirmation letter, Leave application adjustments, Medical insurance dependant addition",
+      ],
+      [
+        "Marketing and Communication",
+        "e.g. Graphic design for school events (posters, banners), Campus photographer / videographer booking",
+      ],
+      [
+        "Boarding and Pastoral",
+        "e.g. Boarding room swap request, Boarder weekend leave / exeat pass authorisation, Special dietary notice to boarding kitchen",
+      ],
+    ])(
+      "uses the %s examples in the service title placeholder",
+      (name, placeholder) => {
+        renderForm({
+          mode: "service",
+          department: {
+            id: "1",
+            name,
+            description: "",
+            shortName: name,
+            image: "",
+            tagline: "",
+            about: "",
+            faqs: [],
+            icon: Laptop,
+            allowAnonymous: false,
+          },
+        });
+
+        expect(titleInput()).toHaveAttribute("placeholder", placeholder);
+      }
+    );
 
     it("falls back to the service examples for an unknown category", () => {
       renderForm({
