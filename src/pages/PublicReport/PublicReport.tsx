@@ -10,6 +10,7 @@ import { CornerPhoto, StartScreen } from './components/StartScreen';
 import { CategoriesScreen } from './components/CategoriesScreen';
 import { ReportForm } from './components/ReportForm/ReportForm';
 import { TrackScreen } from './components/TrackScreen';
+import { NotifyScreen } from './components/NotifyScreen';
 import { ConfirmIdentityModal } from './components/modals/ConfirmIdentityModal';
 import { RightSidebar, SIDEBAR_ID } from './components/RightSidebar';
 import '../../styles/brand.css';
@@ -45,6 +46,12 @@ export default function PublicReport() {
     [track.identity]
   );
 
+  /** Opens the notification settings, asking who is looking unless that is settled. */
+  const openNotify = useCallback(() => {
+    if (!track.identity) setIdentityOpen(true);
+    setScreen('notify');
+  }, [track.identity]);
+
   const handleNavigate = useCallback(
     (key: PublicNavKey) => {
       setDrawerOpen(false);
@@ -52,9 +59,13 @@ export default function PublicReport() {
         openTrack();
         return;
       }
+      if (key === 'notify') {
+        openNotify();
+        return;
+      }
       setScreen(key === 'report' ? 'categories' : key);
     },
-    [openTrack]
+    [openNotify, openTrack]
   );
 
   const confirmIdentity = (identity: TrackIdentity) => {
@@ -144,6 +155,19 @@ export default function PublicReport() {
                 track.clear();
                 setTicketToTrack(null);
               }}
+              onAttemptFailed={track.recordFailure}
+              onAttemptMatched={track.recordSuccess}
+              onUnlock={track.unlock}
+            />
+          ) : null}
+
+          {screen === 'notify' ? (
+            <NotifyScreen
+              identity={track.identity}
+              lockedUntil={track.lockedUntil}
+              onConfirmIdentity={() => setIdentityOpen(true)}
+              onHome={() => setScreen('start')}
+              onStartAgain={track.clear}
               onAttemptFailed={track.recordFailure}
               onAttemptMatched={track.recordSuccess}
               onUnlock={track.unlock}

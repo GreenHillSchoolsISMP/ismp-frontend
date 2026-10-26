@@ -333,6 +333,18 @@ function readTicket(payload: unknown): PublicReportTicket | null {
 }
 
 /**
+ * The ticket number with the proof of identity, which is how every protected
+ * public request travels: the server alone decides whether they match.
+ */
+function identityBody(query: PublicTrackQuery): Record<string, string> {
+  const body: Record<string, string> = { ticket_number: query.ticketNumber };
+  if (query.trackingCode) body.tracking_code = query.trackingCode;
+  if (query.name) body.name = query.name;
+  if (query.phone) body.phone = query.phone;
+  return body;
+}
+
+/**
  * Asks the backend what happened to one report. The ticket number goes out
  * with the name and phone, or with the tracking code, in a single request;
  * the answer is either the ticket or nothing at all.
@@ -340,14 +352,12 @@ function readTicket(payload: unknown): PublicReportTicket | null {
 export async function lookupPublicReport(
   query: PublicTrackQuery
 ): Promise<PublicTrackOutcome> {
-  const body: Record<string, string> = { ticket_number: query.ticketNumber };
-  if (query.trackingCode) body.tracking_code = query.trackingCode;
-  if (query.name) body.name = query.name;
-  if (query.phone) body.phone = query.phone;
-
   let payload: unknown;
   try {
-    const { data } = await apiClient.post<unknown>(TRACK_PATH, body);
+    const { data } = await apiClient.post<unknown>(
+      TRACK_PATH,
+      identityBody(query)
+    );
     payload = data;
   } catch (error) {
     const failure = toApiError(error);
@@ -359,6 +369,209 @@ export async function lookupPublicReport(
 
   const ticket = readTicket(payload);
   return ticket ? { found: true, ticket } : { found: false };
+}
+
+/**
+ * The switches on the notification settings screen: how updates go out, and
+ * which moments are worth a message.
+ */
+export interface NotificationPrefs {
+  sms: boolean;
+  whatsapp: boolean;
+  email: boolean;
+  /** The status moved on, e.g. work started or it went on hold. */
+  status: boolean;
+  /** The team needs more information from the person who reported. */
+  info: boolean;
+  /** The report was closed, with a short summary of what was done. */
+  resolved: boolean;
+}
+
+/** Every switch on that screen, in the order it is shown. */
+export const NOTIFICATION_PREF_KEYS = [
+  "sms",
+  "whatsapp",
+  "email",
+  "status",
+  "info",
+  "resolved",
+] as const;
+
+export type NotificationPrefKey = (typeof NOTIFICATION_PREF_KEYS)[number];
+
+/**
+ * What the screen starts from. The number arrives already masked by the
+ * server, and the address itself is never needed here, only whether one was
+ * given with the report.
+ */
+export interface PublicNotificationSettings {
+  /** The masked number updates go to, e.g. "+256 772 ••• 456". */
+  phone: string | null;
+  /** True when an email address was given with the report. */
+  hasEmail: boolean;
+  prefs: NotificationPrefs;
+}
+
+export type NotificationSettingsOutcome =
+  | { status: "found"; settings: PublicNotificationSettings }
+  | { status: "not-found" }
+  | { status: "unavailable" };
+
+export type NotificationSaveOutcome =
+  | { status: "saved"; prefs: NotificationPrefs }
+  | { status: "not-found" }
+  | { status: "unavailable" };
+
+/**
+ * TODO(backend): these two endpoints do not exist yet.
+ * `docs/public-report-backend.md` lists what they must accept and return. Until
+ * they do, development and tests work from made-up settings and a production
+ * build says the feature isn't available yet.
+ */
+const NOTIFICATION_SETTINGS_PATH = "/incidents/notification-settings/";
+const NOTIFICATION_SAVE_PATH = "/incidents/notification-settings/save/";
+
+/** Answers that mean the endpoint has not been built yet. */
+const MISSING_ENDPOINT_STATUSES = [404, 405, 501];
+
+/** Development-only settings, so the screen can be built before the backend. */
+const DEV_SETTINGS: PublicNotificationSettings = {
+  phone: "+256 772 ••• 456",
+  hasEmail: true,
+  prefs: {
+    sms: true,
+    whatsapp: false,
+    email: true,
+    status: true,
+    info: true,
+    resolved: true,
+  },
+};
+
+function readPrefs(
+  source: Record<string, unknown>,
+  hasEmail: boolean
+): NotificationPrefs {
+  const flag = (key: NotificationPrefKey, fallback: boolean) => {
+    const value = source[key];
+    return typeof value === "boolean" ? value : fallback;
+  };
+
+  return {
+    sms: flag("sms", true),
+    whatsapp: flag("whatsapp", false),
+    // Nothing to send to when no address was given, so it stays off.
+    email: hasEmail && flag("email", true),
+    status: flag("status", true),
+    info: flag("info", true),
+    resolved: flag("resolved", true),
+  };
+}
+
+function readSettings(payload: unknown): PublicNotificationSettings | null {
+  const source = readRecord(payload);
+  if (!source) return null;
+  if (source.found === false || source.exists === false) return null;
+
+  // Some replies wrap the settings in their own object; the switches may then
+  // sit at that level or one step further down under `prefs`.
+  const record = readRecord(source.settings) ?? source;
+  const nested = readRecord(record.prefs) ?? readRecord(record.preferences);
+
+  const phone = readText(
+    record,
+    "phone",
+    "phone_number",
+    "reporter_phone",
+    "masked_phone"
+  );
+  const email = readText(record, "email", "email_address", "reporter_email");
+
+  let hasEmail = Boolean(email);
+  if (typeof record.has_email === "boolean") hasEmail = record.has_email;
+  else if (typeof record.hasEmail === "boolean") hasEmail = record.hasEmail;
+
+  const mentionsSettings =
+    nested !== null ||
+    phone !== null ||
+    typeof record.has_email === "boolean" ||
+    typeof record.hasEmail === "boolean" ||
+    NOTIFICATION_PREF_KEYS.some((key) => typeof record[key] === "boolean");
+
+  // A reply that says nothing about settings is not a settings reply.
+  if (!mentionsSettings) return null;
+
+  return { phone, hasEmail, prefs: readPrefs(nested ?? record, hasEmail) };
+}
+
+/** Folds a failed settings request onto the two answers the screen knows. */
+function notificationFailure(error: unknown): "not-found" | "unavailable" {
+  const failure = toApiError(error);
+  if (
+    failure.status !== null &&
+    MISSING_ENDPOINT_STATUSES.includes(failure.status)
+  ) {
+    return "unavailable";
+  }
+  if (failure.status !== null && NO_MATCH_STATUSES.includes(failure.status)) {
+    return "not-found";
+  }
+  throw failure;
+}
+
+/**
+ * Reads the notification settings of one report. The ticket number and the
+ * proof of identity travel together, so the server alone decides whether they
+ * may be read.
+ */
+export async function getPublicNotificationSettings(
+  query: PublicTrackQuery
+): Promise<NotificationSettingsOutcome> {
+  if (import.meta.env.DEV) {
+    return { status: "found", settings: DEV_SETTINGS };
+  }
+
+  let payload: unknown;
+  try {
+    const { data } = await apiClient.post<unknown>(
+      NOTIFICATION_SETTINGS_PATH,
+      identityBody(query)
+    );
+    payload = data;
+  } catch (error) {
+    return { status: notificationFailure(error) };
+  }
+
+  const settings = readSettings(payload);
+  return settings ? { status: "found", settings } : { status: "not-found" };
+}
+
+/**
+ * Stores the switches for one report. The whole set goes up at once, so the
+ * server never has to guess what was left out.
+ */
+export async function savePublicNotificationSettings(
+  query: PublicTrackQuery,
+  prefs: NotificationPrefs
+): Promise<NotificationSaveOutcome> {
+  if (import.meta.env.DEV) {
+    return { status: "saved", prefs };
+  }
+
+  let payload: unknown;
+  try {
+    const { data } = await apiClient.post<unknown>(NOTIFICATION_SAVE_PATH, {
+      ...identityBody(query),
+      prefs,
+    });
+    payload = data;
+  } catch (error) {
+    return { status: notificationFailure(error) };
+  }
+
+  // A server that echoes the stored settings has the last word.
+  const settings = readSettings(payload);
+  return { status: "saved", prefs: settings?.prefs ?? prefs };
 }
 
 /** The sentence to show when {@link submitPublicReport} fails. */

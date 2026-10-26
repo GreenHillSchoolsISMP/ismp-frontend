@@ -3,9 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "./client";
 import {
   failureMessage,
+  getPublicNotificationSettings,
   lookupPublicReport,
   newTrackingCode,
+  savePublicNotificationSettings,
   submitPublicReport,
+  type NotificationPrefs,
   type PublicReportFields,
 } from "./publicReport";
 
@@ -47,6 +50,7 @@ function sentForm(spy: ReturnType<typeof postReturns>) {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("submitPublicReport", () => {
@@ -317,5 +321,215 @@ describe("newTrackingCode", () => {
     const codes = new Set(Array.from({ length: 40 }, () => newTrackingCode()));
 
     expect(codes.size).toBeGreaterThan(1);
+  });
+});
+
+const SWITCHES: NotificationPrefs = {
+  sms: true,
+  whatsapp: false,
+  email: true,
+  status: true,
+  info: false,
+  resolved: true,
+};
+
+describe("getPublicNotificationSettings", () => {
+  it("asks for one report's settings with the confirmed details", async () => {
+    vi.stubEnv("DEV", false);
+    const post = postReturns({
+      ticket_number: "INC-2026-0317",
+      phone: "+256 772 ••• 456",
+      email: "mary@example.com",
+      prefs: SWITCHES,
+    });
+
+    const outcome = await getPublicNotificationSettings({
+      ticketNumber: "INC-2026-0317",
+      name: "Mary Nakimuli",
+      phone: "+256772123456",
+    });
+
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0][0]).toBe("/incidents/notification-settings/");
+    expect(post.mock.calls[0][1]).toEqual({
+      ticket_number: "INC-2026-0317",
+      name: "Mary Nakimuli",
+      phone: "+256772123456",
+    });
+    expect(outcome).toEqual({
+      status: "found",
+      settings: {
+        phone: "+256 772 ••• 456",
+        hasEmail: true,
+        prefs: SWITCHES,
+      },
+    });
+  });
+
+  it("reads a reply that carries the switches on their own", async () => {
+    vi.stubEnv("DEV", false);
+    postReturns({ found: true, settings: { has_email: true, sms: false } });
+
+    const outcome = await getPublicNotificationSettings({
+      ticketNumber: "INC-2026-0317",
+      trackingCode: "K7P2QX",
+    });
+
+    expect(outcome).toEqual({
+      status: "found",
+      settings: {
+        phone: null,
+        hasEmail: true,
+        prefs: { ...SWITCHES, sms: false, info: true },
+      },
+    });
+  });
+
+  it("leaves email off when no address was given", async () => {
+    vi.stubEnv("DEV", false);
+    postReturns({ has_email: false, prefs: { email: true, sms: true } });
+
+    const outcome = await getPublicNotificationSettings({
+      ticketNumber: "INC-2026-0317",
+      name: "Mary Nakimuli",
+      phone: "+256772123456",
+    });
+
+    expect(outcome.status === "found" && outcome.settings.prefs).toEqual({
+      ...SWITCHES,
+      email: false,
+      info: true,
+    });
+  });
+
+  it("says nothing matched when the answer holds no settings", async () => {
+    vi.stubEnv("DEV", false);
+    postReturns({ found: true });
+
+    await expect(
+      getPublicNotificationSettings({ ticketNumber: "INC-2026-0000" })
+    ).resolves.toEqual({ status: "not-found" });
+  });
+
+  it("says the feature is not available yet when the endpoint is missing", async () => {
+    vi.stubEnv("DEV", false);
+    vi.spyOn(apiClient, "post").mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 404, data: {} },
+    });
+
+    await expect(
+      getPublicNotificationSettings({ ticketNumber: "INC-2026-0317" })
+    ).resolves.toEqual({ status: "unavailable" });
+  });
+
+  it("passes a server failure back to the caller", async () => {
+    vi.stubEnv("DEV", false);
+    vi.spyOn(apiClient, "post").mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 500, data: { detail: "Server error." } },
+    });
+
+    await expect(
+      getPublicNotificationSettings({ ticketNumber: "INC-2026-0317" })
+    ).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("uses made-up settings in development instead of calling the server", async () => {
+    const post = postReturns({});
+
+    const outcome = await getPublicNotificationSettings({
+      ticketNumber: "INC-2026-0317",
+      name: "Mary Nakimuli",
+      phone: "+256772123456",
+    });
+
+    expect(post).not.toHaveBeenCalled();
+    expect(outcome).toEqual({
+      status: "found",
+      settings: {
+        phone: "+256 772 ••• 456",
+        hasEmail: true,
+        prefs: { ...SWITCHES, info: true },
+      },
+    });
+  });
+});
+
+describe("savePublicNotificationSettings", () => {
+  it("sends the whole set of switches in one request", async () => {
+    vi.stubEnv("DEV", false);
+    const post = postReturns({ saved: true });
+
+    const outcome = await savePublicNotificationSettings(
+      { ticketNumber: "INC-2026-0317", name: "Mary Nakimuli", phone: "+256772123456" },
+      SWITCHES
+    );
+
+    expect(post.mock.calls[0][0]).toBe("/incidents/notification-settings/save/");
+    expect(post.mock.calls[0][1]).toEqual({
+      ticket_number: "INC-2026-0317",
+      name: "Mary Nakimuli",
+      phone: "+256772123456",
+      prefs: SWITCHES,
+    });
+    expect(outcome).toEqual({ status: "saved", prefs: SWITCHES });
+  });
+
+  it("keeps what the server stored when it echoes the settings back", async () => {
+    vi.stubEnv("DEV", false);
+    postReturns({ has_email: true, prefs: { ...SWITCHES, whatsapp: true } });
+
+    await expect(
+      savePublicNotificationSettings(
+        { ticketNumber: "INC-2026-0317", trackingCode: "K7P2QX" },
+        SWITCHES
+      )
+    ).resolves.toEqual({
+      status: "saved",
+      prefs: { ...SWITCHES, whatsapp: true },
+    });
+  });
+
+  it("says the feature is not available yet when the endpoint is missing", async () => {
+    vi.stubEnv("DEV", false);
+    vi.spyOn(apiClient, "post").mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 404, data: {} },
+    });
+
+    await expect(
+      savePublicNotificationSettings(
+        { ticketNumber: "INC-2026-0317", trackingCode: "K7P2QX" },
+        SWITCHES
+      )
+    ).resolves.toEqual({ status: "unavailable" });
+  });
+
+  it("says nothing matched when the report is not theirs", async () => {
+    vi.stubEnv("DEV", false);
+    vi.spyOn(apiClient, "post").mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 403, data: {} },
+    });
+
+    await expect(
+      savePublicNotificationSettings(
+        { ticketNumber: "INC-2026-0317", name: "Nobody", phone: "+256772123456" },
+        SWITCHES
+      )
+    ).resolves.toEqual({ status: "not-found" });
+  });
+
+  it("saves without a server in development", async () => {
+    const post = postReturns({});
+
+    await expect(
+      savePublicNotificationSettings(
+        { ticketNumber: "INC-2026-0317", trackingCode: "K7P2QX" },
+        SWITCHES
+      )
+    ).resolves.toEqual({ status: "saved", prefs: SWITCHES });
+    expect(post).not.toHaveBeenCalled();
   });
 });

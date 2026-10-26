@@ -107,6 +107,28 @@ describe('Public report drawer', () => {
       'page'
     );
   });
+
+  it('opens the notification settings from the drawer', async () => {
+    const user = userEvent.setup();
+    renderPublicReport();
+
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    await user.click(
+      within(nav).getByRole('button', { name: 'Notification settings' })
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Notification settings' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Choose how we keep you updated about your report.')
+    ).toBeInTheDocument();
+    expect(
+      within(nav).getByRole('button', { name: 'Notification settings' })
+    ).toHaveAttribute('aria-current', 'page');
+  });
 });
 
 describe('Public report start screen', () => {
