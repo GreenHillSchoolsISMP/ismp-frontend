@@ -92,7 +92,7 @@ export const FaqsIndex: React.FC = () => {
 
   return (
     <div className="page-shell faqs-page">
-      <AppHeader showBack onBack={() => navigate('/')} />
+      <AppHeader showBack onBack={() => navigate('/staff')} />
 
       <header className="faqs-head">
         <h1 className="page-title">Frequently Asked Questions</h1>

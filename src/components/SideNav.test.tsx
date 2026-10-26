@@ -19,7 +19,7 @@ function renderNav(path = '/requests') {
         <SideNavProvider>
           <AppHeader />
           <Routes>
-            <Route path="/" element={<p>dashboard page</p>} />
+            <Route path="/staff" element={<p>dashboard page</p>} />
             <Route path="/requests" element={<p>requests page</p>} />
             <Route path="/settings" element={<p>settings page</p>} />
           </Routes>
@@ -55,7 +55,7 @@ describe('Side navigation', () => {
     expect(screen.getByText('Account')).toBeInTheDocument();
 
     const expected: [string, string][] = [
-      ['Home', '/'],
+      ['Home', '/staff'],
       ['Dashboard', '/requests'],
       ['Notifications', '/notifications'],
       ['Report an incident', '/report-incident'],
@@ -117,5 +117,20 @@ describe('Side navigation', () => {
 
     expect(screen.getByText('settings page')).toBeInTheDocument();
     expect(drawer()).not.toHaveClass('is-open');
+  });
+
+  test('Home goes to the staff platform, not the public page', () => {
+    renderNav();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open navigation' })
+    );
+
+    const home = screen.getByRole('link', { name: 'Home' });
+    expect(home).toHaveAttribute('href', '/staff');
+
+    fireEvent.click(home);
+
+    expect(screen.getByText('dashboard page')).toBeInTheDocument();
   });
 });

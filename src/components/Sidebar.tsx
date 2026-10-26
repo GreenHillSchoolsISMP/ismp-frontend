@@ -31,7 +31,7 @@ export interface SidebarItem {
 }
 
 export const SIDEBAR_ITEMS: SidebarItem[] = [
-  { key: 'home',             label: 'HOME',                   icon: House,           path: '/' },
+  { key: 'home',             label: 'HOME',                   icon: House,           path: '/staff' },
   { key: 'dashboard',        label: 'Dashboard',              icon: LayoutDashboard, path: '/dashboard' },
   { key: 'change-priority',  label: 'Change ticket priority', icon: ListFilter,      path: '/change-ticket-priority' },
   { key: 'incidents',        label: 'Incidents',              icon: TriangleAlert,   path: '/incidents' },
