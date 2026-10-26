@@ -27,19 +27,25 @@ export default function App() {
     <Routes>
       {/*
         Public reporting sits outside the staff shell: it must not mount the
-        side navigation, the session providers or any staff data query.
+        side navigation, the session providers or any staff data query. It is
+        the first page people see, and /report keeps working for old links.
       */}
-      <Route
-        path="/report"
-        element={
-          <QueryClientProvider client={queryClient}>
-            <PublicReport />
-          </QueryClientProvider>
-        }
-      />
+      <Route path="/" element={<PublicReportRoute />} />
+      <Route path="/report" element={<PublicReportRoute />} />
+
+      {/* A real login page lands here later; until then staff go straight in. */}
+      <Route path="/login" element={<Navigate to="/staff" replace />} />
 
       <Route path="*" element={<StaffApp />} />
     </Routes>
+  );
+}
+
+function PublicReportRoute() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <PublicReport />
+    </QueryClientProvider>
   );
 }
 
@@ -49,7 +55,7 @@ function StaffApp() {
       <SideNavProvider>
         <div className="app-container">
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/staff" element={<Home />} />
 
             <Route path="/dashboard" element={<SupervisorDashboard />} />
             <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
