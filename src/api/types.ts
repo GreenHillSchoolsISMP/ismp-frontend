@@ -160,9 +160,13 @@ export interface IncidentSubmission {
 /** Payload used by the reporting form when submitting a service request. */
 export interface ServiceRequestSubmission {
   service: number;
-  category: string;
+  category: number;
+  campus: number;
+  title: string;
+  service_location: string;
+  required_by?: string;
   description: string;
-  reportedBy: string;
+  attachments?: File[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -299,11 +303,16 @@ export interface BinTicketDto {
   kind: "incident" | "service";
   categoryId: string;
   categoryName: string;
-  title: string;
+  title: string | number;
+  service_name?: string;
+  service?: string | number | null;
   subcategory: string;
-  location: string;
+  location?: string;
+  service_location?: string;
   description: string;
-  campus: string;
+  campus: string | number;
+  campus_name?: string;
+  required_by?: string | null;
   status: string;
   createdAt: string;
   /** `null` for live tickets — only the bin carries a removal timestamp. */

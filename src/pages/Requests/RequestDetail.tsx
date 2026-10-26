@@ -256,8 +256,12 @@ export function RequestDetail() {
       <article className="detail-sheet">
         <header className="detail-head">
           <div className="detail-head__main">
-            <span className="detail-head__label">Ticket #{' '}</span>
-            <span className="detail-head__id">{record.id}</span>
+            {record.kind !== 'service' && (
+              <>
+                <span className="detail-head__label">Ticket #{' '}</span>
+                <span className="detail-head__id">{record.id}</span>
+              </>
+            )}
             <h1>{record.title}</h1>
 
             <ul className="detail-head__meta">
