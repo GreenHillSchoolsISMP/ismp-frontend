@@ -63,7 +63,7 @@ export default function PublicReport() {
         openNotify();
         return;
       }
-      setScreen(key === 'report' ? 'categories' : key);
+      setScreen('categories');
     },
     [openNotify, openTrack]
   );

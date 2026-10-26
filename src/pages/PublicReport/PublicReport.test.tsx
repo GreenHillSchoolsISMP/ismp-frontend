@@ -16,6 +16,21 @@ function renderPublicReport() {
   );
 }
 
+function renderWithCatalogue() {
+  installApiMock();
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/report']}>
+        <PublicReport />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -154,21 +169,6 @@ describe('Public report start screen', () => {
 });
 
 describe('Public report categories screen', () => {
-  function renderWithCatalogue() {
-    installApiMock();
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-
-    return render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/report']}>
-          <PublicReport />
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-  }
-
   it('opens the team picker from the start screen button', async () => {
     const user = userEvent.setup();
     const { container } = renderWithCatalogue();
@@ -222,21 +222,6 @@ describe('Public report categories screen', () => {
 });
 
 describe('Public report form screen', () => {
-  function renderWithCatalogue() {
-    installApiMock();
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-
-    return render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/report']}>
-          <PublicReport />
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-  }
-
   async function openForm() {
     const user = userEvent.setup();
     const { container } = renderWithCatalogue();
