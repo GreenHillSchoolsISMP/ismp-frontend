@@ -56,9 +56,10 @@ interface ReportFormProps {
   onDone?: () => void;
   /**
    * Follows the report that was just sent: the details that were typed count
-   * as confirmed, so the tracker opens on the ticket straight away.
+   * as confirmed, so the tracker opens on the ticket straight away. Null when
+   * the report was anonymous, which leaves only the ticket number.
    */
-  onTrack?: (identity: TrackIdentity, ticketNumber: string) => void;
+  onTrack?: (identity: TrackIdentity | null, ticketNumber: string) => void;
 }
 
 /** Replaces any existing GPS reading so repeated taps stay idempotent. */
@@ -367,7 +368,10 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
   };
 
   /** "Track this report": clears the form, then opens the tracker on the ticket. */
-  const trackReport = (identity: TrackIdentity, ticketNumber: string) => {
+  const trackReport = (
+    identity: TrackIdentity | null,
+    ticketNumber: string
+  ) => {
     const followUp = onTrack;
     finishReport();
     followUp?.(identity, ticketNumber);
@@ -531,10 +535,11 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
           onDone={finishReport}
           onTrack={
             onTrack
-              ? () => {
-                  const identity = identityFromReceipt(receipt, contact);
-                  if (identity) trackReport(identity, receipt.ticketNumber);
-                }
+              ? () =>
+                  trackReport(
+                    identityFromReceipt(receipt, contact),
+                    receipt.ticketNumber
+                  )
               : undefined
           }
         />

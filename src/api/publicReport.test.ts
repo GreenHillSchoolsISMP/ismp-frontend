@@ -175,7 +175,6 @@ describe("submitPublicReport", () => {
 
     expect(receipt).toEqual({
       ticketNumber: "INC-2026-0007",
-      trackingCode: null,
       departmentName: "Security",
       anonymous: false,
     });

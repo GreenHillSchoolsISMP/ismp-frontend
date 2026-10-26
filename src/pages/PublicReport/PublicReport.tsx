@@ -137,7 +137,7 @@ export default function PublicReport() {
               }}
               onTrack={(identity, ticketNumber) => {
                 setDepartment(null);
-                track.confirm(identity);
+                if (identity) track.confirm(identity);
                 setTicketToTrack(ticketNumber);
                 setScreen('track');
               }}
