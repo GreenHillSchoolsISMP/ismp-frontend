@@ -10,7 +10,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { LifeBuoy, X } from 'lucide-react';
 import { useNotifications } from '../context/AppDataContext';
 import { SIDE_NAV_GROUPS } from './navItems';
-import logo from '../assets/finalloggo.jpeg';
+import { StaffLogo } from './StaffLogo';
 import './SideNav.css';
 
 interface SideNavState {
@@ -57,14 +57,9 @@ const SideNav: React.FC = () => {
             <X size={18} strokeWidth={2.2} aria-hidden="true" />
           </button>
 
-          <Link
-            to="/"
-            className="side-nav__brand"
-            aria-label="GreenHill ISMP home"
-            onClick={close}
-          >
-            <img src={logo} alt="" className="side-nav__logo" />
-          </Link>
+          <div className="side-nav__brand">
+            <StaffLogo alt="" className="side-nav__logo" />
+          </div>
         </div>
 
         <nav className="side-nav__nav" aria-label="Sections">

@@ -1,10 +1,13 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IncidentReportForm } from "./IncidentReportForm";
 import type { IncidentFormData } from "./types";
+import type { Department } from "../../data/departments";
 import { installApiMock } from "../../test/apiMock";
+import { Laptop, Shield as Security } from "lucide-react";
+import { AxiosError } from "axios";
 
 type SubmitHandler = (data: IncidentFormData) => Promise<string | void>;
 
@@ -16,6 +19,7 @@ function renderForm(props: {
   onSubmit?: SubmitHandler;
   departmentId?: string;
   mode?: "incident" | "service";
+  department?: Department;
 } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -69,6 +73,15 @@ async function chooseSubcategory(
   await user.selectOptions(subcategorySelect(), subcategoryId);
 }
 
+async function chooseCampus(user: ReturnType<typeof userEvent.setup>) {
+  await waitFor(() =>
+    expect(
+      screen.getByRole("option", { name: /Greenhill Kibuli/i })
+    ).toBeInTheDocument()
+  );
+  await user.selectOptions(campusSelect(), "1");
+}
+
 /** Fills in every required field with values the API mock accepts. */
 async function fillRequiredFields(
   user: ReturnType<typeof userEvent.setup>,
@@ -76,6 +89,7 @@ async function fillRequiredFields(
 ) {
   await user.type(titleInput(), title);
   await chooseSubcategory(user, "101");
+  await chooseCampus(user);
   await user.type(locationInput(), "Room 12");
   await user.type(descriptionInput(), "The projector will not turn on");
 }
@@ -129,29 +143,172 @@ describe("Incident Report Form", () => {
       ).toBeInTheDocument();
     });
 
-    it("records the parent category of the chosen subcategory", async () => {
+    it("keeps the incident title placeholder based on the selected department", async () => {
       const user = userEvent.setup();
-      renderForm();
+      renderForm({
+        department: {
+          id: "1",
+          name: "Information and Communication Technology",
+          description: "",
+          shortName: "ICT",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+          icon: Laptop,
+          allowAnonymous: false,
+        },
+      });
 
       await chooseSubcategory(user, "100");
 
       expect(subcategorySelect()).toHaveValue("100");
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. Campus outage, Classroom failure, Individual hardware"
+      );
       await chooseSubcategory(user, "101");
       expect(subcategorySelect()).toHaveValue("101");
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. Campus outage, Classroom failure, Individual hardware"
+      );
       expect(SUBCATEGORY_PARENT["101"]).toBe("11");
     });
+
+    it("uses the selected non-ICT department in the incident title placeholder", () => {
+      renderForm({
+        departmentId: "3",
+        department: {
+          id: "3",
+          name: "Security",
+          description: "",
+          shortName: "Security",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+          icon: Security,
+          allowAnonymous: false
+        },
+      });
+
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management"
+      );
+    });
+
+    it("uses the generic prompt in the description placeholder for ICT", () => {
+      renderForm({
+        department: {
+          id: "1",
+          name: "Information and Communication Technology",
+          description: "",
+          shortName: "ICT",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+          icon: Laptop,
+          allowAnonymous: false,
+        },
+      });
+
+      expect(descriptionInput()).toHaveAttribute(
+        "placeholder",
+        "Please describe what happened, including relevant details..."
+      );
+    });
+
+    it("uses the generic prompt in the description placeholder for Facilities", () => {
+      renderForm({
+        departmentId: "4",
+        department: {
+          id: "4",
+          name: "Facilities Management",
+          description: "",
+          shortName: "Facilities",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+          icon: Laptop,
+          allowAnonymous: false,
+        },
+      });
+
+      expect(descriptionInput()).toHaveAttribute(
+        "placeholder",
+        "Please describe what happened, including relevant details..."
+      );
+    });
+
+    it.each([
+      [
+        "Security",
+        "e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management",
+      ],
+      [
+        "Transport",
+        "e.g. Active Transit Breakdown, Scheduled Run Unavailability, Fleet Maintenance/Repair, Route & Schedule Changes",
+      ],
+      [
+        "Student Life",
+        "e.g. Student Health / Crisis, Disciplinary & Behaviour Case, Welfare Inquiries & Requests",
+      ],
+      [
+        "Administration",
+        "e.g. Core Exam / Academic Blocker, Executive Meeting Logistics, Document Processing & Records, General Office Supplies",
+      ],
+      [
+        "HR",
+        "e.g. Payroll/ Contract Blocker, Physical altercation, Accidents (on/off campus), Onboarding/ Covering, Staff Disciplinary/ Grievance/ Lack of compliance, Routine Inquiries & Records",
+      ],
+      [
+        "Marketing",
+        "e.g. Severe Brand / PR Emergency, Escalated Parent Relations, Digital Platform Outage",
+      ],
+      [
+        "Pastoral",
+        "e.g. Residential Emergency, Living Condition Failure, Pastoral & Matron Care Issue",
+      ],
+    ])(
+      "uses the %s examples in the incident title placeholder",
+      (name, placeholder) => {
+        renderForm({
+          department: {
+            id: "1",
+            name,
+            description: "",
+            shortName: name,
+            image: "",
+            tagline: "",
+            about: "",
+            faqs: [],
+            icon: Laptop,
+            allowAnonymous: false,
+          },
+        });
+
+        expect(titleInput()).toHaveAttribute("placeholder", placeholder);
+      }
+    );
   });
 
   //  CAMPUS DROPDOWN
   describe("Campus dropdown", () => {
-    it("preselects the first campus returned by the API", async () => {
+    it("prompts the user to select a campus", async () => {
       renderForm();
 
       await waitFor(() => {
-        expect(campusSelect()).toHaveValue("1");
+        expect(
+          screen.getByRole("option", { name: /Greenhill Kibuli/i })
+        ).toBeInTheDocument();
       });
+      expect(campusSelect()).toHaveValue("");
       expect(
-        screen.getByRole("option", { name: /Greenhill Kibuli/i })
+        screen.getByRole("option", { name: "Select a campus" })
       ).toBeInTheDocument();
     });
   });
@@ -188,6 +345,7 @@ describe("Incident Report Form", () => {
 
       await user.type(titleInput(), "Bullying in hallway");
       await chooseSubcategory(user, "101");
+      await chooseCampus(user);
       await user.type(locationInput(), "Hallway B");
       await user.type(
         descriptionInput(),
@@ -267,6 +425,86 @@ describe("Incident Report Form", () => {
 
   // Attachments
   describe("Attachment removal", () => {
+    it("shows the server's attachment message next to the upload field", async () => {
+      const user = userEvent.setup();
+      const serverMessage =
+        "The file contents do not match the declared file type.";
+      const handleSubmit = vi.fn<SubmitHandler>().mockRejectedValue(
+        new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, undefined, {
+          status: 400,
+          statusText: "Bad Request",
+          headers: {},
+          config: {} as never,
+          data: { attachments: [serverMessage] },
+        })
+      );
+
+      renderForm({ onSubmit: handleSubmit });
+
+      await user.upload(
+        screen.getByTestId("file-upload-input"),
+        new File(["photo"], "photo.png", { type: "image/png" })
+      );
+      await fillRequiredFields(user);
+      await user.click(screen.getByRole("button", { name: /submit incident/i }));
+
+      expect(await screen.findByText(serverMessage)).toBeInTheDocument();
+      expect(
+        screen.getByText(/attachments could not be accepted/i)
+      ).toBeInTheDocument();
+    });
+
+    it("rejects unaccepted file types, lists the accepted ones, and keeps valid files", async () => {
+      // applyAccept: false mimics a user choosing "All files" in the picker.
+      const user = userEvent.setup({ applyAccept: false });
+      renderForm();
+
+      await user.upload(screen.getByTestId("file-upload-input"), [
+        new File(["small"], "small.png", { type: "image/png" }),
+        new File(["MZ"], "setup.exe", { type: "application/octet-stream" }),
+      ]);
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /"setup\.exe" is not accepted\. Accepted files: JPG, JPEG, PNG, PDF/
+      );
+      expect(screen.getByText("small.png")).toBeInTheDocument();
+      expect(screen.queryByText("setup.exe")).not.toBeInTheDocument();
+    });
+
+    it("clears the file error after a valid file is selected", async () => {
+      const user = userEvent.setup({ applyAccept: false });
+      renderForm();
+
+      await user.upload(
+        screen.getByTestId("file-upload-input"),
+        new File(["MZ"], "setup.exe", { type: "application/octet-stream" })
+      );
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+
+      await user.upload(
+        screen.getByTestId("file-upload-input"),
+        new File(["small"], "small.png", { type: "image/png" })
+      );
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByText("small.png")).toBeInTheDocument();
+    });
+
+    it("accepts a file larger than the old 10 MB limit", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await user.upload(
+        screen.getByTestId("file-upload-input"),
+        new File([new Uint8Array(11 * 1024 * 1024)], "large.pdf", {
+          type: "application/pdf",
+        })
+      );
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByText("large.pdf")).toBeInTheDocument();
+    });
+
     it("lists every uploaded file with a remove button", async () => {
       const user = userEvent.setup();
       renderForm();
@@ -386,6 +624,49 @@ describe("Incident Report Form", () => {
         expect(
           screen.getByRole("option", { name: "New ID Badge" })
         ).toBeInTheDocument()
+      );
+    });
+
+    it("submits the optional required-by date with service form data", async () => {
+      const user = userEvent.setup();
+      const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("REQ-TEST-1");
+      renderForm({ mode: "service", onSubmit: handleSubmit });
+
+      await user.type(titleInput(), "New staff ID badge");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: "New ID Badge" })
+        ).toBeInTheDocument()
+      );
+      await user.selectOptions(serviceSelect(), "20");
+      await chooseCampus(user);
+      await user.type(locationInput(), "Administration block");
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
+
+      const requiredBy = screen.getByLabelText(/required by/i);
+      const requestedTime = new Date(Date.now() + 60 * 60 * 1000);
+      const localRequestedTime = new Date(
+        requestedTime.getTime() - requestedTime.getTimezoneOffset() * 60_000
+      )
+        .toISOString()
+        .slice(0, 16);
+      fireEvent.change(requiredBy, { target: { value: localRequestedTime } });
+
+      expect(requiredBy).toHaveAttribute("min");
+      expect(requiredBy).not.toBeRequired();
+
+      await user.click(screen.getByRole("button", { name: /submit request/i }));
+
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
+      expect(handleSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "New staff ID badge",
+          category: "20",
+          campus: "1",
+          location: "Administration block",
+          required_by: localRequestedTime,
+          description: "Replacement for a damaged badge",
+        })
       );
     });
   });

@@ -5,7 +5,14 @@ import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import { installApiMock } from './test/apiMock';
 
-describe('App', () => {
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>
+  );
+
+describe('App routes', () => {
   beforeEach(() => {
     installApiMock();
   });
@@ -15,13 +22,55 @@ describe('App', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders the Home page', () => {
-    render(
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>
-    );
+  it('serves the public report page at the root path', () => {
+    renderAt('/');
+
+    expect(
+      screen.getByRole('heading', { name: /Report an incident/ })
+    ).toBeInTheDocument();
+    // No staff shell around the public page.
+    expect(document.querySelector('.app-container')).toBeNull();
+    expect(
+      screen.queryByText(/What do you need help with today/i)
+    ).not.toBeInTheDocument();
+    // The public crest is untouched by the staff logo change.
+    expect(document.querySelector('.staff-logo')).toBeNull();
+  });
+
+  it('keeps the public report page at /report', () => {
+    renderAt('/report');
+
+    expect(
+      screen.getByRole('heading', { name: /Report an incident/ })
+    ).toBeInTheDocument();
+    expect(document.querySelector('.app-container')).toBeNull();
+  });
+
+  it('serves the staff home at /staff', () => {
+    renderAt('/staff');
+
     // Looking for the main greeting text to confirm Home loaded
-    expect(screen.getByText(/What do you need help with today/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/What do you need help with today/i)
+    ).toBeInTheDocument();
+    expect(document.querySelector('.app-container')).not.toBeNull();
+  });
+
+  it('sends /login to the staff home', async () => {
+    renderAt('/login');
+
+    expect(
+      await screen.findByText(/What do you need help with today/i)
+    ).toBeInTheDocument();
+    expect(document.querySelector('.app-container')).not.toBeNull();
+  });
+
+  it('sends unknown paths to the public report page', async () => {
+    renderAt('/no-such-page');
+
+    expect(
+      await screen.findByRole('heading', { name: /Report an incident/ })
+    ).toBeInTheDocument();
+    expect(document.querySelector('.app-container')).toBeNull();
   });
 });
