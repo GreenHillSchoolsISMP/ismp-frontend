@@ -325,6 +325,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
       ...prev,
       attachments: prev.attachments.filter((_, i) => i !== index),
     }));
+    setAttachmentError(null);
   };
 
   const validate = (): boolean => {
@@ -366,11 +367,22 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
       setCharCount(0);
       setErrors({});
       setAttachmentError(null);
-    } catch (error) {
+    }  catch (error) {
       const apiError = toApiError(error);
-      setSubmitError(
-        apiError.message || "Something went wrong. Please try again."
-      );
+      const attachmentMessages = apiError.fields?.attachments;
+
+      if (Array.isArray(attachmentMessages) && attachmentMessages.length > 0) {
+        // Show the server's reason beside the upload box, where the user can
+        // act on it, and point to it from the top of the form.
+        setAttachmentError(attachmentMessages.join(" "));
+        setSubmitError(
+          "Your attachments could not be accepted. See the message under Photos / Attachments."
+        );
+      } else {
+        setSubmitError(
+          apiError.message || "Something went wrong. Please try again."
+        );
+      }
     } finally {
       setSubmitting(false);
     }
