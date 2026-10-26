@@ -410,33 +410,30 @@ describe("Incident Report Form", () => {
 
   // Attachments
   describe("Attachment removal", () => {
-    it("rejects files that are 10 MB or larger and keeps smaller files", async () => {
-      const user = userEvent.setup();
+    it("rejects unaccepted file types, lists the accepted ones, and keeps valid files", async () => {
+      // applyAccept: false mimics a user choosing "All files" in the picker.
+      const user = userEvent.setup({ applyAccept: false });
       renderForm();
 
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["small"], "small.png", { type: "image/png" }),
-        new File([new Uint8Array(10 * 1024 * 1024)], "large.pdf", {
-          type: "application/pdf",
-        }),
+        new File(["MZ"], "setup.exe", { type: "application/octet-stream" }),
       ]);
 
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "The file uploaded is too big. Please attach a file that is less than 10MB and try submitting again."
+        /"setup\.exe" is not accepted\. Accepted files: JPG, JPEG, PNG, PDF/
       );
       expect(screen.getByText("small.png")).toBeInTheDocument();
-      expect(screen.queryByText("large.pdf")).not.toBeInTheDocument();
+      expect(screen.queryByText("setup.exe")).not.toBeInTheDocument();
     });
 
-    it("clears the file size error after a valid file is selected", async () => {
-      const user = userEvent.setup();
+    it("clears the file error after a valid file is selected", async () => {
+      const user = userEvent.setup({ applyAccept: false });
       renderForm();
 
       await user.upload(
         screen.getByTestId("file-upload-input"),
-        new File([new Uint8Array(10 * 1024 * 1024)], "large.pdf", {
-          type: "application/pdf",
-        })
+        new File(["MZ"], "setup.exe", { type: "application/octet-stream" })
       );
       expect(screen.getByRole("alert")).toBeInTheDocument();
 
@@ -449,6 +446,21 @@ describe("Incident Report Form", () => {
       expect(screen.getByText("small.png")).toBeInTheDocument();
     });
 
+    it("accepts a file larger than the old 10 MB limit", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await user.upload(
+        screen.getByTestId("file-upload-input"),
+        new File([new Uint8Array(11 * 1024 * 1024)], "large.pdf", {
+          type: "application/pdf",
+        })
+      );
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByText("large.pdf")).toBeInTheDocument();
+    });
+    
     it("lists every uploaded file with a remove button", async () => {
       const user = userEvent.setup();
       renderForm();
