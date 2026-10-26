@@ -43,12 +43,6 @@
 .gh-sidebar-logo {
   width: 92px;
   height: 92px;
-  box-sizing: border-box;
-  padding: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: #fff;
-  object-fit: contain;
   box-shadow: 0 8px 20px rgba(6, 20, 46, 0.32);
 }
 
@@ -136,7 +130,6 @@
   .gh-sidebar-logo {
     width: 44px;
     height: 44px;
-    padding: 3px;
   }
 
   .gh-sidebar-brand-name { display: none; }

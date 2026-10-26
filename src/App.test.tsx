@@ -33,6 +33,8 @@ describe('App routes', () => {
     expect(
       screen.queryByText(/What do you need help with today/i)
     ).not.toBeInTheDocument();
+    // The public crest is untouched by the staff logo change.
+    expect(document.querySelector('.staff-logo')).toBeNull();
   });
 
   it('keeps the public report page at /report', () => {

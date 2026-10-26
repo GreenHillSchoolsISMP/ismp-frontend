@@ -10,7 +10,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { LifeBuoy, X } from 'lucide-react';
 import { useNotifications } from '../context/AppDataContext';
 import { SIDE_NAV_GROUPS } from './navItems';
-import logo from '../assets/finalloggo.jpeg';
+import { StaffLogo } from './StaffLogo';
 import './SideNav.css';
 
 interface SideNavState {
@@ -58,7 +58,7 @@ const SideNav: React.FC = () => {
           </button>
 
           <div className="side-nav__brand">
-            <img src={logo} alt="" className="side-nav__logo" />
+            <StaffLogo alt="" className="side-nav__logo" />
           </div>
         </div>
 
