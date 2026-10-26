@@ -421,6 +421,27 @@ describe("Incident Report Form", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("uses the selected category in the service title placeholder", () => {
+      renderForm({
+        mode: "service",
+        department: {
+          id: "1",
+          name: "Information and Communication Technology",
+          description: "",
+          shortName: "ICT",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+        },
+      });
+
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. ICT issue affecting [location]"
+      );
+    });
+
     it("offers the services the API returns", async () => {
       renderForm({ mode: "service" });
 

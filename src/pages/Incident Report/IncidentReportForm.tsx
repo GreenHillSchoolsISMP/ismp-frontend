@@ -202,10 +202,9 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     return [...groups.entries()].map(([label, items]) => ({ label, items }));
   }, [subcategoriesQuery.subcategories]);
 
-  const titlePlaceholder =
-    mode === "incident" && department
-      ? `e.g. ${department.shortName || department.name} issue affecting [location]`
-      : copy.titlePlaceholder;
+  const titlePlaceholder = department
+    ? `e.g. ${department.shortName || department.name} issue affecting [location]`
+    : copy.titlePlaceholder;
 
   const campusOptions = campusesQuery.options;
 
