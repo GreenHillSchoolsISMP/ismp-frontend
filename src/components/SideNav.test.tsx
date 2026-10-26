@@ -19,7 +19,7 @@ function renderNav(path = '/requests') {
         <SideNavProvider>
           <AppHeader />
           <Routes>
-            <Route path="/" element={<p>dashboard page</p>} />
+            <Route path="/staff" element={<p>dashboard page</p>} />
             <Route path="/requests" element={<p>requests page</p>} />
             <Route path="/settings" element={<p>settings page</p>} />
           </Routes>
@@ -55,7 +55,7 @@ describe('Side navigation', () => {
     expect(screen.getByText('Account')).toBeInTheDocument();
 
     const expected: [string, string][] = [
-      ['Home', '/'],
+      ['Home', '/staff'],
       ['Dashboard', '/requests'],
       ['Notifications', '/notifications'],
       ['Report an incident', '/report-incident'],
@@ -80,6 +80,39 @@ describe('Side navigation', () => {
     expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass(
       'is-active'
     );
+  });
+
+  test('the logos in the top bar and drawer are plain images, not links', () => {
+    renderNav();
+
+    const headerLogo = document.querySelector('.app-header__logo');
+    expect(headerLogo).not.toBeNull();
+    expect(headerLogo?.closest('a')).toBeNull();
+    expect(headerLogo?.closest('button')).toBeNull();
+
+    const drawerLogo = document.querySelector('.side-nav__logo');
+    expect(drawerLogo).not.toBeNull();
+    expect(drawerLogo?.closest('a')).toBeNull();
+    expect(drawerLogo?.closest('button')).toBeNull();
+
+    expect(
+      screen.queryByRole('link', { name: 'GreenHill ISMP home' })
+    ).not.toBeInTheDocument();
+  });
+
+  test('both logos use the circular staff badge and the new logo file', () => {
+    renderNav();
+
+    for (const selector of ['.app-header__logo', '.side-nav__logo']) {
+      const badge = document.querySelector(selector);
+      expect(badge).not.toBeNull();
+      expect(badge).toHaveClass('staff-logo');
+
+      const image = badge?.querySelector('img');
+      expect(image).not.toBeNull();
+      expect(image).toHaveClass('staff-logo__image');
+      expect(image?.getAttribute('src')).toContain('ISMPlog');
+    }
   });
 
   test('the header button opens the drawer and Escape closes it', () => {
@@ -117,5 +150,20 @@ describe('Side navigation', () => {
 
     expect(screen.getByText('settings page')).toBeInTheDocument();
     expect(drawer()).not.toHaveClass('is-open');
+  });
+
+  test('Home goes to the staff platform, not the public page', () => {
+    renderNav();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open navigation' })
+    );
+
+    const home = screen.getByRole('link', { name: 'Home' });
+    expect(home).toHaveAttribute('href', '/staff');
+
+    fireEvent.click(home);
+
+    expect(screen.getByText('dashboard page')).toBeInTheDocument();
   });
 });

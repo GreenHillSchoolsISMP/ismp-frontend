@@ -1,3 +1,15 @@
+import {
+  Briefcase,
+  Bus,
+  GraduationCap,
+  Heart,
+  Laptop,
+  Megaphone,
+  Shield,
+  Users,
+  Wrench,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import ictImage from "../assets/ict.png";
 import securityImage from "../assets/security.png";
 import facilitiesImage from "../assets/facilities mgt.png";
@@ -36,6 +48,13 @@ export interface Department {
   tagline: string;
   about: string;
   faqs: Faq[];
+  /** Icon used wherever the department is listed as a choice. */
+  icon: LucideIcon;
+  /**
+   * Whether a report for this department may be submitted without a name.
+   * Only the teams that regularly handle sensitive reports offer it.
+   */
+  allowAnonymous: boolean;
 }
 
 interface DepartmentVisual {
@@ -44,6 +63,8 @@ interface DepartmentVisual {
   image: string;
   tagline: string;
   about: string;
+  icon: LucideIcon;
+  allowAnonymous: boolean;
 }
 
 const VISUALS: DepartmentVisual[] = [
@@ -54,6 +75,8 @@ const VISUALS: DepartmentVisual[] = [
     tagline: "Devices, network and classroom technology",
     about:
       "The ICT team keeps the school running: laptops, projectors, Wi-Fi, printers and every account you use.",
+    icon: Laptop,
+    allowAnonymous: false,
   },
   {
     pattern: /facilit/i,
@@ -62,6 +85,8 @@ const VISUALS: DepartmentVisual[] = [
     tagline: "Buildings, furniture and repairs",
     about:
       "Facilities looks after the buildings, furniture, plumbing, electrical fittings and general repairs.",
+    icon: Wrench,
+    allowAnonymous: false,
   },
   {
     pattern: /security/i,
@@ -70,6 +95,8 @@ const VISUALS: DepartmentVisual[] = [
     tagline: "Safety, access control and campus patrols",
     about:
       "Security handles access badges, visitor control, lockers, patrols and any safety concern on campus.",
+    icon: Shield,
+    allowAnonymous: true,
   },
   {
     pattern: /transport/i,
@@ -78,6 +105,8 @@ const VISUALS: DepartmentVisual[] = [
     tagline: "Bus schedules, routes and trips",
     about:
       "Transport manages school buses, routes, pick-up and drop-off, and transport for school trips.",
+    icon: Bus,
+    allowAnonymous: false,
   },
   {
     pattern: /student/i,
@@ -86,6 +115,8 @@ const VISUALS: DepartmentVisual[] = [
     tagline: "Student welfare and discipline",
     about:
       "Student Affairs supports student wellbeing, behaviour, clubs, dormitory life and general student enquiries.",
+    icon: GraduationCap,
+    allowAnonymous: true,
   },
   {
     pattern: /marketing|communication/i,
@@ -94,6 +125,8 @@ const VISUALS: DepartmentVisual[] = [
     tagline: "Brand, events and public information",
     about:
       "Marketing manages the school brand, publications, social media, events and internal communications.",
+    icon: Megaphone,
+    allowAnonymous: false,
   },
   {
     pattern: /pastoral|boarding/i,
@@ -102,6 +135,8 @@ const VISUALS: DepartmentVisual[] = [
     tagline: "Wellbeing, guidance and support",
     about:
       "Pastoral Care offers guidance, counselling and support for students, families and staff.",
+    icon: Heart,
+    allowAnonymous: true,
   },
   {
     pattern: /\bhr\b|human resource/i,
@@ -110,6 +145,8 @@ const VISUALS: DepartmentVisual[] = [
     tagline: "Staff records, leave and payroll",
     about:
       "HR looks after staff records, leave, payroll queries, contracts and professional development.",
+    icon: Users,
+    allowAnonymous: true,
   },
   {
     pattern: /admin/i,
@@ -118,6 +155,8 @@ const VISUALS: DepartmentVisual[] = [
     tagline: "Front office, records and general enquiries",
     about:
       "Administration runs the front office, school records, admissions paperwork and general enquiries.",
+    icon: Briefcase,
+    allowAnonymous: false,
   },
 ];
 
@@ -126,6 +165,8 @@ const FALLBACK_VISUAL: Omit<DepartmentVisual, "pattern"> = {
   image: administrationImage,
   tagline: "How can we help?",
   about: "",
+  icon: Briefcase,
+  allowAnonymous: false,
 };
 
 /** Resolve presentation metadata for a backend department by its name. */

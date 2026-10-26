@@ -11,6 +11,8 @@ export interface IncidentFormData {
   /** Backend campus id. */
   campus: string;
   location: string;
+  /** Optional local date-time requested for service fulfilment. */
+  required_by: string;
   description: string;
   attachments: File[];
 }
@@ -21,6 +23,7 @@ export interface IncidentFormErrors {
   subcategory?: string;
   campus?: string;
   location?: string;
+  required_by?: string;
   description?: string;
 }
 

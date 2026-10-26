@@ -1,10 +1,11 @@
 
 import "./IncidentReportForm.css";
-import React, { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import React, { ChangeEvent, FormEvent, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Building2,
   Camera,
+  CalendarClock,
   CheckCircle2,
   ChevronDown,
   FileText,
@@ -21,10 +22,16 @@ import {
   useDepartmentSubcategories,
   useServices,
 } from "../../hooks/useCatalogue";
+import { useAttachmentRules } from "../../hooks/useAttachmentRules";
+import {
+  checkNewAttachments,
+  describeAcceptedTypes,
+  totalSizeMb,
+} from "../../utils/attachmentRules";
 import { toApiError } from "../../api/client";
 import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
-import finalLogo from "../../assets/finalloggo.jpeg";
+import { StaffLogo } from "../../components/StaffLogo";
 
 export type FormMode = "incident" | "service";
 
@@ -62,6 +69,7 @@ const INITIAL_DATA: IncidentFormData = {
   subcategory: "",
   campus: "",
   location: "",
+  required_by: "",
   description: "",
   attachments: [],
 };
@@ -126,11 +134,55 @@ const COPY: Record<FormMode, FormCopy> = {
   },
 };
 
+const INCIDENT_TITLE_PLACEHOLDERS: { pattern: RegExp; text: string }[] = [
+  {
+    pattern: /ict|information|technology/i,
+    text: "e.g. Campus outage, Classroom failure, Individual hardware",
+  },
+  {
+    pattern: /facilit/i,
+    text: "e.g. Critical Utility breakdown, Health and structural Hazards, Routine and maintenance/Repair",
+  },
+  {
+    pattern: /security/i,
+    text: "e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management",
+  },
+  {
+    pattern: /transport/i,
+    text: "e.g. Active Transit Breakdown, Scheduled Run Unavailability, Fleet Maintenance/Repair, Route & Schedule Changes",
+  },
+  {
+    pattern: /student/i,
+    text: "e.g. Student Health / Crisis, Disciplinary & Behaviour Case, Welfare Inquiries & Requests",
+  },
+  {
+    pattern: /admin/i,
+    text: "e.g. Core Exam / Academic Blocker, Executive Meeting Logistics, Document Processing & Records, General Office Supplies",
+  },
+  {
+    pattern: /\bhr\b|human resources?/i,
+    text: "e.g. Payroll/ Contract Blocker, Physical altercation, Accidents (on/off campus), Onboarding/ Covering, Staff Disciplinary/ Grievance/ Lack of compliance, Routine Inquiries & Records",
+  },
+  {
+    pattern: /marketing|strateg/i,
+    text: "e.g. Severe Brand / PR Emergency, Escalated Parent Relations, Digital Platform Outage",
+  },
+  {
+    pattern: /pastoral|boarding/i,
+    text: "e.g. Residential Emergency, Living Condition Failure, Pastoral & Matron Care Issue",
+  },
+];
+
 const SelectChevron: React.FC = () => (
   <span className="input-chevron" data-testid="subcategory-chevron">
     <ChevronDown size={18} />
   </span>
 );
+
+function toLocalDateTimeValue(date: Date): string {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
+}
 
 export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   mode = "incident",
@@ -143,6 +195,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   onOpenProfile,
 }) => {
   const copy = COPY[mode];
+  const attachmentRules = useAttachmentRules();
 
   /* ---------------------------------------------------------------- API data */
   const campusesQuery = useCampuses();
@@ -168,6 +221,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   const [successOpen, setSuccessOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
 
   /* ------------------------------------------------------- derived dropdowns */
   // Service mode still needs a "category" select (the list of services);
@@ -193,16 +247,15 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     return [...groups.entries()].map(([label, items]) => ({ label, items }));
   }, [subcategoriesQuery.subcategories]);
 
-  const campusOptions = campusesQuery.options;
+  const departmentName = department?.shortName || department?.name || "";
+  const titlePlaceholder =
+    mode === "incident"
+      ? INCIDENT_TITLE_PLACEHOLDERS.find(({ pattern }) =>
+          pattern.test(departmentName)
+        )?.text ?? "Please describe what happened, including relevant details..."
+      : copy.titlePlaceholder;
 
-  // Preselect the first campus returned by the backend.
-  useEffect(() => {
-    const [first] = campusOptions;
-    if (!first) return;
-    setFormData((prev) =>
-      prev.campus ? prev : { ...prev, campus: first.value }
-    );
-  }, [campusOptions]);
+  const campusOptions = campusesQuery.options;
 
   /* ----------------------------------------------------------- event handlers */
   const handleChange = (
@@ -235,12 +288,19 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     }
   };
 
-  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
+ const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files ?? []);
-    if (selected.length > 0) {
+    const { files, error } = checkNewAttachments(
+      formData.attachments,
+      selected,
+      attachmentRules
+    );
+
+    setAttachmentError(error);
+    if (files.length > 0) {
       setFormData((prev) => ({
         ...prev,
-        attachments: [...prev.attachments, ...selected],
+        attachments: [...prev.attachments, ...files],
       }));
     }
     // Clear the native input so the same file can be re-selected after removal.
@@ -252,6 +312,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
       ...prev,
       attachments: prev.attachments.filter((_, i) => i !== index),
     }));
+    setAttachmentError(null);
   };
 
   const validate = (): boolean => {
@@ -267,6 +328,13 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     if (!formData.location.trim()) next.location = "Location is required";
     if (!formData.description.trim())
       next.description = "Description is required";
+    if (
+      mode === "service" &&
+      formData.required_by &&
+      new Date(formData.required_by).getTime() < Date.now()
+    ) {
+      next.required_by = "Required-by date and time cannot be in the past";
+    }
 
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -285,11 +353,23 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
       setFormData(INITIAL_DATA);
       setCharCount(0);
       setErrors({});
-    } catch (error) {
+      setAttachmentError(null);
+    }  catch (error) {
       const apiError = toApiError(error);
-      setSubmitError(
-        apiError.message || "Something went wrong. Please try again."
-      );
+      const attachmentMessages = apiError.fields?.attachments;
+
+      if (Array.isArray(attachmentMessages) && attachmentMessages.length > 0) {
+        // Show the server's reason beside the upload box, where the user can
+        // act on it, and point to it from the top of the form.
+        setAttachmentError(attachmentMessages.join(" "));
+        setSubmitError(
+          "Your attachments could not be accepted. See the message under Photos / Attachments."
+        );
+      } else {
+        setSubmitError(
+          apiError.message || "Something went wrong. Please try again."
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -320,11 +400,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
           </button>
 
           <div className="header-logo-wrap">
-            <img
-              src={finalLogo}
-              alt="GreenHill Schools logo"
-              className="header-logo"
-            />
+            <StaffLogo alt="GreenHill Schools logo" className="header-logo" />
             <div className="header-logo-tag">ISMP</div>
           </div>
 
@@ -356,7 +432,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
           <h1 className="form-title">{copy.heading}</h1>
           <p className="form-subtitle">{copy.subtitle}</p>
           <div className="form-department">
-            <span className="form-department__label">Department</span>
+            <span className="form-department__label">Category</span>
             <span className="form-department__value">
               {department?.name ?? "Loading…"}
             </span>
@@ -385,7 +461,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                 type="text"
                 value={formData.title}
                 onChange={handleChange}
-                placeholder={copy.titlePlaceholder}
+                placeholder={titlePlaceholder}
                 className={`form-input ${errors.title ? "has-error" : ""}`}
               />
             </div>
@@ -509,6 +585,33 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
             {errors.campus && <p className="error-message">{errors.campus}</p>}
           </div>
 
+          {mode === "service" && (
+            <div className="form-group">
+              <label htmlFor="required_by" className="form-label">
+                Required by (optional)
+              </label>
+              <div className="input-wrapper">
+                <span className="input-icon">
+                  <CalendarClock size={18} />
+                </span>
+                <input
+                  id="required_by"
+                  name="required_by"
+                  type="datetime-local"
+                  value={formData.required_by}
+                  min={toLocalDateTimeValue(new Date())}
+                  onChange={handleChange}
+                  className={`form-input ${
+                    errors.required_by ? "has-error" : ""
+                  }`}
+                />
+              </div>
+              {errors.required_by && (
+                <p className="error-message">{errors.required_by}</p>
+              )}
+            </div>
+          )}
+
           {/* Location */}
           <div className="form-group">
             <label htmlFor="location" className="form-label">
@@ -568,6 +671,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
               <input
                 type="file"
                 multiple
+                accept={attachmentRules.accept}
                 onChange={handleFileUpload}
                 className="file-upload-input"
                 data-testid="file-upload-input"
@@ -582,8 +686,15 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                 Tap to add photos or attachments
               </p>
               <p className="file-upload-subtitle">
-                You can add multiple files (photos, documents, etc.)
+                Accepted files: {describeAcceptedTypes(attachmentRules)}. Up to{" "}
+                {attachmentRules.max_attachments} files,{" "}
+                {totalSizeMb(attachmentRules)} MB combined.
               </p>
+              {attachmentError && (
+                <p className="error-message" role="alert">
+                  {attachmentError}
+                </p>
+              )}
               {formData.attachments.length > 0 && (
                 <p className="file-upload-success">
                   {formData.attachments.length} file(s) selected

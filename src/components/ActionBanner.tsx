@@ -25,5 +25,3 @@ export const ActionBanner: React.FC<ActionBannerProps> = ({ onAssign, onEscalate
     </div>
   </div>
 );
-
-export default ActionBanner;
