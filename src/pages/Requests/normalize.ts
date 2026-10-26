@@ -48,11 +48,12 @@ export interface RawIncident {
 export interface RawServiceRequest {
   id: number;
   ticketNumber: string;
-  title?: string | null;
+  title?: string | number | null;
   description?: string | null;
   status: string;
   service_name?: string | null;
-  category?: number | null;
+  category?: number | string | null;
+  category_name?: string | null;
   campus_name?: string | null;
   service_location?: string | null;
   urgency?: string | null;
@@ -211,7 +212,14 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
   const status = mapStatus(raw.status);
   const createdAt = raw.createdAt;
   const updatedAt = raw.updatedAt ?? createdAt;
-  const title = raw.title?.trim() || raw.service_name?.trim() || 'Service request';
+  const submittedTitle =
+    typeof raw.title === 'string' ? raw.title.trim() : '';
+  const title =
+    (submittedTitle && !/^\d+$/.test(submittedTitle)
+      ? submittedTitle
+      : undefined) ||
+    raw.service_name?.trim() ||
+    'Service request';
   const reporter = raw.reportedBy?.trim() || 'You';
 
   const approvalState: ApprovalState | undefined =
@@ -223,11 +231,21 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
           ? 'pending'
           : undefined;
 
+  const categoryName = raw.category_name?.trim();
+  const categoryValue =
+    typeof raw.category === 'string' ? raw.category.trim() : raw.category;
+
   return {
     id: raw.ticketNumber,
     kind: 'service',
     title,
-    category: raw.service_name ?? 'Service request',
+    category:
+      (categoryName && !/^\d+$/.test(categoryName) ? categoryName : undefined) ||
+      (typeof categoryValue === 'string' && !/^\d+$/.test(categoryValue)
+        ? categoryValue
+        : undefined) ||
+      raw.service_name?.trim() ||
+      'Service request',
     service: raw.service_name ?? undefined,
     location: raw.service_location ?? raw.campus_name ?? 'Not specified',
     status,

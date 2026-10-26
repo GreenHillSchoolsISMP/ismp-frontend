@@ -5,7 +5,7 @@ export type MetricTone = 'blue' | 'rose' | 'amber' | 'green';
 
 interface MetricCardProps {
   title: string;
-  value: number | string;
+  value: number;
   trend: string;
   trendType: 'up' | 'down';
   icon: LucideIcon;
@@ -35,5 +35,3 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     </span>
   </div>
 );
-
-export default MetricCard;

@@ -1,9 +1,10 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IncidentReportForm } from "./IncidentReportForm";
 import type { IncidentFormData } from "./types";
+import type { Department } from "../../data/departments";
 import { installApiMock } from "../../test/apiMock";
 
 type SubmitHandler = (data: IncidentFormData) => Promise<string | void>;
@@ -16,6 +17,7 @@ function renderForm(props: {
   onSubmit?: SubmitHandler;
   departmentId?: string;
   mode?: "incident" | "service";
+  department?: Department;
 } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -129,16 +131,56 @@ describe("Incident Report Form", () => {
       ).toBeInTheDocument();
     });
 
-    it("records the parent category of the chosen subcategory", async () => {
+    it("keeps the incident title placeholder based on the selected department", async () => {
       const user = userEvent.setup();
-      renderForm();
+      renderForm({
+        department: {
+          id: "1",
+          name: "Information and Communication Technology",
+          description: "",
+          shortName: "ICT",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+        },
+      });
 
       await chooseSubcategory(user, "100");
 
       expect(subcategorySelect()).toHaveValue("100");
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. ICT issue affecting [location]"
+      );
       await chooseSubcategory(user, "101");
       expect(subcategorySelect()).toHaveValue("101");
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. ICT issue affecting [location]"
+      );
       expect(SUBCATEGORY_PARENT["101"]).toBe("11");
+    });
+
+    it("uses the selected non-ICT department in the incident title placeholder", () => {
+      renderForm({
+        departmentId: "3",
+        department: {
+          id: "3",
+          name: "Security",
+          description: "",
+          shortName: "Security",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+        },
+      });
+
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. Security issue affecting [location]"
+      );
     });
   });
 
@@ -386,6 +428,48 @@ describe("Incident Report Form", () => {
         expect(
           screen.getByRole("option", { name: "New ID Badge" })
         ).toBeInTheDocument()
+      );
+    });
+
+    it("submits the optional required-by date with service form data", async () => {
+      const user = userEvent.setup();
+      const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("REQ-TEST-1");
+      renderForm({ mode: "service", onSubmit: handleSubmit });
+
+      await user.type(titleInput(), "New staff ID badge");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: "New ID Badge" })
+        ).toBeInTheDocument()
+      );
+      await user.selectOptions(serviceSelect(), "20");
+      await user.type(locationInput(), "Administration block");
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
+
+      const requiredBy = screen.getByLabelText(/required by/i);
+      const requestedTime = new Date(Date.now() + 60 * 60 * 1000);
+      const localRequestedTime = new Date(
+        requestedTime.getTime() - requestedTime.getTimezoneOffset() * 60_000
+      )
+        .toISOString()
+        .slice(0, 16);
+      fireEvent.change(requiredBy, { target: { value: localRequestedTime } });
+
+      expect(requiredBy).toHaveAttribute("min");
+      expect(requiredBy).not.toBeRequired();
+
+      await user.click(screen.getByRole("button", { name: /submit request/i }));
+
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
+      expect(handleSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "New staff ID badge",
+          category: "20",
+          campus: "1",
+          location: "Administration block",
+          required_by: localRequestedTime,
+          description: "Replacement for a damaged badge",
+        })
       );
     });
   });

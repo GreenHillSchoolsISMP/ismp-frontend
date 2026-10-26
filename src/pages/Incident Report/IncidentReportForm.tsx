@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Building2,
   Camera,
+  CalendarClock,
   CheckCircle2,
   ChevronDown,
   FileText,
@@ -62,6 +63,7 @@ const INITIAL_DATA: IncidentFormData = {
   subcategory: "",
   campus: "",
   location: "",
+  required_by: "",
   description: "",
   attachments: [],
 };
@@ -132,6 +134,11 @@ const SelectChevron: React.FC = () => (
   </span>
 );
 
+function toLocalDateTimeValue(date: Date): string {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
+}
+
 export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   mode = "incident",
   departmentId,
@@ -192,6 +199,11 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     }
     return [...groups.entries()].map(([label, items]) => ({ label, items }));
   }, [subcategoriesQuery.subcategories]);
+
+  const titlePlaceholder =
+    mode === "incident" && department
+      ? `e.g. ${department.shortName || department.name} issue affecting [location]`
+      : copy.titlePlaceholder;
 
   const campusOptions = campusesQuery.options;
 
@@ -267,6 +279,13 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     if (!formData.location.trim()) next.location = "Location is required";
     if (!formData.description.trim())
       next.description = "Description is required";
+    if (
+      mode === "service" &&
+      formData.required_by &&
+      new Date(formData.required_by).getTime() < Date.now()
+    ) {
+      next.required_by = "Required-by date and time cannot be in the past";
+    }
 
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -356,7 +375,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
           <h1 className="form-title">{copy.heading}</h1>
           <p className="form-subtitle">{copy.subtitle}</p>
           <div className="form-department">
-            <span className="form-department__label">Department</span>
+            <span className="form-department__label">Category</span>
             <span className="form-department__value">
               {department?.name ?? "Loading…"}
             </span>
@@ -385,7 +404,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                 type="text"
                 value={formData.title}
                 onChange={handleChange}
-                placeholder={copy.titlePlaceholder}
+                placeholder={titlePlaceholder}
                 className={`form-input ${errors.title ? "has-error" : ""}`}
               />
             </div>
@@ -508,6 +527,33 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
             </div>
             {errors.campus && <p className="error-message">{errors.campus}</p>}
           </div>
+
+          {mode === "service" && (
+            <div className="form-group">
+              <label htmlFor="required_by" className="form-label">
+                Required by (optional)
+              </label>
+              <div className="input-wrapper">
+                <span className="input-icon">
+                  <CalendarClock size={18} />
+                </span>
+                <input
+                  id="required_by"
+                  name="required_by"
+                  type="datetime-local"
+                  value={formData.required_by}
+                  min={toLocalDateTimeValue(new Date())}
+                  onChange={handleChange}
+                  className={`form-input ${
+                    errors.required_by ? "has-error" : ""
+                  }`}
+                />
+              </div>
+              {errors.required_by && (
+                <p className="error-message">{errors.required_by}</p>
+              )}
+            </div>
+          )}
 
           {/* Location */}
           <div className="form-group">

@@ -245,6 +245,13 @@ export default function TicketDetailPage() {
             label="Submitted"
             value={formatSubmitted(ticket.createdAt)}
           />
+          {ticket.requiredBy && (
+            <Fact
+              icon={CalendarClock}
+              label="Required by"
+              value={formatSubmitted(ticket.requiredBy)}
+            />
+          )}
         </dl>
       </section>
 

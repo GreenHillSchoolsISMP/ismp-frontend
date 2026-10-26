@@ -117,6 +117,10 @@ export const FIXTURES = {
     },
   ] as PopularDepartmentDto[],
 
+  serviceCategories: [
+    { id: 35, name: "Access Control", description: "Access and badges" },
+  ],
+
   popularFaqs: [
     {
       id: 1,
@@ -356,7 +360,10 @@ export const FIXTURES = {
   /** `GET /service-requests/<ticket_number>/` — the full record. */
   serviceDetail: {
     ticketNumber: "SRV-TEST-1",
+    title: "35",
     service_name: "New ID Badge",
+    category: 35,
+    category_name: "35",
     status: "IN_PROGRESS",
     description: "Replacement badge after a name change.",
     campus_name: "Greenhill Kibuli",
@@ -397,6 +404,8 @@ export function installApiMock() {
     if (url === "/tickets/bin/") return { data: FIXTURES.bin };
     if (url === "/tickets/") return { data: FIXTURES.bin };
     if (url === "/categories/") return { data: FIXTURES.categories };
+    if (url === "/service-categories/")
+      return { data: FIXTURES.serviceCategories };
 
     // The "My Requests" page reads both history endpoints.
     if (url === "/incidents/history/") return { data: FIXTURES.incidentHistory };
