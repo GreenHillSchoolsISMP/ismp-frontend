@@ -46,21 +46,21 @@ describe('App routes', () => {
     expect(document.querySelector('.app-container')).toBeNull();
   });
 
-  it('serves the staff home at /staff', () => {
+  it('serves the staff home at /staff', async () => {
     renderAt('/staff');
 
-    // Looking for the main greeting text to confirm Home loaded
+    // Staff pages load on demand, so wait for the greeting to confirm Home.
     expect(
-      screen.getByText(/What do you need help with today/i)
+      await screen.findByText(/What do you need help with today/i)
     ).toBeInTheDocument();
     expect(document.querySelector('.app-container')).not.toBeNull();
   });
 
-  it('serves the admin dashboard at /admin', () => {
+  it('serves the admin dashboard at /admin', async () => {
     renderAt('/admin');
 
     expect(
-      screen.getByRole('heading', { name: /Admin Dashboard/i })
+      await screen.findByRole('heading', { name: /Admin Dashboard/i })
     ).toBeInTheDocument();
     expect(document.querySelector('.admin-dashboard-wrapper')).not.toBeNull();
   });
