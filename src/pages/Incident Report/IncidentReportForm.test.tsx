@@ -309,6 +309,45 @@ describe("Incident Report Form", () => {
 
   // Attachments
   describe("Attachment removal", () => {
+    it("rejects files that are 10 MB or larger and keeps smaller files", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await user.upload(screen.getByTestId("file-upload-input"), [
+        new File(["small"], "small.png", { type: "image/png" }),
+        new File([new Uint8Array(10 * 1024 * 1024)], "large.pdf", {
+          type: "application/pdf",
+        }),
+      ]);
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "The file uploaded is too big. Please attach a file that is less than 10MB and try submitting again."
+      );
+      expect(screen.getByText("small.png")).toBeInTheDocument();
+      expect(screen.queryByText("large.pdf")).not.toBeInTheDocument();
+    });
+
+    it("clears the file size error after a valid file is selected", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await user.upload(
+        screen.getByTestId("file-upload-input"),
+        new File([new Uint8Array(10 * 1024 * 1024)], "large.pdf", {
+          type: "application/pdf",
+        })
+      );
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+
+      await user.upload(
+        screen.getByTestId("file-upload-input"),
+        new File(["small"], "small.png", { type: "image/png" })
+      );
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByText("small.png")).toBeInTheDocument();
+    });
+
     it("lists every uploaded file with a remove button", async () => {
       const user = userEvent.setup();
       renderForm();
