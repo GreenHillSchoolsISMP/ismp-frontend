@@ -132,6 +132,45 @@ const COPY: Record<FormMode, FormCopy> = {
   },
 };
 
+const DESCRIPTION_PLACEHOLDERS: { pattern: RegExp; text: string }[] = [
+  {
+    pattern: /ict|information|technology/i,
+    text: "Describe the ICT issue (e.g. campus outage, classroom failure, individual hardware)...",
+  },
+  {
+    pattern: /facilit/i,
+    text: "Describe the facilities issue (e.g. critical utility breakdown, health and structural hazards, routine maintenance/repair)...",
+  },
+  {
+    pattern: /security/i,
+    text: "Describe the security issue (e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management)...",
+  },
+  {
+    pattern: /transport/i,
+    text: "Describe the transport issue (e.g. Active Transit Breakdown, Scheduled Run Unavailability, Fleet Maintenance/Repair, Route & Schedule Changes)...",
+  },
+  {
+    pattern: /student/i,
+    text: "Describe the Student Affairs issue (e.g. Student Health / Crisis, Disciplinary & Behaviour Case, Welfare Inquiries & Requests)...",
+  },
+  {
+    pattern: /admin/i,
+    text: "Describe the Administration issue (e.g. Core Exam / Academic Blocker, Executive Meeting Logistics, Document Processing & Records, General Office Supplies)...",
+  },
+  {
+    pattern: /\bhr\b|human resources?/i,
+    text: "Describe the HR issue (e.g. Payroll/ Contract Blocker, Physical altercation, Accidents (on/off campus), Onboarding/ Covering, Staff Disciplinary/ Grievance/ Lack of compliance, Routine Inquiries & Records)...",
+  },
+  {
+    pattern: /marketing|strateg/i,
+    text: "Describe the Marketing issue (e.g. Severe Brand / PR Emergency, Escalated Parent Relations, Digital Platform Outage)...",
+  },
+  {
+    pattern: /pastoral|boarding/i,
+    text: "Describe the Boarding/Pastoral issue (e.g. Residential Emergency, Living Condition Failure, Pastoral & Matron Care Issue)...",
+  },
+];
+
 const SelectChevron: React.FC = () => (
   <span className="input-chevron" data-testid="subcategory-chevron">
     <ChevronDown size={18} />
@@ -209,6 +248,14 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     mode === "incident" && department
       ? `e.g. ${department.shortName || department.name} issue affecting [location]`
       : copy.titlePlaceholder;
+
+  const departmentName = department?.shortName || department?.name || "";
+  const descriptionPlaceholder =
+    mode === "incident"
+      ? DESCRIPTION_PLACEHOLDERS.find(({ pattern }) =>
+          pattern.test(departmentName)
+        )?.text ?? "Please describe what happened, including relevant details..."
+      : "Please describe what happened, including relevant details...";
 
   const campusOptions = campusesQuery.options;
 
@@ -605,7 +652,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                 onChange={handleChange}
                 maxLength={1000}
                 rows={4}
-                placeholder="Please describe what happened, including relevant details..."
+                placeholder={descriptionPlaceholder}
                 className={`form-textarea ${
                   errors.description ? "has-error" : ""
                 }`}
