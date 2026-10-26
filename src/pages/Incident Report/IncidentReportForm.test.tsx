@@ -617,6 +617,52 @@ describe("Incident Report Form", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("uses the selected category in the service title placeholder", () => {
+      renderForm({
+        mode: "service",
+        department: {
+          id: "1",
+          name: "Information and Communication Technology",
+          description: "",
+          shortName: "ICT",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+          icon: Laptop,
+          allowAnonymous: false,
+        },
+      });
+
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. Campus outage, Classroom failure, Individual hardware"
+      );
+    });
+
+    it("falls back to the service examples for an unknown category", () => {
+      renderForm({
+        mode: "service",
+        department: {
+          id: "9",
+          name: "Library Services",
+          description: "",
+          shortName: "Library",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+          icon: Laptop,
+          allowAnonymous: false,
+        },
+      });
+
+      expect(titleInput()).toHaveAttribute(
+        "placeholder",
+        "e.g. Extra chairs for assembly, new ID badge..."
+      );
+    });
+
     it("offers the services the API returns", async () => {
       renderForm({ mode: "service" });
 
