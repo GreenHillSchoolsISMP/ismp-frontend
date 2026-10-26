@@ -325,7 +325,6 @@ const SWITCHES: NotificationPrefs = {
 
 describe("getPublicNotificationSettings", () => {
   it("asks for one report's settings with the confirmed details", async () => {
-    vi.stubEnv("DEV", false);
     const post = postReturns({
       ticket_number: "INC-2026-0317",
       phone: "+256 772 ••• 456",
@@ -357,7 +356,6 @@ describe("getPublicNotificationSettings", () => {
   });
 
   it("reads a reply that carries the switches on their own", async () => {
-    vi.stubEnv("DEV", false);
     postReturns({ found: true, settings: { has_email: true, sms: false } });
 
     const outcome = await getPublicNotificationSettings({
@@ -376,7 +374,6 @@ describe("getPublicNotificationSettings", () => {
   });
 
   it("leaves email off when no address was given", async () => {
-    vi.stubEnv("DEV", false);
     postReturns({ has_email: false, prefs: { email: true, sms: true } });
 
     const outcome = await getPublicNotificationSettings({
@@ -393,7 +390,6 @@ describe("getPublicNotificationSettings", () => {
   });
 
   it("says nothing matched when the answer holds no settings", async () => {
-    vi.stubEnv("DEV", false);
     postReturns({ found: true });
 
     await expect(
@@ -402,7 +398,6 @@ describe("getPublicNotificationSettings", () => {
   });
 
   it("says the feature is not available yet when the endpoint is missing", async () => {
-    vi.stubEnv("DEV", false);
     vi.spyOn(apiClient, "post").mockRejectedValue({
       isAxiosError: true,
       response: { status: 404, data: {} },
@@ -414,7 +409,6 @@ describe("getPublicNotificationSettings", () => {
   });
 
   it("passes a server failure back to the caller", async () => {
-    vi.stubEnv("DEV", false);
     vi.spyOn(apiClient, "post").mockRejectedValue({
       isAxiosError: true,
       response: { status: 500, data: { detail: "Server error." } },
@@ -425,30 +419,32 @@ describe("getPublicNotificationSettings", () => {
     ).rejects.toMatchObject({ status: 500 });
   });
 
-  it("uses made-up settings in development instead of calling the server", async () => {
-    const post = postReturns({});
+  it("never invents settings, even in development", async () => {
+    vi.stubEnv("DEV", true);
+    const post = postReturns({
+      has_email: true,
+      prefs: { ...SWITCHES, whatsapp: true },
+    });
 
     const outcome = await getPublicNotificationSettings({
       ticketNumber: "INC-2026-0317",
-      name: "Mary Nakimuli",
-      phone: "+256772123456",
+      trackingCode: "K7P2QX",
     });
 
-    expect(post).not.toHaveBeenCalled();
-    expect(outcome).toEqual({
-      status: "found",
-      settings: {
-        phone: "+256 772 ••• 456",
-        hasEmail: true,
-        prefs: { ...SWITCHES, info: true },
-      },
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0][1]).toEqual({
+      ticket_number: "INC-2026-0317",
+      tracking_code: "K7P2QX",
+    });
+    expect(outcome.status === "found" && outcome.settings.prefs).toEqual({
+      ...SWITCHES,
+      whatsapp: true,
     });
   });
 });
 
 describe("savePublicNotificationSettings", () => {
   it("sends the whole set of switches in one request", async () => {
-    vi.stubEnv("DEV", false);
     const post = postReturns({ saved: true });
 
     const outcome = await savePublicNotificationSettings(
@@ -467,7 +463,6 @@ describe("savePublicNotificationSettings", () => {
   });
 
   it("keeps what the server stored when it echoes the settings back", async () => {
-    vi.stubEnv("DEV", false);
     postReturns({ has_email: true, prefs: { ...SWITCHES, whatsapp: true } });
 
     await expect(
@@ -482,7 +477,6 @@ describe("savePublicNotificationSettings", () => {
   });
 
   it("says the feature is not available yet when the endpoint is missing", async () => {
-    vi.stubEnv("DEV", false);
     vi.spyOn(apiClient, "post").mockRejectedValue({
       isAxiosError: true,
       response: { status: 404, data: {} },
@@ -497,7 +491,6 @@ describe("savePublicNotificationSettings", () => {
   });
 
   it("says nothing matched when the report is not theirs", async () => {
-    vi.stubEnv("DEV", false);
     vi.spyOn(apiClient, "post").mockRejectedValue({
       isAxiosError: true,
       response: { status: 403, data: {} },
@@ -511,7 +504,8 @@ describe("savePublicNotificationSettings", () => {
     ).resolves.toEqual({ status: "not-found" });
   });
 
-  it("saves without a server in development", async () => {
+  it("saves through the server, even in development", async () => {
+    vi.stubEnv("DEV", true);
     const post = postReturns({});
 
     await expect(
@@ -520,6 +514,6 @@ describe("savePublicNotificationSettings", () => {
         SWITCHES
       )
     ).resolves.toEqual({ status: "saved", prefs: SWITCHES });
-    expect(post).not.toHaveBeenCalled();
+    expect(post).toHaveBeenCalledTimes(1);
   });
 });
