@@ -56,6 +56,15 @@ describe('App routes', () => {
     expect(document.querySelector('.app-container')).not.toBeNull();
   });
 
+  it('serves the admin dashboard at /admin', () => {
+    renderAt('/admin');
+
+    expect(
+      screen.getByRole('heading', { name: /Admin Dashboard/i })
+    ).toBeInTheDocument();
+    expect(document.querySelector('.admin-layout')).not.toBeNull();
+  });
+
   it('sends /login to the staff home', async () => {
     renderAt('/login');
 
