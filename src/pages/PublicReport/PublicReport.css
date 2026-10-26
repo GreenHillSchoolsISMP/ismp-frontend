@@ -2305,6 +2305,10 @@ textarea.pr-input {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pr-acc > button .pr-chevron {
+    transition: none;
+  }
+
   .pr-switch i,
   .pr-switch i::after,
   .pr-toast {
