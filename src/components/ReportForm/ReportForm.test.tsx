@@ -73,15 +73,34 @@ async function chooseSubcategory(
   await user.selectOptions(subcategorySelect(), subcategoryId);
 }
 
-/** Fills in every required field with values the API mock accepts. */
-async function fillRequiredFields(
+const nextButton = () => screen.getByRole("button", { name: /^next$/i });
+const backButton = () => screen.getByRole("button", { name: /^back$/i });
+const submitButton = (label = /submit (incident|request)/i) =>
+  screen.getByRole("button", { name: label });
+
+/** Answers the required part-1 fields so Next can move on. */
+async function answerPartOne(
   user: ReturnType<typeof userEvent.setup>,
   title = "Broken projector"
 ) {
   await user.type(titleInput(), title);
   await chooseSubcategory(user, "101");
+}
+
+/** Answers the required part-2 fields. */
+async function answerPartTwo(user: ReturnType<typeof userEvent.setup>) {
   await user.type(locationInput(), "Room 12");
   await user.type(descriptionInput(), "The projector will not turn on");
+}
+
+/** Fills in every required field with values the API mock accepts. */
+async function fillRequiredFields(
+  user: ReturnType<typeof userEvent.setup>,
+  title = "Broken projector"
+) {
+  await answerPartOne(user, title);
+  await user.click(nextButton());
+  await answerPartTwo(user);
 }
 
 describe("Incident Report Form", () => {
@@ -189,7 +208,8 @@ describe("Incident Report Form", () => {
       );
     });
 
-    it("uses the generic prompt in the description placeholder for ICT", () => {
+    it("uses the generic prompt in the description placeholder for ICT", async () => {
+      const user = userEvent.setup();
       renderForm({
         department: {
           id: "1",
@@ -205,15 +225,22 @@ describe("Incident Report Form", () => {
         },
       });
 
+      await answerPartOne(user);
+      await user.click(nextButton());
+
       expect(descriptionInput()).toHaveAttribute(
         "placeholder",
         "Please describe what happened, including relevant details..."
       );
     });
 
-    it("uses the generic prompt in the description placeholder for Facilities", () => {
+    it("uses the generic prompt in the description placeholder for Facilities", async () => {
+      const user = userEvent.setup();
       renderForm({
-        departmentId: "4",
+        // The API fixture has no subcategories for department 4, so part 1 can
+        // never be completed there. The placeholder only depends on the
+        // department name, which is what this test is about.
+        departmentId: "1",
         department: {
           id: "4",
           name: "Facilities Management",
@@ -227,6 +254,9 @@ describe("Incident Report Form", () => {
           allowAnonymous: false,
         },
       });
+
+      await answerPartOne(user);
+      await user.click(nextButton());
 
       expect(descriptionInput()).toHaveAttribute(
         "placeholder",
@@ -306,9 +336,8 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm();
 
-      await user.click(
-        screen.getByRole("button", { name: /submit incident/i })
-      );
+      // Part 1 is checked on its own first: Next cannot leave it empty.
+      await user.click(nextButton());
 
       await waitFor(() => {
         expect(
@@ -317,6 +346,17 @@ describe("Incident Report Form", () => {
         expect(
           screen.getByText(/please select a subcategory/i)
         ).toBeInTheDocument();
+      });
+      expect(
+        screen.queryByText(/location is required/i)
+      ).not.toBeInTheDocument();
+
+      // Completing part 1 reveals the part-2 fields and their own errors.
+      await answerPartOne(user);
+      await user.click(nextButton());
+      await user.click(submitButton());
+
+      await waitFor(() => {
         expect(screen.getByText(/location is required/i)).toBeInTheDocument();
         expect(
           screen.getByText(/description is required/i)
@@ -332,15 +372,15 @@ describe("Incident Report Form", () => {
 
       await user.type(titleInput(), "Bullying in hallway");
       await chooseSubcategory(user, "101");
+      await user.click(nextButton());
+
       await user.type(locationInput(), "Hallway B");
       await user.type(
         descriptionInput(),
         "Older student pushed younger student"
       );
 
-      await user.click(
-        screen.getByRole("button", { name: /submit incident/i })
-      );
+      await user.click(submitButton());
 
       await waitFor(() => {
         expect(handleSubmit).toHaveBeenCalledTimes(1);
@@ -399,13 +439,17 @@ describe("Incident Report Form", () => {
       // Filling in only some of the required fields
       await user.type(titleInput(), "Playground fight");
 
-      await user.click(
-        screen.getByRole("button", { name: /submit incident/i })
-      );
+      await user.click(nextButton());
 
-      await waitFor(() => {
-        expect(handleSubmit).not.toHaveBeenCalled();
-      });
+      // Part 1 is still incomplete, so the form refuses to move on and there
+      // is nothing to submit yet.
+      expect(
+        await screen.findByText(/please select a subcategory/i)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /submit incident/i })
+      ).not.toBeInTheDocument();
+      expect(handleSubmit).not.toHaveBeenCalled();
     });
   });
 
@@ -427,11 +471,13 @@ describe("Incident Report Form", () => {
 
       renderForm({ onSubmit: handleSubmit });
 
+      await answerPartOne(user);
+      await user.click(nextButton());
       await user.upload(
         screen.getByTestId("file-upload-input"),
         new File(["photo"], "photo.png", { type: "image/png" })
       );
-      await fillRequiredFields(user);
+      await answerPartTwo(user);
       await user.click(screen.getByRole("button", { name: /submit incident/i }));
 
       expect(await screen.findByText(serverMessage)).toBeInTheDocument();
@@ -444,6 +490,9 @@ describe("Incident Report Form", () => {
       // applyAccept: false mimics a user choosing "All files" in the picker.
       const user = userEvent.setup({ applyAccept: false });
       renderForm();
+
+      await answerPartOne(user);
+      await user.click(nextButton());
 
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["small"], "small.png", { type: "image/png" }),
@@ -460,6 +509,9 @@ describe("Incident Report Form", () => {
     it("clears the file error after a valid file is selected", async () => {
       const user = userEvent.setup({ applyAccept: false });
       renderForm();
+
+      await answerPartOne(user);
+      await user.click(nextButton());
 
       await user.upload(
         screen.getByTestId("file-upload-input"),
@@ -480,6 +532,9 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm();
 
+      await answerPartOne(user);
+      await user.click(nextButton());
+
       await user.upload(
         screen.getByTestId("file-upload-input"),
         new File([new Uint8Array(11 * 1024 * 1024)], "large.pdf", {
@@ -494,6 +549,9 @@ describe("Incident Report Form", () => {
     it("lists every uploaded file with a remove button", async () => {
       const user = userEvent.setup();
       renderForm();
+
+      await answerPartOne(user);
+      await user.click(nextButton());
 
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["photo"], "photo.png", { type: "image/png" }),
@@ -514,6 +572,9 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm();
 
+      await answerPartOne(user);
+      await user.click(nextButton());
+
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["photo"], "photo.png", { type: "image/png" }),
         new File(["receipt"], "receipt.pdf", { type: "application/pdf" }),
@@ -530,6 +591,9 @@ describe("Incident Report Form", () => {
     it("hides the file list once the last attachment is removed", async () => {
       const user = userEvent.setup();
       renderForm();
+
+      await answerPartOne(user);
+      await user.click(nextButton());
 
       await user.upload(
         screen.getByTestId("file-upload-input"),
@@ -552,6 +616,9 @@ describe("Incident Report Form", () => {
 
       renderForm({ onSubmit: handleSubmit });
 
+      await answerPartOne(user);
+      await user.click(nextButton());
+
       await user.upload(
         screen.getByTestId("file-upload-input"),
         new File(["photo"], "photo.png", { type: "image/png" })
@@ -570,6 +637,9 @@ describe("Incident Report Form", () => {
 
       renderForm({ onSubmit: handleSubmit });
 
+      await answerPartOne(user);
+      await user.click(nextButton());
+
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["photo"], "keep.png", { type: "image/png" }),
         new File(["receipt"], "drop.pdf", { type: "application/pdf" }),
@@ -577,7 +647,7 @@ describe("Incident Report Form", () => {
 
       await user.click(screen.getByRole("button", { name: /remove drop\.pdf/i }));
 
-      await fillRequiredFields(user);
+      await answerPartTwo(user);
       await user.click(
         screen.getByRole("button", { name: /submit incident/i })
       );
@@ -625,6 +695,8 @@ describe("Incident Report Form", () => {
         ).toBeInTheDocument()
       );
       await user.selectOptions(serviceSelect(), "20");
+      await user.click(nextButton());
+
       await user.type(locationInput(), "Administration block");
       await user.type(descriptionInput(), "Replacement for a damaged badge");
 
@@ -680,23 +752,84 @@ describe("Incident Report Form", () => {
       await chooseSubcategory(user, "101");
       expect(progress()).toHaveAttribute("aria-valuenow", "60");
 
+      await user.click(nextButton());
       fireEvent.change(locationInput(), { target: { value: "Room 12" } });
+      expect(progress()).toHaveAttribute("aria-valuenow", "80");
+
       fireEvent.change(descriptionInput(), {
         target: { value: "The projector will not turn on" },
       });
       expect(progress()).toHaveAttribute("aria-valuenow", "100");
+      expect(progress()).toHaveTextContent(/part 2 of 2/i);
     });
 
     it("keeps the staff submit label on the primary button", async () => {
+      const user = userEvent.setup();
       renderForm();
-
-      expect(
-        screen.getByRole("button", { name: /submit incident/i })
-      ).toHaveAttribute("type", "submit");
 
       await waitFor(() =>
         expect(progress()).toHaveTextContent(/1 of 5 fields complete/i)
       );
+
+      await answerPartOne(user);
+      await user.click(nextButton());
+
+      expect(
+        screen.getByRole("button", { name: /submit incident/i })
+      ).toHaveAttribute("type", "submit");
+    });
+
+    it("opens on part 1 and only shows the part-1 fields", async () => {
+      renderForm();
+
+      expect(progress()).toHaveTextContent(/part 1 of 2/i);
+      expect(titleInput()).toBeInTheDocument();
+      expect(subcategorySelect()).toBeInTheDocument();
+      expect(
+        screen.queryByRole("textbox", { name: /^location/i })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("textbox", { name: /^description/i })
+      ).not.toBeInTheDocument();
+      expect(nextButton()).toBeInTheDocument();
+    });
+
+    it("moves to part 2 with the answers from part 1 kept", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await answerPartOne(user);
+      await user.click(nextButton());
+
+      expect(progress()).toHaveTextContent(/part 2 of 2/i);
+      expect(locationInput()).toBeInTheDocument();
+      expect(descriptionInput()).toBeInTheDocument();
+      expect(
+        screen.queryByRole("textbox", { name: /title/i })
+      ).not.toBeInTheDocument();
+
+      await user.click(backButton());
+
+      expect(progress()).toHaveTextContent(/part 1 of 2/i);
+      expect(titleInput()).toHaveValue("Broken projector");
+      expect(subcategorySelect()).toHaveValue("101");
+    });
+
+    it("refuses to leave part 1 once a required answer is removed", async () => {
+      const user = userEvent.setup();
+      const handleSubmit = vi.fn<SubmitHandler>();
+      renderForm({ onSubmit: handleSubmit });
+
+      await fillRequiredFields(user);
+      await user.click(backButton());
+      await user.clear(titleInput());
+      await user.click(nextButton());
+
+      expect(
+        await screen.findByText(/incident title is required/i)
+      ).toBeInTheDocument();
+      expect(progress()).toHaveTextContent(/part 1 of 2/i);
+      expect(handleSubmit).not.toHaveBeenCalled();
     });
   });
 });

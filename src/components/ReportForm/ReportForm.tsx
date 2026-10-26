@@ -1,9 +1,17 @@
 
 import "./ReportForm.css";
 import "./parts/parts.css";
-import React, { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import React, {
+  ChangeEvent,
+  FormEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   Building2,
   Camera,
   CalendarClock,
@@ -224,6 +232,10 @@ export const ReportForm: React.FC<ReportFormProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  /** The form is asked in two parts; part 1 opens first. */
+  const [part, setPart] = useState<1 | 2>(1);
+  /** Field to focus once the next part renders; null lands on its first field. */
+  const focusAfterRender = useRef<string | null>(null);
 
   /* ------------------------------------------------------- derived dropdowns */
   // Service mode still needs a "category" select (the list of services);
@@ -268,10 +280,14 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     );
   }, [campusOptions]);
 
-  // Land the caret in the first field so keyboard users can start immediately.
+  // Land the caret in the first field of the part on screen so keyboard users
+  // can start immediately; a validation error from the other part wins.
   useEffect(() => {
-    document.getElementById("title")?.focus({ preventScroll: true });
-  }, []);
+    const target =
+      focusAfterRender.current ?? (part === 1 ? "title" : "location");
+    focusAfterRender.current = null;
+    document.getElementById(target)?.focus({ preventScroll: true });
+  }, [part]);
 
   /* ----------------------------------------------------------- event handlers */
   const handleChange = (
@@ -331,35 +347,77 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     setAttachmentError(null);
   };
 
-  const validate = (): boolean => {
-    const next: IncidentFormErrors = {};
-    if (!formData.title.trim()) next.title = copy.titleError;
-    // Incident mode has no separate category field: picking a subcategory is
-    // what establishes both the subcategory and its parent category.
-    if (mode === "service" && !formData.category)
-      next.category = copy.categoryError;
-    if (mode === "incident" && !formData.subcategory)
-      next.subcategory = copy.subcategoryError;
-    if (!formData.campus) next.campus = "Please select a campus";
-    if (!formData.location.trim()) next.location = "Location is required";
+  /** The answers still missing on one part, keyed by field name. */
+  const collectErrors = (which: 1 | 2): IncidentFormErrors => {
+    const found: IncidentFormErrors = {};
+
+    if (which === 1) {
+      if (!formData.title.trim()) found.title = copy.titleError;
+      // Incident mode has no separate category field: picking a subcategory is
+      // what establishes both the subcategory and its parent category.
+      if (mode === "service" && !formData.category)
+        found.category = copy.categoryError;
+      if (mode === "incident" && !formData.subcategory)
+        found.subcategory = copy.subcategoryError;
+      if (!formData.campus) found.campus = "Please select a campus";
+      return found;
+    }
+
+    if (!formData.location.trim()) found.location = "Location is required";
     if (!formData.description.trim())
-      next.description = "Description is required";
+      found.description = "Description is required";
     if (
       mode === "service" &&
       formData.required_by &&
       new Date(formData.required_by).getTime() < Date.now()
     ) {
-      next.required_by = "Required-by date and time cannot be in the past";
+      found.required_by = "Required-by date and time cannot be in the past";
     }
+    return found;
+  };
 
-    setErrors(next);
-    return Object.keys(next).length === 0;
+  /** The first bad field on a part, in the order the fields are read. */
+  const firstErrorOn = (found: IncidentFormErrors, which: 1 | 2) => {
+    const order: (keyof IncidentFormErrors)[] =
+      which === 1
+        ? ["title", "category", "subcategory", "campus"]
+        : ["required_by", "location", "description"];
+    return order.find((field) => found[field]);
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
-    if (!validate()) return;
+
+    if (part === 1) {
+      const found = collectErrors(1);
+      setErrors(found);
+      const first = firstErrorOn(found, 1);
+      if (first) {
+        document.getElementById(first)?.focus({ preventScroll: true });
+        return;
+      }
+      setPart(2);
+      return;
+    }
+
+    // Editing part 1 can empty it again, so sending checks both parts.
+    const partOne = collectErrors(1);
+    const found = { ...partOne, ...collectErrors(2) };
+    setErrors(found);
+
+    const earlierPart = firstErrorOn(partOne, 1);
+    if (earlierPart) {
+      focusAfterRender.current = earlierPart;
+      setPart(1);
+      return;
+    }
+
+    const first = firstErrorOn(found, 2);
+    if (first) {
+      document.getElementById(first)?.focus({ preventScroll: true });
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -370,6 +428,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
       setCharCount(0);
       setErrors({});
       setAttachmentError(null);
+      setPart(1);
     }  catch (error) {
       const apiError = toApiError(error);
       const attachmentMessages = apiError.fields?.attachments;
@@ -401,8 +460,8 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     onFinish?.();
   };
 
-  // Mirrors the checks in validate() so the progress bar only counts a detail
-  // once it would actually pass.
+  // Mirrors the checks in collectErrors() so the progress bar only counts a
+  // detail once it would actually pass.
   const filledCount = [
     formData.title.trim().length > 0,
     mode === "service" ? formData.category !== "" : formData.subcategory !== "",
@@ -499,7 +558,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
           </div>
         </div>
 
-        <ProgressBar part={1} filled={filledCount} />
+        <ProgressBar part={part} filled={filledCount} />
 
         <form onSubmit={handleSubmit} className="incident-form" noValidate>
           {submitError && (
@@ -508,281 +567,289 @@ export const ReportForm: React.FC<ReportFormProps> = ({
             </p>
           )}
 
-          {/* Title */}
-          <div className="form-group">
-            <label htmlFor="title" className="form-label">
-              {copy.titleLabel} <span className="required-asterisk">*</span>
-            </label>
-            <div className="input-wrapper">
-              <span className="input-icon">
-                <FileText size={18} />
-              </span>
-              <input
-                id="title"
-                name="title"
-                type="text"
-                value={formData.title}
-                onChange={handleChange}
-                placeholder={titlePlaceholder}
-                className={`form-input ${errors.title ? "has-error" : ""}`}
-              />
-            </div>
-            {errors.title && <p className="error-message">{errors.title}</p>}
-          </div>
-
-          {/* Service (service mode only) */}
-          {mode === "service" && (
-            <div className="form-group">
-              <label htmlFor="category" className="form-label">
-                {copy.categoryLabel}{" "}
-                <span className="required-asterisk">*</span>
-              </label>
-              <div className="input-wrapper">
-                <span className="input-icon">
-                  <Tags size={18} />
-                </span>
-                <select
-                  id="category"
-                  name="category"
-                  value={formData.category}
-                  onChange={handleChange}
-                  disabled={optionsLoading}
-                  className={`form-select ${errors.category ? "has-error" : ""}`}
-                >
-                  <option value="">
-                    {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
-                  </option>
-                  {options.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <SelectChevron />
+          {part === 1 && (
+            <>
+              {/* Title */}
+              <div className="form-group">
+                <label htmlFor="title" className="form-label">
+                  {copy.titleLabel} <span className="required-asterisk">*</span>
+                </label>
+                <div className="input-wrapper">
+                  <span className="input-icon">
+                    <FileText size={18} />
+                  </span>
+                  <input
+                    id="title"
+                    name="title"
+                    type="text"
+                    value={formData.title}
+                    onChange={handleChange}
+                    placeholder={titlePlaceholder}
+                    className={`form-input ${errors.title ? "has-error" : ""}`}
+                  />
+                </div>
+                {errors.title && <p className="error-message">{errors.title}</p>}
               </div>
-              {errors.category && (
-                <p className="error-message">{errors.category}</p>
-              )}
-            </div>
-          )}
 
-          {/*
-            Subcategory (incident mode only). The department's subcategories are
-            grouped under the category they belong to, so the parent category is
-            clear without a separate field.
-          */}
-          {mode === "incident" && (
-            <div className="form-group">
-              <label htmlFor="subcategory" className="form-label">
-                {copy.subcategoryLabel}{" "}
-                <span className="required-asterisk">*</span>
-              </label>
-              <div className="input-wrapper">
-                <span className="input-icon">
-                  <Layers size={18} />
-                </span>
-                <select
-                  id="subcategory"
-                  name="subcategory"
-                  value={formData.subcategory}
-                  onChange={handleChange}
-                  disabled={subcategoriesQuery.isLoading}
-                  className={`form-select ${
-                    errors.subcategory ? "has-error" : ""
-                  }`}
-                >
-                  <option value="">
-                    {subcategoriesQuery.isLoading
-                      ? "Loading…"
-                      : copy.subcategoryPlaceholder}
-                  </option>
-                  {subcategoryGroups.map((group) => (
-                    <optgroup key={group.label} label={group.label}>
-                      {group.items.map((opt) => (
+              {/* Service (service mode only) */}
+              {mode === "service" && (
+                <div className="form-group">
+                  <label htmlFor="category" className="form-label">
+                    {copy.categoryLabel}{" "}
+                    <span className="required-asterisk">*</span>
+                  </label>
+                  <div className="input-wrapper">
+                    <span className="input-icon">
+                      <Tags size={18} />
+                    </span>
+                    <select
+                      id="category"
+                      name="category"
+                      value={formData.category}
+                      onChange={handleChange}
+                      disabled={optionsLoading}
+                      className={`form-select ${errors.category ? "has-error" : ""}`}
+                    >
+                      <option value="">
+                        {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
+                      </option>
+                      {options.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
                         </option>
                       ))}
-                    </optgroup>
-                  ))}
-                </select>
-                <SelectChevron />
-              </div>
-              {errors.subcategory && (
-                <p className="error-message">{errors.subcategory}</p>
+                    </select>
+                    <SelectChevron />
+                  </div>
+                  {errors.category && (
+                    <p className="error-message">{errors.category}</p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
 
-          {/* Campus */}
-          <div className="form-group">
-            <label htmlFor="campus" className="form-label">
-              Campus <span className="required-asterisk">*</span>
-            </label>
-            <div className="input-wrapper">
-              <span className="input-icon">
-                <Building2 size={18} />
-              </span>
-              <select
-                id="campus"
-                name="campus"
-                value={formData.campus}
-                onChange={handleChange}
-                disabled={campusesQuery.isLoading}
-                className={`form-select ${errors.campus ? "has-error" : ""}`}
-              >
-                <option value="">
-                  {campusesQuery.isLoading
-                    ? "Loading campuses…"
-                    : "Select a campus"}
-                </option>
-                {campusOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <SelectChevron />
-            </div>
-            {errors.campus && <p className="error-message">{errors.campus}</p>}
-          </div>
-
-          {mode === "service" && (
-            <div className="form-group">
-              <label htmlFor="required_by" className="form-label">
-                Required by (optional)
-              </label>
-              <div className="input-wrapper">
-                <span className="input-icon">
-                  <CalendarClock size={18} />
-                </span>
-                <input
-                  id="required_by"
-                  name="required_by"
-                  type="datetime-local"
-                  value={formData.required_by}
-                  min={toLocalDateTimeValue(new Date())}
-                  onChange={handleChange}
-                  className={`form-input ${
-                    errors.required_by ? "has-error" : ""
-                  }`}
-                />
-              </div>
-              {errors.required_by && (
-                <p className="error-message">{errors.required_by}</p>
-              )}
-            </div>
-          )}
-
-          {/* Location */}
-          <div className="form-group">
-            <label htmlFor="location" className="form-label">
-              Location <span className="required-asterisk">*</span>
-            </label>
-            <div className="input-wrapper">
-              <span className="input-icon">
-                <MapPin size={18} />
-              </span>
-              <input
-                id="location"
-                name="location"
-                type="text"
-                value={formData.location}
-                onChange={handleChange}
-                placeholder="e.g. Classroom 2A, Playground, Main Office..."
-                className={`form-input ${errors.location ? "has-error" : ""}`}
-              />
-            </div>
-            {errors.location && (
-              <p className="error-message">{errors.location}</p>
-            )}
-          </div>
-
-          {/* Description */}
-          <div className="form-group">
-            <label htmlFor="description" className="form-label">
-              Description <span className="required-asterisk">*</span>
-            </label>
-            <div className="input-wrapper input-wrapper-textarea">
-              <span className="input-icon input-icon-top">
-                <FileText size={18} />
-              </span>
-              <textarea
-                id="description"
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                maxLength={1000}
-                rows={4}
-                placeholder="Please describe what happened, including relevant details..."
-                className={`form-textarea ${
-                  errors.description ? "has-error" : ""
-                }`}
-              />
-              <span className="char-counter">{charCount}/1000</span>
-            </div>
-            {errors.description && (
-              <p className="error-message">{errors.description}</p>
-            )}
-          </div>
-
-          {/* File Upload */}
-          <div className="form-group">
-            <label className="form-label">Photos / Attachments</label>
-            <div className="file-upload-box">
-              <input
-                type="file"
-                multiple
-                accept={attachmentRules.accept}
-                onChange={handleFileUpload}
-                className="file-upload-input"
-                data-testid="file-upload-input"
-              />
-              <div className="file-upload-icon-wrapper" data-testid="file-upload-icon">
-                <Camera size={24} aria-hidden="true" />
-              </div>
-              <div className="file-upload-copy">
-                <p className="file-upload-title">
-                  Tap to add photos or attachments
-                </p>
-                <p className="file-upload-subtitle">
-                  Accepted files: {describeAcceptedTypes(attachmentRules)}. Up to{" "}
-                  {attachmentRules.max_attachments} files,{" "}
-                  {totalSizeMb(attachmentRules)} MB combined.
-                </p>
-                {attachmentError && (
-                  <p className="error-message" role="alert">
-                    {attachmentError}
-                  </p>
-                )}
-                {formData.attachments.length > 0 && (
-                  <p className="file-upload-success">
-                    {formData.attachments.length} file(s) selected
-                  </p>
-                )}
-              </div>
-            </div>
-            {formData.attachments.length > 0 && (
-              <ul className="file-upload-list" data-testid="file-upload-list">
-                {formData.attachments.map((file, index) => (
-                  <li key={`${file.name}-${index}`} className="file-upload-item">
-                    <span className="file-upload-item__name" title={file.name}>
-                      {file.name}
+              {/*
+                Subcategory (incident mode only). The department's subcategories are
+                grouped under the category they belong to, so the parent category is
+                clear without a separate field.
+              */}
+              {mode === "incident" && (
+                <div className="form-group">
+                  <label htmlFor="subcategory" className="form-label">
+                    {copy.subcategoryLabel}{" "}
+                    <span className="required-asterisk">*</span>
+                  </label>
+                  <div className="input-wrapper">
+                    <span className="input-icon">
+                      <Layers size={18} />
                     </span>
-                    <button
-                      type="button"
-                      className="file-upload-remove"
-                      onClick={() => handleRemoveAttachment(index)}
-                      aria-label={`Remove ${file.name}`}
-                      title={`Remove ${file.name}`}
+                    <select
+                      id="subcategory"
+                      name="subcategory"
+                      value={formData.subcategory}
+                      onChange={handleChange}
+                      disabled={subcategoriesQuery.isLoading}
+                      className={`form-select ${
+                        errors.subcategory ? "has-error" : ""
+                      }`}
                     >
-                      <X size={15} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                      <option value="">
+                        {subcategoriesQuery.isLoading
+                          ? "Loading…"
+                          : copy.subcategoryPlaceholder}
+                      </option>
+                      {subcategoryGroups.map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                          {group.items.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    <SelectChevron />
+                  </div>
+                  {errors.subcategory && (
+                    <p className="error-message">{errors.subcategory}</p>
+                  )}
+                </div>
+              )}
+
+              {/* Campus */}
+              <div className="form-group">
+                <label htmlFor="campus" className="form-label">
+                  Campus <span className="required-asterisk">*</span>
+                </label>
+                <div className="input-wrapper">
+                  <span className="input-icon">
+                    <Building2 size={18} />
+                  </span>
+                  <select
+                    id="campus"
+                    name="campus"
+                    value={formData.campus}
+                    onChange={handleChange}
+                    disabled={campusesQuery.isLoading}
+                    className={`form-select ${errors.campus ? "has-error" : ""}`}
+                  >
+                    <option value="">
+                      {campusesQuery.isLoading
+                        ? "Loading campuses…"
+                        : "Select a campus"}
+                    </option>
+                    {campusOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <SelectChevron />
+                </div>
+                {errors.campus && <p className="error-message">{errors.campus}</p>}
+              </div>
+            </>
+          )}
+
+          {part === 2 && (
+            <>
+              {mode === "service" && (
+                <div className="form-group">
+                  <label htmlFor="required_by" className="form-label">
+                    Required by (optional)
+                  </label>
+                  <div className="input-wrapper">
+                    <span className="input-icon">
+                      <CalendarClock size={18} />
+                    </span>
+                    <input
+                      id="required_by"
+                      name="required_by"
+                      type="datetime-local"
+                      value={formData.required_by}
+                      min={toLocalDateTimeValue(new Date())}
+                      onChange={handleChange}
+                      className={`form-input ${
+                        errors.required_by ? "has-error" : ""
+                      }`}
+                    />
+                  </div>
+                  {errors.required_by && (
+                    <p className="error-message">{errors.required_by}</p>
+                  )}
+                </div>
+              )}
+
+              {/* Location */}
+              <div className="form-group">
+                <label htmlFor="location" className="form-label">
+                  Location <span className="required-asterisk">*</span>
+                </label>
+                <div className="input-wrapper">
+                  <span className="input-icon">
+                    <MapPin size={18} />
+                  </span>
+                  <input
+                    id="location"
+                    name="location"
+                    type="text"
+                    value={formData.location}
+                    onChange={handleChange}
+                    placeholder="e.g. Classroom 2A, Playground, Main Office..."
+                    className={`form-input ${errors.location ? "has-error" : ""}`}
+                  />
+                </div>
+                {errors.location && (
+                  <p className="error-message">{errors.location}</p>
+                )}
+              </div>
+
+              {/* Description */}
+              <div className="form-group">
+                <label htmlFor="description" className="form-label">
+                  Description <span className="required-asterisk">*</span>
+                </label>
+                <div className="input-wrapper input-wrapper-textarea">
+                  <span className="input-icon input-icon-top">
+                    <FileText size={18} />
+                  </span>
+                  <textarea
+                    id="description"
+                    name="description"
+                    value={formData.description}
+                    onChange={handleChange}
+                    maxLength={1000}
+                    rows={4}
+                    placeholder="Please describe what happened, including relevant details..."
+                    className={`form-textarea ${
+                      errors.description ? "has-error" : ""
+                    }`}
+                  />
+                  <span className="char-counter">{charCount}/1000</span>
+                </div>
+                {errors.description && (
+                  <p className="error-message">{errors.description}</p>
+                )}
+              </div>
+
+              {/* File Upload */}
+              <div className="form-group">
+                <label className="form-label">Photos / Attachments</label>
+                <div className="file-upload-box">
+                  <input
+                    type="file"
+                    multiple
+                    accept={attachmentRules.accept}
+                    onChange={handleFileUpload}
+                    className="file-upload-input"
+                    data-testid="file-upload-input"
+                  />
+                  <div className="file-upload-icon-wrapper" data-testid="file-upload-icon">
+                    <Camera size={24} aria-hidden="true" />
+                  </div>
+                  <div className="file-upload-copy">
+                    <p className="file-upload-title">
+                      Tap to add photos or attachments
+                    </p>
+                    <p className="file-upload-subtitle">
+                      Accepted files: {describeAcceptedTypes(attachmentRules)}. Up to{" "}
+                      {attachmentRules.max_attachments} files,{" "}
+                      {totalSizeMb(attachmentRules)} MB combined.
+                    </p>
+                    {attachmentError && (
+                      <p className="error-message" role="alert">
+                        {attachmentError}
+                      </p>
+                    )}
+                    {formData.attachments.length > 0 && (
+                      <p className="file-upload-success">
+                        {formData.attachments.length} file(s) selected
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {formData.attachments.length > 0 && (
+                  <ul className="file-upload-list" data-testid="file-upload-list">
+                    {formData.attachments.map((file, index) => (
+                      <li key={`${file.name}-${index}`} className="file-upload-item">
+                        <span className="file-upload-item__name" title={file.name}>
+                          {file.name}
+                        </span>
+                        <button
+                          type="button"
+                          className="file-upload-remove"
+                          onClick={() => handleRemoveAttachment(index)}
+                          aria-label={`Remove ${file.name}`}
+                          title={`Remove ${file.name}`}
+                        >
+                          <X size={15} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </>
+          )}
 
           {/* Submit */}
           <div className="submit-container">
@@ -792,12 +859,29 @@ export const ReportForm: React.FC<ReportFormProps> = ({
               disabled={submitting}
             >
               <span className="submit-label">
-                {submitting ? "Sending…" : copy.submitLabel}
+                {part === 1
+                  ? "Next"
+                  : submitting
+                    ? "Sending…"
+                    : copy.submitLabel}
               </span>
               <span className="submit-icon" aria-hidden="true">
-                <Send size={18} />
+                {part === 1 ? <ArrowRight size={18} /> : <Send size={18} />}
               </span>
             </button>
+            {part === 2 && (
+              <button
+                type="button"
+                className="submit-back"
+                onClick={() => {
+                  focusAfterRender.current = "title";
+                  setPart(1);
+                }}
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                Back
+              </button>
+            )}
           </div>
         </form>
       </div>

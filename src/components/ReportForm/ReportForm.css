@@ -522,6 +522,30 @@
 
 .submit-container {
   margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Part 2 only: one step back to part 1 without leaving the report. */
+.form-page .submit-back {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--navy-700);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form-page .submit-back:hover {
+  background: rgba(20, 38, 84, 0.06);
 }
 
 .form-page .submit-button {
