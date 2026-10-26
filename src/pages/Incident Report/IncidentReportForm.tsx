@@ -68,6 +68,10 @@ const INITIAL_DATA: IncidentFormData = {
   attachments: [],
 };
 
+const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+const ATTACHMENT_SIZE_ERROR =
+  "The file uploaded is too big. Please attach a file that is less than 10MB and try submitting again.";
+
 interface FormCopy {
   heading: string;
   subtitle: string;
@@ -175,6 +179,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
   const [successOpen, setSuccessOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
 
   /* ------------------------------------------------------- derived dropdowns */
   // Service mode still needs a "category" select (the list of services);
@@ -249,10 +254,14 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
 
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files ?? []);
-    if (selected.length > 0) {
+    const validFiles = selected.filter((file) => file.size < MAX_ATTACHMENT_SIZE);
+    const hasOversizedFile = validFiles.length !== selected.length;
+
+    setAttachmentError(hasOversizedFile ? ATTACHMENT_SIZE_ERROR : null);
+    if (validFiles.length > 0) {
       setFormData((prev) => ({
         ...prev,
-        attachments: [...prev.attachments, ...selected],
+        attachments: [...prev.attachments, ...validFiles],
       }));
     }
     // Clear the native input so the same file can be re-selected after removal.
@@ -304,6 +313,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
       setFormData(INITIAL_DATA);
       setCharCount(0);
       setErrors({});
+      setAttachmentError(null);
     } catch (error) {
       const apiError = toApiError(error);
       setSubmitError(
@@ -630,6 +640,11 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
               <p className="file-upload-subtitle">
                 You can add multiple files (photos, documents, etc.)
               </p>
+              {attachmentError && (
+                <p className="error-message" role="alert">
+                  {attachmentError}
+                </p>
+              )}
               {formData.attachments.length > 0 && (
                 <p className="file-upload-success">
                   {formData.attachments.length} file(s) selected
