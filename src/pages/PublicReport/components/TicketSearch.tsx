@@ -8,7 +8,11 @@ import {
   type ReactNode,
 } from 'react';
 import { AlertCircle, ArrowRight, Search, User } from 'lucide-react';
-import { lookupPublicReport, type PublicReportTicket } from '../../../api/publicReport';
+import {
+  trackPublicReport,
+  type PublicReportTicket,
+} from '../../../api/publicReport';
+import { PUBLIC_IDENTITY_CHECK_ENABLED } from '../constants';
 import {
   TICKET_FORMAT_MESSAGE,
   TICKET_MISMATCH_MESSAGE,
@@ -16,7 +20,6 @@ import {
   TRACK_FAILED_MESSAGE,
   TRACK_LOCKED_MESSAGE,
   normaliseTicket,
-  trackQuery,
   type TrackIdentity,
 } from '../tracking';
 
@@ -39,14 +42,14 @@ interface TicketSearchProps {
   /** The pause is over, so searching is allowed again. */
   onUnlock: () => void;
   /** What to show once a ticket has been matched, handed the ticket and the identity. */
-  children: (ticket: PublicReportTicket, identity: TrackIdentity) => ReactNode;
+  children: (ticket: PublicReportTicket, identity: TrackIdentity | null) => ReactNode;
 }
 
 /**
  * The one ticket search behind both "Track your report" and "Notification
- * settings": a ticket number, searched together with the details confirmed in
- * the pop-up, so the backend alone decides whether this person may see this
- * report.
+ * settings": a ticket number, and (once identity checks are switched on) the
+ * details confirmed in the pop-up, so the backend alone decides whether this
+ * person may see this report.
  */
 export function TicketSearch({
   identity,
@@ -67,6 +70,8 @@ export function TicketSearch({
   const [searching, setSearching] = useState(false);
 
   const locked = lockedUntil > Date.now();
+  // While identity checks are off, the ticket number alone opens the search.
+  const needsIdentity = PUBLIC_IDENTITY_CHECK_ENABLED && !identity;
 
   const lookup = useCallback(
     async (raw: string) => {
@@ -82,13 +87,11 @@ export function TicketSearch({
       setSearching(true);
       setMessage(null);
       try {
-        const outcome = await lookupPublicReport(
-          identity ? trackQuery(identity, number) : { ticketNumber: number }
-        );
+        const ticket = await trackPublicReport(number);
 
-        if (outcome.found) {
+        if (ticket) {
           onAttemptMatched();
-          setResult(outcome.ticket);
+          setResult(ticket);
           return;
         }
 
@@ -104,17 +107,17 @@ export function TicketSearch({
         setSearching(false);
       }
     },
-    [identity, onAttemptFailed, onAttemptMatched]
+    [onAttemptFailed, onAttemptMatched]
   );
 
   // A report that was just sent comes with its own ticket number, so the
   // search runs by itself once the panel opens.
   const autoSearched = useRef(false);
   useEffect(() => {
-    if (autoSearched.current || !identity || !initialTicket) return;
+    if (autoSearched.current || needsIdentity || !initialTicket) return;
     autoSearched.current = true;
     void lookup(initialTicket);
-  }, [identity, initialTicket, lookup]);
+  }, [needsIdentity, initialTicket, lookup]);
 
   // The pause ends by itself, without the person having to reload the page.
   useEffect(() => {
@@ -130,7 +133,7 @@ export function TicketSearch({
     void lookup(ticket);
   };
 
-  if (!identity) {
+  if (needsIdentity) {
     return (
       <>
         <p className="pr-panel-status">
@@ -185,18 +188,20 @@ export function TicketSearch({
         </button>
       </form>
 
-      <div className="pr-who">
-        <User className="pr-ico" aria-hidden="true" />
-        <span>
-          {identity.mode === 'anon'
-            ? `Anonymous report, tracking code ${identity.code}`
-            : `Searching as ${identity.name}`}
-        </span>
-        <span aria-hidden="true">·</span>
-        <button type="button" className="pr-linkbtn" onClick={onStartAgain}>
-          Not you? Start again
-        </button>
-      </div>
+      {PUBLIC_IDENTITY_CHECK_ENABLED && identity ? (
+        <div className="pr-who">
+          <User className="pr-ico" aria-hidden="true" />
+          <span>
+            {identity.mode === 'anon'
+              ? `Anonymous report, tracking code ${identity.code}`
+              : `Searching as ${identity.name}`}
+          </span>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="pr-linkbtn" onClick={onStartAgain}>
+            Not you? Start again
+          </button>
+        </div>
+      ) : null}
 
       {locked ? (
         <p className="pr-notice pr-notice-bad" role="alert">

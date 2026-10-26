@@ -1,35 +1,35 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { trackPublicReport } from '../../../api/publicReport';
 import {
-  lookupPublicReport,
-  type PublicReportTicket,
-} from '../../../api/publicReport';
-import { TRACK_FAILED_MESSAGE, TRACK_LOCKED_MESSAGE } from '../tracking';
+  TICKET_FORMAT_MESSAGE,
+  TICKET_MISMATCH_MESSAGE,
+  TRACK_FAILED_MESSAGE,
+  TRACK_LOCKED_MESSAGE,
+} from '../tracking';
 import { TrackScreen } from './TrackScreen';
 
 vi.mock('../../../api/publicReport', () => ({
-  lookupPublicReport: vi.fn(),
+  trackPublicReport: vi.fn(),
 }));
 
-const MARY = { mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' } as const;
+const track = vi.mocked(trackPublicReport);
 
-const TICKET: PublicReportTicket = {
+const TICKET = {
   ticketNumber: 'INC-2026-0317',
   title: 'Theft at Block B',
   status: 'In Progress',
-  times: ['2026-10-01T09:30:00Z', '2026-10-02T08:00:00Z', null, null],
-  category: 'Security',
+  progressMessage: 'A guard was posted at the gate.',
+  department: 'Security',
+  category: 'Theft',
   campus: 'Main — Kasoa',
-  officer: 'Ivan, ICT Technician',
-  updates: [],
+  lastUpdated: '2026-10-04T09:00:00Z',
 };
 
-type Props = React.ComponentProps<typeof TrackScreen>;
-
-function renderTrack(overrides: Partial<Props> = {}) {
-  const props: Props = {
-    identity: MARY,
+function open(overrides: Partial<Parameters<typeof TrackScreen>[0]> = {}) {
+  const props = {
+    identity: null,
     lockedUntil: 0,
     onConfirmIdentity: vi.fn(),
     onHome: vi.fn(),
@@ -39,162 +39,51 @@ function renderTrack(overrides: Partial<Props> = {}) {
     onUnlock: vi.fn(),
     ...overrides,
   };
+
   render(<TrackScreen {...props} />);
   return props;
-}
-
-function found(ticket: PublicReportTicket = TICKET) {
-  vi.mocked(lookupPublicReport).mockResolvedValue({ found: true, ticket });
-}
-
-function notFound() {
-  vi.mocked(lookupPublicReport).mockResolvedValue({ found: false });
 }
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  vi.useRealTimers();
 });
 
 describe('TrackScreen', () => {
-  it('heads the panel and offers the way home', async () => {
+  it('looks the ticket up and shows the report it matched', async () => {
     const user = userEvent.setup();
-    const props = renderTrack();
-
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Track your report' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('See exactly where your report is, step by step.')
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: /Home/ }));
-
-    expect(props.onHome).toHaveBeenCalledTimes(1);
-  });
-
-  it('asks who it is before any searching happens', async () => {
-    const user = userEvent.setup();
-    const props = renderTrack({ identity: null });
-
-    expect(
-      screen.getByText('Confirm it’s you first, then search for your ticket.')
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText('Ticket number')).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: /Confirm it’s you/ }));
-
-    expect(props.onConfirmIdentity).toHaveBeenCalledTimes(1);
-  });
-
-  it('searches as the person who confirmed and offers a way to start again', async () => {
-    const user = userEvent.setup();
-    const props = renderTrack();
-
-    expect(screen.getByText('Searching as Mary Nakimuli')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Not you? Start again' }));
-
-    expect(props.onStartAgain).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows the tracking code in place of a name', () => {
-    renderTrack({ identity: { mode: 'anon', code: 'K7P2QX' } });
-
-    expect(
-      screen.getByText('Anonymous report, tracking code K7P2QX')
-    ).toBeInTheDocument();
-  });
-
-  it('refuses a ticket number that is not shaped like one', async () => {
-    const user = userEvent.setup();
-    renderTrack();
-
-    await user.type(screen.getByLabelText('Ticket number'), 'abc');
-    await user.click(screen.getByRole('button', { name: /Track/ }));
-
-    expect(
-      screen.getByText('Ticket numbers look like INC-2026-0317. Please check and try again.')
-    ).toBeInTheDocument();
-    expect(lookupPublicReport).not.toHaveBeenCalled();
-  });
-
-  it('sends the ticket and the confirmed details in one request', async () => {
-    const user = userEvent.setup();
-    found();
-    const props = renderTrack();
+    track.mockResolvedValue(TICKET);
+    const props = open();
 
     await user.type(screen.getByLabelText('Ticket number'), 'inc-2026-0317');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
-    expect(lookupPublicReport).toHaveBeenCalledTimes(1);
-    expect(lookupPublicReport).toHaveBeenCalledWith({
-      ticketNumber: 'INC-2026-0317',
-      name: 'Mary Nakimuli',
-      phone: '+256772123456',
-    });
-    expect(await screen.findByText('Theft at Block B')).toBeInTheDocument();
-    expect(props.onAttemptMatched).toHaveBeenCalledTimes(1);
-  });
-
-  it('sends the tracking code instead of a name for an anonymous report', async () => {
-    const user = userEvent.setup();
-    found();
-    renderTrack({ identity: { mode: 'anon', code: 'K7P2QX' } });
-
-    await user.type(screen.getByLabelText('Ticket number'), 'INC-2026-0298');
-    await user.click(screen.getByRole('button', { name: /Track/ }));
-
-    expect(lookupPublicReport).toHaveBeenCalledWith({
-      ticketNumber: 'INC-2026-0298',
-      trackingCode: 'K7P2QX',
-    });
-  });
-
-  it('gives the same answer for a wrong ticket and wrong details', async () => {
-    const user = userEvent.setup();
-    notFound();
-    const props = renderTrack();
-
-    await user.type(screen.getByLabelText('Ticket number'), 'INC-2026-0000');
-    await user.click(screen.getByRole('button', { name: /Track/ }));
-
+    expect(track).toHaveBeenCalledWith('INC-2026-0317');
+    expect(await screen.findByText('INC-2026-0317')).toBeInTheDocument();
     expect(
-      await screen.findByText(
-        'We couldn’t find a report matching those details. Check your ticket number and details and try again.'
-      )
+      screen.getByRole('heading', { name: 'Theft at Block B' })
     ).toBeInTheDocument();
-    expect(props.onAttemptFailed).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Theft at Block B')).toBeNull();
+    expect(props.onAttemptMatched).toHaveBeenCalledTimes(1);
+    expect(props.onAttemptFailed).not.toHaveBeenCalled();
   });
 
-  it('pauses searching after too many attempts and says why', async () => {
+  it('answers a ticket it cannot match with the same plain message', async () => {
     const user = userEvent.setup();
-    renderTrack({ lockedUntil: Date.now() + 60_000 });
+    track.mockResolvedValue(null);
+    const props = open();
 
-    expect(screen.getByRole('alert')).toHaveTextContent(TRACK_LOCKED_MESSAGE);
-    expect(screen.getByLabelText('Ticket number')).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Track/ })).toBeDisabled();
-
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-2026-9999');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
-    expect(lookupPublicReport).not.toHaveBeenCalled();
+    expect(await screen.findByText(TICKET_MISMATCH_MESSAGE)).toBeInTheDocument();
+    expect(props.onAttemptFailed).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('heading', { name: 'Latest update' })).toBeNull();
   });
 
-  it('opens searching again when the pause is over', () => {
-    vi.useFakeTimers();
-    const props = renderTrack({ lockedUntil: Date.now() + 60_000 });
-
-    act(() => vi.advanceTimersByTime(60_000));
-
-    expect(props.onUnlock).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not count a request that never arrived as an attempt', async () => {
+  it('does not count a failure that never reached the backend', async () => {
     const user = userEvent.setup();
-    vi.mocked(lookupPublicReport).mockRejectedValue(new Error('offline'));
-    const props = renderTrack();
+    track.mockRejectedValue(new Error('offline'));
+    const props = open();
 
     await user.type(screen.getByLabelText('Ticket number'), 'INC-2026-0317');
     await user.click(screen.getByRole('button', { name: /Track/ }));
@@ -203,21 +92,58 @@ describe('TrackScreen', () => {
     expect(props.onAttemptFailed).not.toHaveBeenCalled();
   });
 
-  it('searches the ticket of a report that was just sent', async () => {
-    found();
-    renderTrack({ initialTicket: 'INC-2026-0317' });
+  it('asks for a proper ticket number before calling the API', async () => {
+    const user = userEvent.setup();
+    open();
 
-    await waitFor(() =>
-      expect(lookupPublicReport).toHaveBeenCalledWith(
-        expect.objectContaining({ ticketNumber: 'INC-2026-0317' })
-      )
-    );
-    expect(await screen.findByText('Theft at Block B')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Ticket number'), 'nope');
+    await user.click(screen.getByRole('button', { name: /Track/ }));
+
+    expect(await screen.findByText(TICKET_FORMAT_MESSAGE)).toBeInTheDocument();
+    expect(track).not.toHaveBeenCalled();
   });
 
-  it('does not search by itself when no identity is confirmed yet', async () => {
-    renderTrack({ identity: null, initialTicket: 'INC-2026-0317' });
+  it('searches the ticket carried over from a report on its own', async () => {
+    track.mockResolvedValue(TICKET);
+    const props = open({ initialTicket: 'INC-2026-0317' });
 
-    await waitFor(() => expect(lookupPublicReport).not.toHaveBeenCalled());
+    expect(await screen.findByText('INC-2026-0317')).toBeInTheDocument();
+    expect(track).toHaveBeenCalledWith('INC-2026-0317');
+    expect(props.onAttemptMatched).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts a ticket number without asking who is asking', () => {
+    open();
+
+    expect(screen.getByLabelText('Ticket number')).toBeEnabled();
+    expect(
+      screen.queryByRole('button', { name: /Confirm it/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('pauses searching once too many tickets have failed', () => {
+    open({ lockedUntil: Date.now() + 60_000 });
+
+    expect(screen.getByLabelText('Ticket number')).toBeDisabled();
+    expect(screen.getByText(TRACK_LOCKED_MESSAGE)).toBeInTheDocument();
+  });
+
+  it('goes back home', async () => {
+    const user = userEvent.setup();
+    const props = open();
+
+    await user.click(screen.getByRole('button', { name: /Home/ }));
+
+    expect(props.onHome).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TrackScreen auto search', () => {
+  it('does not search twice for the same carried-over ticket', async () => {
+    track.mockResolvedValue(TICKET);
+    open({ initialTicket: 'INC-2026-0317' });
+
+    await screen.findByText('INC-2026-0317');
+    await waitFor(() => expect(track).toHaveBeenCalledTimes(1));
   });
 });

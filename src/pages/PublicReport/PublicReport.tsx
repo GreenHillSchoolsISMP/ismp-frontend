@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Menu } from 'lucide-react';
 import type { Department } from '../../data/departments';
 import { CREST_IMAGE } from './publicAssets';
-import { navKeyForScreen, type PublicNavKey, type PublicScreen } from './constants';
+import { navKeyForScreen, PUBLIC_IDENTITY_CHECK_ENABLED, type PublicNavKey, type PublicScreen } from './constants';
 import { useTrackSession } from './hooks/useTrackSession';
 import type { TrackIdentity } from './tracking';
 import { DecorativeCurves } from './components/DecorativeCurves';
@@ -40,7 +40,7 @@ export default function PublicReport() {
   const openTrack = useCallback(
     (ticketNumber?: string) => {
       setTicketToTrack(ticketNumber ?? null);
-      if (!track.identity) setIdentityOpen(true);
+      if (PUBLIC_IDENTITY_CHECK_ENABLED && !track.identity) setIdentityOpen(true);
       setScreen('track');
     },
     [track.identity]
@@ -48,7 +48,7 @@ export default function PublicReport() {
 
   /** Opens the notification settings, asking who is looking unless that is settled. */
   const openNotify = useCallback(() => {
-    if (!track.identity) setIdentityOpen(true);
+    if (PUBLIC_IDENTITY_CHECK_ENABLED && !track.identity) setIdentityOpen(true);
     setScreen('notify');
   }, [track.identity]);
 

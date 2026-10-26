@@ -59,9 +59,11 @@ export function NotifyScreen({
             onAttemptMatched={onAttemptMatched}
             onUnlock={onUnlock}
           >
-            {(ticket, confirmed) => (
-              <NotificationSettingsCard ticket={ticket} identity={confirmed} />
-            )}
+            {(ticket, confirmed) =>
+              confirmed ? (
+                <NotificationSettingsCard ticket={ticket} identity={confirmed} />
+              ) : null
+            }
           </TicketSearch>
         </div>
       </div>

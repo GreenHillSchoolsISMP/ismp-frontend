@@ -30,11 +30,11 @@ const TICKET: PublicReportTicket = {
   ticketNumber: 'INC-2026-0317',
   title: 'Theft at Block B',
   status: 'In Progress',
-  times: ['2026-10-01T09:30:00Z', null, null, null],
-  category: 'Security',
+  progressMessage: 'A guard was posted at the gate.',
+  department: 'Security',
+  category: 'Theft',
   campus: 'Main — Kasoa',
-  officer: 'Ivan, ICT Technician',
-  updates: [],
+  lastUpdated: '2026-10-04T09:00:00Z',
 };
 
 const SETTINGS: PublicNotificationSettings = {

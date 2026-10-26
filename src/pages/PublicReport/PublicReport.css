@@ -2128,6 +2128,11 @@ textarea.pr-input {
   font-size: 14px;
 }
 
+.pr-latest {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
 @media (max-width: 720px) {
   .pr-kv {
     grid-template-columns: repeat(2, minmax(0, 1fr));
