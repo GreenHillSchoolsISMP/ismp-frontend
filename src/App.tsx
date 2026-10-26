@@ -1,27 +1,62 @@
 // import React from 'react';
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './api/queryClient';
 import { AppProviders } from './context/AppProviders';
 import PublicReport from './pages/PublicReport/PublicReport';
 import { SideNavProvider } from './components/SideNav';
-import Home from './pages/Home/Home';
-import ReportFlow from './pages/ReportFlow';
-import IncidentCategories from './pages/IncidentCategories/IncidentCategories';
-import Requests from './pages/Requests/Requests';
-import RequestDetail from './pages/Requests/RequestDetail';
-import Notifications from './pages/Notifications/Notifications';
-import Profile from './pages/Profile/Profile';
-import Settings from './pages/Settings/Settings';
-import TicketDetail from './pages/incidentreportticket';
-import { FaqsIndex, FaqDetail } from './pages/Faqs/Faqs';
-import { SupervisorDashboard } from './pages/SupervisorDashboard';
-import { Incidents } from './pages/Incidents/Incidents';
-import { ChangeTicketPriority } from './pages/ChangeTicketPriority/ChangeTicketPriority';
-import { Reports } from './pages/Reports/Reports';
-import { Team } from './pages/Team/Team';
-import { SlaEscalations } from './pages/SlaEscalations/SlaEscalations';
-import { Admindashboard } from './pages/Admindashboard/Admindashboard';
+
+/*
+ * Staff pages are loaded on demand so the first screen only downloads the code
+ * it needs. Pages with named exports are re-exposed as defaults for `lazy`.
+ */
+const Home = lazy(() => import('./pages/Home/Home'));
+const ReportFlow = lazy(() => import('./pages/ReportFlow'));
+const IncidentCategories = lazy(
+  () => import('./pages/IncidentCategories/IncidentCategories')
+);
+const Requests = lazy(() => import('./pages/Requests/Requests'));
+const RequestDetail = lazy(() => import('./pages/Requests/RequestDetail'));
+const Notifications = lazy(() => import('./pages/Notifications/Notifications'));
+const Profile = lazy(() => import('./pages/Profile/Profile'));
+const Settings = lazy(() => import('./pages/Settings/Settings'));
+const TicketDetail = lazy(() => import('./pages/incidentreportticket'));
+const FaqsIndex = lazy(() =>
+  import('./pages/Faqs/Faqs').then((m) => ({ default: m.FaqsIndex }))
+);
+const FaqDetail = lazy(() =>
+  import('./pages/Faqs/Faqs').then((m) => ({ default: m.FaqDetail }))
+);
+const SupervisorDashboard = lazy(() =>
+  import('./pages/SupervisorDashboard').then((m) => ({
+    default: m.SupervisorDashboard,
+  }))
+);
+const Incidents = lazy(() =>
+  import('./pages/Incidents/Incidents').then((m) => ({ default: m.Incidents }))
+);
+const ChangeTicketPriority = lazy(() =>
+  import('./pages/ChangeTicketPriority/ChangeTicketPriority').then((m) => ({
+    default: m.ChangeTicketPriority,
+  }))
+);
+const Reports = lazy(() =>
+  import('./pages/Reports/Reports').then((m) => ({ default: m.Reports }))
+);
+const Team = lazy(() =>
+  import('./pages/Team/Team').then((m) => ({ default: m.Team }))
+);
+const SlaEscalations = lazy(() =>
+  import('./pages/SlaEscalations/SlaEscalations').then((m) => ({
+    default: m.SlaEscalations,
+  }))
+);
+const Admindashboard = lazy(() =>
+  import('./pages/Admindashboard/Admindashboard').then((m) => ({
+    default: m.Admindashboard,
+  }))
+);
 
 export default function App() {
   return (
@@ -55,6 +90,7 @@ function StaffApp() {
     <AppProviders>
       <SideNavProvider>
         <div className="app-container">
+          <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
           <Routes>
             <Route path="/staff" element={<Home />} />
 
@@ -103,6 +139,7 @@ function StaffApp() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </div>
       </SideNavProvider>
     </AppProviders>

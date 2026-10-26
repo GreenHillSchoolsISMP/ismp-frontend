@@ -3,7 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
-import { useDepartments, usePopularDepartments } from '../../hooks/useCatalogue';
+import {
+  useDepartments,
+  usePopularDepartments,
+  usePrefetchReportData,
+} from '../../hooks/useCatalogue';
 import './IncidentCategories.css';
 
 export type CategoryMode = 'incident' | 'service';
@@ -37,6 +41,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
   
   const { departments, isLoading, isError, refetch } = useDepartments();
   const { popular: popularEntries } = usePopularDepartments();
+  const prefetchReportData = usePrefetchReportData(mode);
 
   const activeCategoryId = params.categoryId;
   const trimmedQuery = query.trim();
@@ -150,6 +155,9 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
                   activeCategoryId === department.id ? ' is-active' : ''
                 }`}
                 onClick={() => navigate(`${copy.basePath}/${department.id}`)}
+                onPointerEnter={() => prefetchReportData(department.id)}
+                onFocus={() => prefetchReportData(department.id)}
+                onTouchStart={() => prefetchReportData(department.id)}
               >
                 <img src={department.image} alt="" loading="lazy" />
                 <span className="popular-card__label">{department.label}</span>
@@ -190,6 +198,9 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
                     activeCategoryId === department.id ? ' is-active' : ''
                   }`}
                   onClick={() => navigate(`${copy.basePath}/${department.id}`)}
+                  onPointerEnter={() => prefetchReportData(department.id)}
+                  onFocus={() => prefetchReportData(department.id)}
+                  onTouchStart={() => prefetchReportData(department.id)}
                 >
                   <span className="category-card__media">
                     <img src={department.image} alt="" loading="lazy" />
