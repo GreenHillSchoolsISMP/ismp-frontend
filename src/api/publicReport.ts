@@ -38,13 +38,9 @@ export interface PublicReportFields {
 /** What the person is shown once the report has been accepted. */
 export interface PublicReportReceipt {
   ticketNumber: string;
-  /**
-   * No endpoint mints one, so this is always null: it is kept only because the
-   * confirmation pop-up still has a box for it.
-   */
-  trackingCode: string | null;
   /** The team that owns the report, as the backend names it. */
   departmentName: string | null;
+  /** Anonymous reports can only be followed up with the ticket number. */
   anonymous: boolean;
 }
 
@@ -107,7 +103,6 @@ export async function submitPublicReport(
 
   return {
     ticketNumber: created.ticket_number,
-    trackingCode: null,
     departmentName: created.department_name || null,
     anonymous: fields.anonymous,
   };

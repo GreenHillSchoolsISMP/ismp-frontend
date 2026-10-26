@@ -84,7 +84,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-type OnTrack = (identity: TrackIdentity, ticketNumber: string) => void;
+type OnTrack = (
+  identity: TrackIdentity | null,
+  ticketNumber: string
+) => void;
 
 function renderForm(
   department: Department = DEPARTMENT,
@@ -690,7 +693,6 @@ describe('ReportForm part 2', () => {
 describe('ReportForm sending', () => {
   const RECEIPT = {
     ticketNumber: 'INC-2026-0317',
-    trackingCode: null,
     departmentName: 'Security',
     anonymous: false,
   };
@@ -957,10 +959,9 @@ describe('ReportForm sending', () => {
     expect(screen.getByLabelText('What kind of problem?')).toHaveValue('');
   });
 
-  it('follows an anonymous report with its tracking code', async () => {
+  it('follows an anonymous report with nothing but its ticket number', async () => {
     vi.mocked(submitPublicReport).mockResolvedValue({
       ...RECEIPT,
-      trackingCode: 'K7M2QP',
       anonymous: true,
     });
     const track = vi.fn<OnTrack>();
@@ -975,9 +976,6 @@ describe('ReportForm sending', () => {
       )
     );
 
-    expect(track).toHaveBeenCalledWith(
-      { mode: 'anon', code: 'K7M2QP' },
-      'INC-2026-0317'
-    );
+    expect(track).toHaveBeenCalledWith(null, 'INC-2026-0317');
   });
 });

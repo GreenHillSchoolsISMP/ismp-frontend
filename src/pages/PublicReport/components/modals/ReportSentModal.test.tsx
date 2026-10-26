@@ -5,14 +5,12 @@ import { ReportSentModal } from './ReportSentModal';
 
 const NAMED: PublicReportReceipt = {
   ticketNumber: 'INC-2026-0317',
-  trackingCode: null,
   departmentName: 'Security',
   anonymous: false,
 };
 
 const ANONYMOUS: PublicReportReceipt = {
   ...NAMED,
-  trackingCode: 'K7M2QP',
   anonymous: true,
 };
 
@@ -102,46 +100,29 @@ describe('ReportSentModal', () => {
     );
   });
 
-  it('gives an anonymous reporter a tracking code to keep', () => {
+  it('tells an anonymous reporter the number is the only way back', () => {
     renderSent(ANONYMOUS);
 
-    expect(screen.getByText('Tracking code')).toBeInTheDocument();
-    expect(screen.getByText('K7M2QP')).toBeInTheDocument();
     expect(
-      screen.getByText(/Keep this code safe. It’s the only way to track/)
+      screen.getByText(
+        'Keep this ticket number safe. It’s the only way to track your report.'
+      )
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(2);
-  });
-
-  it('copies the tracking code on its own button', async () => {
-    const writeText = stubClipboard(() => Promise.resolve());
-    renderSent(ANONYMOUS);
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Copy tracking code K7M2QP' })
-    );
-
-    expect(writeText).toHaveBeenCalledWith('K7M2QP');
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'K7M2QP copied.'
-    );
   });
 
   it('tells a named reporter what to track it with', () => {
     renderSent();
 
-    expect(screen.queryByText('Tracking code')).toBeNull();
     expect(
-      screen.getByText(
-        'To track your report, use this ticket number with the name and phone number you entered.'
-      )
+      screen.getByText('Keep this ticket number to track your report.')
     ).toBeInTheDocument();
   });
 
-  it('shows a tracking code only for an anonymous report', () => {
-    renderSent({ ...ANONYMOUS, anonymous: false });
+  it('offers no tracking code, because the backend gives none', () => {
+    renderSent(ANONYMOUS);
 
     expect(screen.queryByText('Tracking code')).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(1);
   });
 
   it('finishes on Done', () => {
@@ -164,7 +145,7 @@ describe('ReportSentModal', () => {
     expect(onTrack).toHaveBeenCalledTimes(1);
   });
 
-  it('puts the caret on the first copy button', () => {
+  it('puts the caret on the copy button', () => {
     renderSent(ANONYMOUS);
 
     expect(

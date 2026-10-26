@@ -15,8 +15,8 @@ interface ReportSentModalProps {
 
 /**
  * The last thing a person sees: their report is safely with the team, plus the
- * references they need to follow it up. An anonymous reporter gets a tracking
- * code; everyone else tracks with the ticket number and the details they gave.
+ * ticket number that is the only way to follow it up. Nobody gets a tracking
+ * code, because the backend does not mint one.
  */
 export function ReportSentModal({
   receipt,
@@ -66,33 +66,11 @@ export function ReportSentModal({
         </button>
       </div>
 
-      {receipt.anonymous && receipt.trackingCode ? (
-        <>
-          <div className="pr-refbox">
-            <span>
-              <span className="pr-refbox-label">Tracking code</span>
-              <b>{receipt.trackingCode}</b>
-            </span>
-            <button
-              type="button"
-              className="pr-copy"
-              onClick={() => copy(receipt.trackingCode as string)}
-              aria-label={`Copy tracking code ${receipt.trackingCode}`}
-            >
-              <Copy className="pr-ico" aria-hidden="true" />
-              Copy
-            </button>
-          </div>
-          <p className="pr-sent-note">
-            Keep this code safe. It’s the only way to track your report.
-          </p>
-        </>
-      ) : (
-        <p className="pr-sent-note">
-          To track your report, use this ticket number with the name and phone
-          number you entered.
-        </p>
-      )}
+      <p className="pr-sent-note">
+        {receipt.anonymous
+          ? 'Keep this ticket number safe. It’s the only way to track your report.'
+          : 'Keep this ticket number to track your report.'}
+      </p>
 
       <p className="pr-sent-toast" role="status">
         {copied ? `${copied} copied.` : null}
