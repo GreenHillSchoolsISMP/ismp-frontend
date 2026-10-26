@@ -16,3 +16,23 @@ export function isoFromLocalDateTime(value: string): string {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
 }
+
+/**
+ * A date from the tracker, as "18 Mar, 14:05". Null when there is no date to
+ * show or the server sent something unreadable, so callers can skip it.
+ */
+export function formatTrackDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+
+  const day = parsed.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+  });
+  const time = parsed.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${day}, ${time}`;
+}

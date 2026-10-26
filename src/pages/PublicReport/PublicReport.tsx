@@ -3,10 +3,14 @@ import { Menu } from 'lucide-react';
 import type { Department } from '../../data/departments';
 import { CREST_IMAGE } from './publicAssets';
 import { navKeyForScreen, type PublicNavKey, type PublicScreen } from './constants';
+import { useTrackSession } from './hooks/useTrackSession';
+import type { TrackIdentity } from './tracking';
 import { DecorativeCurves } from './components/DecorativeCurves';
 import { CornerPhoto, StartScreen } from './components/StartScreen';
 import { CategoriesScreen } from './components/CategoriesScreen';
 import { ReportForm } from './components/ReportForm/ReportForm';
+import { TrackScreen } from './components/TrackScreen';
+import { ConfirmIdentityModal } from './components/modals/ConfirmIdentityModal';
 import { RightSidebar, SIDEBAR_ID } from './components/RightSidebar';
 import '../../styles/brand.css';
 import './PublicReport.css';
@@ -19,17 +23,44 @@ export default function PublicReport() {
   const [screen, setScreen] = useState<PublicScreen>('start');
   const [department, setDepartment] = useState<Department | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  /** True while "Confirm it's you" is asking who is looking. */
+  const [identityOpen, setIdentityOpen] = useState(false);
+  /** The ticket a sent report leaves behind, searched as soon as the panel opens. */
+  const [ticketToTrack, setTicketToTrack] = useState<string | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const track = useTrackSession();
 
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false);
     menuButtonRef.current?.focus();
   }, []);
 
-  const handleNavigate = useCallback((key: PublicNavKey) => {
-    setDrawerOpen(false);
-    setScreen(key === 'report' ? 'categories' : key);
-  }, []);
+  /** Opens the tracker, asking who is looking unless that is already settled. */
+  const openTrack = useCallback(
+    (ticketNumber?: string) => {
+      setTicketToTrack(ticketNumber ?? null);
+      if (!track.identity) setIdentityOpen(true);
+      setScreen('track');
+    },
+    [track.identity]
+  );
+
+  const handleNavigate = useCallback(
+    (key: PublicNavKey) => {
+      setDrawerOpen(false);
+      if (key === 'track') {
+        openTrack();
+        return;
+      }
+      setScreen(key === 'report' ? 'categories' : key);
+    },
+    [openTrack]
+  );
+
+  const confirmIdentity = (identity: TrackIdentity) => {
+    track.confirm(identity);
+    setIdentityOpen(false);
+  };
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -71,7 +102,7 @@ export default function PublicReport() {
           {screen === 'start' ? (
             <StartScreen
               onReport={() => setScreen('categories')}
-              onTrack={() => setScreen('track')}
+              onTrack={() => openTrack()}
             />
           ) : null}
 
@@ -93,6 +124,29 @@ export default function PublicReport() {
                 setDepartment(null);
                 setScreen('start');
               }}
+              onTrack={(identity, ticketNumber) => {
+                setDepartment(null);
+                track.confirm(identity);
+                setTicketToTrack(ticketNumber);
+                setScreen('track');
+              }}
+            />
+          ) : null}
+
+          {screen === 'track' ? (
+            <TrackScreen
+              identity={track.identity}
+              lockedUntil={track.lockedUntil}
+              initialTicket={ticketToTrack ?? undefined}
+              onConfirmIdentity={() => setIdentityOpen(true)}
+              onHome={() => setScreen('start')}
+              onStartAgain={() => {
+                track.clear();
+                setTicketToTrack(null);
+              }}
+              onAttemptFailed={track.recordFailure}
+              onAttemptMatched={track.recordSuccess}
+              onUnlock={track.unlock}
             />
           ) : null}
         </div>
@@ -107,6 +161,14 @@ export default function PublicReport() {
 
       {drawerOpen ? (
         <div className="pr-scrim" onClick={closeDrawer} aria-hidden="true" />
+      ) : null}
+
+      {identityOpen ? (
+        <ConfirmIdentityModal
+          initialMode={track.identity?.mode ?? 'named'}
+          onConfirm={confirmIdentity}
+          onCancel={() => setIdentityOpen(false)}
+        />
       ) : null}
     </div>
   );
