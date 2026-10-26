@@ -1,4 +1,7 @@
-import type { PublicReportReceipt } from '../../api/publicReport';
+import type {
+  PublicReportReceipt,
+  PublicTrackQuery,
+} from '../../api/publicReport';
 import { hasTwoNames, normalisePhone, type ContactDraft } from './contact';
 
 /**
@@ -118,6 +121,20 @@ export function identityFromReceipt(
   const phone = normalisePhone(contact.phone);
   if (!name || !phone) return null;
   return { mode: 'named', name, phone };
+}
+
+/**
+ * The ticket number with the proof of identity, as every protected request
+ * carries them. Shared by the tracker and the notification settings screen so
+ * the two can never ask for the same report in different words.
+ */
+export function trackQuery(
+  identity: TrackIdentity,
+  ticketNumber: string
+): PublicTrackQuery {
+  return identity.mode === 'anon'
+    ? { ticketNumber, trackingCode: identity.code }
+    : { ticketNumber, name: identity.name, phone: identity.phone };
 }
 
 /** The four steps every report passes through, in order. */
