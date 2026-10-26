@@ -21,6 +21,7 @@ const CONTACT: ContactDraft = {
 
 const NAMED_RECEIPT = {
   ticketNumber: 'INC-2026-0317',
+  trackingCode: null,
   departmentName: 'Security',
   anonymous: false,
 };
@@ -89,13 +90,22 @@ describe('identityFromReceipt', () => {
     });
   });
 
-  it('has nothing to reuse for an anonymous report', () => {
+  it('has nothing to reuse for an anonymous report without a code', () => {
     expect(
       identityFromReceipt(
         { ...NAMED_RECEIPT, anonymous: true },
         { ...CONTACT, anonymous: true }
       )
     ).toBeNull();
+  });
+
+  it('reuses the tracking code when the backend sent one', () => {
+    expect(
+      identityFromReceipt(
+        { ...NAMED_RECEIPT, anonymous: true, trackingCode: 'k7m2qp' },
+        { ...CONTACT, anonymous: true }
+      )
+    ).toEqual({ mode: 'anon', code: 'K7M2QP' });
   });
 
   it('has nothing to reuse when the phone cannot be read', () => {

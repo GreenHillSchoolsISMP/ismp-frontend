@@ -105,14 +105,18 @@ export function identityFromDraft(draft: IdentityDraft): TrackIdentity {
 /**
  * The identity of a report that was just sent, so "Track this report" can go
  * straight to the search: sending it already proved who they are. An anonymous
- * report leaves only the ticket number, so there is nothing to reuse. Returns
- * null when the details needed to search again are missing.
+ * report has nothing but its tracking code, the day the backend mints one.
+ * Returns null when the details needed to search again are missing.
  */
 export function identityFromReceipt(
   receipt: PublicReportReceipt,
   contact: ContactDraft
 ): TrackIdentity | null {
-  if (receipt.anonymous) return null;
+  if (receipt.anonymous) {
+    return receipt.trackingCode
+      ? { mode: 'anon', code: receipt.trackingCode.toUpperCase() }
+      : null;
+  }
 
   const name = contact.name.trim().replace(/\s+/g, ' ');
   const phone = normalisePhone(contact.phone);

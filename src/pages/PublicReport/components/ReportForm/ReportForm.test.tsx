@@ -693,6 +693,7 @@ describe('ReportForm part 2', () => {
 describe('ReportForm sending', () => {
   const RECEIPT = {
     ticketNumber: 'INC-2026-0317',
+    trackingCode: null,
     departmentName: 'Security',
     anonymous: false,
   };
@@ -977,5 +978,30 @@ describe('ReportForm sending', () => {
     );
 
     expect(track).toHaveBeenCalledWith(null, 'INC-2026-0317');
+  });
+
+  it('follows an anonymous report with the code once the backend sends one', async () => {
+    vi.mocked(submitPublicReport).mockResolvedValue({
+      ...RECEIPT,
+      trackingCode: 'K7M2QP',
+      anonymous: true,
+    });
+    const track = vi.fn<OnTrack>();
+    openContact({ ...DEPARTMENT, allowAnonymous: true }, track);
+
+    fireEvent.click(screen.getByRole('radio', { name: /Stay anonymous/ }));
+    await pressSend();
+
+    const sent = screen.getByRole('dialog', { name: 'Report sent' });
+    expect(within(sent).getByText('K7M2QP')).toBeInTheDocument();
+
+    fireEvent.click(
+      within(sent).getByRole('button', { name: /Track this report/ })
+    );
+
+    expect(track).toHaveBeenCalledWith(
+      { mode: 'anon', code: 'K7M2QP' },
+      'INC-2026-0317'
+    );
   });
 });

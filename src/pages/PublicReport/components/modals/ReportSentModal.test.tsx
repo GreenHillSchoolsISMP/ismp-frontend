@@ -5,6 +5,7 @@ import { ReportSentModal } from './ReportSentModal';
 
 const NAMED: PublicReportReceipt = {
   ticketNumber: 'INC-2026-0317',
+  trackingCode: null,
   departmentName: 'Security',
   anonymous: false,
 };
@@ -12,6 +13,11 @@ const NAMED: PublicReportReceipt = {
 const ANONYMOUS: PublicReportReceipt = {
   ...NAMED,
   anonymous: true,
+};
+
+const WITH_CODE: PublicReportReceipt = {
+  ...NAMED,
+  trackingCode: 'K7M2QP',
 };
 
 function stubClipboard(writeText: (value: string) => Promise<void>) {
@@ -118,11 +124,47 @@ describe('ReportSentModal', () => {
     ).toBeInTheDocument();
   });
 
-  it('offers no tracking code, because the backend gives none', () => {
+  it('offers no tracking code when the backend minted none', () => {
     renderSent(ANONYMOUS);
 
     expect(screen.queryByText('Tracking code')).toBeNull();
     expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(1);
+  });
+
+  it('adds the tracking code the backend minted', () => {
+    renderSent(WITH_CODE);
+
+    expect(screen.getByText('Tracking code')).toBeInTheDocument();
+    expect(screen.getByText('K7M2QP')).toBeInTheDocument();
+    expect(screen.getByText('INC-2026-0317')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(2);
+  });
+
+  it('says the code is the only way back when there is one', () => {
+    renderSent(WITH_CODE);
+
+    expect(
+      screen.getByText(
+        'Keep this code safe. It’s the only way to track your report.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Keep this ticket number to track your report.')
+    ).toBeNull();
+  });
+
+  it('copies the tracking code on its own button', async () => {
+    const writeText = stubClipboard(() => Promise.resolve());
+    renderSent(WITH_CODE);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Copy tracking code K7M2QP' })
+    );
+
+    expect(writeText).toHaveBeenCalledWith('K7M2QP');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'K7M2QP copied.'
+    );
   });
 
   it('finishes on Done', () => {
