@@ -34,7 +34,7 @@ interface AccordionProps {
   heading: string;
   icon: LucideIcon;
   expanded: boolean;
-  onExpand: () => void;
+  onToggle: () => void;
   children: ReactNode;
 }
 
@@ -43,7 +43,7 @@ function Accordion({
   heading,
   icon: Icon,
   expanded,
-  onExpand,
+  onToggle,
   children,
 }: AccordionProps) {
   return (
@@ -52,7 +52,7 @@ function Accordion({
         type="button"
         aria-expanded={expanded}
         aria-controls={sheetId}
-        onClick={onExpand}
+        onClick={onToggle}
       >
         <Icon className="pr-ico" aria-hidden="true" />
         {heading}
@@ -74,8 +74,11 @@ interface RightSidebarProps {
 }
 
 export function RightSidebar({ active, onNavigate, open, onClose }: RightSidebarProps) {
-  const [expanded, setExpanded] = useState<AccordionKey>('how');
+  const [expanded, setExpanded] = useState<AccordionKey | null>('how');
   const closeRef = useRef<HTMLButtonElement>(null);
+
+  const toggle = (key: AccordionKey) =>
+    setExpanded((current) => (current === key ? null : key));
 
   useEffect(() => {
     if (open) closeRef.current?.focus();
@@ -133,7 +136,7 @@ export function RightSidebar({ active, onNavigate, open, onClose }: RightSidebar
           heading="How it works"
           icon={List}
           expanded={expanded === 'how'}
-          onExpand={() => setExpanded('how')}
+          onToggle={() => toggle('how')}
         >
           <ol className="pr-how">
             <li>Choose what the incident is about.</li>
@@ -147,7 +150,7 @@ export function RightSidebar({ active, onNavigate, open, onClose }: RightSidebar
           heading="Questions"
           icon={HelpCircle}
           expanded={expanded === 'faq'}
-          onExpand={() => setExpanded('faq')}
+          onToggle={() => toggle('faq')}
         >
           <dl className="pr-faq">
             <dt>Who can see my report?</dt>
@@ -172,7 +175,7 @@ export function RightSidebar({ active, onNavigate, open, onClose }: RightSidebar
           heading="Your privacy"
           icon={Shield}
           expanded={expanded === 'privacy'}
-          onExpand={() => setExpanded('privacy')}
+          onToggle={() => toggle('privacy')}
         >
           <p>
             We use your details only to follow up on your report, in line with the Data
