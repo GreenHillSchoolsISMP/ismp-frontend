@@ -23,8 +23,6 @@ import { Team } from './pages/Team/Team';
 import { SlaEscalations } from './pages/SlaEscalations/SlaEscalations';
 import { Admindashboard } from './pages/Admindashboard/Admindashboard';
 
-import {Admindashboard} from './pages/Admindashboard/Admindashboard';
-
 export default function App() {
   return (
     <Routes>

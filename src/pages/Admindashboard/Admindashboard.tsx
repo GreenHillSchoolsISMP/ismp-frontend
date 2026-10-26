@@ -1,6 +1,24 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell } from 'lucide-react';
+import {
+  AlertTriangle,
+  BarChart2,
+  Bell,
+  BookOpen,
+  ChevronDown,
+  Clock,
+  Download,
+  FileText,
+  GitPullRequest,
+  Home,
+  LayoutDashboard,
+  Search,
+  Settings as SettingsIcon,
+  SlidersHorizontal,
+  Users,
+  Wrench,
+} from 'lucide-react';
+import ismpLogo from '../../assets/ISMPlog.jpeg';
 import './Admindashboard.css';
 
 export const Admindashboard: React.FC = () => {
