@@ -1,10 +1,10 @@
 import { Calendar } from 'lucide-react';
 import type { ReportDraft, ReportErrors } from '../../types';
 import { maxLocalDateTime } from '../../datetime';
-import { DoneNote } from './DoneNote';
-import { FieldError, invalidProps } from './fieldState';
-import { FileDrop } from './FileDrop';
-import { PartOneSummary } from './PartOneSummary';
+import { DoneNote } from '../../../../components/ReportForm/parts/DoneNote';
+import { FieldError, invalidProps } from '../../../../components/ReportForm/parts/fieldState';
+import { FileDrop } from '../../../../components/ReportForm/parts/FileDrop';
+import { PartOneSummary } from '../../../../components/ReportForm/parts/PartOneSummary';
 
 interface PartTwoFieldsProps {
   draft: ReportDraft;

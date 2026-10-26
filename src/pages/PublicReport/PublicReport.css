@@ -1,4 +1,4 @@
-/**
+﻿/**
  * One-screen shell for the public reporting page: a single full-height column
  * layout that never scrolls the document. The secondary column is reserved for
  * the sidebar that will sit beside the main panel.
@@ -854,160 +854,6 @@
   line-height: 1.4;
 }
 
-/* ---------- Report form (part 1) ---------- */
-.pr-pbar {
-  flex-shrink: 0;
-  padding: 14px 30px 12px;
-  overflow: hidden;
-  max-height: 120px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
-  transition:
-    opacity 0.4s ease,
-    max-height 0.45s ease,
-    padding 0.45s ease;
-}
-
-.pr-pbar.pr-pbar-gone {
-  max-height: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  border-bottom-width: 0;
-  opacity: 0;
-}
-
-.pr-pbar-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-  color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.pr-pbar-top b {
-  color: var(--ink);
-}
-
-.pr-pbar-track {
-  position: relative;
-  height: 12px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--surface-3);
-}
-
-.pr-pbar-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: var(--radius-pill);
-  transition:
-    width 0.45s ease,
-    background 0.45s ease;
-}
-
-.pr-pbar-p1 {
-  background: linear-gradient(90deg, var(--navy-800), var(--blue-500));
-}
-
-.pr-pbar-p2 {
-  background: linear-gradient(
-    90deg,
-    var(--blue-500) 0%,
-    var(--blue-500) 40%,
-    var(--gold) 100%
-  );
-}
-
-.pr-pbar-full {
-  background: linear-gradient(90deg, #17803d, #34b263);
-}
-
-.pr-pbar-mid {
-  position: absolute;
-  inset: 0 auto 0 50%;
-  width: 3px;
-  background: var(--surface-2);
-}
-
-.pr-loc {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-  padding: 12px 14px;
-  border: 1.5px dashed var(--line);
-  border-radius: 14px;
-  background: var(--surface-2);
-  color: var(--ink-2);
-  font-size: 13.5px;
-}
-
-.pr-loc > .pr-ico {
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  color: var(--blue-500);
-}
-
-.pr-loc > span {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-.pr-loc b {
-  display: block;
-  color: var(--ink);
-  font-size: 14px;
-}
-
-.pr-loc-ok {
-  border: 1.5px solid transparent;
-  background: var(--ok-soft);
-}
-
-.pr-loc-ok > .pr-ico {
-  color: var(--ok);
-}
-
-.pr-loc-bad {
-  border-color: var(--danger);
-}
-
-.pr-loc-bad > .pr-ico {
-  color: var(--danger);
-}
-
-.pr-loc-err {
-  display: block;
-  margin-top: 4px;
-  color: var(--danger);
-  font-weight: 600;
-}
-
-.pr-loc .pr-loc-btn {
-  min-height: 42px;
-  padding: 8px 18px;
-  font-size: 14px;
-}
-
-.pr-loc-btn .pr-ico {
-  width: 17px;
-  height: 17px;
-}
-
-.pr-grid2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 18px;
-}
-
-.pr-full {
-  grid-column: 1 / -1;
-}
-
 .pr-field {
   display: flex;
   flex-direction: column;
@@ -1063,12 +909,6 @@
 
 .pr-input[aria-invalid='true'] {
   border-color: var(--danger);
-}
-
-.pr-err {
-  color: var(--danger);
-  font-size: 12.5px;
-  font-weight: 600;
 }
 
 .pr-panel-foot {
@@ -1291,14 +1131,9 @@
 
 /* ---------- Report form (responsive) ---------- */
 @media (max-width: 900px) {
-  .pr-pbar,
   .pr-panel-foot {
     padding-left: 18px;
     padding-right: 18px;
-  }
-
-  .pr-grid2 {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -1391,48 +1226,6 @@
   }
 }
 
-.pr-timer {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-}
-
-.pr-timer svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.pr-timer circle {
-  fill: none;
-  stroke-width: 3.2;
-}
-
-.pr-timer .pr-tr-bg {
-  stroke: var(--surface-3);
-}
-
-.pr-timer .pr-tr-fg {
-  stroke: var(--gold);
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 1s linear;
-}
-
-.pr-timer b {
-  position: relative;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--ink);
-}
-
 .pr-done-ico {
   width: 58px;
   height: 58px;
@@ -1472,150 +1265,10 @@
   }
 }
 
-/* ---------- Report form (part 2) ---------- */
-.pr-p1sum {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--ok-soft);
-  color: var(--ink);
-  font-size: 13.5px;
-}
-
-.pr-p1sum-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.pr-ok-dot {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--ok);
-  color: #fff;
-}
-
-.pr-ok-dot .pr-ico {
-  width: 14px;
-  height: 14px;
-  stroke-width: 3;
-}
-
-/* Empty until every detail is in, so it takes no room and still gets read. */
-.pr-done-note {
-  margin: 0 0 14px;
-  color: var(--ok);
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.pr-done-note:not(:empty) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--ok-soft);
-}
-
-.pr-done-note .pr-ico {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-}
-
-.pr-legend {
-  color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
 .pr-hint {
   color: var(--ink-3);
   font-size: 12.5px;
   font-weight: 500;
-}
-
-.pr-drop {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  border: 1.5px dashed var(--line);
-  border-radius: 14px;
-  background: var(--surface-2);
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.pr-field .pr-drop {
-  color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 400;
-}
-
-.pr-drop:hover {
-  border-color: var(--blue-500);
-}
-
-/* The input itself is visually hidden, so the box shows where the keyboard is. */
-.pr-drop:focus-within {
-  border-color: var(--blue-500);
-  box-shadow: 0 0 0 4px rgba(44, 91, 224, 0.15);
-}
-
-.pr-drop .pr-hint {
-  display: block;
-  margin-top: 2px;
-}
-
-.pr-drop-ico {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--blue-500);
-}
-
-.pr-drop-ico .pr-ico {
-  width: 18px;
-  height: 18px;
-}
-
-.pr-files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pr-files li {
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-3);
-  color: var(--ink-2);
-  font-size: 12.5px;
-}
-
-textarea.pr-input {
-  min-height: 96px;
-  padding-top: 12px;
-  resize: vertical;
 }
 
 /* Pop-up actions and the contact form
@@ -2156,7 +1809,6 @@ textarea.pr-input {
     font-size: 10px;
   }
 }
-
 
 /* Notification settings
    ---------------------------------------------------------------- */
