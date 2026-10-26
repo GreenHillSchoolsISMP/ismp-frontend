@@ -62,7 +62,7 @@ describe('App routes', () => {
     expect(
       screen.getByRole('heading', { name: /Admin Dashboard/i })
     ).toBeInTheDocument();
-    expect(document.querySelector('.admin-layout')).not.toBeNull();
+    expect(document.querySelector('.admin-dashboard-wrapper')).not.toBeNull();
   });
 
   it('sends /login to the staff home', async () => {
