@@ -154,13 +154,13 @@ describe("Incident Report Form", () => {
       expect(subcategorySelect()).toHaveValue("100");
       expect(titleInput()).toHaveAttribute(
         "placeholder",
-        "e.g. ICT issue affecting [location]"
+        "e.g. Campus outage, Classroom failure, Individual hardware"
       );
       await chooseSubcategory(user, "101");
       expect(subcategorySelect()).toHaveValue("101");
       expect(titleInput()).toHaveAttribute(
         "placeholder",
-        "e.g. ICT issue affecting [location]"
+        "e.g. Campus outage, Classroom failure, Individual hardware"
       );
       expect(SUBCATEGORY_PARENT["101"]).toBe("11");
     });
@@ -184,9 +184,105 @@ describe("Incident Report Form", () => {
 
       expect(titleInput()).toHaveAttribute(
         "placeholder",
-        "e.g. Security issue affecting [location]"
+        "e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management"
       );
     });
+
+    it("uses the generic prompt in the description placeholder for ICT", () => {
+      renderForm({
+        department: {
+          id: "1",
+          name: "Information and Communication Technology",
+          description: "",
+          shortName: "ICT",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+          icon: Laptop,
+          allowAnonymous: false,
+        },
+      });
+
+      expect(descriptionInput()).toHaveAttribute(
+        "placeholder",
+        "Please describe what happened, including relevant details..."
+      );
+    });
+
+    it("uses the generic prompt in the description placeholder for Facilities", () => {
+      renderForm({
+        departmentId: "4",
+        department: {
+          id: "4",
+          name: "Facilities Management",
+          description: "",
+          shortName: "Facilities",
+          image: "",
+          tagline: "",
+          about: "",
+          faqs: [],
+          icon: Laptop,
+          allowAnonymous: false,
+        },
+      });
+
+      expect(descriptionInput()).toHaveAttribute(
+        "placeholder",
+        "Please describe what happened, including relevant details..."
+      );
+    });
+
+    it.each([
+      [
+        "Security",
+        "e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management",
+      ],
+      [
+        "Transport",
+        "e.g. Active Transit Breakdown, Scheduled Run Unavailability, Fleet Maintenance/Repair, Route & Schedule Changes",
+      ],
+      [
+        "Student Life",
+        "e.g. Student Health / Crisis, Disciplinary & Behaviour Case, Welfare Inquiries & Requests",
+      ],
+      [
+        "Administration",
+        "e.g. Core Exam / Academic Blocker, Executive Meeting Logistics, Document Processing & Records, General Office Supplies",
+      ],
+      [
+        "HR",
+        "e.g. Payroll/ Contract Blocker, Physical altercation, Accidents (on/off campus), Onboarding/ Covering, Staff Disciplinary/ Grievance/ Lack of compliance, Routine Inquiries & Records",
+      ],
+      [
+        "Marketing",
+        "e.g. Severe Brand / PR Emergency, Escalated Parent Relations, Digital Platform Outage",
+      ],
+      [
+        "Pastoral",
+        "e.g. Residential Emergency, Living Condition Failure, Pastoral & Matron Care Issue",
+      ],
+    ])(
+      "uses the %s examples in the incident title placeholder",
+      (name, placeholder) => {
+        renderForm({
+          department: {
+            id: "1",
+            name,
+            description: "",
+            shortName: name,
+            image: "",
+            tagline: "",
+            about: "",
+            faqs: [],
+            icon: Laptop,
+            allowAnonymous: false,
+          },
+        });
+
+        expect(titleInput()).toHaveAttribute("placeholder", placeholder);
+      }
+    );
   });
 
   //  CAMPUS DROPDOWN
