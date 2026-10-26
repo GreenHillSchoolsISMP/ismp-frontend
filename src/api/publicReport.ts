@@ -38,11 +38,23 @@ export interface PublicReportFields {
 /** What the person is shown once the report has been accepted. */
 export interface PublicReportReceipt {
   ticketNumber: string;
+  /**
+   * The backend does not mint these yet. Once it does, an anonymous report can
+   * be followed up with the code instead of a name and phone number.
+   */
+  trackingCode: string | null;
   /** The team that owns the report, as the backend names it. */
   departmentName: string | null;
   /** Anonymous reports can only be followed up with the ticket number. */
   anonymous: boolean;
 }
+
+/**
+ * The incident as the public page reads it. The backend is expected to start
+ * returning a tracking code, so it is read here rather than widening the
+ * shared incident type for a field no other screen shows.
+ */
+type IncidentWithTrackingCode = IncidentDto & { tracking_code?: string | null };
 
 function readText(source: Record<string, unknown>, ...names: string[]) {
   for (const name of names) {
@@ -55,7 +67,8 @@ function readText(source: Record<string, unknown>, ...names: string[]) {
 /**
  * The report as the team reads it: when it happened, what happened, and how it
  * arrived. An anonymous report says so instead of naming who sent it.
- */function publicDescription(fields: PublicReportFields): string {
+ */
+function publicDescription(fields: PublicReportFields): string {
   const happened = `When it happened: ${formatReportWhen(fields.occurredAt)}`;
   const footer = fields.anonymous
     ? ["---", "Reported anonymously through the public page."]
@@ -66,6 +79,15 @@ function readText(source: Record<string, unknown>, ...names: string[]) {
         "Consent to be contacted: Yes",
       ];
   return `${happened}\n\n${fields.description.trim()}\n\n${footer.join("\n")}`;
+}
+
+/**
+ * The tracking code, once the backend grows one: any non-empty text it sends
+ * under `tracking_code` is the code to keep. Empty means none was minted.
+ */
+function readTrackingCode(created: IncidentWithTrackingCode): string | null {
+  const code = created.tracking_code;
+  return typeof code === "string" && code.trim() ? code.trim() : null;
 }
 
 /**
@@ -94,7 +116,7 @@ export async function submitPublicReport(
   }
   if (fields.attachments?.length) submission.attachments = fields.attachments;
 
-  let created: IncidentDto;
+  let created: IncidentWithTrackingCode;
   try {
     created = await submitIncident(submission);
   } catch (error) {
@@ -103,6 +125,7 @@ export async function submitPublicReport(
 
   return {
     ticketNumber: created.ticket_number,
+    trackingCode: readTrackingCode(created),
     departmentName: created.department_name || null,
     anonymous: fields.anonymous,
   };

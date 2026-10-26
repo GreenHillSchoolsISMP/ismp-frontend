@@ -14,9 +14,9 @@ interface ReportSentModalProps {
 }
 
 /**
- * The last thing a person sees: their report is safely with the team, plus the
- * ticket number that is the only way to follow it up. Nobody gets a tracking
- * code, because the backend does not mint one.
+ * The last thing a person sees: their report is safely with the team, plus
+ * whatever is needed to follow it up. A tracking code is shown only when the
+ * backend mints one; until then the ticket number is the handle.
  */
 export function ReportSentModal({
   receipt,
@@ -39,6 +39,17 @@ export function ReportSentModal({
   };
 
   const team = receipt.departmentName ?? departmentName;
+  const trackingCode = receipt.trackingCode;
+
+  let note: string;
+  if (trackingCode) {
+    note = 'Keep this code safe. It’s the only way to track your report.';
+  } else if (receipt.anonymous) {
+    note =
+      'Keep this ticket number safe. It’s the only way to track your report.';
+  } else {
+    note = 'Keep this ticket number to track your report.';
+  }
 
   return (
     <Modal labelledBy="pr-m-t" describedBy="pr-m-d" autoFocusSelector=".pr-copy">
@@ -66,11 +77,25 @@ export function ReportSentModal({
         </button>
       </div>
 
-      <p className="pr-sent-note">
-        {receipt.anonymous
-          ? 'Keep this ticket number safe. It’s the only way to track your report.'
-          : 'Keep this ticket number to track your report.'}
-      </p>
+      {trackingCode ? (
+        <div className="pr-refbox">
+          <span>
+            <span className="pr-refbox-label">Tracking code</span>
+            <b>{trackingCode}</b>
+          </span>
+          <button
+            type="button"
+            className="pr-copy"
+            onClick={() => copy(trackingCode)}
+            aria-label={`Copy tracking code ${trackingCode}`}
+          >
+            <Copy className="pr-ico" aria-hidden="true" />
+            Copy
+          </button>
+        </div>
+      ) : null}
+
+      <p className="pr-sent-note">{note}</p>
 
       <p className="pr-sent-toast" role="status">
         {copied ? `${copied} copied.` : null}

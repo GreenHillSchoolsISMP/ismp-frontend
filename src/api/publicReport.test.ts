@@ -81,6 +81,14 @@ function incidentCreated() {
   return vi.mocked(submitIncident).mockResolvedValue(CREATED);
 }
 
+/** The incident plus the tracking code the backend is expected to start sending. */
+type IncidentWithCode = IncidentDto & { tracking_code?: string | null };
+
+function incidentCreatedWithCode(code: string) {
+  const created: IncidentWithCode = { ...CREATED, tracking_code: code };
+  return vi.mocked(submitIncident).mockResolvedValue(created);
+}
+
 /** The submission the API was handed on the one call it should have had. */
 function sent() {
   return vi.mocked(submitIncident).mock.calls[0][0];
@@ -175,9 +183,26 @@ describe("submitPublicReport", () => {
 
     expect(receipt).toEqual({
       ticketNumber: "INC-2026-0007",
+      trackingCode: null,
       departmentName: "Security",
       anonymous: false,
     });
+  });
+
+  it("passes on the tracking code once the backend mints one", async () => {
+    incidentCreatedWithCode(" K7M2QP ");
+
+    const receipt = await submitPublicReport(NAMED);
+
+    expect(receipt.trackingCode).toBe("K7M2QP");
+  });
+
+  it("treats a blank tracking code as none at all", async () => {
+    incidentCreatedWithCode(" ");
+
+    const receipt = await submitPublicReport(NAMED);
+
+    expect(receipt.trackingCode).toBeNull();
   });
 
   it("remembers that the report was anonymous", async () => {
