@@ -991,17 +991,6 @@
   height: 17px;
 }
 
-.pr-linkbtn {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--link);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
 .pr-grid2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
