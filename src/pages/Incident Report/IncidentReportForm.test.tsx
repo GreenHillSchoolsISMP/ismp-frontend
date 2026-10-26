@@ -73,6 +73,15 @@ async function chooseSubcategory(
   await user.selectOptions(subcategorySelect(), subcategoryId);
 }
 
+async function chooseCampus(user: ReturnType<typeof userEvent.setup>) {
+  await waitFor(() =>
+    expect(
+      screen.getByRole("option", { name: /Greenhill Kibuli/i })
+    ).toBeInTheDocument()
+  );
+  await user.selectOptions(campusSelect(), "1");
+}
+
 /** Fills in every required field with values the API mock accepts. */
 async function fillRequiredFields(
   user: ReturnType<typeof userEvent.setup>,
@@ -80,6 +89,7 @@ async function fillRequiredFields(
 ) {
   await user.type(titleInput(), title);
   await chooseSubcategory(user, "101");
+  await chooseCampus(user);
   await user.type(locationInput(), "Room 12");
   await user.type(descriptionInput(), "The projector will not turn on");
 }
@@ -288,14 +298,17 @@ describe("Incident Report Form", () => {
 
   //  CAMPUS DROPDOWN
   describe("Campus dropdown", () => {
-    it("preselects the first campus returned by the API", async () => {
+    it("prompts the user to select a campus", async () => {
       renderForm();
 
       await waitFor(() => {
-        expect(campusSelect()).toHaveValue("1");
+        expect(
+          screen.getByRole("option", { name: /Greenhill Kibuli/i })
+        ).toBeInTheDocument();
       });
+      expect(campusSelect()).toHaveValue("");
       expect(
-        screen.getByRole("option", { name: /Greenhill Kibuli/i })
+        screen.getByRole("option", { name: "Select a campus" })
       ).toBeInTheDocument();
     });
   });
@@ -332,6 +345,7 @@ describe("Incident Report Form", () => {
 
       await user.type(titleInput(), "Bullying in hallway");
       await chooseSubcategory(user, "101");
+      await chooseCampus(user);
       await user.type(locationInput(), "Hallway B");
       await user.type(
         descriptionInput(),
@@ -625,6 +639,7 @@ describe("Incident Report Form", () => {
         ).toBeInTheDocument()
       );
       await user.selectOptions(serviceSelect(), "20");
+      await chooseCampus(user);
       await user.type(locationInput(), "Administration block");
       await user.type(descriptionInput(), "Replacement for a damaged badge");
 
