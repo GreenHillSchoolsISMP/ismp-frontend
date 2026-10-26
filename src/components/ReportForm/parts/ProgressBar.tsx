@@ -1,4 +1,4 @@
-import { REPORT_FIELD_COUNT, type ReportPart } from '../../constants';
+import { REPORT_FIELD_COUNT, type ReportPart } from '../../../pages/PublicReport/constants';
 
 interface ProgressBarProps {
   part: ReportPart;

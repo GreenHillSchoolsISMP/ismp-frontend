@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import '../../../../components/ReportForm/parts/parts.css';
 import { ArrowLeft, ArrowRight, MapPin, Shield } from 'lucide-react';
 import type { Department } from '../../../../data/departments';
 import {
@@ -42,11 +43,11 @@ import { Modal } from '../modals/Modal';
 import { ContactModal } from '../modals/ContactModal';
 import { FormCompleteModal } from '../modals/FormCompleteModal';
 import { ReportSentModal } from '../modals/ReportSentModal';
-import { FieldError, invalidProps } from './fieldState';
-import { LocationCard } from './LocationCard';
-import { PartOneNotice } from './PartOneNotice';
 import { PartTwoFields } from './PartTwoFields';
-import { ProgressBar } from './ProgressBar';
+import { FieldError, invalidProps } from '../../../../components/ReportForm/parts/fieldState';
+import { LocationCard } from '../../../../components/ReportForm/parts/LocationCard';
+import { PartOneNotice } from '../../../../components/ReportForm/parts/PartOneNotice';
+import { ProgressBar } from '../../../../components/ReportForm/parts/ProgressBar';
 
 interface ReportFormProps {
   department: Department;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ClipboardList } from 'lucide-react';
-import { PART1_NOTICE_SECONDS } from '../../constants';
+import { PART1_NOTICE_SECONDS } from '../../../pages/PublicReport/constants';
 
 interface PartOneNoticeProps {
   /** Called once the countdown reaches zero. */

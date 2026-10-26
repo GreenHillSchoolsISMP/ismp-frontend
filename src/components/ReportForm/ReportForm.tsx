@@ -1,5 +1,6 @@
 
 import "./ReportForm.css";
+import "./parts/parts.css";
 import React, { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
