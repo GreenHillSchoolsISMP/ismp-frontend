@@ -18,6 +18,26 @@ export function isoFromLocalDateTime(value: string): string {
 }
 
 /**
+ * When it happened, as the report reads it back: "23 Oct 2026, 09:30". An
+ * unreadable value is passed through untouched.
+ */
+export function formatReportWhen(value: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+
+  const day = parsed.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const time = parsed.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${day}, ${time}`;
+}
+
+/**
  * A date from the tracker, as "18 Mar, 14:05". Null when there is no date to
  * show or the server sent something unreadable, so callers can skip it.
  */

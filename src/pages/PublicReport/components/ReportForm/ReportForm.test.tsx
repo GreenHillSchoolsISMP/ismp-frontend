@@ -771,15 +771,13 @@ describe('ReportForm sending', () => {
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit.mock.calls[0][0]).toEqual({
       department: 7,
+      category: undefined,
       subcategory: 1,
+      subcategoryName: 'Theft',
       campus: 1,
-      title: 'Theft at Block B',
       location: 'Block B',
       description: 'The socket in Block B sparked twice.',
       occurredAt: new Date(2026, 9, 1, 9, 30).toISOString(),
-      latitude: undefined,
-      longitude: undefined,
-      accuracy: undefined,
       name: 'Mary Nakimuli',
       phone: '+256772123456',
       email: '',
@@ -789,10 +787,36 @@ describe('ReportForm sending', () => {
     });
   });
 
+  it('sends the category of the subcategory that was chosen', async () => {
+    vi.mocked(useDepartmentSubcategories).mockReturnValue({
+      subcategories: [
+        {
+          id: 1,
+          name: 'Theft',
+          category: 4,
+          priority: 'P2',
+          sla: '24 hours',
+          description: '',
+        },
+      ],
+      options: [{ value: '1', label: 'Theft' }],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      enabled: true,
+    });
+    const submit = vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
+    openContact();
+    fillContact();
+
+    await pressSend();
+
+    expect(submit.mock.calls[0][0].category).toBe(4);
+  });
+
   it('sends an anonymous report with no contact details at all', async () => {
     const submit = vi.mocked(submitPublicReport).mockResolvedValue({
       ...RECEIPT,
-      trackingCode: 'K7M2QP',
       anonymous: true,
     });
     openContact({ ...DEPARTMENT, allowAnonymous: true });
@@ -806,6 +830,24 @@ describe('ReportForm sending', () => {
     expect(sent.phone).toBeUndefined();
     expect(sent.email).toBeUndefined();
     expect(sent.role).toBeUndefined();
+  });
+
+  it('sends nothing at all from a filled honeypot', async () => {
+    const submit = vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
+    openContact();
+    fillContact();
+    fireEvent.change(
+      document.querySelector('input[name="website"]') as HTMLInputElement,
+      { target: { value: 'https://spam.example' } }
+    );
+
+    await pressSend();
+
+    expect(submit).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('dialog', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Report sent' })).toBeNull();
   });
 
   it('confirms the report and closes the details pop-up', async () => {

@@ -1,25 +1,32 @@
 import type { AxiosResponse } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "./client";
+import { submitIncident } from "./ismp";
+import type { IncidentDto } from "./types";
 import {
   failureMessage,
   getPublicNotificationSettings,
   lookupPublicReport,
-  newTrackingCode,
   savePublicNotificationSettings,
   submitPublicReport,
   type NotificationPrefs,
   type PublicReportFields,
 } from "./publicReport";
 
+vi.mock("./ismp", () => ({ submitIncident: vi.fn() }));
+
+/** 23 Oct 2026, 09:30, however the machine reads its clocks. */
+const OCCURRED_AT = new Date(2026, 9, 23, 9, 30).toISOString();
+
 const NAMED: PublicReportFields = {
   department: 7,
+  category: 3,
   subcategory: 12,
+  subcategoryName: "Missing property",
   campus: 3,
-  title: "Theft at Block B",
-  location: "Block B, Room 201",
+  location: "GPS 0.31360, 32.58110 · Block B, Room 201",
   description: "A laptop went missing from the desk.",
-  occurredAt: "2026-10-01T09:30:00.000Z",
+  occurredAt: OCCURRED_AT,
   name: "Mary Nakimuli",
   phone: "+256772123456",
   email: "mary@example.com",
@@ -36,6 +43,32 @@ const ANONYMOUS: PublicReportFields = {
   anonymous: true,
 };
 
+/** The incident the backend creates out of a public report. */
+const CREATED: IncidentDto = {
+  id: 41,
+  department: 7,
+  department_name: "Security",
+  category: 3,
+  category_name: "Theft",
+  subcategory: 12,
+  subcategory_name: "Missing property",
+  campus: 3,
+  campus_name: "Main campus",
+  reporter_name: "Mary Nakimuli",
+  reporter_email: "mary@example.com",
+  reporter_phone: "+256772123456",
+  title: "Public report: Missing property",
+  location: "GPS 0.31360, 32.58110 · Block B, Room 201",
+  required_by: null,
+  description: "When it happened: 23 Oct 2026, 09:30",
+  priority: "P2",
+  sla: "24 hours",
+  ticket_number: "INC-2026-0007",
+  status: "Pending",
+  created_at: "2026-10-01T09:31:00.000Z",
+  attachment_count: 0,
+};
+
 function reply(data: unknown) {
   return { data } as unknown as AxiosResponse<unknown>;
 }
@@ -44,89 +77,99 @@ function postReturns(data: unknown) {
   return vi.spyOn(apiClient, "post").mockResolvedValue(reply(data));
 }
 
-function sentForm(spy: ReturnType<typeof postReturns>) {
-  return spy.mock.calls[0][1] as FormData;
+function incidentCreated() {
+  return vi.mocked(submitIncident).mockResolvedValue(CREATED);
+}
+
+/** The submission the API was handed on the one call it should have had. */
+function sent() {
+  return vi.mocked(submitIncident).mock.calls[0][0];
 }
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.mocked(submitIncident).mockReset();
   vi.unstubAllEnvs();
 });
 
 describe("submitPublicReport", () => {
-  it("posts the report to the incidents endpoint", async () => {
-    const post = postReturns({ ticket_number: "INC-2026-0001" });
+  it("sends a named report as the incident the staff app reads", async () => {
+    incidentCreated();
 
     await submitPublicReport(NAMED);
 
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(post.mock.calls[0][0]).toBe("/incidents/");
-    expect(post.mock.calls[0][2]).toEqual({
-      headers: { "Content-Type": "multipart/form-data" },
+    expect(submitIncident).toHaveBeenCalledTimes(1);
+    expect(sent()).toEqual({
+      department: 7,
+      category: 3,
+      subcategory: 12,
+      campus: 3,
+      title: "Public report: Missing property",
+      location: "GPS 0.31360, 32.58110 · Block B, Room 201",
+      description: [
+        "When it happened: 23 Oct 2026, 09:30",
+        "",
+        "A laptop went missing from the desk.",
+        "",
+        "---",
+        "Reported through the public page.",
+        "Reporter type: Parent/guardian",
+        "Consent to be contacted: Yes",
+      ].join("\n"),
+      reporter_name: "Mary Nakimuli",
+      reporter_phone: "+256772123456",
+      reporter_email: "mary@example.com",
     });
-
-    const form = sentForm(post);
-    expect(form.get("department")).toBe("7");
-    expect(form.get("subcategory")).toBe("12");
-    expect(form.get("campus")).toBe("3");
-    expect(form.get("title")).toBe("Theft at Block B");
-    expect(form.get("location")).toBe("Block B, Room 201");
-    expect(form.get("description")).toBe("A laptop went missing from the desk.");
-    expect(form.get("occurred_at")).toBe("2026-10-01T09:30:00.000Z");
-    expect(form.get("anonymous")).toBe("false");
   });
 
-  it("carries the contact details of a named report", async () => {
-    const post = postReturns({ ticket_number: "INC-2026-0001" });
-
-    await submitPublicReport(NAMED);
-
-    const form = sentForm(post);
-    expect(form.get("reporter_name")).toBe("Mary Nakimuli");
-    expect(form.get("reporter_phone")).toBe("+256772123456");
-    expect(form.get("reporter_email")).toBe("mary@example.com");
-    expect(form.get("reporter_role")).toBe("Parent/guardian");
-    expect(form.get("tracking_code")).toBeNull();
-  });
-
-  it("leaves every contact field out of an anonymous report", async () => {
-    const post = postReturns({ ticket_number: "INC-2026-0002" });
+  it("sends an anonymous report with no contact details at all", async () => {
+    incidentCreated();
 
     await submitPublicReport(ANONYMOUS);
 
-    const form = sentForm(post);
-    expect(form.get("anonymous")).toBe("true");
-    expect(form.get("reporter_name")).toBeNull();
-    expect(form.get("reporter_phone")).toBeNull();
-    expect(form.get("reporter_email")).toBeNull();
-    expect(form.get("reporter_role")).toBeNull();
-    expect(form.get("tracking_code")).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+    const submission = sent();
+    expect(submission.description).toBe(
+      [
+        "When it happened: 23 Oct 2026, 09:30",
+        "",
+        "A laptop went missing from the desk.",
+        "",
+        "---",
+        "Reported anonymously through the public page.",
+      ].join("\n")
+    );
+    expect(submission).not.toHaveProperty("reporter_name");
+    expect(submission).not.toHaveProperty("reporter_phone");
+    expect(submission).not.toHaveProperty("reporter_email");
   });
 
-  it("sends the GPS reading and any attachments", async () => {
-    const post = postReturns({ ticket_number: "INC-2026-0001" });
+  it("names the report after its subcategory and nothing else", async () => {
+    incidentCreated();
+
+    await submitPublicReport(NAMED);
+
+    expect(sent().title).toBe("Public report: Missing property");
+  });
+
+  it("leaves the category out when the subcategory carries none", async () => {
+    incidentCreated();
+
+    await submitPublicReport({ ...NAMED, category: undefined });
+
+    expect(sent()).not.toHaveProperty("category");
+  });
+
+  it("sends the selected attachments with the report", async () => {
+    incidentCreated();
     const photo = new File(["x"], "spark.png", { type: "image/png" });
 
-    await submitPublicReport({
-      ...NAMED,
-      latitude: 0.3136,
-      longitude: 32.5811,
-      accuracy: 12,
-      attachments: [photo],
-    });
+    await submitPublicReport({ ...NAMED, attachments: [photo] });
 
-    const form = sentForm(post);
-    expect(form.get("latitude")).toBe("0.3136");
-    expect(form.get("longitude")).toBe("32.5811");
-    expect(form.get("accuracy")).toBe("12");
-    expect(form.getAll("attachments")).toEqual([photo]);
+    expect(sent().attachments).toEqual([photo]);
   });
 
-  it("reads the reference out of the server reply", async () => {
-    postReturns({
-      ticket_number: "INC-2026-0007",
-      department_name: "Security",
-    });
+  it("returns the ticket number the backend minted", async () => {
+    incidentCreated();
 
     const receipt = await submitPublicReport(NAMED);
 
@@ -138,35 +181,19 @@ describe("submitPublicReport", () => {
     });
   });
 
-  it("accepts a camelCase reply and the tracking code the server minted", async () => {
-    postReturns({ ticketNumber: "INC-2026-0008", trackingCode: "K7M2QP" });
+  it("remembers that the report was anonymous", async () => {
+    incidentCreated();
 
     const receipt = await submitPublicReport(ANONYMOUS);
 
-    expect(receipt.ticketNumber).toBe("INC-2026-0008");
-    expect(receipt.trackingCode).toBe("K7M2QP");
-    expect(receipt.anonymous).toBe(true);
-  });
-
-  it("keeps the tracking code it generated when the server sends none", async () => {
-    const post = postReturns({ ticket_number: "INC-2026-0009" });
-
-    const receipt = await submitPublicReport(ANONYMOUS);
-
-    expect(receipt.trackingCode).toBe(sentForm(post).get("tracking_code"));
-    expect(receipt.trackingCode).not.toBeNull();
-  });
-
-  it("refuses a reply with no ticket number", async () => {
-    postReturns({ detail: "Created" });
-
-    await expect(submitPublicReport(NAMED)).rejects.toThrow(
-      /no ticket number came back/
-    );
+    expect(receipt).toMatchObject({
+      ticketNumber: "INC-2026-0007",
+      anonymous: true,
+    });
   });
 
   it("passes the reason a send failed back to the caller", async () => {
-    vi.spyOn(apiClient, "post").mockRejectedValue(
+    vi.mocked(submitIncident).mockRejectedValue(
       new Error("Could not reach the server.")
     );
 
@@ -309,18 +336,6 @@ describe("failureMessage", () => {
     expect(failureMessage({ message: "   " })).toBe(
       "Your report could not be sent. Check your connection and try again."
     );
-  });
-});
-
-describe("newTrackingCode", () => {
-  it("is six characters that cannot be misread", () => {
-    expect(newTrackingCode()).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
-  });
-
-  it("does not repeat itself", () => {
-    const codes = new Set(Array.from({ length: 40 }, () => newTrackingCode()));
-
-    expect(codes.size).toBeGreaterThan(1);
   });
 });
 
