@@ -655,4 +655,48 @@ describe("Incident Report Form", () => {
       );
     });
   });
+
+  //  SHARED CARD CHROME
+  describe("Progress and submit", () => {
+    const progress = () =>
+      screen.getByRole("progressbar", { name: /form progress/i });
+
+    it("counts a detail only once it would pass validation", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      // The first campus is preselected as soon as the list arrives: one of five.
+      await waitFor(() =>
+        expect(progress()).toHaveAttribute("aria-valuenow", "20")
+      );
+
+      // Whitespace alone is not a filled title.
+      fireEvent.change(titleInput(), { target: { value: "   " } });
+      expect(progress()).toHaveAttribute("aria-valuenow", "20");
+
+      fireEvent.change(titleInput(), { target: { value: "Broken projector" } });
+      expect(progress()).toHaveAttribute("aria-valuenow", "40");
+
+      await chooseSubcategory(user, "101");
+      expect(progress()).toHaveAttribute("aria-valuenow", "60");
+
+      fireEvent.change(locationInput(), { target: { value: "Room 12" } });
+      fireEvent.change(descriptionInput(), {
+        target: { value: "The projector will not turn on" },
+      });
+      expect(progress()).toHaveAttribute("aria-valuenow", "100");
+    });
+
+    it("keeps the staff submit label on the primary button", async () => {
+      renderForm();
+
+      expect(
+        screen.getByRole("button", { name: /submit incident/i })
+      ).toHaveAttribute("type", "submit");
+
+      await waitFor(() =>
+        expect(progress()).toHaveTextContent(/1 of 5 fields complete/i)
+      );
+    });
+  });
 });
