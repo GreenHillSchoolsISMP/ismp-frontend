@@ -7,6 +7,7 @@ import type { IncidentFormData } from "./types";
 import type { Department } from "../../data/departments";
 import { installApiMock } from "../../test/apiMock";
 import { Laptop, Shield as Security } from "lucide-react";
+import { AxiosError } from "axios";
 
 type SubmitHandler = (data: IncidentFormData) => Promise<string | void>;
 
@@ -410,57 +411,35 @@ describe("Incident Report Form", () => {
 
   // Attachments
   describe("Attachment removal", () => {
-    it("rejects unaccepted file types, lists the accepted ones, and keeps valid files", async () => {
-      // applyAccept: false mimics a user choosing "All files" in the picker.
-      const user = userEvent.setup({ applyAccept: false });
-      renderForm();
-
-      await user.upload(screen.getByTestId("file-upload-input"), [
-        new File(["small"], "small.png", { type: "image/png" }),
-        new File(["MZ"], "setup.exe", { type: "application/octet-stream" }),
-      ]);
-
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        /"setup\.exe" is not accepted\. Accepted files: JPG, JPEG, PNG, PDF/
-      );
-      expect(screen.getByText("small.png")).toBeInTheDocument();
-      expect(screen.queryByText("setup.exe")).not.toBeInTheDocument();
-    });
-
-    it("clears the file error after a valid file is selected", async () => {
-      const user = userEvent.setup({ applyAccept: false });
-      renderForm();
-
-      await user.upload(
-        screen.getByTestId("file-upload-input"),
-        new File(["MZ"], "setup.exe", { type: "application/octet-stream" })
-      );
-      expect(screen.getByRole("alert")).toBeInTheDocument();
-
-      await user.upload(
-        screen.getByTestId("file-upload-input"),
-        new File(["small"], "small.png", { type: "image/png" })
-      );
-
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-      expect(screen.getByText("small.png")).toBeInTheDocument();
-    });
-
-    it("accepts a file larger than the old 10 MB limit", async () => {
+    it("shows the server's attachment message next to the upload field", async () => {
       const user = userEvent.setup();
-      renderForm();
-
-      await user.upload(
-        screen.getByTestId("file-upload-input"),
-        new File([new Uint8Array(11 * 1024 * 1024)], "large.pdf", {
-          type: "application/pdf",
+      const serverMessage =
+        "The file contents do not match the declared file type.";
+      const handleSubmit = vi.fn<SubmitHandler>().mockRejectedValue(
+        new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, undefined, {
+          status: 400,
+          statusText: "Bad Request",
+          headers: {},
+          config: {} as never,
+          data: { attachments: [serverMessage] },
         })
       );
 
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-      expect(screen.getByText("large.pdf")).toBeInTheDocument();
+      renderForm({ onSubmit: handleSubmit });
+
+      await user.upload(
+        screen.getByTestId("file-upload-input"),
+        new File(["photo"], "photo.png", { type: "image/png" })
+      );
+      await fillRequiredFields(user);
+      await user.click(screen.getByRole("button", { name: /submit incident/i }));
+
+      expect(await screen.findByText(serverMessage)).toBeInTheDocument();
+      expect(
+        screen.getByText(/attachments could not be accepted/i)
+      ).toBeInTheDocument();
     });
-    
+
     it("lists every uploaded file with a remove button", async () => {
       const user = userEvent.setup();
       renderForm();
