@@ -34,6 +34,15 @@ describe('RightSidebar', () => {
     expect(screen.getByLabelText('Menu and information')).toBeInTheDocument();
   });
 
+  it('shows the crest as a plain image, not a link', () => {
+    renderSidebar();
+    const crest = screen.getByAltText('GreenHill Schools crest');
+
+    expect(crest.tagName).toBe('IMG');
+    expect(crest.closest('a')).toBeNull();
+    expect(crest.closest('button')).toBeNull();
+  });
+
   it('lists the three public destinations', () => {
     renderSidebar();
     const nav = screen.getByRole('navigation', { name: 'Main' });

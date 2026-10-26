@@ -82,6 +82,26 @@ describe('Side navigation', () => {
     );
   });
 
+  test('the logos in the top bar and drawer are plain images, not links', () => {
+    renderNav();
+
+    const headerLogo = document.querySelector('.app-header__logo');
+    expect(headerLogo).not.toBeNull();
+    expect(headerLogo?.tagName).toBe('IMG');
+    expect(headerLogo?.closest('a')).toBeNull();
+    expect(headerLogo?.closest('button')).toBeNull();
+
+    const drawerLogo = document.querySelector('.side-nav__logo');
+    expect(drawerLogo).not.toBeNull();
+    expect(drawerLogo?.tagName).toBe('IMG');
+    expect(drawerLogo?.closest('a')).toBeNull();
+    expect(drawerLogo?.closest('button')).toBeNull();
+
+    expect(
+      screen.queryByRole('link', { name: 'GreenHill ISMP home' })
+    ).not.toBeInTheDocument();
+  });
+
   test('the header button opens the drawer and Escape closes it', () => {
     renderNav();
 

@@ -55,13 +55,13 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           )}
         </div>
 
-        <Link to="/" className="app-header__center" aria-label="GreenHill ISMP home">
+        <div className="app-header__center">
           <img src={logo} alt="" className="app-header__logo" />
           <span className="app-header__brand">
             <span className="app-header__brand-name">GreenHill Schools</span>
             <span className="app-header__brand-sub">ISMP</span>
           </span>
-        </Link>
+        </div>
 
         <div className="app-header__side app-header__side--right">
           {showAvatar && (

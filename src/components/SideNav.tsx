@@ -57,14 +57,9 @@ const SideNav: React.FC = () => {
             <X size={18} strokeWidth={2.2} aria-hidden="true" />
           </button>
 
-          <Link
-            to="/"
-            className="side-nav__brand"
-            aria-label="GreenHill ISMP home"
-            onClick={close}
-          >
+          <div className="side-nav__brand">
             <img src={logo} alt="" className="side-nav__logo" />
-          </Link>
+          </div>
         </div>
 
         <nav className="side-nav__nav" aria-label="Sections">
