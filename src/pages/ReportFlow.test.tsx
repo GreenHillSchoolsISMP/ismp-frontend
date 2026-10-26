@@ -48,6 +48,8 @@ describe("ReportFlow service submission", () => {
       screen.getByRole("combobox", { name: /^service/i }),
       "20"
     );
+    // Part 1 is complete, so Next reveals the rest of the request.
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
     await user.type(
       screen.getByRole("textbox", { name: /^location/i }),
       "Administration block"
