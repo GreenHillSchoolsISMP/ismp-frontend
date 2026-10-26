@@ -39,8 +39,8 @@ export interface PublicReportFields {
 export interface PublicReportReceipt {
   ticketNumber: string;
   /**
-   * The backend does not mint these yet. Once it does, an anonymous report can
-   * be followed up with the code instead of a name and phone number.
+   * Set once the backend mints one. Until then the ticket number is the only
+   * way back to the report.
    */
   trackingCode: string | null;
   /** The team that owns the report, as the backend names it. */
@@ -206,20 +206,6 @@ export async function trackPublicReport(
 }
 
 /**
- * The ticket number with the proof of identity, which is how every protected
- * public request travels: the server alone decides whether they match. The
- * notification screens are the only callers left until the tracker can check
- * identity itself.
- */
-function identityBody(query: PublicTrackQuery): Record<string, string> {
-  const body: Record<string, string> = { ticket_number: query.ticketNumber };
-  if (query.trackingCode) body.tracking_code = query.trackingCode;
-  if (query.name) body.name = query.name;
-  if (query.phone) body.phone = query.phone;
-  return body;
-}
-
-/**
  * The switches on the notification settings screen: how updates go out, and
  * which moments are worth a message.
  */
@@ -271,30 +257,22 @@ export type NotificationSaveOutcome =
   | { status: "unavailable" };
 
 /**
- * TODO(backend): these two endpoints do not exist yet.
- * `docs/public-report-backend.md` lists what they must accept and return. Until
- * they do, development and tests work from made-up settings and a production
- * build says the feature isn't available yet.
+ * TODO(backend): neither endpoint exists yet — POST
+ * /incidents/notification-settings/ reads the switches for one report, and POST
+ * /incidents/notification-settings/save/ stores them. Both take the ticket
+ * number with the proof of identity, and the shapes are written down in
+ * `docs/public-report-backend.md`.
+ *
+ * Nothing here invents settings: while the endpoints are missing the answer is
+ * "unavailable" and the screen says the feature isn't available yet. Setting
+ * PUBLIC_NOTIFICATIONS_ENABLED to true once they ship is all that is needed to
+ * put the switches back on the page.
  */
 const NOTIFICATION_SETTINGS_PATH = "/incidents/notification-settings/";
 const NOTIFICATION_SAVE_PATH = "/incidents/notification-settings/save/";
 
 /** Answers that mean the endpoint has not been built yet. */
 const MISSING_ENDPOINT_STATUSES = [404, 405, 501];
-
-/** Development-only settings, so the screen can be built before the backend. */
-const DEV_SETTINGS: PublicNotificationSettings = {
-  phone: "+256 772 ••• 456",
-  hasEmail: true,
-  prefs: {
-    sms: true,
-    whatsapp: false,
-    email: true,
-    status: true,
-    info: true,
-    resolved: true,
-  },
-};
 
 function readPrefs(
   source: Record<string, unknown>,
@@ -370,20 +348,22 @@ function notificationFailure(error: unknown): "not-found" | "unavailable" {
 /**
  * Reads the notification settings of one report. The ticket number and the
  * proof of identity travel together, so the server alone decides whether they
- * may be read.
+ * may be read. Nothing is made up here: an endpoint that is not there yet means
+ * "unavailable", which the screen reads as "not available yet".
  */
 export async function getPublicNotificationSettings(
   query: PublicTrackQuery
 ): Promise<NotificationSettingsOutcome> {
-  if (import.meta.env.DEV) {
-    return { status: "found", settings: DEV_SETTINGS };
-  }
-
   let payload: unknown;
   try {
     const { data } = await apiClient.post<unknown>(
       NOTIFICATION_SETTINGS_PATH,
-      identityBody(query)
+      {
+        ticket_number: query.ticketNumber,
+        ...(query.trackingCode ? { tracking_code: query.trackingCode } : {}),
+        ...(query.name ? { name: query.name } : {}),
+        ...(query.phone ? { phone: query.phone } : {}),
+      }
     );
     payload = data;
   } catch (error) {
@@ -396,20 +376,20 @@ export async function getPublicNotificationSettings(
 
 /**
  * Stores the switches for one report. The whole set goes up at once, so the
- * server never has to guess what was left out.
+ * server never has to guess what was left out. Also answers "unavailable" until
+ * the endpoint exists, rather than pretending the switches were saved.
  */
 export async function savePublicNotificationSettings(
   query: PublicTrackQuery,
   prefs: NotificationPrefs
 ): Promise<NotificationSaveOutcome> {
-  if (import.meta.env.DEV) {
-    return { status: "saved", prefs };
-  }
-
   let payload: unknown;
   try {
     const { data } = await apiClient.post<unknown>(NOTIFICATION_SAVE_PATH, {
-      ...identityBody(query),
+      ticket_number: query.ticketNumber,
+      ...(query.trackingCode ? { tracking_code: query.trackingCode } : {}),
+      ...(query.name ? { name: query.name } : {}),
+      ...(query.phone ? { phone: query.phone } : {}),
       prefs,
     });
     payload = data;
