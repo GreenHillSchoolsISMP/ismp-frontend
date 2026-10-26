@@ -154,13 +154,13 @@ describe("Incident Report Form", () => {
       expect(subcategorySelect()).toHaveValue("100");
       expect(titleInput()).toHaveAttribute(
         "placeholder",
-        "e.g. ICT issue affecting [location]"
+        "e.g. Campus outage, Classroom failure, Individual hardware"
       );
       await chooseSubcategory(user, "101");
       expect(subcategorySelect()).toHaveValue("101");
       expect(titleInput()).toHaveAttribute(
         "placeholder",
-        "e.g. ICT issue affecting [location]"
+        "e.g. Campus outage, Classroom failure, Individual hardware"
       );
       expect(SUBCATEGORY_PARENT["101"]).toBe("11");
     });
@@ -184,11 +184,11 @@ describe("Incident Report Form", () => {
 
       expect(titleInput()).toHaveAttribute(
         "placeholder",
-        "e.g. Security issue affecting [location]"
+        "e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management"
       );
     });
 
-    it("uses the ICT examples in the incident description placeholder", () => {
+    it("uses the generic prompt in the description placeholder for ICT", () => {
       renderForm({
         department: {
           id: "1",
@@ -206,11 +206,11 @@ describe("Incident Report Form", () => {
 
       expect(descriptionInput()).toHaveAttribute(
         "placeholder",
-        "Describe the ICT issue (e.g. campus outage, classroom failure, individual hardware)..."
+        "Please describe what happened, including relevant details..."
       );
     });
 
-    it("uses the Facilities examples in the incident description placeholder", () => {
+    it("uses the generic prompt in the description placeholder for Facilities", () => {
       renderForm({
         departmentId: "4",
         department: {
@@ -229,41 +229,41 @@ describe("Incident Report Form", () => {
 
       expect(descriptionInput()).toHaveAttribute(
         "placeholder",
-        "Describe the facilities issue (e.g. critical utility breakdown, health and structural hazards, routine maintenance/repair)..."
+        "Please describe what happened, including relevant details..."
       );
     });
 
     it.each([
       [
         "Security",
-        "Describe the security issue (e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management)...",
+        "e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management",
       ],
       [
         "Transport",
-        "Describe the transport issue (e.g. Active Transit Breakdown, Scheduled Run Unavailability, Fleet Maintenance/Repair, Route & Schedule Changes)...",
+        "e.g. Active Transit Breakdown, Scheduled Run Unavailability, Fleet Maintenance/Repair, Route & Schedule Changes",
       ],
       [
         "Student Life",
-        "Describe the Student Affairs issue (e.g. Student Health / Crisis, Disciplinary & Behaviour Case, Welfare Inquiries & Requests)...",
+        "e.g. Student Health / Crisis, Disciplinary & Behaviour Case, Welfare Inquiries & Requests",
       ],
       [
         "Administration",
-        "Describe the Administration issue (e.g. Core Exam / Academic Blocker, Executive Meeting Logistics, Document Processing & Records, General Office Supplies)...",
+        "e.g. Core Exam / Academic Blocker, Executive Meeting Logistics, Document Processing & Records, General Office Supplies",
       ],
       [
         "HR",
-        "Describe the HR issue (e.g. Payroll/ Contract Blocker, Physical altercation, Accidents (on/off campus), Onboarding/ Covering, Staff Disciplinary/ Grievance/ Lack of compliance, Routine Inquiries & Records)...",
+        "e.g. Payroll/ Contract Blocker, Physical altercation, Accidents (on/off campus), Onboarding/ Covering, Staff Disciplinary/ Grievance/ Lack of compliance, Routine Inquiries & Records",
       ],
       [
         "Marketing",
-        "Describe the Marketing issue (e.g. Severe Brand / PR Emergency, Escalated Parent Relations, Digital Platform Outage)...",
+        "e.g. Severe Brand / PR Emergency, Escalated Parent Relations, Digital Platform Outage",
       ],
       [
         "Pastoral",
-        "Describe the Boarding/Pastoral issue (e.g. Residential Emergency, Living Condition Failure, Pastoral & Matron Care Issue)...",
+        "e.g. Residential Emergency, Living Condition Failure, Pastoral & Matron Care Issue",
       ],
     ])(
-      "uses the %s examples in the incident description placeholder",
+      "uses the %s examples in the incident title placeholder",
       (name, placeholder) => {
         renderForm({
           department: {
@@ -280,7 +280,7 @@ describe("Incident Report Form", () => {
           },
         });
 
-        expect(descriptionInput()).toHaveAttribute("placeholder", placeholder);
+        expect(titleInput()).toHaveAttribute("placeholder", placeholder);
       }
     );
   });

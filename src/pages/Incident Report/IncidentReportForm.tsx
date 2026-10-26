@@ -132,42 +132,42 @@ const COPY: Record<FormMode, FormCopy> = {
   },
 };
 
-const DESCRIPTION_PLACEHOLDERS: { pattern: RegExp; text: string }[] = [
+const INCIDENT_TITLE_PLACEHOLDERS: { pattern: RegExp; text: string }[] = [
   {
     pattern: /ict|information|technology/i,
-    text: "Describe the ICT issue (e.g. campus outage, classroom failure, individual hardware)...",
+    text: "e.g. Campus outage, Classroom failure, Individual hardware",
   },
   {
     pattern: /facilit/i,
-    text: "Describe the facilities issue (e.g. critical utility breakdown, health and structural hazards, routine maintenance/repair)...",
+    text: "e.g. Critical Utility breakdown, Health and structural Hazards, Routine and maintenance/Repair",
   },
   {
     pattern: /security/i,
-    text: "Describe the security issue (e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management)...",
+    text: "e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management",
   },
   {
     pattern: /transport/i,
-    text: "Describe the transport issue (e.g. Active Transit Breakdown, Scheduled Run Unavailability, Fleet Maintenance/Repair, Route & Schedule Changes)...",
+    text: "e.g. Active Transit Breakdown, Scheduled Run Unavailability, Fleet Maintenance/Repair, Route & Schedule Changes",
   },
   {
     pattern: /student/i,
-    text: "Describe the Student Affairs issue (e.g. Student Health / Crisis, Disciplinary & Behaviour Case, Welfare Inquiries & Requests)...",
+    text: "e.g. Student Health / Crisis, Disciplinary & Behaviour Case, Welfare Inquiries & Requests",
   },
   {
     pattern: /admin/i,
-    text: "Describe the Administration issue (e.g. Core Exam / Academic Blocker, Executive Meeting Logistics, Document Processing & Records, General Office Supplies)...",
+    text: "e.g. Core Exam / Academic Blocker, Executive Meeting Logistics, Document Processing & Records, General Office Supplies",
   },
   {
     pattern: /\bhr\b|human resources?/i,
-    text: "Describe the HR issue (e.g. Payroll/ Contract Blocker, Physical altercation, Accidents (on/off campus), Onboarding/ Covering, Staff Disciplinary/ Grievance/ Lack of compliance, Routine Inquiries & Records)...",
+    text: "e.g. Payroll/ Contract Blocker, Physical altercation, Accidents (on/off campus), Onboarding/ Covering, Staff Disciplinary/ Grievance/ Lack of compliance, Routine Inquiries & Records",
   },
   {
     pattern: /marketing|strateg/i,
-    text: "Describe the Marketing issue (e.g. Severe Brand / PR Emergency, Escalated Parent Relations, Digital Platform Outage)...",
+    text: "e.g. Severe Brand / PR Emergency, Escalated Parent Relations, Digital Platform Outage",
   },
   {
     pattern: /pastoral|boarding/i,
-    text: "Describe the Boarding/Pastoral issue (e.g. Residential Emergency, Living Condition Failure, Pastoral & Matron Care Issue)...",
+    text: "e.g. Residential Emergency, Living Condition Failure, Pastoral & Matron Care Issue",
   },
 ];
 
@@ -244,18 +244,13 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
     return [...groups.entries()].map(([label, items]) => ({ label, items }));
   }, [subcategoriesQuery.subcategories]);
 
-  const titlePlaceholder =
-    mode === "incident" && department
-      ? `e.g. ${department.shortName || department.name} issue affecting [location]`
-      : copy.titlePlaceholder;
-
   const departmentName = department?.shortName || department?.name || "";
-  const descriptionPlaceholder =
+  const titlePlaceholder =
     mode === "incident"
-      ? DESCRIPTION_PLACEHOLDERS.find(({ pattern }) =>
+      ? INCIDENT_TITLE_PLACEHOLDERS.find(({ pattern }) =>
           pattern.test(departmentName)
         )?.text ?? "Please describe what happened, including relevant details..."
-      : "Please describe what happened, including relevant details...";
+      : copy.titlePlaceholder;
 
   const campusOptions = campusesQuery.options;
 
@@ -652,7 +647,7 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
                 onChange={handleChange}
                 maxLength={1000}
                 rows={4}
-                placeholder={descriptionPlaceholder}
+                placeholder="Please describe what happened, including relevant details..."
                 className={`form-textarea ${
                   errors.description ? "has-error" : ""
                 }`}
