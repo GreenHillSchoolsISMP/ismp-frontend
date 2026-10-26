@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './api/queryClient';
 import { AppProviders } from './context/AppProviders';
+import PublicReport from './pages/PublicReport/PublicReport';
 import { SideNavProvider } from './components/SideNav';
 import Home from './pages/Home/Home';
 import ReportFlow from './pages/ReportFlow';

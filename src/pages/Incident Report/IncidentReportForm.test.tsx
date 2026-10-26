@@ -6,6 +6,7 @@ import { IncidentReportForm } from "./IncidentReportForm";
 import type { IncidentFormData } from "./types";
 import type { Department } from "../../data/departments";
 import { installApiMock } from "../../test/apiMock";
+import { Laptop, Shield as Security } from "lucide-react";
 
 type SubmitHandler = (data: IncidentFormData) => Promise<string | void>;
 
@@ -143,6 +144,8 @@ describe("Incident Report Form", () => {
           tagline: "",
           about: "",
           faqs: [],
+          icon: Laptop,
+          allowAnonymous: false,
         },
       });
 
@@ -174,6 +177,8 @@ describe("Incident Report Form", () => {
           tagline: "",
           about: "",
           faqs: [],
+          icon: Security,
+          allowAnonymous: false
         },
       });
 
