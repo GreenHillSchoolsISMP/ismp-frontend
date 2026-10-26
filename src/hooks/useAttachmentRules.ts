@@ -36,7 +36,6 @@ export function useAttachmentRules(): AttachmentRules {
     queryKey: attachmentRulesQueryKey,
     queryFn: fetchAttachmentRules,
     staleTime: 60 * 60 * 1000,
-    retry: 1,
   });
 
   return isUsable(query.data) ? query.data : FALLBACK_ATTACHMENT_RULES;

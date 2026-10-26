@@ -74,10 +74,6 @@ const INITIAL_DATA: IncidentFormData = {
   attachments: [],
 };
 
-// const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
-// const ATTACHMENT_SIZE_ERROR =
-//   "The file uploaded is too big. Please attach a file that is less than 10MB and try submitting again.";
-
 interface FormCopy {
   heading: string;
   subtitle: string;
