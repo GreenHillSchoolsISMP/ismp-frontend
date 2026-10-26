@@ -1,6 +1,6 @@
 
 import "./IncidentReportForm.css";
-import React, { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import React, { ChangeEvent, FormEvent, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Building2,
@@ -256,15 +256,6 @@ export const IncidentReportForm: React.FC<IncidentReportFormProps> = ({
       : copy.titlePlaceholder;
 
   const campusOptions = campusesQuery.options;
-
-  // Preselect the first campus returned by the backend.
-  useEffect(() => {
-    const [first] = campusOptions;
-    if (!first) return;
-    setFormData((prev) =>
-      prev.campus ? prev : { ...prev, campus: first.value }
-    );
-  }, [campusOptions]);
 
   /* ----------------------------------------------------------- event handlers */
   const handleChange = (
