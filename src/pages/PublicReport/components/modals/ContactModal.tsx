@@ -7,7 +7,7 @@ import {
   type ContactErrors,
   type ContactTextField,
 } from '../../contact';
-import { FieldError, invalidProps } from '../ReportForm/fieldState';
+import { FieldError, invalidProps } from '../../../../components/ReportForm/parts/fieldState';
 import { Modal } from './Modal';
 
 interface ContactModalProps {

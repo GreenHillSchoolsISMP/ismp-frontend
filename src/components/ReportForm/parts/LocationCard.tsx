@@ -1,5 +1,5 @@
 import { MapPin } from 'lucide-react';
-import type { GeolocationState } from '../../hooks/useGeolocation';
+import type { GeolocationState } from '../../../pages/PublicReport/hooks/useGeolocation';
 
 interface LocationCardProps {
   state: GeolocationState;

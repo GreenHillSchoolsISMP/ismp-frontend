@@ -39,9 +39,6 @@ describe("ReportFlow service submission", () => {
       screen.getByRole("textbox", { name: /service type or title/i }),
       "New staff ID badge"
     );
-    // The guided form asks one question at a time, so Enter moves on.
-    await user.keyboard("{Enter}");
-
     await waitFor(() =>
       expect(
         screen.getByRole("option", { name: "New ID Badge" })
@@ -51,15 +48,15 @@ describe("ReportFlow service submission", () => {
       screen.getByRole("combobox", { name: /^service/i }),
       "20"
     );
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole("option", { name: /Greenhill Kibuli/i })
-      ).toBeInTheDocument()
+    // Part 1 is complete, so Next reveals the rest of the request.
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    await user.type(
+      screen.getByRole("textbox", { name: /^location/i }),
+      "Administration block"
     );
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: /^campus/i }),
-      "1"
+    await user.type(
+      screen.getByRole("textbox", { name: /^description/i }),
+      "Replacement for a damaged badge"
     );
 
     const localRequiredBy = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -73,18 +70,6 @@ describe("ReportFlow service submission", () => {
       target: { value: requiredByValue },
     });
 
-    await user.type(
-      screen.getByRole("textbox", { name: /^location/i }),
-      "Administration block"
-    );
-    await user.keyboard("{Enter}");
-    await user.type(
-      screen.getByRole("textbox", { name: /^description/i }),
-      "Replacement for a damaged badge"
-    );
-    await user.keyboard("{Control>}{Enter}{/Control}");
-
-    await user.click(screen.getByRole("button", { name: /^review$/i }));
     await user.click(screen.getByRole("button", { name: /submit request/i }));
 
     const post = vi.mocked(apiClient.post);
