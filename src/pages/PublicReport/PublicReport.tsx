@@ -8,7 +8,7 @@ import type { TrackIdentity } from './tracking';
 import { DecorativeCurves } from './components/DecorativeCurves';
 import { CornerPhoto, StartScreen } from './components/StartScreen';
 import { CategoriesScreen } from './components/CategoriesScreen';
-import { ReportForm } from './components/ReportForm/ReportForm';
+import { ReportForm } from '../../components/ReportForm/ReportForm';
 import { TrackScreen } from './components/TrackScreen';
 import { NotifyScreen } from './components/NotifyScreen';
 import { ConfirmIdentityModal } from './components/modals/ConfirmIdentityModal';
@@ -129,6 +129,7 @@ export default function PublicReport() {
 
           {screen === 'form' && department ? (
             <ReportForm
+              variant="public"
               department={department}
               onBack={() => setScreen('categories')}
               onDone={() => {

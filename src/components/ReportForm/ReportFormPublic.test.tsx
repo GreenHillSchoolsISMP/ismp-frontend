@@ -9,27 +9,27 @@ import {
 import userEvent from '@testing-library/user-event';
 import { Shield } from 'lucide-react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import type { Department } from '../../../../data/departments';
-import { submitPublicReport } from '../../../../api/publicReport';
+import type { Department } from '../../data/departments';
+import { submitPublicReport } from '../../api/publicReport';
 import {
   useCampuses,
   useDepartmentSubcategories,
-} from '../../../../hooks/useCatalogue';
-import { useGeolocation } from '../../hooks/useGeolocation';
-import type { GeolocationState } from '../../hooks/useGeolocation';
-import type { TrackIdentity } from '../../tracking';
+} from '../../hooks/useCatalogue';
+import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
+import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
+import type { TrackIdentity } from '../../pages/PublicReport/tracking';
 import { ReportForm } from './ReportForm';
 
-vi.mock('../../../../hooks/useCatalogue', () => ({
+vi.mock('../../hooks/useCatalogue', () => ({
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
 }));
 
-vi.mock('../../hooks/useGeolocation', () => ({
+vi.mock('../../pages/PublicReport/hooks/useGeolocation', () => ({
   useGeolocation: vi.fn(),
 }));
 
-vi.mock('../../../../api/publicReport', () => ({
+vi.mock('../../api/publicReport', () => ({
   submitPublicReport: vi.fn(),
   failureMessage: vi.fn((error: unknown) =>
     error instanceof Error
@@ -97,6 +97,7 @@ function renderForm(
   const onBack = vi.fn();
   const utils = render(
     <ReportForm
+      variant="public"
       department={department}
       onBack={onBack}
       onDone={onDone}
@@ -163,17 +164,14 @@ describe('ReportForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.selectOptions(
-      screen.getByLabelText('What kind of problem?'),
-      '1'
-    );
+    await user.type(screen.getByLabelText('Incident Title'), 'Socket sparking');
     expect(
       screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
     ).toBeInTheDocument();
     expect(screen.getByText('20%')).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Which campus?'), '2');
-    await user.type(screen.getByLabelText('Where exactly?'), 'Block B, Room 201');
+    await user.selectOptions(screen.getByLabelText('Subcategory'), '2');
+    await user.selectOptions(screen.getByLabelText('Campus'), '2');
 
     expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-valuenow',
@@ -190,32 +188,34 @@ describe('ReportForm', () => {
 
     await user.click(screen.getByRole('button', { name: /Next/ }));
 
-    expect(screen.getByLabelText('What kind of problem?')).toHaveAttribute(
+    expect(screen.getByLabelText('Incident Title')).toHaveAttribute(
       'aria-invalid',
       'true'
     );
-    expect(screen.getByLabelText('Which campus?')).toHaveAttribute(
+    expect(screen.getByLabelText('Subcategory')).toHaveAttribute(
       'aria-invalid',
       'true'
     );
-    expect(screen.getByLabelText('Where exactly?')).toHaveAttribute(
+    expect(screen.getByLabelText('Campus')).toHaveAttribute(
       'aria-invalid',
       'true'
     );
-    expect(screen.getByText('Choose the kind of problem.')).toBeInTheDocument();
-    expect(screen.getByText('Choose a campus.')).toBeInTheDocument();
-    expect(screen.getByText('Tell us where it happened.')).toBeInTheDocument();
-    expect(screen.getByLabelText('What kind of problem?')).toHaveFocus();
+    expect(screen.getByText('Incident title is required')).toBeInTheDocument();
+    expect(
+      screen.getByText('Please select a subcategory')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Please select a campus')).toBeInTheDocument();
+    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
   });
 
-  it('treats a one-character place as not yet answered', async () => {
+  it('treats a blank title as not yet answered', async () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText('Where exactly?'), 'B');
+    await user.type(screen.getByLabelText('Incident Title'), '   ');
     await user.click(screen.getByRole('button', { name: /Next/ }));
 
-    expect(screen.getByText('Tell us where it happened.')).toBeInTheDocument();
+    expect(screen.getByText('Incident title is required')).toBeInTheDocument();
   });
 
   it('clears an error as soon as the field is answered', async () => {
@@ -223,12 +223,12 @@ describe('ReportForm', () => {
     renderForm();
 
     await user.click(screen.getByRole('button', { name: /Next/ }));
-    expect(screen.getByText('Choose a campus.')).toBeInTheDocument();
+    expect(screen.getByText('Please select a campus')).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Which campus?'), '1');
+    await user.selectOptions(screen.getByLabelText('Campus'), '1');
 
-    expect(screen.queryByText('Choose a campus.')).toBeNull();
-    expect(screen.getByLabelText('Which campus?')).not.toHaveAttribute(
+    expect(screen.queryByText('Please select a campus')).toBeNull();
+    expect(screen.getByLabelText('Campus')).not.toHaveAttribute(
       'aria-invalid'
     );
   });
@@ -237,93 +237,36 @@ describe('ReportForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.selectOptions(
-      screen.getByLabelText('What kind of problem?'),
-      '2'
-    );
-    await user.selectOptions(screen.getByLabelText('Which campus?'), '1');
-    await user.type(screen.getByLabelText('Where exactly?'), 'Block B');
+    await user.type(screen.getByLabelText('Incident Title'), 'Socket sparking');
+    await user.selectOptions(screen.getByLabelText('Subcategory'), '2');
+    await user.selectOptions(screen.getByLabelText('Campus'), '1');
     await user.click(screen.getByRole('button', { name: /Next/ }));
 
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.queryByText('Choose a campus.')).toBeNull();
-    expect(screen.getByLabelText('Which campus?')).not.toHaveAttribute(
+    expect(screen.queryByText('Please select a campus')).toBeNull();
+    expect(screen.getByLabelText('Campus')).not.toHaveAttribute(
       'aria-invalid'
     );
-  });
-
-  it('asks the browser for a location only when the button is pressed', async () => {
-    const user = userEvent.setup();
-    renderForm();
-
-    expect(REQUEST_LOCATION).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole('button', { name: 'Use my location' }));
-
-    expect(REQUEST_LOCATION).toHaveBeenCalledTimes(1);
-  });
-
-  it('writes a GPS reading in front of whatever else was typed', async () => {
-    vi.mocked(useGeolocation).mockReturnValue({
-      state: {
-        status: 'success',
-        latitude: 5.56789,
-        longitude: -0.23456,
-        accuracy: 12,
-      } satisfies GeolocationState,
-      request: REQUEST_LOCATION,
-    });
-    renderForm();
-
-    expect(screen.getByLabelText('Where exactly?')).toHaveValue(
-      'GPS 5.56789, -0.23456 · '
-    );
-    expect(screen.getByText('Location added')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Accurate to about 12 m/)
-    ).toBeInTheDocument();
-  });
-
-  it('shows a failed reading without losing the place field', async () => {
-    const user = userEvent.setup();
-    vi.mocked(useGeolocation).mockReturnValue({
-      state: {
-        status: 'error',
-        message: 'Location access is blocked.',
-      },
-      request: REQUEST_LOCATION,
-    });
-    renderForm();
-
-    await user.type(screen.getByLabelText('Where exactly?'), 'Block B');
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Location access is blocked.'
-    );
-    expect(screen.getByLabelText('Where exactly?')).toHaveValue('Block B');
   });
 });
 
 describe("ReportForm part 1 notice", () => {
   async function completePartOne(user: ReturnType<typeof userEvent.setup>) {
-    await user.selectOptions(
-      screen.getByLabelText("What kind of problem?"),
-      "1"
-    );
-    await user.selectOptions(screen.getByLabelText("Which campus?"), "1");
-    await user.type(screen.getByLabelText("Where exactly?"), "Block B");
+    await user.type(screen.getByLabelText("Incident Title"), "Socket sparking");
+    await user.selectOptions(screen.getByLabelText("Subcategory"), "1");
+    await user.selectOptions(screen.getByLabelText("Campus"), "1");
   }
 
   /** Fills part 1 without the timers user-event would need. */
   function fillPartOne() {
-    fireEvent.change(screen.getByLabelText("What kind of problem?"), {
+    fireEvent.change(screen.getByLabelText("Incident Title"), {
+      target: { value: "Socket sparking" },
+    });
+    fireEvent.change(screen.getByLabelText("Subcategory"), {
       target: { value: "1" },
     });
-    fireEvent.change(screen.getByLabelText("Which campus?"), {
+    fireEvent.change(screen.getByLabelText("Campus"), {
       target: { value: "1" },
-    });
-    fireEvent.change(screen.getByLabelText("Where exactly?"), {
-      target: { value: "Block B" },
     });
   }
 
@@ -387,7 +330,7 @@ describe("ReportForm part 1 notice", () => {
     vi.useFakeTimers();
     renderForm();
 
-    fireEvent.change(screen.getByLabelText("What kind of problem?"), {
+    fireEvent.change(screen.getByLabelText("Incident Title"), {
       target: { value: "1" },
     });
     tick(5);
@@ -435,14 +378,14 @@ describe('ReportForm part 2', () => {
     vi.useFakeTimers();
     renderForm(department);
 
-    fireEvent.change(screen.getByLabelText('What kind of problem?'), {
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: 'Socket sparking' },
+    });
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
       target: { value: '1' },
     });
-    fireEvent.change(screen.getByLabelText('Which campus?'), {
+    fireEvent.change(screen.getByLabelText('Campus'), {
       target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText('Where exactly?'), {
-      target: { value: 'Block B' },
     });
 
     tick(2);
@@ -450,10 +393,10 @@ describe('ReportForm part 2', () => {
   }
 
   function answerPartTwo() {
-    fireEvent.change(screen.getByLabelText('When did it happen?'), {
-      target: { value: '2026-10-01T09:30' },
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
     });
-    fireEvent.change(screen.getByLabelText('What happened?'), {
+    fireEvent.change(screen.getByLabelText('Description'), {
       target: { value: 'The socket in Block B sparked twice.' },
     });
   }
@@ -466,17 +409,12 @@ describe('ReportForm part 2', () => {
     openPartTwo();
 
     expect(
-      screen.getByText('Theft · GreenHill Main — Kasoa · Block B')
+      screen.getByText('Socket sparking · Theft · GreenHill Main — Kasoa')
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByLabelText('When did it happen?')).toHaveAttribute(
-      'type',
-      'datetime-local'
-    );
-    expect(
-      screen.getByLabelText('What happened?').tagName
-    ).toBe('TEXTAREA');
-    expect(screen.getByText('Photos or documents')).toBeInTheDocument();
+    expect(screen.getByLabelText('Location')).toHaveAttribute('type', 'text');
+    expect(screen.getByLabelText('Description').tagName).toBe('TEXTAREA');
+    expect(screen.getByText('Add photos or files')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Next/ })).toBeNull();
   });
@@ -484,7 +422,7 @@ describe('ReportForm part 2', () => {
   it('opens part 2 with the caret in its first field', () => {
     openPartTwo();
 
-    expect(screen.getByLabelText('When did it happen?')).toHaveFocus();
+    expect(screen.getByLabelText('Location')).toHaveFocus();
   });
 
   it('goes back to part 1 from Edit with the first field ready to type', () => {
@@ -492,11 +430,11 @@ describe('ReportForm part 2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
 
-    expect(screen.getByLabelText('What kind of problem?')).toHaveFocus();
+    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
     expect(
       screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
     ).toBeInTheDocument();
-    expect(screen.queryByText('Photos or documents')).toBeNull();
+    expect(screen.queryByText('Add photos or files')).toBeNull();
   });
 
   it('asks through the notice again when Next is pressed after an edit', () => {
@@ -548,8 +486,8 @@ describe('ReportForm part 2', () => {
       vi.advanceTimersByTime(1200);
     });
 
-    fireEvent.change(screen.getByLabelText('What happened?'), {
-      target: { value: 'Too short' },
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: '' },
     });
 
     expect(document.querySelector('.pr-pbar')).not.toHaveClass('pr-pbar-gone');
@@ -563,35 +501,29 @@ describe('ReportForm part 2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
-    expect(
-      screen.getByText('Tell us when it happened.')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('Please describe what happened (at least 10 characters).')
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('When did it happen?')).toHaveAttribute(
+    expect(screen.getByText('Location is required')).toBeInTheDocument();
+    expect(screen.getByText('Description is required')).toBeInTheDocument();
+    expect(screen.getByLabelText('Location')).toHaveAttribute(
       'aria-invalid',
       'true'
     );
-    expect(screen.getByLabelText('When did it happen?')).toHaveFocus();
+    expect(screen.getByLabelText('Location')).toHaveFocus();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('takes a short description as still unanswered', () => {
+  it('takes a blank description as still unanswered', () => {
     openPartTwo();
 
-    fireEvent.change(screen.getByLabelText('When did it happen?'), {
-      target: { value: '2026-10-01T09:30' },
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
     });
-    fireEvent.change(screen.getByLabelText('What happened?'), {
-      target: { value: 'Broken' },
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: '   ' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
-    expect(
-      screen.getByText('Please describe what happened (at least 10 characters).')
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('What happened?')).toHaveFocus();
+    expect(screen.getByText('Description is required')).toBeInTheDocument();
+    expect(screen.getByLabelText('Description')).toHaveFocus();
   });
 
   it('opens the completed pop-up once both parts hold an answer', () => {
@@ -600,8 +532,8 @@ describe('ReportForm part 2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
-    expect(screen.queryByText(/at least 10 characters/)).toBeNull();
-    expect(screen.queryByText('Tell us when it happened.')).toBeNull();
+    expect(screen.queryByText('Location is required')).toBeNull();
+    expect(screen.queryByText('Description is required')).toBeNull();
 
     const dialog = screen.getByRole('dialog', {
       name: 'Form completed successfully',
@@ -627,10 +559,8 @@ describe('ReportForm part 2', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Review' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('When did it happen?')).toHaveValue(
-      '2026-10-01T09:30'
-    );
-    expect(screen.getByLabelText('What happened?')).toHaveValue(
+    expect(screen.getByLabelText('Location')).toHaveValue('Block B');
+    expect(screen.getByLabelText('Description')).toHaveValue(
       'The socket in Block B sparked twice.'
     );
     expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
@@ -684,9 +614,59 @@ describe('ReportForm part 2', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('What happened?')).toHaveValue(
+    expect(screen.getByLabelText('Description')).toHaveValue(
       'The socket in Block B sparked twice.'
     );
+  });
+
+  it('asks the browser for a location only when the button is pressed', () => {
+    openPartTwo();
+
+    expect(REQUEST_LOCATION).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use my location' }));
+
+    expect(REQUEST_LOCATION).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes a GPS reading in front of whatever else was typed', () => {
+    vi.mocked(useGeolocation).mockReturnValue({
+      state: {
+        status: 'success',
+        latitude: 5.56789,
+        longitude: -0.23456,
+        accuracy: 12,
+      } satisfies GeolocationState,
+      request: REQUEST_LOCATION,
+    });
+    openPartTwo();
+    tick(1);
+
+    expect(screen.getByLabelText('Location')).toHaveValue(
+      'GPS 5.56789, -0.23456 · '
+    );
+    expect(screen.getByText('Location added')).toBeInTheDocument();
+    expect(screen.getByText(/Accurate to about 12 m/)).toBeInTheDocument();
+  });
+
+  it('shows a failed reading without losing the place field', () => {
+    vi.mocked(useGeolocation).mockReturnValue({
+      state: {
+        status: 'error',
+        message: 'Location access is blocked.',
+      },
+      request: REQUEST_LOCATION,
+    });
+    openPartTwo();
+
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Location access is blocked.'
+    );
+    expect(screen.getByLabelText('Location')).toHaveValue('Block B');
   });
 });
 
@@ -717,22 +697,22 @@ describe('ReportForm sending', () => {
     vi.useFakeTimers();
     renderForm(department, onDone, onTrack);
 
-    fireEvent.change(screen.getByLabelText('What kind of problem?'), {
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: 'Socket sparking' },
+    });
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
       target: { value: '1' },
     });
-    fireEvent.change(screen.getByLabelText('Which campus?'), {
+    fireEvent.change(screen.getByLabelText('Campus'), {
       target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText('Where exactly?'), {
-      target: { value: 'Block B' },
     });
     tick(2);
     tick(5);
 
-    fireEvent.change(screen.getByLabelText('When did it happen?'), {
-      target: { value: '2026-10-01T09:30' },
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
     });
-    fireEvent.change(screen.getByLabelText('What happened?'), {
+    fireEvent.change(screen.getByLabelText('Description'), {
       target: { value: 'The socket in Block B sparked twice.' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
@@ -776,11 +756,10 @@ describe('ReportForm sending', () => {
       department: 7,
       category: undefined,
       subcategory: 1,
-      subcategoryName: 'Theft',
       campus: 1,
+      title: 'Socket sparking',
       location: 'Block B',
       description: 'The socket in Block B sparked twice.',
-      occurredAt: new Date(2026, 9, 1, 9, 30).toISOString(),
       name: 'Mary Nakimuli',
       phone: '+256772123456',
       email: '',
@@ -921,9 +900,9 @@ describe('ReportForm sending', () => {
 
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('What kind of problem?')).toHaveValue('');
-    expect(screen.getByLabelText('Where exactly?')).toHaveValue('');
-    expect(screen.queryByLabelText('What happened?')).toBeNull();
+    expect(screen.getByLabelText('Incident Title')).toHaveValue('');
+    expect(screen.getByLabelText('Subcategory')).toHaveValue('');
+    expect(screen.queryByLabelText('Description')).toBeNull();
   });
 
   it('offers to follow the report only when the tracker is there', async () => {
@@ -957,7 +936,7 @@ describe('ReportForm sending', () => {
       'INC-2026-0317'
     );
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('What kind of problem?')).toHaveValue('');
+    expect(screen.getByLabelText('Incident Title')).toHaveValue('');
   });
 
   it('follows an anonymous report with nothing but its ticket number', async () => {

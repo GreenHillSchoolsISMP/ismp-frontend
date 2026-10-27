@@ -56,8 +56,8 @@ export function PartOneNotice({ onDone }: PartOneNoticeProps) {
 
       <h2 id="pr-m-t">Part 1 complete</h2>
       <p className="pr-sub" id="pr-m-d">
-        Thank you. Kindly also fill in the remaining fields in part 2: when it
-        happened and what happened. You can add photos or files there too.
+        Thank you. Kindly also fill in the remaining fields in part 2: the
+        location and what happened. You can add photos or files there too.
         <span className="sr-only">
           {' '}
           Part 2 opens automatically in {PART1_NOTICE_SECONDS} seconds.

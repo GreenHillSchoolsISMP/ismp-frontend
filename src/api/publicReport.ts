@@ -1,13 +1,12 @@
 import { apiClient, toApiError } from "./client";
 import { submitIncident, trackTicket } from "./ismp";
 import type { IncidentDto, IncidentSubmission, TrackTicketDto } from "./types";
-import { formatReportWhen } from "../pages/PublicReport/datetime";
 
 /**
  * The public reporting page reports through the same incidents endpoint the
- * staff app uses, but from outside the signed-in shell: no token, an extra
- * free-text place, the time the person says it happened, and (for the teams
- * that allow it) a report with no contact details at all.
+ * staff app uses, but from outside the signed-in shell: a title and place the
+ * reporter types themselves, and (for the teams that allow it) a report with
+ * no contact details at all.
  */
 
 /** Everything the report carries, already validated by the form. */
@@ -17,15 +16,13 @@ export interface PublicReportFields {
   /** The parent category, only when the chosen subcategory row carries one. */
   category?: number;
   subcategory: number;
-  /** The chosen subcategory's name; the title is built from it alone. */
-  subcategoryName: string;
   campus: number;
-  /** "Where exactly?", exactly as typed, GPS reading included. */
+  /** The incident title, exactly as typed. */
+  title: string;
+  /** The place, as typed, GPS reading included. */
   location: string;
   /** What the person said happened. */
   description: string;
-  /** ISO timestamp of when it happened. */
-  occurredAt: string;
   /** Contact details, empty for an anonymous report. */
   name?: string;
   phone?: string;
@@ -65,11 +62,10 @@ function readText(source: Record<string, unknown>, ...names: string[]) {
 }
 
 /**
- * The report as the team reads it: when it happened, what happened, and how it
- * arrived. An anonymous report says so instead of naming who sent it.
+ * The report as the team reads it: what happened, and how it arrived. An
+ * anonymous report says so instead of naming who sent it.
  */
 function publicDescription(fields: PublicReportFields): string {
-  const happened = `When it happened: ${formatReportWhen(fields.occurredAt)}`;
   const footer = fields.anonymous
     ? ["---", "Reported anonymously through the public page."]
     : [
@@ -78,7 +74,7 @@ function publicDescription(fields: PublicReportFields): string {
         `Reporter type: ${fields.role?.trim() || "Not given"}`,
         "Consent to be contacted: Yes",
       ];
-  return `${happened}\n\n${fields.description.trim()}\n\n${footer.join("\n")}`;
+  return `${fields.description.trim()}\n\n${footer.join("\n")}`;
 }
 
 /**
@@ -102,7 +98,7 @@ export async function submitPublicReport(
     department: fields.department,
     subcategory: fields.subcategory,
     campus: fields.campus,
-    title: `Public report: ${fields.subcategoryName}`,
+    title: fields.title,
     location: fields.location,
     description: publicDescription(fields),
   };
