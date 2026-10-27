@@ -1,8 +1,11 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
-import { TECHNICIANS } from '../../data/mockData';
-import type { Incident, Priority, Toast } from '../../types';
+import { TicketMovementList, TransferNotice } from '../../components/TicketMovementList';
+import { TransferTicketDialog } from '../../components/TransferTicketDialog';
+import { DEFAULT_CAMPUS, TECHNICIANS } from '../../data/mockData';
+import type { TicketMovement } from '../../utils/ticketMovements';
+import type { Incident, Priority, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 
 interface IncidentDetailsPageProps {
@@ -18,6 +21,10 @@ interface IncidentDetailsPageProps {
   onApproveExpenditure: (id: string) => void;
   onReassign: (id: string, technicianId: string) => void;
   onChangePriority: (id: string, priority: Priority) => void;
+  onTransfer: (id: string, request: TransferRequest) => void;
+  /** Only supervisors and administrators may transfer tickets. */
+  canTransfer?: boolean;
+  movements?: TicketMovement[];
 }
 
 export const IncidentDetailsPage = ({
@@ -33,7 +40,12 @@ export const IncidentDetailsPage = ({
   onApproveExpenditure,
   onReassign,
   onChangePriority,
+  onTransfer,
+  canTransfer = true,
+  movements = [],
 }: IncidentDetailsPageProps) => {
+  const [transferOpen, setTransferOpen] = useState(false);
+
   if (!incident) {
     return (
       <DashboardLayout title="Incident not found">
@@ -84,6 +96,10 @@ export const IncidentDetailsPage = ({
             <dd>{incident.department}</dd>
           </div>
           <div>
+            <dt>Campus</dt>
+            <dd>{incident.campus ?? DEFAULT_CAMPUS}</dd>
+          </div>
+          <div>
             <dt>Priority</dt>
             <dd>
               <span className={`gh-badge ${incident.priority.toLowerCase()}`}>
@@ -111,6 +127,8 @@ export const IncidentDetailsPage = ({
             </dd>
           </div>
         </dl>
+
+        <TransferNotice movements={movements} />
 
         <section className="gh-detail-actions" aria-label="Incident actions">
           <h4>Actions</h4>
@@ -159,6 +177,16 @@ export const IncidentDetailsPage = ({
             >
               Approve Expenditure
             </button>
+            {canTransfer && (
+              <button
+                type="button"
+                className="gh-btn-outline"
+                data-testid={`detail-transfer-${incident.id}`}
+                onClick={() => setTransferOpen(true)}
+              >
+                Transfer
+              </button>
+            )}
           </div>
 
           <div className="gh-detail-action-group">
@@ -222,7 +250,20 @@ export const IncidentDetailsPage = ({
             </ul>
           )}
         </section>
+        <TicketMovementList movements={movements} />
       </article>
+      {transferOpen && (
+        <TransferTicketDialog
+          ticketId={incident.id}
+          currentDepartment={incident.department}
+          currentCampus={incident.campus ?? DEFAULT_CAMPUS}
+          onCancel={() => setTransferOpen(false)}
+          onSubmit={(request) => {
+            onTransfer(incident.id, request);
+            setTransferOpen(false);
+          }}
+        />
+      )}
       <ToastStack toasts={toasts} />
     </DashboardLayout>
   );

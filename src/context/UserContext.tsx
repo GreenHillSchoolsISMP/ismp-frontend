@@ -21,6 +21,7 @@ import type {
   ProfileUpdate,
   UserSessionDto,
 } from '../api/types';
+import { permissionsFor, type Permission } from '../utils/permissions';
 
 const STORAGE_KEY = 'ismp.user';
 const SESSION_KEY = 'ismp.session';
@@ -93,6 +94,9 @@ interface UserContextValue {
   revokeSession: (id: number) => Promise<boolean>;
   changePassword: (payload: PasswordChange) => Promise<PasswordChangeResult>;
   initials: string;
+  /** What the signed-in user is allowed to do (mocked for now). */
+  permissions: Permission[];
+  can: (permission: Permission) => boolean;
 }
 
 const UserContext = createContext<UserContextValue | undefined>(undefined);
@@ -292,8 +296,16 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsLoggedIn(false);
   }, []);
 
+  const permissions = useMemo(() => permissionsFor(profile.role), [profile.role]);
+  const can = useCallback(
+    (permission: Permission) => permissions.includes(permission),
+    [permissions]
+  );
+
   const value = useMemo(
     () => ({
+      permissions,
+      can,
       profile,
       dto,
       sessions,
@@ -313,6 +325,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       initials: dto?.initials || getInitials(profile.fullName),
     }),
     [
+      permissions,
+      can,
       profile,
       dto,
       sessions,
@@ -334,6 +348,15 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 };
+
+/**
+ * Permission check that also works outside a <UserProvider> (isolated page
+ * tests), where the mock grants apply.
+ */
+export function useCan(): (permission: Permission) => boolean {
+  const context = useContext(UserContext);
+  return context?.can ?? ((permission) => permissionsFor('').includes(permission));
+}
 
 export function useUser(): UserContextValue {
   const context = useContext(UserContext);

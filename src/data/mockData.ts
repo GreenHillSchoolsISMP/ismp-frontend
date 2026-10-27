@@ -1,10 +1,28 @@
 import type { Incident, RecentTicket, Technician } from '../types';
+import { FALLBACK_CAMPUSES } from './fallback';
+
+const [KIBULI, INTERNATIONAL, BUWAATE] = FALLBACK_CAMPUSES.map((campus) => campus.name);
 
 export const TECHNICIANS: Technician[] = [
   { id: 't1', name: 'Daniel O.' },
   { id: 't2', name: 'Grace K.' },
   { id: 't3', name: 'Sharon M.' },
   { id: 't4', name: 'Peter N.' },
+];
+
+/** Campus an incident belongs to when it does not record one. */
+export const DEFAULT_CAMPUS = KIBULI;
+
+export const TRANSFER_DEPARTMENTS = [
+  'Administration',
+  'Facilities Management',
+  'HR',
+  'ICT',
+  'Marketing',
+  'Pastoral',
+  'Security',
+  'Student Affairs',
+  'Transport',
 ];
 
 export const INITIAL_INCIDENTS: Incident[] = [
@@ -73,7 +91,7 @@ export const RECENT_TICKETS: RecentTicket[] = [
     department: 'ICT',
     priority: 'Low',
     status: 'In Progress',
-    campus: 'Main Campus',
+    campus: KIBULI,
     reportedOn: '1h ago',
     reportedBy: 'Esther W.',
   },
@@ -84,7 +102,7 @@ export const RECENT_TICKETS: RecentTicket[] = [
     department: 'ICT',
     priority: 'High',
     status: 'Pending',
-    campus: 'Main Campus',
+    campus: KIBULI,
     reportedOn: '3h ago',
     reportedBy: 'Mr. Kariuki',
   },
@@ -95,7 +113,7 @@ export const RECENT_TICKETS: RecentTicket[] = [
     department: 'ICT',
     priority: 'Low',
     status: 'In Progress',
-    campus: 'West Campus',
+    campus: INTERNATIONAL,
     reportedOn: '6h ago',
     reportedBy: 'Guard Post 2',
   },
@@ -106,18 +124,18 @@ export const RECENT_TICKETS: RecentTicket[] = [
     department: 'ICT',
     priority: 'Low',
     status: 'Resolved',
-    campus: 'Main Campus',
+    campus: KIBULI,
     reportedOn: '1d ago',
     reportedBy: 'Chaplain Joel',
   },
   {
     id: 'INC-1023',
     title: 'campus power failure',
-    description: 'A power failure has been reported on the East Campus and may be affecting campus ICT equipment and services.',
+    description: `A power failure has been reported on the ${BUWAATE} campus and may be affecting campus ICT equipment and services.`,
     department: 'ICT',
     priority: 'Critical',
     status: 'Resolved',
-    campus: 'East Campus',
+    campus: BUWAATE,
     reportedOn: '2d ago',
     reportedBy: 'Ruth A.',
   },

@@ -52,6 +52,11 @@ const SlaEscalations = lazy(() =>
     default: m.SlaEscalations,
   }))
 );
+const TicketMovements = lazy(() =>
+  import('./pages/TicketMovements/TicketMovements').then((m) => ({
+    default: m.TicketMovements,
+  }))
+);
 const Admindashboard = lazy(() =>
   import('./pages/Admindashboard/Admindashboard').then((m) => ({
     default: m.Admindashboard,
@@ -103,6 +108,7 @@ function StaffApp() {
             <Route path="/reports" element={<Reports />} />
             <Route path="/team" element={<Team />} />
             <Route path="/sla-escalations" element={<SlaEscalations />} />
+            <Route path="/ticket-movements" element={<TicketMovements />} />
             <Route path="/admin-dashboard" element={<Admindashboard />} />
 
             {/* Category pickers */}
