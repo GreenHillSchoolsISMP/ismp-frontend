@@ -1034,3 +1034,90 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* ============================== TRANSFER DIALOG ============================== */
+.gh-transfer-modal {
+  max-width: 480px;
+  display: grid;
+  gap: 14px;
+}
+
+.gh-transfer-current {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.gh-transfer-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gh-transfer-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gh-transfer-field label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.gh-transfer-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.gh-field-error {
+  margin: 0;
+  font-size: 11px;
+  color: var(--red-text);
+}
+
+.gh-transfer-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .gh-transfer-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .gh-modal-overlay:has(.gh-transfer-modal) {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .gh-transfer-modal {
+    max-width: none;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+.gh-transfer-notice {
+  display: grid;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--blue);
+  border-radius: 8px;
+  background: var(--blue-bg);
+  color: var(--blue-text);
+  font-size: 13px;
+}
+
+.gh-transfer-notice p {
+  margin: 0;
+}
+
+.gh-transfer-notice time {
+  font-size: 11px;
+  opacity: 0.8;
+}

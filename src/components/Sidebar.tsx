@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowLeftRight,
   Bell,
   BookOpen,
   ChartColumn,
@@ -41,7 +42,8 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { key: 'knowledge-base',   label: 'Knowledge Base',         icon: BookOpen,        path: '/faqs' },
   { key: 'team',             label: 'Team',                   icon: Users,           path: '/team' },
   { key: 'sla-escalations',  label: 'SLA Escalations',        icon: FileText,        path: '/sla-escalations' },
-  { key: 'notifications',    label: 'Notifications',          icon: Bell,            path: '/notifications' },
+  { key: 'ticket-movements', label: 'Ticket Movements',        icon: ArrowLeftRight,  path: '/ticket-movements' },
+  { key: 'notifications',   label: 'Notifications',          icon: Bell,            path: '/notifications' },
   { key: 'settings',         label: 'Settings',               icon: Settings,        path: '/settings' },
 ];
 
