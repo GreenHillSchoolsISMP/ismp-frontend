@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { DashboardLayout } from '../../components/DashboardLayout';
+import { IncidentFilterBar, useIncidentList } from '../../components/IncidentFilterBar';
 import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
 import { INITIAL_INCIDENTS } from '../../data/mockData';
@@ -14,7 +15,9 @@ export const SlaEscalations: React.FC = () => {
   );
   const { toasts, pushToast } = useToasts();
 
-  const queue = incidents.filter((incident) => incident.escalated);
+  const escalated = useMemo(() => incidents.filter((incident) => incident.escalated), [incidents]);
+  const list = useIncidentList(escalated);
+  const queue = list.rows;
 
   return (
     <DashboardLayout
@@ -31,6 +34,8 @@ export const SlaEscalations: React.FC = () => {
         <div className="gh-table-head">
           <h2>Escalated incidents</h2>
         </div>
+
+        <IncidentFilterBar list={list} />
 
         <div className="gh-table-wrap">
           <table className="gh-table">
@@ -53,7 +58,13 @@ export const SlaEscalations: React.FC = () => {
           </table>
         </div>
 
-        {queue.length === 0 && <p className="gh-empty">There are no escalated incidents right now.</p>}
+        {queue.length === 0 && (
+          <p className="gh-empty">
+            {escalated.length === 0
+              ? 'There are no escalated incidents right now.'
+              : 'No escalated incidents match these filters.'}
+          </p>
+        )}
       </div>
 
       <ToastStack toasts={toasts} />

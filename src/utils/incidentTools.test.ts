@@ -1,0 +1,162 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_CAMPUS, INITIAL_INCIDENTS, TECHNICIANS } from '../data/mockData';
+import { csvCell, toCsv } from './csv';
+import { EXPORT_HEADERS, exportFilename, incidentsToCsv } from './incidentExport';
+import {
+  DEFAULT_FILTERS,
+  UNASSIGNED,
+  filterIncidents,
+  hasActiveFilters,
+  type IncidentFilters,
+} from './incidentFilters';
+import { incidentFilterStore } from './incidentFilters';
+
+const run = (changes: Partial<IncidentFilters>) =>
+  filterIncidents(INITIAL_INCIDENTS, { ...DEFAULT_FILTERS, ...changes }, TECHNICIANS).map((i) => i.id);
+
+describe('filterIncidents', () => {
+  it('returns everything with no filters', () => {
+    expect(run({})).toEqual(INITIAL_INCIDENTS.map((i) => i.id));
+  });
+
+  it('finds tickets by id, ignoring case', () => {
+    expect(run({ search: 'inc-1026' })).toEqual(['INC-1026']);
+  });
+
+  it('finds tickets by words in the title, description and assignee name', () => {
+    expect(run({ search: 'projector' })).toEqual(['INC-1024', 'INC-1027']);
+    expect(run({ search: 'national examinations' })).toEqual(['INC-1025']);
+    expect(run({ search: 'sharon' })).toEqual(['INC-1026']);
+  });
+
+  it('needs every word to match', () => {
+    expect(run({ search: 'projector lecture' })).toEqual(['INC-1024']);
+    expect(run({ search: 'projector zebra' })).toEqual([]);
+  });
+
+  it('ignores extra spaces in the search', () => {
+    expect(run({ search: '   wi-fi   ' })).toEqual(['INC-1026']);
+  });
+
+  it('filters by priority, sla and escalation', () => {
+    expect(run({ priority: 'Critical' })).toEqual(['INC-1024', 'INC-1028']);
+    expect(run({ sla: 'Breached' })).toEqual(['INC-1025']);
+    expect(run({ escalatedOnly: true })).toEqual(['INC-1025']);
+  });
+
+  it('filters by assignee, including unassigned', () => {
+    expect(run({ assignee: 't2' })).toEqual(['INC-1025', 'INC-1028']);
+    expect(run({ assignee: UNASSIGNED })).toEqual(['INC-1027']);
+  });
+
+  it('filters by department', () => {
+    expect(run({ department: 'ICT' })).toHaveLength(INITIAL_INCIDENTS.length);
+    expect(run({ department: 'Security' })).toEqual([]);
+  });
+
+  it('combines filters with AND', () => {
+    expect(run({ priority: 'Critical', assignee: 't2' })).toEqual(['INC-1028']);
+    expect(run({ priority: 'Critical', sla: 'Breached' })).toEqual([]);
+  });
+
+  it('knows when a filter is active', () => {
+    expect(hasActiveFilters(DEFAULT_FILTERS)).toBe(false);
+    expect(hasActiveFilters({ ...DEFAULT_FILTERS, search: '  ' })).toBe(false);
+    expect(hasActiveFilters({ ...DEFAULT_FILTERS, priority: 'Low' })).toBe(true);
+  });
+});
+
+describe('csv', () => {
+  it('quotes commas, quotes and new lines', () => {
+    expect(csvCell('a,b')).toBe('"a,b"');
+    expect(csvCell('say "hi"')).toBe('"say ""hi"""');
+    expect(csvCell('one\ntwo')).toBe('"one\ntwo"');
+    expect(csvCell('plain')).toBe('plain');
+    expect(csvCell(undefined)).toBe('');
+  });
+
+  it('stops cells from running as formulas', () => {
+    expect(csvCell('=SUM(A1)')).toBe("'=SUM(A1)");
+    expect(csvCell('@cmd')).toBe("'@cmd");
+    expect(csvCell('+1')).toBe("'+1");
+  });
+
+  it('joins rows with CRLF', () => {
+    expect(toCsv([['a', 'b'], [1, true]])).toBe('a,b\r\n1,true');
+  });
+});
+
+describe('incidentsToCsv', () => {
+  const parse = (csv: string) => csv.split('\r\n');
+
+  it('has a header and one line per incident', () => {
+    const lines = parse(incidentsToCsv(INITIAL_INCIDENTS, TECHNICIANS));
+    expect(lines).toHaveLength(INITIAL_INCIDENTS.length + 1);
+    expect(lines[0]).toBe(EXPORT_HEADERS.join(','));
+  });
+
+  it('writes the exact values for one incident', () => {
+    const lines = parse(incidentsToCsv([INITIAL_INCIDENTS[1]], TECHNICIANS));
+    expect(lines[1]).toBe(
+      [
+        'INC-1025',
+        'Campus internet down during national/e-exams',
+        'Campus internet is unavailable during national examinations.',
+        'ICT',
+        DEFAULT_CAMPUS,
+        'High',
+        'Breached',
+        '5h ago',
+        'Within 8 hours',
+        'Grace K.',
+        'Yes',
+      ].join(',')
+    );
+  });
+
+  it('shows unassigned tickets and trims titles', () => {
+    const lines = parse(incidentsToCsv([INITIAL_INCIDENTS[2], INITIAL_INCIDENTS[3]], TECHNICIANS));
+    expect(lines[1]).toContain('Staff room Wi-Fi down,');
+    expect(lines[2]).toContain(',Unassigned,No');
+  });
+
+  it('keeps only the filtered tickets, in order', () => {
+    const rows = filterIncidents(INITIAL_INCIDENTS, { ...DEFAULT_FILTERS, priority: 'Critical' }, TECHNICIANS);
+    const lines = parse(incidentsToCsv(rows, TECHNICIANS));
+    expect(lines.slice(1).map((line) => line.split(',')[0])).toEqual(['INC-1024', 'INC-1028']);
+  });
+
+  it('exports only the header when nothing matches', () => {
+    expect(incidentsToCsv([], TECHNICIANS)).toBe(EXPORT_HEADERS.join(','));
+  });
+
+  it('names the file with the date', () => {
+    expect(exportFilename('incidents', new Date('2026-10-28T10:00:00Z'))).toBe('incidents-2026-10-28.csv');
+  });
+});
+
+describe('saved filters', () => {
+  beforeEach(() => window.localStorage.clear());
+  const active = { ...DEFAULT_FILTERS, priority: 'High' as const };
+
+  it('saves, reloads and deletes', () => {
+    let list = incidentFilterStore.save([], 'High ones', active);
+    expect(incidentFilterStore.load()).toEqual([{ name: 'High ones', filters: active }]);
+    list = incidentFilterStore.remove(list, 'High ones');
+    expect(list).toEqual([]);
+    expect(incidentFilterStore.load()).toEqual([]);
+  });
+
+  it('replaces a filter saved under the same name', () => {
+    const first = incidentFilterStore.save([], 'Mine', active);
+    const second = incidentFilterStore.save(first, ' mine ', { ...DEFAULT_FILTERS, sla: 'Breached' });
+    expect(second).toHaveLength(1);
+    expect(second[0].filters.sla).toBe('Breached');
+  });
+
+  it('ignores a blank name and survives bad stored data', () => {
+    expect(incidentFilterStore.save([], '   ', active)).toEqual([]);
+    window.localStorage.setItem('ismp.saved-incident-filters', '{oops');
+    expect(incidentFilterStore.load()).toEqual([]);
+  });
+});

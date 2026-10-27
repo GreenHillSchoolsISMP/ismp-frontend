@@ -1,5 +1,6 @@
 import React from 'react';
 import { RecentTicket } from '../types';
+import { TicketFilterBar, useTicketList } from './TicketFilterBar';
 
 interface Props {
   tickets: RecentTicket[];
@@ -12,17 +13,17 @@ const statusCls = (s: string) => `gh-status ${s.toLowerCase().replace(' ', '')}`
 export const RecentTicketsTable: React.FC<Props> = ({
   tickets, onView,
 }) => {
+  const list = useTicketList(tickets);
+
   return (
   <div className="gh-card">
     <div className="gh-table-head">
       <h2 style={{ textTransform: 'uppercase', fontSize: 11, color: '#6B7280' }}>Recent Tickets</h2>
-      <div className="gh-filters">
-        {['All', 'P1', 'P2', 'P3', 'P4'].map((f) => (
-          <button key={f} className="gh-filter">{f}</button>
-        ))}
-        <button className="gh-filter">Today ▾</button>
-      </div>
+      <span className="gh-muted" data-testid="recent-ticket-count">
+        {list.rows.length} of {tickets.length}
+      </span>
     </div>
+    <TicketFilterBar list={list} />
     <div className="gh-table-wrap">
       <table className="gh-table">
         <thead>
@@ -32,7 +33,7 @@ export const RecentTicketsTable: React.FC<Props> = ({
           </tr>
         </thead>
         <tbody>
-          {tickets.map((t) => (
+          {list.rows.map((t) => (
             <tr key={t.id} data-testid={`recent-row-${t.id}`}>
               <td className="gh-id">{t.id}</td>
               <td>{t.title}</td>
@@ -67,6 +68,7 @@ export const RecentTicketsTable: React.FC<Props> = ({
         </tbody>
       </table>
     </div>
+    {list.rows.length === 0 && <p className="gh-empty">No tickets match these filters.</p>}
   </div>
   );
 };

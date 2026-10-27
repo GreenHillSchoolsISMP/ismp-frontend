@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Incident, Priority, Technician } from '../types';
+import { IncidentFilterBar, useIncidentList } from './IncidentFilterBar';
 
 interface Props {
   incidents: Incident[];
@@ -7,34 +8,24 @@ interface Props {
   onView: (id: string) => void;
 }
 
-const FILTERS = ['All', 'P1', 'P2', 'P3', 'P4'];
-
 const badge = (p: Priority) => `gh-badge ${p.toLowerCase()}`;
 const sla = (s: string) => `gh-sla ${s.toLowerCase().replace(' ', '-')}`;
 
 export const ActiveIncidentsTable: React.FC<Props> = ({
   incidents, technicians, onView,
 }) => {
-  const [activeFilter, setActiveFilter] = useState('All');
+  const list = useIncidentList(incidents);
 
   return (
     <div className="gh-card">
       <div className="gh-table-head">
         <h2>Active Incidents</h2>
-        <div className="gh-filters">
-          {FILTERS.map((f) => (
-            <button
-              key={f}
-              data-testid={`filter-${f}`}
-              className={`gh-filter ${activeFilter === f ? 'active' : ''}`}
-              onClick={() => setActiveFilter(f)}
-            >
-              {f}
-            </button>
-          ))}
-          <button className="gh-filter">Today ▾</button>
-        </div>
+        <span className="gh-muted" data-testid="active-incident-count">
+          {list.rows.length} of {incidents.length}
+        </span>
       </div>
+
+      <IncidentFilterBar list={list} />
 
       <div className="gh-table-wrap">
         <table className="gh-table">
@@ -45,7 +36,7 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
             </tr>
           </thead>
           <tbody>
-            {incidents.map((inc) => (
+            {list.rows.map((inc) => (
               <tr key={inc.id} data-testid={`incident-row-${inc.id}`}>
                 <td className="gh-id">
                   <button
@@ -90,6 +81,8 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
           </tbody>
         </table>
       </div>
+
+      {list.rows.length === 0 && <p className="gh-empty">No incidents match these filters.</p>}
 
       <button data-testid="view-all-incidents" className="gh-view-all">
         View all Incidents ›

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { DashboardLayout } from '../../components/DashboardLayout';
+import { IncidentFilterBar, useIncidentList } from '../../components/IncidentFilterBar';
 import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
 import { INITIAL_INCIDENTS, TECHNICIANS } from '../../data/mockData';
@@ -9,6 +10,7 @@ const PRIORITIES: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
 
 export const ChangeTicketPriority: React.FC = () => {
   const [incidents, setIncidents] = useState<Incident[]>(INITIAL_INCIDENTS);
+  const list = useIncidentList(incidents);
   const { toasts, pushToast } = useToasts();
 
   const applyPriority = (id: string, priority: Priority) => {
@@ -33,6 +35,8 @@ export const ChangeTicketPriority: React.FC = () => {
           <h2>Open incidents</h2>
         </div>
 
+        <IncidentFilterBar list={list} />
+
         <div className="gh-table-wrap">
           <table className="gh-table">
             <thead>
@@ -46,7 +50,7 @@ export const ChangeTicketPriority: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {incidents.map((incident) => (
+              {list.rows.map((incident) => (
                 <tr key={incident.id} data-testid={`priority-row-${incident.id}`}>
                   <td className="gh-id">{incident.id}</td>
                   <td>{incident.title}</td>
@@ -77,6 +81,8 @@ export const ChangeTicketPriority: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {list.rows.length === 0 && <p className="gh-empty">No incidents match these filters.</p>}
       </div>
 
       <ToastStack toasts={toasts} />
