@@ -1,18 +1,19 @@
 import { MapPin } from 'lucide-react';
-import type { ReportDraft, ReportErrors } from '../../types';
-import type { GeolocationState } from '../../hooks/useGeolocation';
-import { DoneNote } from '../../../../components/ReportForm/parts/DoneNote';
-import { FieldError, invalidProps } from '../../../../components/ReportForm/parts/fieldState';
-import { FileDrop } from '../../../../components/ReportForm/parts/FileDrop';
-import { LocationCard } from '../../../../components/ReportForm/parts/LocationCard';
-import { PartOneSummary } from '../../../../components/ReportForm/parts/PartOneSummary';
+import type { ReportDraft } from '../../../pages/PublicReport/types';
+import type { GeolocationState } from '../../../pages/PublicReport/hooks/useGeolocation';
+import type { IncidentFormErrors } from '../types';
+import { DoneNote } from './DoneNote';
+import { FieldError, invalidProps } from './fieldState';
+import { FileDrop } from './FileDrop';
+import { LocationCard } from './LocationCard';
+import { PartOneSummary } from './PartOneSummary';
 
 /** The description box stops here, as it does for staff. */
 const DESCRIPTION_LIMIT = 1000;
 
 interface PartTwoFieldsProps {
   draft: ReportDraft;
-  errors: ReportErrors;
+  errors: IncidentFormErrors;
   /** Names for the part 1 answers, not their ids. */
   title: string;
   subcategory: string;

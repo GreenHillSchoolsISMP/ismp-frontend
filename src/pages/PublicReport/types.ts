@@ -3,9 +3,9 @@ export interface ReportDraft {
   /** The incident title, exactly as the person typed it. */
   title: string;
   /** Subcategory id from `GET /api/v1/departments/<id>/subcategories/`. */
-  subcategoryId: string;
+  subcategory: string;
   /** Campus id from `GET /api/v1/campuses/`. */
-  campusId: string;
+  campus: string;
   /** Free text place, optionally prefixed with a GPS reading. */
   location: string;
   /** What happened, in the reporter's own words. */
@@ -25,12 +25,10 @@ export type ReportField =
   | 'description';
 
 /** Field-level problems, shown under the matching input. */
-export type ReportErrors = Partial<Record<ReportField, string>>;
-
 export const EMPTY_REPORT_DRAFT: ReportDraft = {
   title: '',
-  subcategoryId: '',
-  campusId: '',
+  subcategory: '',
+  campus: '',
   location: '',
   description: '',
 };

@@ -87,8 +87,8 @@ export function isFieldFilled(field: ReportField, draft: ReportDraft): boolean {
   if (field === 'title') return draft.title.trim().length > 0;
   if (field === 'description') return draft.description.trim().length > 0;
   if (field === 'location') return draft.location.trim().length > 0;
-  if (field === 'campus') return draft.campusId.length > 0;
-  return draft.subcategoryId.length > 0;
+  if (field === 'campus') return draft.campus.length > 0;
+  return draft.subcategory.length > 0;
 }
 
 /**

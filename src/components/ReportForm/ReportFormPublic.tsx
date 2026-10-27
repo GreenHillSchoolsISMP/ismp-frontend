@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import '../../../../components/ReportForm/parts/parts.css';
+import './parts/parts.css';
 import { ArrowLeft, ArrowRight, Shield } from 'lucide-react';
-import type { Department } from '../../../../data/departments';
+import type { Department } from '../../data/departments';
 import {
   useCampuses,
   useDepartmentSubcategories,
-} from '../../../../hooks/useCatalogue';
+} from '../../hooks/useCatalogue';
 import {
   filledCount,
   isFieldFilled,
@@ -16,20 +16,20 @@ import {
   PART2_BAR_FADE_DELAY_MS,
   REPORT_FIELD_COUNT,
   type ReportPart,
-} from '../../constants';
+} from '../../pages/PublicReport/constants';
 import {
   EMPTY_REPORT_DRAFT,
   type ReportDraft,
-  type ReportErrors,
   type ReportField,
-} from '../../types';
-import { useGeolocation } from '../../hooks/useGeolocation';
+} from '../../pages/PublicReport/types';
+import type { IncidentFormErrors } from './types';
+import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import {
   failureMessage,
   submitPublicReport,
   type PublicReportReceipt,
-} from '../../../../api/publicReport';
-import { identityFromReceipt, type TrackIdentity } from '../../tracking';
+} from '../../api/publicReport';
+import { identityFromReceipt, type TrackIdentity } from '../../pages/PublicReport/tracking';
 import {
   EMPTY_CONTACT,
   normalisePhone,
@@ -37,18 +37,21 @@ import {
   type ContactErrors,
   type ContactField,
   type ContactTextField,
-} from '../../contact';
-import { Modal } from '../modals/Modal';
-import { ContactModal } from '../modals/ContactModal';
-import { FormCompleteModal } from '../modals/FormCompleteModal';
-import { ReportSentModal } from '../modals/ReportSentModal';
-import { PartTwoFields } from './PartTwoFields';
-import { FieldError, invalidProps } from '../../../../components/ReportForm/parts/fieldState';
-import { PartOneNotice } from '../../../../components/ReportForm/parts/PartOneNotice';
-import { ProgressBar } from '../../../../components/ReportForm/parts/ProgressBar';
-import { incidentTitlePlaceholder } from '../../../../components/ReportForm/ReportForm';
+} from '../../pages/PublicReport/contact';
+import { Modal } from '../../pages/PublicReport/components/modals/Modal';
+import { ContactModal } from '../../pages/PublicReport/components/modals/ContactModal';
+import { FormCompleteModal } from '../../pages/PublicReport/components/modals/FormCompleteModal';
+import { ReportSentModal } from '../../pages/PublicReport/components/modals/ReportSentModal';
+import { PartTwoFields } from './parts/PartTwoFields';
+import { FieldError, invalidProps } from './parts/fieldState';
+import { PartOneNotice } from './parts/PartOneNotice';
+import { ProgressBar } from './parts/ProgressBar';
+import { incidentTitlePlaceholder } from './titlePlaceholder';
+import { collectErrors } from './validation';
 
-interface ReportFormProps {
+export interface ReportFormPublicProps {
+  /** Which platform is asking. */
+  variant?: 'public';
   department: Department;
   /** Returns to the team picker. */
   onBack: () => void;
@@ -77,9 +80,14 @@ function focusField(field: ReportField) {
  * The report itself, in two parts. Part 1 asks for the title, the kind of
  * problem and the campus; part 2 asks where it happened and what happened.
  */
-export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormProps) {
+export function ReportFormPublic({
+  department,
+  onBack,
+  onDone,
+  onTrack,
+}: ReportFormPublicProps) {
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
-  const [errors, setErrors] = useState<ReportErrors>({});
+  const [errors, setErrors] = useState<IncidentFormErrors>({});
   const [files, setFiles] = useState<File[]>([]);
   const [part, setPart] = useState<ReportPart>(1);
   const [noticeOpen, setNoticeOpen] = useState(false);
@@ -126,8 +134,8 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
     (field: 'subcategory' | 'campus', value: string) => {
       setDraft((current) =>
         field === 'subcategory'
-          ? { ...current, subcategoryId: value }
-          : { ...current, campusId: value }
+          ? { ...current, subcategory: value }
+          : { ...current, campus: value }
       );
       clearError(field);
     },
@@ -219,20 +227,9 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
     return () => window.clearTimeout(timer);
   }, [part, allFilled]);
 
-  const validatePartOne = (): ReportErrors => {
-    const found: ReportErrors = {};
-    if (!draft.title.trim()) found.title = 'Incident title is required';
-    if (!draft.subcategoryId) found.subcategory = 'Please select a subcategory';
-    if (!draft.campusId) found.campus = 'Please select a campus';
-    return found;
-  };
+  const validatePartOne = () => collectErrors(1, draft);
 
-  const validatePartTwo = (): ReportErrors => {
-    const found: ReportErrors = {};
-    if (!draft.location.trim()) found.location = 'Location is required';
-    if (!draft.description.trim()) found.description = 'Description is required';
-    return found;
-  };
+  const validatePartTwo = () => collectErrors(2, draft);
 
   const handleSubmit = () => {
     if (part === 1) {
@@ -313,14 +310,14 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
     setSending(true);
     // The category is only sent when the chosen subcategory row carries one.
     const chosen = subcategories.subcategories.find(
-      (row) => String(row.id) === draft.subcategoryId
+      (row) => String(row.id) === draft.subcategory
     );
     try {
       const sent = await submitPublicReport({
         department: Number(department.id),
         category: chosen?.category,
-        subcategory: Number(draft.subcategoryId),
-        campus: Number(draft.campusId),
+        subcategory: Number(draft.subcategory),
+        campus: Number(draft.campus),
         title: draft.title.trim(),
         location: draft.location.trim(),
         description: draft.description.trim(),
@@ -421,7 +418,7 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
                   <select
                     className="pr-input"
                     id="pr-f-subcategory"
-                    value={draft.subcategoryId}
+                    value={draft.subcategory}
                     onChange={(event) =>
                       chooseOption('subcategory', event.target.value)
                     }
@@ -446,7 +443,7 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
                   <select
                     className="pr-input"
                     id="pr-f-campus"
-                    value={draft.campusId}
+                    value={draft.campus}
                     onChange={(event) =>
                       chooseOption('campus', event.target.value)
                     }
@@ -472,8 +469,8 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
               draft={draft}
               errors={errors}
               title={draft.title.trim()}
-              subcategory={label(subcategories.options, draft.subcategoryId)}
-              campus={label(campuses.options, draft.campusId)}
+              subcategory={label(subcategories.options, draft.subcategory)}
+              campus={label(campuses.options, draft.campus)}
               files={files}
               allFilled={allFilled}
               locationState={locationState}

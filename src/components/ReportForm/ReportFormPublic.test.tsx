@@ -9,27 +9,27 @@ import {
 import userEvent from '@testing-library/user-event';
 import { Shield } from 'lucide-react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import type { Department } from '../../../../data/departments';
-import { submitPublicReport } from '../../../../api/publicReport';
+import type { Department } from '../../data/departments';
+import { submitPublicReport } from '../../api/publicReport';
 import {
   useCampuses,
   useDepartmentSubcategories,
-} from '../../../../hooks/useCatalogue';
-import { useGeolocation } from '../../hooks/useGeolocation';
-import type { GeolocationState } from '../../hooks/useGeolocation';
-import type { TrackIdentity } from '../../tracking';
+} from '../../hooks/useCatalogue';
+import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
+import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
+import type { TrackIdentity } from '../../pages/PublicReport/tracking';
 import { ReportForm } from './ReportForm';
 
-vi.mock('../../../../hooks/useCatalogue', () => ({
+vi.mock('../../hooks/useCatalogue', () => ({
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
 }));
 
-vi.mock('../../hooks/useGeolocation', () => ({
+vi.mock('../../pages/PublicReport/hooks/useGeolocation', () => ({
   useGeolocation: vi.fn(),
 }));
 
-vi.mock('../../../../api/publicReport', () => ({
+vi.mock('../../api/publicReport', () => ({
   submitPublicReport: vi.fn(),
   failureMessage: vi.fn((error: unknown) =>
     error instanceof Error
@@ -97,6 +97,7 @@ function renderForm(
   const onBack = vi.fn();
   const utils = render(
     <ReportForm
+      variant="public"
       department={department}
       onBack={onBack}
       onDone={onDone}

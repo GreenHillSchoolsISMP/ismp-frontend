@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PART_TWO_FIELDS } from '../../constants';
+import { PART_TWO_FIELDS } from '../../../pages/PublicReport/constants';
 import { PartTwoFields } from './PartTwoFields';
 
 const IDLE_LOCATION = { status: 'idle' } as const;
@@ -11,8 +11,8 @@ const noop = () => undefined;
 
 const EMPTY_DRAFT = {
   title: 'Socket sparking',
-  subcategoryId: '1',
-  campusId: '1',
+  subcategory: '1',
+  campus: '1',
   location: '',
   description: '',
 };
