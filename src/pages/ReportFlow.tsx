@@ -145,7 +145,9 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
   return (
     <ReportForm
       mode={mode}
-      departmentId={department?.id}
+      // The URL already names the department, so its dropdowns load in parallel
+      // with the department list instead of waiting for it.
+      departmentId={department?.id ?? departmentId}
       department={department}
       reporter={
         isLoggedIn ? { name: profile.fullName, avatar: profile.avatar } : undefined
