@@ -79,9 +79,6 @@ const nextPartButton = () =>
 /** The "‹" arrow at the bottom of the card. */
 const prevPartButton = () =>
   screen.getByRole("button", { name: /^previous part$/i });
-/** Service mode still walks its two parts with a Next button. */
-const serviceNextButton = () =>
-  screen.getByRole("button", { name: /^next$/i });
 const submitButton = (label = /submit (incident|request)/i) =>
   screen.getByRole("button", { name: label });
 
@@ -702,7 +699,7 @@ describe("Incident Report Form", () => {
         ).toBeInTheDocument()
       );
       await user.selectOptions(serviceSelect(), "20");
-      await user.click(serviceNextButton());
+      await user.click(nextPartButton());
 
       await user.type(locationInput(), "Administration block");
       await user.type(descriptionInput(), "Replacement for a damaged badge");
@@ -732,6 +729,76 @@ describe("Incident Report Form", () => {
           description: "Replacement for a damaged badge",
         })
       );
+    });
+
+    it("walks the service request in two parts with the arrows only", async () => {
+      renderForm({ mode: "service" });
+
+      await waitFor(() => expect(serviceSelect()).toBeInTheDocument());
+
+      // Same chrome as the incident form: no Next and no Submit yet, and "‹"
+      // leads nowhere from the first part.
+      expect(
+        screen.queryByRole("button", { name: /^next$/i })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /submit request/i })
+      ).not.toBeInTheDocument();
+      expect(prevPartButton()).toBeDisabled();
+      expect(nextPartButton()).toBeInTheDocument();
+
+      expect(
+        screen.queryByRole("textbox", { name: /^location/i })
+      ).not.toBeInTheDocument();
+    });
+
+    it("moves the service request on by itself and recaps part 1", async () => {
+      const user = userEvent.setup();
+      renderForm({ mode: "service" });
+
+      await user.type(titleInput(), "New staff ID badge");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: "New ID Badge" })
+        ).toBeInTheDocument()
+      );
+      await user.selectOptions(serviceSelect(), "20");
+
+      await waitFor(
+        () =>
+          expect(
+            screen.getByRole("progressbar", { name: /form progress/i })
+          ).toHaveTextContent(/part 2 of 2/i),
+        { timeout: 3000 }
+      );
+      expect(locationInput()).toBeInTheDocument();
+      expect(screen.getByTestId("part-one-summary")).toHaveTextContent(
+        "Part 1: New staff ID badge · New ID Badge · Greenhill Kibuli"
+      );
+    });
+
+    it("shows the completed pill for a finished service request", async () => {
+      const user = userEvent.setup();
+      renderForm({ mode: "service" });
+
+      await user.type(titleInput(), "New staff ID badge");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: "New ID Badge" })
+        ).toBeInTheDocument()
+      );
+      await user.selectOptions(serviceSelect(), "20");
+      await user.click(nextPartButton());
+
+      await user.type(locationInput(), "Administration block");
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
+
+      expect(screen.getByTestId("completed-pill")).toHaveTextContent(
+        /completed/i
+      );
+      expect(
+        screen.queryByRole("progressbar", { name: /form progress/i })
+      ).not.toBeInTheDocument();
     });
   });
 

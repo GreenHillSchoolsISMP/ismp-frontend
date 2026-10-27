@@ -11,7 +11,6 @@ import React, {
 } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   Building2,
   Camera,
   CalendarClock,
@@ -252,9 +251,6 @@ export const ReportForm: React.FC<ReportFormProps> = ({
   const moveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The form walks to part 2 by itself only once; the arrows still work. */
   const movedByItself = useRef(false);
-  // Incident mode is the staff flow with the ‹ › arrows; the service flow keeps
-  // its own buttons until it is brought over too.
-  const usesArrows = mode === "incident";
 
   /* ------------------------------------------------------- derived dropdowns */
   // Service mode still needs a "category" select (the list of services);
@@ -358,7 +354,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
 
     // Every keystroke restarts the wait, so part 1 only moves on once the
     // person has stopped answering, and only the first time.
-    if (!usesArrows || part !== 1 || movedByItself.current) return;
+    if (part !== 1 || movedByItself.current) return;
     if (moveTimer.current) clearTimeout(moveTimer.current);
     moveTimer.current = setTimeout(() => {
       moveTimer.current = null;
@@ -966,8 +962,8 @@ export const ReportForm: React.FC<ReportFormProps> = ({
             </>
           )}
 
-          {/* Submit: the staff arrows lead the way, so only part 2 sends. */}
-          {(!usesArrows || part === 2) && (
+          {/* Submit: the arrows lead the way through the parts, so only part 2 sends. */}
+          {part === 2 && (
             <div className="submit-container">
               <button
                 type="submit"
@@ -975,55 +971,39 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                 disabled={submitting}
               >
                 <span className="submit-label">
-                  {part === 1
-                    ? "Next"
-                    : submitting
-                      ? "Sending…"
-                      : copy.submitLabel}
+                  {submitting ? "Sending…" : copy.submitLabel}
                 </span>
                 <span className="submit-icon" aria-hidden="true">
-                  {part === 1 ? <ArrowRight size={18} /> : <Send size={18} />}
+                  <Send size={18} />
                 </span>
               </button>
-              {part === 2 && !usesArrows && (
-                <button
-                  type="button"
-                  className="submit-back"
-                  onClick={() => goToPart(1)}
-                >
-                  <ArrowLeft size={16} aria-hidden="true" />
-                  Back
-                </button>
-              )}
             </div>
           )}
 
           {/* One step either way, in the bottom-right corner of the card. */}
-          {usesArrows && (
-            <div className="part-arrows">
-              <button
-                type="button"
-                className="part-arrow"
-                onClick={() => goToPart(1)}
-                disabled={part === 1}
-                aria-label="Previous part"
-                title="Previous part"
-              >
-                <ChevronLeft size={20} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="part-arrow"
-                onClick={handleNextPart}
-                disabled={part === 2}
-                aria-disabled={part === 1 && !partOneReady ? true : undefined}
-                aria-label="Next part"
-                title="Next part"
-              >
-                <ChevronRight size={20} aria-hidden="true" />
-              </button>
-            </div>
-          )}
+          <div className="part-arrows">
+            <button
+              type="button"
+              className="part-arrow"
+              onClick={() => goToPart(1)}
+              disabled={part === 1}
+              aria-label="Previous part"
+              title="Previous part"
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="part-arrow"
+              onClick={handleNextPart}
+              disabled={part === 2}
+              aria-disabled={part === 1 && !partOneReady ? true : undefined}
+              aria-label="Next part"
+              title="Next part"
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </div>
         </form>
       </div>
 
