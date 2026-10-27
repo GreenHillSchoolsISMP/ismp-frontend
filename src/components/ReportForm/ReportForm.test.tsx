@@ -73,12 +73,19 @@ async function chooseSubcategory(
   await user.selectOptions(subcategorySelect(), subcategoryId);
 }
 
-const nextButton = () => screen.getByRole("button", { name: /^next$/i });
-const backButton = () => screen.getByRole("button", { name: /^back$/i });
+/** The "›" arrow at the bottom of the card: the staff flow's only way on. */
+const nextPartButton = () =>
+  screen.getByRole("button", { name: /^next part$/i });
+/** The "‹" arrow at the bottom of the card. */
+const prevPartButton = () =>
+  screen.getByRole("button", { name: /^previous part$/i });
+/** Service mode still walks its two parts with a Next button. */
+const serviceNextButton = () =>
+  screen.getByRole("button", { name: /^next$/i });
 const submitButton = (label = /submit (incident|request)/i) =>
   screen.getByRole("button", { name: label });
 
-/** Answers the required part-1 fields so Next can move on. */
+/** Answers the required part-1 fields so the form can move on. */
 async function answerPartOne(
   user: ReturnType<typeof userEvent.setup>,
   title = "Broken projector"
@@ -99,7 +106,7 @@ async function fillRequiredFields(
   title = "Broken projector"
 ) {
   await answerPartOne(user, title);
-  await user.click(nextButton());
+  await user.click(nextPartButton());
   await answerPartTwo(user);
 }
 
@@ -226,7 +233,7 @@ describe("Incident Report Form", () => {
       });
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       expect(descriptionInput()).toHaveAttribute(
         "placeholder",
@@ -256,7 +263,7 @@ describe("Incident Report Form", () => {
       });
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       expect(descriptionInput()).toHaveAttribute(
         "placeholder",
@@ -337,7 +344,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       // Part 1 is checked on its own first: Next cannot leave it empty.
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       await waitFor(() => {
         expect(
@@ -353,7 +360,7 @@ describe("Incident Report Form", () => {
 
       // Completing part 1 reveals the part-2 fields and their own errors.
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
       await user.click(submitButton());
 
       await waitFor(() => {
@@ -372,7 +379,7 @@ describe("Incident Report Form", () => {
 
       await user.type(titleInput(), "Bullying in hallway");
       await chooseSubcategory(user, "101");
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       await user.type(locationInput(), "Hallway B");
       await user.type(
@@ -439,7 +446,7 @@ describe("Incident Report Form", () => {
       // Filling in only some of the required fields
       await user.type(titleInput(), "Playground fight");
 
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       // Part 1 is still incomplete, so the form refuses to move on and there
       // is nothing to submit yet.
@@ -472,7 +479,7 @@ describe("Incident Report Form", () => {
       renderForm({ onSubmit: handleSubmit });
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
       await user.upload(
         screen.getByTestId("file-upload-input"),
         new File(["photo"], "photo.png", { type: "image/png" })
@@ -492,7 +499,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["small"], "small.png", { type: "image/png" }),
@@ -511,7 +518,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       await user.upload(
         screen.getByTestId("file-upload-input"),
@@ -533,7 +540,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       await user.upload(
         screen.getByTestId("file-upload-input"),
@@ -551,7 +558,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["photo"], "photo.png", { type: "image/png" }),
@@ -573,7 +580,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["photo"], "photo.png", { type: "image/png" }),
@@ -593,7 +600,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       await user.upload(
         screen.getByTestId("file-upload-input"),
@@ -617,7 +624,7 @@ describe("Incident Report Form", () => {
       renderForm({ onSubmit: handleSubmit });
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       await user.upload(
         screen.getByTestId("file-upload-input"),
@@ -638,7 +645,7 @@ describe("Incident Report Form", () => {
       renderForm({ onSubmit: handleSubmit });
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["photo"], "keep.png", { type: "image/png" }),
@@ -695,7 +702,7 @@ describe("Incident Report Form", () => {
         ).toBeInTheDocument()
       );
       await user.selectOptions(serviceSelect(), "20");
-      await user.click(nextButton());
+      await user.click(serviceNextButton());
 
       await user.type(locationInput(), "Administration block");
       await user.type(descriptionInput(), "Replacement for a damaged badge");
@@ -752,15 +759,20 @@ describe("Incident Report Form", () => {
       await chooseSubcategory(user, "101");
       expect(progress()).toHaveAttribute("aria-valuenow", "60");
 
-      await user.click(nextButton());
+      await user.click(nextPartButton());
       fireEvent.change(locationInput(), { target: { value: "Room 12" } });
       expect(progress()).toHaveAttribute("aria-valuenow", "80");
 
       fireEvent.change(descriptionInput(), {
         target: { value: "The projector will not turn on" },
       });
-      expect(progress()).toHaveAttribute("aria-valuenow", "100");
-      expect(progress()).toHaveTextContent(/part 2 of 2/i);
+      // Nothing is missing any more, so the line gives way to the green pill.
+      expect(
+        screen.queryByRole("progressbar", { name: /form progress/i })
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("completed-pill")).toHaveTextContent(
+        /completed/i
+      );
     });
 
     it("keeps the staff submit label on the primary button", async () => {
@@ -772,7 +784,7 @@ describe("Incident Report Form", () => {
       );
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       expect(
         screen.getByRole("button", { name: /submit incident/i })
@@ -791,7 +803,7 @@ describe("Incident Report Form", () => {
       expect(
         screen.queryByRole("textbox", { name: /^description/i })
       ).not.toBeInTheDocument();
-      expect(nextButton()).toBeInTheDocument();
+      expect(nextPartButton()).toBeInTheDocument();
     });
 
     it("moves to part 2 with the answers from part 1 kept", async () => {
@@ -799,7 +811,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await answerPartOne(user);
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       expect(progress()).toHaveTextContent(/part 2 of 2/i);
       expect(locationInput()).toBeInTheDocument();
@@ -808,7 +820,7 @@ describe("Incident Report Form", () => {
         screen.queryByRole("textbox", { name: /title/i })
       ).not.toBeInTheDocument();
 
-      await user.click(backButton());
+      await user.click(prevPartButton());
 
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
       expect(titleInput()).toHaveValue("Broken projector");
@@ -821,15 +833,172 @@ describe("Incident Report Form", () => {
       renderForm({ onSubmit: handleSubmit });
 
       await fillRequiredFields(user);
-      await user.click(backButton());
+      await user.click(prevPartButton());
       await user.clear(titleInput());
-      await user.click(nextButton());
+      await user.click(nextPartButton());
 
       expect(
         await screen.findByText(/incident title is required/i)
       ).toBeInTheDocument();
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
       expect(handleSubmit).not.toHaveBeenCalled();
+    });
+
+    it("keeps the way forward out of part 1: no Next button, no countdown", async () => {
+      renderForm();
+
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+
+      expect(
+        screen.queryByRole("button", { name: /^next$/i })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /submit incident/i })
+      ).not.toBeInTheDocument();
+      expect(prevPartButton()).toBeDisabled();
+    });
+
+    it("walks both parts with the arrows and keeps the ends closed", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      // Part 1 is the first part, so "‹" leads nowhere yet, and "›" is shown
+      // as unavailable while the answers are still missing.
+      expect(prevPartButton()).toBeDisabled();
+      expect(nextPartButton()).toHaveAttribute("aria-disabled", "true");
+
+      // Reaching for "›" anyway points at what is still missing.
+      await user.click(nextPartButton());
+      expect(
+        await screen.findByText(/incident title is required/i)
+      ).toBeInTheDocument();
+      expect(progress()).toHaveTextContent(/part 1 of 2/i);
+
+      // /reported/ is written straight into the fields so the answers land in
+      // one go and the assertions below read the same tick.
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: SUBCATEGORY_NAMES["101"] })
+        ).toBeInTheDocument()
+      );
+      fireEvent.change(titleInput(), {
+        target: { value: "Broken projector" },
+      });
+      fireEvent.change(subcategorySelect(), { target: { value: "101" } });
+      expect(nextPartButton()).not.toHaveAttribute("aria-disabled");
+
+      await user.click(nextPartButton());
+      expect(progress()).toHaveTextContent(/part 2 of 2/i);
+      expect(nextPartButton()).toBeDisabled();
+
+      await user.click(prevPartButton());
+      expect(progress()).toHaveTextContent(/part 1 of 2/i);
+      expect(prevPartButton()).toBeDisabled();
+      expect(titleInput()).toHaveValue("Broken projector");
+    });
+
+    it("moves to part 2 by itself once part 1 is answered and left alone", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await answerPartOne(user);
+
+      // Nothing jumps while the answers are still being typed.
+      expect(progress()).toHaveTextContent(/part 1 of 2/i);
+
+      await waitFor(
+        () => expect(progress()).toHaveTextContent(/part 2 of 2/i),
+        { timeout: 3000 }
+      );
+      expect(locationInput()).toBeInTheDocument();
+      // Screen readers are told which part is on screen now.
+      expect(screen.getByTestId("part-announcement")).toHaveTextContent(
+        "Part 2 of 2"
+      );
+    });
+
+    it("moves by itself only once and leaves the arrows in charge afterwards", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await answerPartOne(user);
+      await waitFor(
+        () => expect(progress()).toHaveTextContent(/part 2 of 2/i),
+        { timeout: 3000 }
+      );
+
+      await user.click(prevPartButton());
+      await user.clear(titleInput());
+      await user.type(titleInput(), "Broken projector again");
+
+      // The second time round the form waits to be asked.
+      await new Promise((resolve) => setTimeout(resolve, 1400));
+      expect(progress()).toHaveTextContent(/part 1 of 2/i);
+
+      await user.click(nextPartButton());
+      expect(progress()).toHaveTextContent(/part 2 of 2/i);
+    });
+
+    it("opens part 2 with a one-line recap of part 1", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await answerPartOne(user);
+      await user.click(nextPartButton());
+
+      expect(screen.getByTestId("part-one-summary")).toHaveTextContent(
+        "Part 1: Broken projector · Projector Failure · Greenhill Kibuli"
+      );
+    });
+
+    it("turns the progress line into a green completed pill and back", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await fillRequiredFields(user);
+
+      expect(screen.getByTestId("completed-pill")).toHaveTextContent(
+        /completed/i
+      );
+      expect(
+        screen.queryByRole("progressbar", { name: /form progress/i })
+      ).not.toBeInTheDocument();
+
+      // Emptying one of the required answers brings the line back.
+      fireEvent.change(descriptionInput(), { target: { value: "" } });
+      expect(progress()).toBeInTheDocument();
+      expect(screen.queryByTestId("completed-pill")).not.toBeInTheDocument();
+    });
+
+    it("blinks the completed pill three times and holds still for reduced motion", async () => {
+      const user = userEvent.setup();
+      const matchMedia = vi
+        .spyOn(window, "matchMedia")
+        .mockReturnValue({
+          matches: true,
+          media: "(prefers-reduced-motion: reduce)",
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        } as unknown as MediaQueryList);
+
+      renderForm();
+      await fillRequiredFields(user);
+
+      // Two seconds of gentle blinking replaced by a still pill.
+      expect(matchMedia).toHaveBeenCalledWith(
+        "(prefers-reduced-motion: reduce)"
+      );
+      expect(screen.getByTestId("completed-pill")).toHaveClass("is-still");
+    });
+
+    it("leaves the completed pill blinking when motion is welcome", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await fillRequiredFields(user);
+
+      expect(screen.getByTestId("completed-pill")).not.toHaveClass("is-still");
     });
   });
 });

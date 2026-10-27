@@ -261,6 +261,118 @@
   color: var(--danger);
 }
 
+/* Parts slide in as the form moves between its two halves. */
+.incident-form > .form-group {
+  animation: form-part-in 0.28s ease both;
+}
+
+@keyframes form-part-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The green pill the progress line shrinks into once nothing is missing. */
+.pr-pbar-done {
+  display: flex;
+  align-items: center;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.staff-complete {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  animation: staff-complete-blink 0.7s ease-in-out 3;
+}
+
+/* Two seconds of blinking is enough; motion-sensitive staff get a still pill. */
+.staff-complete.is-still {
+  animation: none;
+}
+
+@keyframes staff-complete-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* Part 2 opens with the answers part 1 already took, in one quiet line. */
+.part-one-summary {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-field);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.part-one-summary strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+/* ‹ › sit in the bottom-right corner of the card. */
+.part-arrows {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.part-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+  color: var(--navy-800);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, transform 0.15s ease;
+}
+
+.part-arrow:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--blue-500);
+  color: var(--blue-600);
+  transform: translateY(-1px);
+}
+
+.part-arrow:focus-visible {
+  outline: none;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 4px rgba(44, 91, 224, 0.15);
+}
+
+.part-arrow:disabled,
+.part-arrow[aria-disabled="true"] {
+  color: var(--ink-3);
+  background: var(--surface-2);
+  cursor: not-allowed;
+}
+
 .input-wrapper {
   position: relative;
   display: flex;
@@ -718,6 +830,16 @@
   }
 
   .form-page .submit-button:hover:not(:disabled) {
+    transform: none;
+  }
+
+  /* No slide between the parts. */
+  .incident-form > .form-group {
+    animation: none;
+  }
+
+  .part-arrow,
+  .part-arrow:hover:not(:disabled):not([aria-disabled="true"]) {
     transform: none;
   }
 

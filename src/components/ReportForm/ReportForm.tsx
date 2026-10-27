@@ -15,8 +15,11 @@ import {
   Building2,
   Camera,
   CalendarClock,
+  Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   Layers,
   MapPin,
@@ -32,6 +35,7 @@ import {
   useServices,
 } from "../../hooks/useCatalogue";
 import { useAttachmentRules } from "../../hooks/useAttachmentRules";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import {
   checkNewAttachments,
   describeAcceptedTypes,
@@ -72,6 +76,9 @@ interface ReportFormProps {
   /** Opens the signed-in reporter's profile when their avatar is tapped. */
   onOpenProfile?: () => void;
 }
+
+/** How long the answers must sit still before part 1 moves on by itself. */
+const PART_MOVE_DELAY_MS = 1000;
 
 const INITIAL_DATA: IncidentFormData = {
   title: "",
@@ -206,6 +213,8 @@ export const ReportForm: React.FC<ReportFormProps> = ({
 }) => {
   const copy = COPY[mode];
   const attachmentRules = useAttachmentRules();
+  /** Blinking is the one decoration the form skips when motion is unwelcome. */
+  const calmMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   /* ---------------------------------------------------------------- API data */
   const campusesQuery = useCampuses();
@@ -236,6 +245,16 @@ export const ReportForm: React.FC<ReportFormProps> = ({
   const [part, setPart] = useState<1 | 2>(1);
   /** Field to focus once the next part renders; null lands on its first field. */
   const focusAfterRender = useRef<string | null>(null);
+  /** What the live region reads out after a part change. */
+  const [partNotice, setPartNotice] = useState("");
+  /** Answers as of the latest render, read from inside the move timer. */
+  const latestData = useRef(formData);
+  const moveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The form walks to part 2 by itself only once; the arrows still work. */
+  const movedByItself = useRef(false);
+  // Incident mode is the staff flow with the ‹ › arrows; the service flow keeps
+  // its own buttons until it is brought over too.
+  const usesArrows = mode === "incident";
 
   /* ------------------------------------------------------- derived dropdowns */
   // Service mode still needs a "category" select (the list of services);
@@ -289,6 +308,24 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     document.getElementById(target)?.focus({ preventScroll: true });
   }, [part]);
 
+  useEffect(() => {
+    latestData.current = formData;
+  }, [formData]);
+
+  // Changing part drops a move the timer was still waiting to make.
+  useEffect(() => {
+    if (!moveTimer.current) return;
+    clearTimeout(moveTimer.current);
+    moveTimer.current = null;
+  }, [part]);
+
+  useEffect(
+    () => () => {
+      if (moveTimer.current) clearTimeout(moveTimer.current);
+    },
+    []
+  );
+
   /* ----------------------------------------------------------- event handlers */
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -318,6 +355,18 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     if (name === "description") {
       setCharCount(value.length);
     }
+
+    // Every keystroke restarts the wait, so part 1 only moves on once the
+    // person has stopped answering, and only the first time.
+    if (!usesArrows || part !== 1 || movedByItself.current) return;
+    if (moveTimer.current) clearTimeout(moveTimer.current);
+    moveTimer.current = setTimeout(() => {
+      moveTimer.current = null;
+      if (Object.keys(collectErrors(1, latestData.current)).length > 0) return;
+      movedByItself.current = true;
+      setPart(2);
+      setPartNotice("Part 2 of 2");
+    }, PART_MOVE_DELAY_MS);
   };
 
  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
@@ -348,28 +397,31 @@ export const ReportForm: React.FC<ReportFormProps> = ({
   };
 
   /** The answers still missing on one part, keyed by field name. */
-  const collectErrors = (which: 1 | 2): IncidentFormErrors => {
+  const collectErrors = (
+    which: 1 | 2,
+    data: IncidentFormData = formData
+  ): IncidentFormErrors => {
     const found: IncidentFormErrors = {};
 
     if (which === 1) {
-      if (!formData.title.trim()) found.title = copy.titleError;
+      if (!data.title.trim()) found.title = copy.titleError;
       // Incident mode has no separate category field: picking a subcategory is
       // what establishes both the subcategory and its parent category.
-      if (mode === "service" && !formData.category)
+      if (mode === "service" && !data.category)
         found.category = copy.categoryError;
-      if (mode === "incident" && !formData.subcategory)
+      if (mode === "incident" && !data.subcategory)
         found.subcategory = copy.subcategoryError;
-      if (!formData.campus) found.campus = "Please select a campus";
+      if (!data.campus) found.campus = "Please select a campus";
       return found;
     }
 
-    if (!formData.location.trim()) found.location = "Location is required";
-    if (!formData.description.trim())
+    if (!data.location.trim()) found.location = "Location is required";
+    if (!data.description.trim())
       found.description = "Description is required";
     if (
       mode === "service" &&
-      formData.required_by &&
-      new Date(formData.required_by).getTime() < Date.now()
+      data.required_by &&
+      new Date(data.required_by).getTime() < Date.now()
     ) {
       found.required_by = "Required-by date and time cannot be in the past";
     }
@@ -385,6 +437,25 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     return order.find((field) => found[field]);
   };
 
+  /** Switches parts and reads the new one out; the caret lands on its first field. */
+  const goToPart = (next: 1 | 2) => {
+    setPart(next);
+    setPartNotice(next === 2 ? "Part 2 of 2" : "Part 1 of 2");
+  };
+
+  /** The "›" arrow: never leaves part 1 while something is still missing. */
+  const handleNextPart = () => {
+    if (part === 2) return;
+    const found = collectErrors(1);
+    setErrors(found);
+    const first = firstErrorOn(found, 1);
+    if (first) {
+      document.getElementById(first)?.focus({ preventScroll: true });
+      return;
+    }
+    goToPart(2);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
@@ -397,7 +468,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
         document.getElementById(first)?.focus({ preventScroll: true });
         return;
       }
-      setPart(2);
+      goToPart(2);
       return;
     }
 
@@ -409,7 +480,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     const earlierPart = firstErrorOn(partOne, 1);
     if (earlierPart) {
       focusAfterRender.current = earlierPart;
-      setPart(1);
+      goToPart(1);
       return;
     }
 
@@ -428,6 +499,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
       setCharCount(0);
       setErrors({});
       setAttachmentError(null);
+      movedByItself.current = false;
       setPart(1);
     }  catch (error) {
       const apiError = toApiError(error);
@@ -469,6 +541,23 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     formData.location.trim().length > 0,
     formData.description.trim().length > 0,
   ].filter(Boolean).length;
+
+  const partOneReady = Object.keys(collectErrors(1)).length === 0;
+  // Nothing is left to ask: the progress line gives way to the green pill.
+  const allFilled = partOneReady && Object.keys(collectErrors(2)).length === 0;
+
+  const campusName =
+    campusOptions.find((option) => option.value === formData.campus)?.label ?? "";
+  const partOneAnswer =
+    mode === "service"
+      ? options.find((option) => option.value === formData.category)?.label ?? ""
+      : subcategoryGroups
+          .flatMap((group) => group.items)
+          .find((option) => option.value === formData.subcategory)?.label ?? "";
+  /** The one-line recap of part 1, read from the answers themselves. */
+  const partOneRecap = [formData.title.trim(), partOneAnswer, campusName]
+    .filter(Boolean)
+    .join(" · ");
 
   /* ------------------------------------------------------------------ render */
   return (
@@ -558,7 +647,33 @@ export const ReportForm: React.FC<ReportFormProps> = ({
           </div>
         </div>
 
-        <ProgressBar part={part} filled={filledCount} />
+        {allFilled ? (
+          <div className="pr-pbar pr-pbar-done">
+            <p
+              className={
+                calmMotion ? "staff-complete is-still" : "staff-complete"
+              }
+              role="status"
+              data-testid="completed-pill"
+            >
+              <Check size={16} aria-hidden="true" />
+              Completed
+            </p>
+          </div>
+        ) : (
+          <ProgressBar part={part} filled={filledCount} />
+        )}
+
+        {/* Read out when the form walks to the other part on its own. */}
+        <p className="sr-only" aria-live="polite" data-testid="part-announcement">
+          {partNotice}
+        </p>
+
+        {part === 2 && partOneRecap && (
+          <p className="part-one-summary" data-testid="part-one-summary">
+            <strong>Part 1:</strong> {partOneRecap}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="incident-form" noValidate>
           {submitError && (
@@ -851,38 +966,64 @@ export const ReportForm: React.FC<ReportFormProps> = ({
             </>
           )}
 
-          {/* Submit */}
-          <div className="submit-container">
-            <button
-              type="submit"
-              className="submit-button"
-              disabled={submitting}
-            >
-              <span className="submit-label">
-                {part === 1
-                  ? "Next"
-                  : submitting
-                    ? "Sending…"
-                    : copy.submitLabel}
-              </span>
-              <span className="submit-icon" aria-hidden="true">
-                {part === 1 ? <ArrowRight size={18} /> : <Send size={18} />}
-              </span>
-            </button>
-            {part === 2 && (
+          {/* Submit: the staff arrows lead the way, so only part 2 sends. */}
+          {(!usesArrows || part === 2) && (
+            <div className="submit-container">
+              <button
+                type="submit"
+                className="submit-button"
+                disabled={submitting}
+              >
+                <span className="submit-label">
+                  {part === 1
+                    ? "Next"
+                    : submitting
+                      ? "Sending…"
+                      : copy.submitLabel}
+                </span>
+                <span className="submit-icon" aria-hidden="true">
+                  {part === 1 ? <ArrowRight size={18} /> : <Send size={18} />}
+                </span>
+              </button>
+              {part === 2 && !usesArrows && (
+                <button
+                  type="button"
+                  className="submit-back"
+                  onClick={() => goToPart(1)}
+                >
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  Back
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* One step either way, in the bottom-right corner of the card. */}
+          {usesArrows && (
+            <div className="part-arrows">
               <button
                 type="button"
-                className="submit-back"
-                onClick={() => {
-                  focusAfterRender.current = "title";
-                  setPart(1);
-                }}
+                className="part-arrow"
+                onClick={() => goToPart(1)}
+                disabled={part === 1}
+                aria-label="Previous part"
+                title="Previous part"
               >
-                <ArrowLeft size={16} aria-hidden="true" />
-                Back
+                <ChevronLeft size={20} aria-hidden="true" />
               </button>
-            )}
-          </div>
+              <button
+                type="button"
+                className="part-arrow"
+                onClick={handleNextPart}
+                disabled={part === 2}
+                aria-disabled={part === 1 && !partOneReady ? true : undefined}
+                aria-label="Next part"
+                title="Next part"
+              >
+                <ChevronRight size={20} aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </form>
       </div>
 
