@@ -457,6 +457,45 @@ describe("Incident Report Form", () => {
     });
   });
 
+  describe("Screen readers", () => {
+    it("points each invalid field at its own message", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await user.click(nextPartButton());
+
+      const title = await screen.findByLabelText(/incident title/i);
+      expect(title).toHaveAttribute("aria-invalid", "true");
+      const messageId = title.getAttribute("aria-describedby");
+      expect(messageId).toBe("staff-e-title");
+      expect(document.getElementById(messageId!)).toHaveTextContent(
+        /incident title is required/i
+      );
+
+      // A field that is still fine stays out of the error state.
+      expect(screen.getByLabelText(/campus/i)).not.toHaveAttribute(
+        "aria-invalid"
+      );
+
+      await user.type(title, "Broken window in Lab 2");
+      expect(title).not.toHaveAttribute("aria-invalid");
+    });
+
+    it("names the phone's file picker and describes what it accepts", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await answerPartOne(user);
+      await user.click(nextPartButton());
+
+      const picker = screen.getByLabelText(/photos \/ attachments/i);
+      expect(picker).toHaveAttribute("type", "file");
+      expect(
+        document.getElementById(picker.getAttribute("aria-describedby")!)
+      ).toHaveTextContent(/accepted files/i);
+    });
+  });
+
   // Attachments
   describe("Attachment removal", () => {
     it("shows the server's attachment message next to the upload field", async () => {

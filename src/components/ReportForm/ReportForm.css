@@ -221,7 +221,8 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 700;
-  color: var(--ink-3);
+  /* Ink 2, not ink 3: ink 3 only reaches 4.2:1 on the pill background. */
+  color: var(--ink-2);
 }
 
 .form-department__value {
@@ -567,7 +568,8 @@
 .file-upload-subtitle {
   font-size: 12px;
   line-height: 1.45;
-  color: var(--ink-3);
+  /* Ink 2, not ink 3: ink 3 only reaches 4.2:1 on the upload box. */
+  color: var(--ink-2);
   margin: 0;
 }
 

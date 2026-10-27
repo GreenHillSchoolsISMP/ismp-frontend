@@ -45,6 +45,7 @@ import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
 import { StaffLogo } from "../../components/StaffLogo";
 import { ProgressBar } from "./parts/ProgressBar";
+import { invalidProps } from "./parts/fieldState";
 import { incidentTitlePlaceholder } from "./titlePlaceholder";
 import {
   collectErrors as collectFieldErrors,
@@ -618,9 +619,14 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     onChange={handleChange}
                     placeholder={titlePlaceholder}
                     className={`form-input ${errors.title ? "has-error" : ""}`}
+                    {...invalidProps({ errors, field: "title", idPrefix: "staff-e" })}
                   />
                 </div>
-                {errors.title && <p className="error-message">{errors.title}</p>}
+                {errors.title && (
+                  <p className="error-message" id="staff-e-title">
+                    {errors.title}
+                  </p>
+                )}
               </div>
 
               {/* Service (service mode only) */}
@@ -641,6 +647,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                       onChange={handleChange}
                       disabled={optionsLoading}
                       className={`form-select ${errors.category ? "has-error" : ""}`}
+                      {...invalidProps({ errors, field: "category", idPrefix: "staff-e" })}
                     >
                       <option value="">
                         {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
@@ -654,7 +661,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     <SelectChevron />
                   </div>
                   {errors.category && (
-                    <p className="error-message">{errors.category}</p>
+                    <p className="error-message" id="staff-e-category">
+                      {errors.category}
+                    </p>
                   )}
                 </div>
               )}
@@ -683,6 +692,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                       className={`form-select ${
                         errors.subcategory ? "has-error" : ""
                       }`}
+                      {...invalidProps({
+                        errors,
+                        field: "subcategory",
+                        idPrefix: "staff-e",
+                      })}
                     >
                       <option value="">
                         {subcategoriesQuery.isLoading
@@ -702,7 +716,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     <SelectChevron />
                   </div>
                   {errors.subcategory && (
-                    <p className="error-message">{errors.subcategory}</p>
+                    <p className="error-message" id="staff-e-subcategory">
+                      {errors.subcategory}
+                    </p>
                   )}
                 </div>
               )}
@@ -723,6 +739,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     onChange={handleChange}
                     disabled={campusesQuery.isLoading}
                     className={`form-select ${errors.campus ? "has-error" : ""}`}
+                    {...invalidProps({ errors, field: "campus", idPrefix: "staff-e" })}
                   >
                     <option value="">
                       {campusesQuery.isLoading
@@ -737,7 +754,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   </select>
                   <SelectChevron />
                 </div>
-                {errors.campus && <p className="error-message">{errors.campus}</p>}
+                {errors.campus && (
+                  <p className="error-message" id="staff-e-campus">
+                    {errors.campus}
+                  </p>
+                )}
               </div>
             </>
           )}
@@ -763,10 +784,17 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                       className={`form-input ${
                         errors.required_by ? "has-error" : ""
                       }`}
+                      {...invalidProps({
+                        errors,
+                        field: "required_by",
+                        idPrefix: "staff-e",
+                      })}
                     />
                   </div>
                   {errors.required_by && (
-                    <p className="error-message">{errors.required_by}</p>
+                    <p className="error-message" id="staff-e-required_by">
+                      {errors.required_by}
+                    </p>
                   )}
                 </div>
               )}
@@ -788,10 +816,17 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     onChange={handleChange}
                     placeholder="e.g. Classroom 2A, Playground, Main Office..."
                     className={`form-input ${errors.location ? "has-error" : ""}`}
+                    {...invalidProps({
+                      errors,
+                      field: "location",
+                      idPrefix: "staff-e",
+                    })}
                   />
                 </div>
                 {errors.location && (
-                  <p className="error-message">{errors.location}</p>
+                  <p className="error-message" id="staff-e-location">
+                    {errors.location}
+                  </p>
                 )}
               </div>
 
@@ -815,24 +850,35 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     className={`form-textarea ${
                       errors.description ? "has-error" : ""
                     }`}
+                    {...invalidProps({
+                      errors,
+                      field: "description",
+                      idPrefix: "staff-e",
+                    })}
                   />
                   <span className="char-counter">{charCount}/1000</span>
                 </div>
                 {errors.description && (
-                  <p className="error-message">{errors.description}</p>
+                  <p className="error-message" id="staff-e-description">
+                    {errors.description}
+                  </p>
                 )}
               </div>
 
               {/* File Upload */}
               <div className="form-group">
-                <label className="form-label">Photos / Attachments</label>
+                <label htmlFor="attachments" className="form-label">
+                  Photos / Attachments
+                </label>
                 <div className="file-upload-box">
                   <input
+                    id="attachments"
                     type="file"
                     multiple
                     accept={attachmentRules.accept}
                     onChange={handleFileUpload}
                     className="file-upload-input"
+                    aria-describedby="file-upload-hint"
                     data-testid="file-upload-input"
                   />
                   <div className="file-upload-icon-wrapper" data-testid="file-upload-icon">
@@ -842,7 +888,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     <p className="file-upload-title">
                       Tap to add photos or attachments
                     </p>
-                    <p className="file-upload-subtitle">
+                    <p className="file-upload-subtitle" id="file-upload-hint">
                       Accepted files: {describeAcceptedTypes(attachmentRules)}. Up to{" "}
                       {attachmentRules.max_attachments} files,{" "}
                       {totalSizeMb(attachmentRules)} MB combined.
