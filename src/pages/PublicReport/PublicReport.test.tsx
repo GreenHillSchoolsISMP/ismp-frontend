@@ -253,7 +253,7 @@ describe('Public report form screen', () => {
       'aria-valuenow',
       '0'
     );
-    expect(within(stage).getByLabelText('Where exactly?')).toBeInTheDocument();
+    expect(within(stage).getByLabelText('Incident Title')).toBeInTheDocument();
   });
 
   it('replaces the team picker once the form opens', async () => {
@@ -290,17 +290,17 @@ describe('Public report form screen', () => {
     );
     await user.click(await within(stage).findByRole('button', { name: /ICT/ }));
 
+    await user.type(
+      within(stage).getByLabelText('Incident Title'),
+      'Projector dead'
+    );
     await user.selectOptions(
-      within(stage).getByLabelText('What kind of problem?'),
+      within(stage).getByLabelText('Subcategory'),
       '100'
     );
     await user.selectOptions(
-      within(stage).getByLabelText('Which campus?'),
+      within(stage).getByLabelText('Campus'),
       '1'
-    );
-    await user.type(
-      within(stage).getByLabelText('Where exactly?'),
-      'Block B'
     );
     await user.click(within(stage).getByRole('button', { name: /Next/ }));
 

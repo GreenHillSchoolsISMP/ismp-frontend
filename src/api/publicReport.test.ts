@@ -15,18 +15,14 @@ import {
 
 vi.mock("./ismp", () => ({ submitIncident: vi.fn(), trackTicket: vi.fn() }));
 
-/** 23 Oct 2026, 09:30, however the machine reads its clocks. */
-const OCCURRED_AT = new Date(2026, 9, 23, 9, 30).toISOString();
-
 const NAMED: PublicReportFields = {
   department: 7,
   category: 3,
   subcategory: 12,
-  subcategoryName: "Missing property",
   campus: 3,
+  title: "Laptop missing",
   location: "GPS 0.31360, 32.58110 · Block B, Room 201",
   description: "A laptop went missing from the desk.",
-  occurredAt: OCCURRED_AT,
   name: "Mary Nakimuli",
   phone: "+256772123456",
   email: "mary@example.com",
@@ -57,10 +53,10 @@ const CREATED: IncidentDto = {
   reporter_name: "Mary Nakimuli",
   reporter_email: "mary@example.com",
   reporter_phone: "+256772123456",
-  title: "Public report: Missing property",
+  title: "Laptop missing",
   location: "GPS 0.31360, 32.58110 · Block B, Room 201",
   required_by: null,
-  description: "When it happened: 23 Oct 2026, 09:30",
+  description: "A laptop went missing from the desk.",
   priority: "P2",
   sla: "24 hours",
   ticket_number: "INC-2026-0007",
@@ -113,11 +109,9 @@ describe("submitPublicReport", () => {
       category: 3,
       subcategory: 12,
       campus: 3,
-      title: "Public report: Missing property",
+      title: "Laptop missing",
       location: "GPS 0.31360, 32.58110 · Block B, Room 201",
       description: [
-        "When it happened: 23 Oct 2026, 09:30",
-        "",
         "A laptop went missing from the desk.",
         "",
         "---",
@@ -139,8 +133,6 @@ describe("submitPublicReport", () => {
     const submission = sent();
     expect(submission.description).toBe(
       [
-        "When it happened: 23 Oct 2026, 09:30",
-        "",
         "A laptop went missing from the desk.",
         "",
         "---",
@@ -152,12 +144,12 @@ describe("submitPublicReport", () => {
     expect(submission).not.toHaveProperty("reporter_email");
   });
 
-  it("names the report after its subcategory and nothing else", async () => {
+  it("keeps the title the reporter typed, in place of a generated one", async () => {
     incidentCreated();
 
     await submitPublicReport(NAMED);
 
-    expect(sent().title).toBe("Public report: Missing property");
+    expect(sent().title).toBe("Laptop missing");
   });
 
   it("leaves the category out when the subcategory carries none", async () => {

@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { IncidentReportForm } from './Incident Report/IncidentReportForm';
-import type { FormMode } from './Incident Report/IncidentReportForm';
-import type { IncidentFormData } from './Incident Report/types';
+import { ReportForm } from '../components/ReportForm/ReportForm';
+import type { FormMode } from '../components/ReportForm/ReportForm';
+import type { IncidentFormData } from '../components/ReportForm/types';
 import { useCampuses, useDepartments, useServices } from '../hooks/useCatalogue';
 import { submitIncident, submitServiceRequest } from '../api/ismp';
 import { useTickets } from '../context/AppDataContext';
@@ -143,9 +143,11 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
   };
 
   return (
-    <IncidentReportForm
+    <ReportForm
       mode={mode}
-      departmentId={department?.id}
+      // The URL already names the department, so its dropdowns load in parallel
+      // with the department list instead of waiting for it.
+      departmentId={department?.id ?? departmentId}
       department={department}
       reporter={
         isLoggedIn ? { name: profile.fullName, avatar: profile.avatar } : undefined

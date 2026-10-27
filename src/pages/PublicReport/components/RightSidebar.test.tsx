@@ -114,6 +114,68 @@ describe('RightSidebar', () => {
     expect(screen.getByText(/Data Protection and Privacy Act, 2019/)).toBeInTheDocument();
   });
 
+  it('closes an open section when its header is clicked again', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    const how = screen.getByRole('button', { name: 'How it works' });
+    expect(how).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(how);
+
+    expect(how).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('pr-acc-how')).toHaveAttribute('hidden');
+  });
+
+  it('keeps only the clicked section open and allows all to be closed', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    const how = screen.getByRole('button', { name: 'How it works' });
+    const questions = screen.getByRole('button', { name: 'Questions' });
+    const privacy = screen.getByRole('button', { name: 'Your privacy' });
+
+    await user.click(questions);
+    expect(questions).toHaveAttribute('aria-expanded', 'true');
+    expect(how).toHaveAttribute('aria-expanded', 'false');
+    expect(privacy).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(questions);
+    expect(questions).toHaveAttribute('aria-expanded', 'false');
+    expect(how).toHaveAttribute('aria-expanded', 'false');
+    expect(privacy).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens and closes a section with the keyboard', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    const privacy = screen.getByRole('button', { name: 'Your privacy' });
+    privacy.focus();
+
+    await user.keyboard('{Enter}');
+    expect(privacy).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/Data Protection and Privacy Act, 2019/)).toBeInTheDocument();
+
+    await user.keyboard(' ');
+    expect(privacy).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('pr-acc-privacy')).toHaveAttribute('hidden');
+  });
+
+  it('links each header to its body with aria-controls', () => {
+    renderSidebar();
+
+    for (const [name, id] of [
+      ['How it works', 'pr-acc-how'],
+      ['Questions', 'pr-acc-faq'],
+      ['Your privacy', 'pr-acc-privacy'],
+    ]) {
+      const header = screen.getByRole('button', { name });
+      expect(header).toHaveAttribute('aria-controls', id);
+      expect(document.getElementById(id)).toBeInTheDocument();
+    }
+  });
+
   it('links staff to the sign-in page', () => {
     renderSidebar();
     expect(screen.getByRole('link', { name: /School staff\?.*Sign in/s })).toHaveAttribute(
