@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchAllHelpContent,
   fetchAppInfo,
@@ -421,6 +421,37 @@ export function useDepartmentSubcategories(
     },
     enabled,
   };
+}
+
+/**
+ * Starts loading what the report form needs for a department (its
+ * subcategories or services, plus the campuses) into the query cache, using
+ * the same keys the form's hooks read. Called while the user is still choosing
+ * a department so the dropdowns are already filled when the form opens.
+ */
+export function usePrefetchReportData(mode: "incident" | "service") {
+  const queryClient = useQueryClient();
+
+  return useCallback(
+    (departmentId: string | number) => {
+      void queryClient.prefetchQuery({
+        queryKey: queryKeys.campuses,
+        queryFn: fetchCampuses,
+      });
+      if (mode === "service") {
+        void queryClient.prefetchQuery({
+          queryKey: queryKeys.services(departmentId),
+          queryFn: () => fetchServices(departmentId),
+        });
+      } else {
+        void queryClient.prefetchQuery({
+          queryKey: queryKeys.departmentSubcategories(departmentId),
+          queryFn: () => fetchDepartmentSubcategories(departmentId),
+        });
+      }
+    },
+    [queryClient, mode]
+  );
 }
 
 export function useDepartmentFaqs() {
