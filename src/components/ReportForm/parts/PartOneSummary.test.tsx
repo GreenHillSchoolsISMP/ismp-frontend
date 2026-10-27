@@ -8,9 +8,9 @@ afterEach(cleanup);
 function renderSummary(onEdit = vi.fn()) {
   render(
     <PartOneSummary
+      title="Socket sparking"
       subcategory="Network Outage"
       campus="Greenhill Kibuli — Kibuli"
-      where="Block B, Room 201"
       onEdit={onEdit}
     />
   );
@@ -23,7 +23,7 @@ describe('PartOneSummary', () => {
 
     expect(
       screen.getByText(
-        'Network Outage · Greenhill Kibuli — Kibuli · Block B, Room 201'
+        'Socket sparking · Network Outage · Greenhill Kibuli — Kibuli'
       )
     ).toBeInTheDocument();
     expect(screen.getByText('Part 1')).toBeInTheDocument();
@@ -43,9 +43,9 @@ describe('PartOneSummary', () => {
   it('hides the tick from assistive technology', () => {
     const { container } = render(
       <PartOneSummary
+        title="Socket sparking"
         subcategory="Network Outage"
         campus="Kibuli"
-        where="Block B"
         onEdit={vi.fn()}
       />
     );

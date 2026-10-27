@@ -867,6 +867,14 @@
   font-weight: 700;
 }
 
+/* The description counter sits under the box, on the right. */
+.pr-count {
+  align-self: flex-end;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .pr-inp {
   position: relative;
 }

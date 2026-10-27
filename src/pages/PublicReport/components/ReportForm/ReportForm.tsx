@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../../../../components/ReportForm/parts/parts.css';
-import { ArrowLeft, ArrowRight, MapPin, Shield } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Shield } from 'lucide-react';
 import type { Department } from '../../../../data/departments';
 import {
   useCampuses,
@@ -29,7 +29,6 @@ import {
   submitPublicReport,
   type PublicReportReceipt,
 } from '../../../../api/publicReport';
-import { isoFromLocalDateTime } from '../../datetime';
 import { identityFromReceipt, type TrackIdentity } from '../../tracking';
 import {
   EMPTY_CONTACT,
@@ -45,9 +44,9 @@ import { FormCompleteModal } from '../modals/FormCompleteModal';
 import { ReportSentModal } from '../modals/ReportSentModal';
 import { PartTwoFields } from './PartTwoFields';
 import { FieldError, invalidProps } from '../../../../components/ReportForm/parts/fieldState';
-import { LocationCard } from '../../../../components/ReportForm/parts/LocationCard';
 import { PartOneNotice } from '../../../../components/ReportForm/parts/PartOneNotice';
 import { ProgressBar } from '../../../../components/ReportForm/parts/ProgressBar';
+import { incidentTitlePlaceholder } from '../../../../components/ReportForm/ReportForm';
 
 interface ReportFormProps {
   department: Department;
@@ -64,8 +63,8 @@ interface ReportFormProps {
 }
 
 /** Replaces any existing GPS reading so repeated taps stay idempotent. */
-function withGpsReading(where: string, latitude: number, longitude: number) {
-  const rest = where.replace(/^GPS -?[\d.]+, -?[\d.]+(?: · )?/, '').trim();
+function withGpsReading(location: string, latitude: number, longitude: number) {
+  const rest = location.replace(/^GPS -?[\d.]+, -?[\d.]+(?: · )?/, '').trim();
   return `GPS ${latitude.toFixed(5)}, ${longitude.toFixed(5)} · ${rest}`;
 }
 
@@ -75,8 +74,8 @@ function focusField(field: ReportField) {
 }
 
 /**
- * The report itself, in two parts. Part 1 asks which kind of problem it is,
- * where on campus, and exactly where; part 2 asks what happened.
+ * The report itself, in two parts. Part 1 asks for the title, the kind of
+ * problem and the campus; part 2 asks where it happened and what happened.
  */
 export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormProps) {
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
@@ -135,14 +134,14 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
     []
   );
 
-  const updateWhere = useCallback((value: string) => {
-    setDraft((current) => ({ ...current, where: value }));
-    clearError('where');
+  const updateTitle = useCallback((value: string) => {
+    setDraft((current) => ({ ...current, title: value }));
+    clearError('title');
   }, []);
 
-  const updateWhen = useCallback((value: string) => {
-    setDraft((current) => ({ ...current, when: value }));
-    clearError('when');
+  const updateLocation = useCallback((value: string) => {
+    setDraft((current) => ({ ...current, location: value }));
+    clearError('location');
   }, []);
 
   const updateDescription = useCallback((value: string) => {
@@ -157,8 +156,8 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
     idleDelayRef.current = PART1_GPS_NOTICE_DELAY_MS;
     setDraft((current) => ({
       ...current,
-      where: withGpsReading(
-        current.where,
+      location: withGpsReading(
+        current.location,
         locationState.latitude,
         locationState.longitude
       ),
@@ -167,7 +166,7 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
       accuracy: locationState.accuracy,
     }));
     const input = document.getElementById(
-      'pr-f-where'
+      'pr-f-location'
     ) as HTMLInputElement | null;
     input?.focus();
     input?.setSelectionRange(input.value.length, input.value.length);
@@ -203,7 +202,7 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
   useEffect(() => {
     if (!focusPartRef.current) return;
     focusPartRef.current = false;
-    focusField(part === 1 ? 'subcategory' : 'when');
+    focusField(part === 1 ? 'title' : 'location');
   }, [part]);
 
   // The bar has done its job once nothing is missing, so it fades away and the
@@ -222,21 +221,16 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
 
   const validatePartOne = (): ReportErrors => {
     const found: ReportErrors = {};
-    if (!draft.subcategoryId) found.subcategory = 'Choose the kind of problem.';
-    if (!draft.campusId) found.campus = 'Choose a campus.';
-    if (draft.where.trim().length < 2) {
-      found.where = 'Tell us where it happened.';
-    }
+    if (!draft.title.trim()) found.title = 'Incident title is required';
+    if (!draft.subcategoryId) found.subcategory = 'Please select a subcategory';
+    if (!draft.campusId) found.campus = 'Please select a campus';
     return found;
   };
 
   const validatePartTwo = (): ReportErrors => {
     const found: ReportErrors = {};
-    if (!draft.when) found.when = 'Tell us when it happened.';
-    if (draft.description.trim().length < 10) {
-      found.description =
-        'Please describe what happened (at least 10 characters).';
-    }
+    if (!draft.location.trim()) found.location = 'Location is required';
+    if (!draft.description.trim()) found.description = 'Description is required';
     return found;
   };
 
@@ -326,11 +320,10 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
         department: Number(department.id),
         category: chosen?.category,
         subcategory: Number(draft.subcategoryId),
-        subcategoryName: label(subcategories.options, draft.subcategoryId),
         campus: Number(draft.campusId),
-        location: draft.where.trim(),
+        title: draft.title.trim(),
+        location: draft.location.trim(),
         description: draft.description.trim(),
-        occurredAt: isoFromLocalDateTime(draft.when),
         name: details.anonymous ? undefined : details.name.trim(),
         phone: details.anonymous
           ? undefined
@@ -408,13 +401,23 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
         <div className="pr-panel-body">
           {part === 1 ? (
             <>
-              <LocationCard state={locationState} onRequest={requestLocation} />
-
               <div className="pr-grid2">
+                <div className="pr-field pr-full">
+                  <label htmlFor="pr-f-title">Incident Title</label>
+                  <input
+                    className="pr-input"
+                    id="pr-f-title"
+                    type="text"
+                    placeholder={incidentTitlePlaceholder(department.name)}
+                    value={draft.title}
+                    onChange={(event) => updateTitle(event.target.value)}
+                    {...invalidProps({ errors, field: 'title' })}
+                  />
+                  <FieldError errors={errors} field="title" />
+                </div>
+
                 <div className="pr-field">
-                  <label htmlFor="pr-f-subcategory">
-                    What kind of problem?
-                  </label>
+                  <label htmlFor="pr-f-subcategory">Subcategory</label>
                   <select
                     className="pr-input"
                     id="pr-f-subcategory"
@@ -424,7 +427,11 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
                     }
                     {...invalidProps({ errors, field: 'subcategory' })}
                   >
-                    <option value="">Choose one</option>
+                    <option value="">
+                      {subcategories.isLoading
+                        ? 'Loading…'
+                        : 'Select the closest subcategory'}
+                    </option>
                     {subcategories.options.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -435,7 +442,7 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
                 </div>
 
                 <div className="pr-field">
-                  <label htmlFor="pr-f-campus">Which campus?</label>
+                  <label htmlFor="pr-f-campus">Campus</label>
                   <select
                     className="pr-input"
                     id="pr-f-campus"
@@ -445,7 +452,11 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
                     }
                     {...invalidProps({ errors, field: 'campus' })}
                   >
-                    <option value="">Choose a campus</option>
+                    <option value="">
+                      {campuses.isLoading
+                        ? 'Loading campuses…'
+                        : 'Select a campus'}
+                    </option>
                     {campuses.options.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -454,34 +465,20 @@ export function ReportForm({ department, onBack, onDone, onTrack }: ReportFormPr
                   </select>
                   <FieldError errors={errors} field="campus" />
                 </div>
-
-                <div className="pr-field pr-full">
-                  <label htmlFor="pr-f-where">Where exactly?</label>
-                  <div className="pr-inp">
-                    <MapPin className="pr-ico" aria-hidden="true" />
-                    <input
-                      className="pr-input"
-                      id="pr-f-where"
-                      type="text"
-                      placeholder="e.g. Block B, Room 201"
-                      value={draft.where}
-                      onChange={(event) => updateWhere(event.target.value)}
-                      {...invalidProps({ errors, field: 'where' })}
-                    />
-                  </div>
-                  <FieldError errors={errors} field="where" />
-                </div>
               </div>
             </>
           ) : (
             <PartTwoFields
               draft={draft}
               errors={errors}
+              title={draft.title.trim()}
               subcategory={label(subcategories.options, draft.subcategoryId)}
               campus={label(campuses.options, draft.campusId)}
               files={files}
               allFilled={allFilled}
-              onWhen={updateWhen}
+              locationState={locationState}
+              onRequestLocation={requestLocation}
+              onLocation={updateLocation}
               onDescription={updateDescription}
               onFiles={setFiles}
               onEditPartOne={editPartOne}

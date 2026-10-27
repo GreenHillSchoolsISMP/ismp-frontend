@@ -189,6 +189,18 @@ const INCIDENT_TITLE_PLACEHOLDERS: { pattern: RegExp; text: string }[] = [
   },
 ];
 
+/**
+ * The example title a team's incidents should look like. Shared by both forms,
+ * so a reporter sees exactly what a member of staff sees.
+ */
+export function incidentTitlePlaceholder(departmentName: string): string {
+  return (
+    INCIDENT_TITLE_PLACEHOLDERS.find(({ pattern }) =>
+      pattern.test(departmentName)
+    )?.text ?? "Please describe what happened, including relevant details..."
+  );
+}
+
 const SelectChevron: React.FC = () => (
   <span className="input-chevron" data-testid="subcategory-chevron">
     <ChevronDown size={18} />
@@ -279,9 +291,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
   const departmentName = department?.shortName || department?.name || "";
   const titlePlaceholder =
     mode === "incident"
-      ? INCIDENT_TITLE_PLACEHOLDERS.find(({ pattern }) =>
-          pattern.test(departmentName)
-        )?.text ?? "Please describe what happened, including relevant details..."
+      ? incidentTitlePlaceholder(departmentName)
       : copy.titlePlaceholder;
 
   const campusOptions = campusesQuery.options;

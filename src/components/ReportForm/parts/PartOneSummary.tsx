@@ -1,9 +1,9 @@
 import { Check } from 'lucide-react';
 
 interface PartOneSummaryProps {
+  title: string;
   subcategory: string;
   campus: string;
-  where: string;
   /** Sends the person back to part 1 with the caret in the first field. */
   onEdit: () => void;
 }
@@ -13,9 +13,9 @@ interface PartOneSummaryProps {
  * one way back to change it.
  */
 export function PartOneSummary({
+  title,
   subcategory,
   campus,
-  where,
   onEdit,
 }: PartOneSummaryProps) {
   return (
@@ -24,7 +24,7 @@ export function PartOneSummary({
         <Check className="pr-ico" />
       </span>
       <span className="pr-p1sum-text">
-        <b>Part 1</b> {subcategory} · {campus} · {where}
+        <b>Part 1</b> {title} · {subcategory} · {campus}
       </span>
       <button type="button" className="pr-linkbtn" onClick={onEdit}>
         Edit

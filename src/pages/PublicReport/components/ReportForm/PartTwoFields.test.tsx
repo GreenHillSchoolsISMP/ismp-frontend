@@ -3,21 +3,23 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PART_TWO_FIELDS } from '../../constants';
 import { PartTwoFields } from './PartTwoFields';
 
+const IDLE_LOCATION = { status: 'idle' } as const;
+
 afterEach(cleanup);
 
 const noop = () => undefined;
 
 const EMPTY_DRAFT = {
+  title: 'Socket sparking',
   subcategoryId: '1',
   campusId: '1',
-  where: 'Block B',
-  when: '',
+  location: '',
   description: '',
 };
 
 const FULL_DRAFT = {
   ...EMPTY_DRAFT,
-  when: '2026-10-01T09:30',
+  location: 'Block B, Room 201',
   description: 'The socket sparked twice.',
 };
 
@@ -28,11 +30,14 @@ function renderFields(
     <PartTwoFields
       draft={EMPTY_DRAFT}
       errors={{}}
+      title="Socket sparking"
       subcategory="Theft"
       campus="GreenHill Main — Kasoa"
       files={[]}
       allFilled={false}
-      onWhen={noop}
+      locationState={IDLE_LOCATION}
+      onRequestLocation={noop}
+      onLocation={noop}
       onDescription={noop}
       onFiles={noop}
       onEditPartOne={noop}
@@ -46,10 +51,10 @@ describe('PartTwoFields', () => {
     const { container } = renderFields();
 
     expect(
-      screen.getByText('Theft · GreenHill Main — Kasoa · Block B')
+      screen.getByText('Socket sparking · Theft · GreenHill Main — Kasoa')
     ).toBeInTheDocument();
-    expect(screen.getByLabelText('When did it happen?')).toBeInTheDocument();
-    expect(screen.getByLabelText('What happened?')).toBeInTheDocument();
+    expect(screen.getByLabelText('Location')).toBeInTheDocument();
+    expect(screen.getByLabelText('Description')).toBeInTheDocument();
     expect(screen.getByText('Add photos or files')).toBeInTheDocument();
 
     expect(container.children[0]).toHaveClass('pr-p1sum');
@@ -61,54 +66,62 @@ describe('PartTwoFields', () => {
     renderFields();
 
     expect(PART_TWO_FIELDS).toHaveLength(2);
-    expect(screen.getByLabelText('When did it happen?')).toHaveAttribute(
+    expect(screen.getByLabelText('Location')).toHaveAttribute(
       'id',
-      'pr-f-when'
+      'pr-f-location'
     );
-    expect(screen.getByLabelText('What happened?')).toHaveAttribute(
+    expect(screen.getByLabelText('Description')).toHaveAttribute(
       'id',
       'pr-f-description'
     );
   });
 
-  it('caps the when field at now so the future cannot be reported', () => {
+  it('offers the location shortcut beside the place it fills in', () => {
     renderFields();
 
-    expect(screen.getByLabelText('When did it happen?')).toHaveAttribute(
-      'max',
-      expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
-    );
+    expect(
+      screen.getByRole('button', { name: 'Use my location' })
+    ).toBeInTheDocument();
   });
 
   it('reports what is typed back to the form', () => {
-    const onWhen = vi.fn();
+    const onLocation = vi.fn();
     const onDescription = vi.fn();
-    renderFields({ onWhen, onDescription });
+    renderFields({ onLocation, onDescription });
 
-    fireEvent.change(screen.getByLabelText('When did it happen?'), {
-      target: { value: '2026-10-01T09:30' },
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B, Room 201' },
     });
-    fireEvent.change(screen.getByLabelText('What happened?'), {
+    fireEvent.change(screen.getByLabelText('Description'), {
       target: { value: 'The socket sparked twice.' },
     });
 
-    expect(onWhen).toHaveBeenCalledWith('2026-10-01T09:30');
+    expect(onLocation).toHaveBeenCalledWith('Block B, Room 201');
     expect(onDescription).toHaveBeenCalledWith('The socket sparked twice.');
+  });
+
+  it('counts the characters of the description up to the staff limit', () => {
+    renderFields({ draft: { ...EMPTY_DRAFT, description: 'Sparks' } });
+
+    expect(screen.getByText('6/1000')).toBeInTheDocument();
+    expect(screen.getByLabelText('Description')).toHaveAttribute(
+      'maxLength',
+      '1000'
+    );
   });
 
   it('ties a part 2 error to its own field', () => {
     renderFields({
-      errors: {
-        description: 'Please describe what happened (at least 10 characters).',
-      },
+      errors: { description: 'Description is required' },
     });
 
-    const description = screen.getByLabelText('What happened?');
+    const description = screen.getByLabelText('Description');
     expect(description).toHaveAttribute('aria-invalid', 'true');
     expect(description).toHaveAttribute('aria-describedby', 'pr-e-description');
-    expect(
-      screen.getByText('Please describe what happened (at least 10 characters).')
-    ).toHaveAttribute('id', 'pr-e-description');
+    expect(screen.getByText('Description is required')).toHaveAttribute(
+      'id',
+      'pr-e-description'
+    );
   });
 
   it('shows the green note only once nothing is missing', () => {
@@ -119,11 +132,14 @@ describe('PartTwoFields', () => {
       <PartTwoFields
         draft={FULL_DRAFT}
         errors={{}}
+        title="Socket sparking"
         subcategory="Theft"
         campus="GreenHill Main — Kasoa"
         files={[]}
         allFilled
-        onWhen={noop}
+        locationState={IDLE_LOCATION}
+        onRequestLocation={noop}
+        onLocation={noop}
         onDescription={noop}
         onFiles={noop}
         onEditPartOne={noop}

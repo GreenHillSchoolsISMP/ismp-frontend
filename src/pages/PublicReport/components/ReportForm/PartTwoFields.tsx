@@ -1,39 +1,49 @@
-import { Calendar } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import type { ReportDraft, ReportErrors } from '../../types';
-import { maxLocalDateTime } from '../../datetime';
+import type { GeolocationState } from '../../hooks/useGeolocation';
 import { DoneNote } from '../../../../components/ReportForm/parts/DoneNote';
 import { FieldError, invalidProps } from '../../../../components/ReportForm/parts/fieldState';
 import { FileDrop } from '../../../../components/ReportForm/parts/FileDrop';
+import { LocationCard } from '../../../../components/ReportForm/parts/LocationCard';
 import { PartOneSummary } from '../../../../components/ReportForm/parts/PartOneSummary';
+
+/** The description box stops here, as it does for staff. */
+const DESCRIPTION_LIMIT = 1000;
 
 interface PartTwoFieldsProps {
   draft: ReportDraft;
   errors: ReportErrors;
   /** Names for the part 1 answers, not their ids. */
+  title: string;
   subcategory: string;
   campus: string;
   files: readonly File[];
   /** True once all five required details are answered. */
   allFilled: boolean;
-  onWhen: (value: string) => void;
+  locationState: GeolocationState;
+  onRequestLocation: () => void;
+  onLocation: (value: string) => void;
   onDescription: (value: string) => void;
   onFiles: (files: File[]) => void;
   onEditPartOne: () => void;
 }
 
 /**
- * The body of part 2: a recap of part 1, the two remaining questions and the
- * optional attachments. The green note takes over from the progress bar, and
- * only appears once there is nothing left to ask.
+ * The body of part 2: a recap of part 1, where it happened, what happened and
+ * the optional attachments. The green note takes over from the progress bar,
+ * and only appears once there is nothing left to ask.
  */
 export function PartTwoFields({
   draft,
   errors,
+  title,
   subcategory,
   campus,
   files,
   allFilled,
-  onWhen,
+  locationState,
+  onRequestLocation,
+  onLocation,
   onDescription,
   onFiles,
   onEditPartOne,
@@ -41,42 +51,49 @@ export function PartTwoFields({
   return (
     <>
       <PartOneSummary
+        title={title}
         subcategory={subcategory}
         campus={campus}
-        where={draft.where}
         onEdit={onEditPartOne}
       />
 
       <DoneNote show={allFilled} />
 
       <div className="pr-grid2">
-        <div className="pr-field">
-          <label htmlFor="pr-f-when">When did it happen?</label>
+        <div className="pr-field pr-full">
+          <label htmlFor="pr-f-location">Location</label>
           <div className="pr-inp">
-            <Calendar className="pr-ico" aria-hidden="true" />
+            <MapPin className="pr-ico" aria-hidden="true" />
             <input
               className="pr-input"
-              id="pr-f-when"
-              type="datetime-local"
-              max={maxLocalDateTime()}
-              value={draft.when}
-              onChange={(event) => onWhen(event.target.value)}
-              {...invalidProps({ errors, field: 'when' })}
+              id="pr-f-location"
+              type="text"
+              placeholder="e.g. Classroom 2A, Playground, Main Office..."
+              value={draft.location}
+              onChange={(event) => onLocation(event.target.value)}
+              {...invalidProps({ errors, field: 'location' })}
             />
           </div>
-          <FieldError errors={errors} field="when" />
+          <FieldError errors={errors} field="location" />
+          {/* The GPS reading fills the same field, so it sits with it. */}
+          <LocationCard state={locationState} onRequest={onRequestLocation} />
         </div>
 
         <div className="pr-field pr-full">
-          <label htmlFor="pr-f-description">What happened?</label>
+          <label htmlFor="pr-f-description">Description</label>
           <textarea
             className="pr-input"
             id="pr-f-description"
-            placeholder="Describe what you saw, when it started and anyone affected (at least 10 characters)"
+            rows={4}
+            maxLength={DESCRIPTION_LIMIT}
+            placeholder="Please describe what happened, including relevant details..."
             value={draft.description}
             onChange={(event) => onDescription(event.target.value)}
             {...invalidProps({ errors, field: 'description' })}
           />
+          <span className="pr-count">
+            {draft.description.length}/{DESCRIPTION_LIMIT}
+          </span>
           <FieldError errors={errors} field="description" />
         </div>
 
