@@ -47,6 +47,7 @@ import { ContactModal } from '../../pages/PublicReport/components/modals/Contact
 import { FormCompleteModal } from '../../pages/PublicReport/components/modals/FormCompleteModal';
 import { ReportSentModal } from '../../pages/PublicReport/components/modals/ReportSentModal';
 import { PartTwoFields } from './parts/PartTwoFields';
+import { CategoryMenu } from './parts/CategoryMenu';
 import { FieldError, invalidProps } from './parts/fieldState';
 import { ProgressBar } from './parts/ProgressBar';
 import { incidentTitlePlaceholder } from './titlePlaceholder';
@@ -92,6 +93,10 @@ export function ReportFormPublic({
 }: ReportFormPublicProps) {
   const calmMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
+  /** A team picked from the chip; it wins over the one the page opened with. */
+  const [pickedDepartment, setPickedDepartment] = useState<Department | null>(
+    null
+  );
   const [errors, setErrors] = useState<IncidentFormErrors>({});
   const [files, setFiles] = useState<File[]>([]);
   const [part, setPart] = useState<ReportPart>(1);
@@ -115,7 +120,9 @@ export function ReportFormPublic({
   /** The pending move to part 2, so a new answer can restart the wait. */
   const moveTimer = useRef<number | null>(null);
 
-  const subcategories = useDepartmentSubcategories(department.id, {
+  const activeDepartment = pickedDepartment ?? department;
+
+  const subcategories = useDepartmentSubcategories(activeDepartment.id, {
     allowFallback: false,
   });
   const campuses = useCampuses({ allowFallback: false });
@@ -151,6 +158,11 @@ export function ReportFormPublic({
   useEffect(() => {
     latestDraft.current = draft;
   }, [draft]);
+
+  // A team the page hands over today wins over a pick made earlier.
+  useEffect(() => {
+    setPickedDepartment(null);
+  }, [department.id]);
 
   // Changing part drops a move the timer was still waiting to make.
   useEffect(() => {
@@ -195,6 +207,20 @@ export function ReportFormPublic({
     },
     [scheduleMove]
   );
+
+  /**
+   * The chip picked another team: its subcategories are fetched again, only the
+   * chosen subcategory is dropped, and every other answer stays.
+   */
+  const changeDepartment = (next: Department) => {
+    setPickedDepartment(next);
+    setDraft((current) => ({ ...current, subcategory: '' }));
+    clearError('subcategory');
+    // A team that does not take anonymous reports cannot be left on that mode.
+    if (!next.allowAnonymous) {
+      setContact((current) => ({ ...current, anonymous: false }));
+    }
+  };
 
   const updateTitle = useCallback(
     (value: string) => {
@@ -351,7 +377,7 @@ export function ReportFormPublic({
     );
     try {
       const sent = await submitPublicReport({
-        department: Number(department.id),
+        department: Number(activeDepartment.id),
         category: chosen?.category,
         subcategory: Number(draft.subcategory),
         campus: Number(draft.campus),
@@ -381,6 +407,7 @@ export function ReportFormPublic({
   const finishReport = () => {
     setReceipt(null);
     setDraft(EMPTY_REPORT_DRAFT);
+    setPickedDepartment(null);
     setErrors({});
     setFiles([]);
     setPart(1);
@@ -437,10 +464,14 @@ export function ReportFormPublic({
               Let us know what happened. Please provide as much detail as
               possible.
             </p>
-            <p className="pr-dept">
-              <span className="pr-dept-label">Category</span>
-              <span className="pr-dept-value">{department.name}</span>
-            </p>
+            <CategoryMenu
+              chipClassName="pr-dept"
+              labelClassName="pr-dept-label"
+              valueClassName="pr-dept-value"
+              current={activeDepartment}
+              onPick={changeDepartment}
+              listLabel="Report a different category"
+            />
           </div>
         </div>
 
@@ -487,7 +518,7 @@ export function ReportFormPublic({
                     id="pr-f-title"
                     type="text"
                     placeholder={incidentTitlePlaceholder(
-                      department.shortName || department.name
+                      activeDepartment.shortName || activeDepartment.name
                     )}
                     value={draft.title}
                     onChange={(event) => updateTitle(event.target.value)}
@@ -613,7 +644,7 @@ export function ReportFormPublic({
           errors={contactErrors}
           sending={sending}
           error={sendError}
-          allowAnonymous={department.allowAnonymous}
+          allowAnonymous={activeDepartment.allowAnonymous}
           onTextChange={updateContact}
           onConsentChange={updateConsent}
           onModeChange={changeMode}

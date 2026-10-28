@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -1105,6 +1105,89 @@ describe("Incident Report Form", () => {
       await fillRequiredFields(user);
 
       expect(screen.getByTestId("completed-pill")).not.toHaveClass("is-still");
+    });
+  });
+
+  describe("Category chip", () => {
+    const ICT: Department = {
+      id: "1",
+      name: "ICT",
+      description: "",
+      shortName: "ICT",
+      image: "",
+      tagline: "",
+      about: "",
+      faqs: [],
+      icon: Laptop,
+      allowAnonymous: false,
+    };
+
+    const chip = () => screen.getByRole("button", { name: /Category/ });
+    const chipList = () =>
+      screen.getByRole("listbox", {
+        name: "Report under a different category",
+      });
+
+    it("opens the departments of the catalogue and marks the current one", async () => {
+      renderForm({ department: ICT });
+
+      fireEvent.click(chip());
+
+      expect(chip()).toHaveAttribute("aria-expanded", "true");
+      await waitFor(() => expect(chipList()).toHaveFocus());
+      await waitFor(() =>
+        expect(
+          within(chipList()).getByRole("option", { name: "ICT" })
+        ).toHaveAttribute("aria-selected", "true")
+      );
+      expect(
+        within(chipList()).getByRole("option", { name: "Security" })
+      ).toHaveAttribute("aria-selected", "false");
+      expect(within(chipList()).getAllByRole("option")).toHaveLength(5);
+    });
+
+    it("reloads the subcategories and clears only the subcategory", async () => {
+      const user = userEvent.setup();
+      renderForm({ department: ICT });
+
+      await chooseSubcategory(user);
+      await user.selectOptions(campusSelect(), "2");
+      await user.type(titleInput(), "Broken projector");
+
+      expect(subcategorySelect()).toHaveValue("101");
+      expect(
+        screen.getByText(/3 of 5 fields complete/)
+      ).toBeInTheDocument();
+
+      fireEvent.click(chip());
+      fireEvent.click(
+        within(chipList()).getByRole("option", { name: "Security" })
+      );
+
+      // The new team has no subcategories of its own in the fixture, so the
+      // old ones are gone.
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("option", { name: "Projector Failure" })
+        ).not.toBeInTheDocument()
+      );
+      expect(subcategorySelect()).toHaveValue("");
+      expect(titleInput()).toHaveValue("Broken projector");
+      expect(campusSelect()).toHaveValue("2");
+      expect(screen.getByText(/2 of 5 fields complete/)).toBeInTheDocument();
+      expect(chip()).toHaveTextContent("Security");
+    });
+
+    it("closes the list with Escape and puts the caret back on the chip", () => {
+      renderForm({ department: ICT });
+
+      fireEvent.click(chip());
+      expect(chipList()).toHaveFocus();
+
+      fireEvent.keyDown(chipList(), { key: "Escape" });
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      expect(chip()).toHaveFocus();
     });
   });
 });

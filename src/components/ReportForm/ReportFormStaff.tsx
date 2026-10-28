@@ -45,6 +45,7 @@ import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
 import { StaffLogo } from "../../components/StaffLogo";
 import { ProgressBar } from "./parts/ProgressBar";
+import { CategoryMenu } from "./parts/CategoryMenu";
 import { invalidProps } from "./parts/fieldState";
 import { incidentTitlePlaceholder } from "./titlePlaceholder";
 import { PART_MOVE_DELAY_MS } from "./partMove";
@@ -175,19 +176,28 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const calmMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   /* ---------------------------------------------------------------- API data */
+  /**
+   * The team picked from the category chip, if any. It wins over the one the
+   * route resolved, so the chip can switch category in place.
+   */
+  const [pickedDepartment, setPickedDepartment] = useState<Department | null>(
+    null
+  );
+  const activeDepartment = pickedDepartment ?? department;
+  const activeDepartmentId = pickedDepartment?.id ?? departmentId;
   const campusesQuery = useCampuses();
   // The service and subcategory ids are carried into the submission, so they
   // are read from the API only. The bundled fallback catalogue is a display-only
   // safety net whose ids do not exist on the server, and posting one is rejected
   // with `Invalid pk "<id>" - object does not exist`.
   const servicesQuery = useServices(
-    mode === "service" ? departmentId : undefined,
+    mode === "service" ? activeDepartmentId : undefined,
     { allowFallback: false }
   );
   // Incident mode offers one dropdown of every subcategory in the department.
   // The parent category travels on each row and is sent with the submission.
   const subcategoriesQuery = useDepartmentSubcategories(
-    mode === "incident" ? departmentId : undefined,
+    mode === "incident" ? activeDepartmentId : undefined,
     { allowFallback: false }
   );
 
@@ -235,7 +245,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     return [...groups.entries()].map(([label, items]) => ({ label, items }));
   }, [subcategoriesQuery.subcategories]);
 
-  const departmentName = department?.shortName || department?.name || "";
+  const departmentName = activeDepartment?.shortName || activeDepartment?.name || "";
   const titlePlaceholder =
     mode === "incident"
       ? incidentTitlePlaceholder(departmentName)
@@ -264,6 +274,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   useEffect(() => {
     latestData.current = formData;
   }, [formData]);
+
+  // A team the route resolves wins over a pick made earlier.
+  useEffect(() => {
+    setPickedDepartment(null);
+  }, [department?.id, departmentId]);
 
   // Changing part drops a move the timer was still waiting to make.
   useEffect(() => {
@@ -320,6 +335,16 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setPart(2);
       setPartNotice("Part 2 of 2");
     }, PART_MOVE_DELAY_MS);
+  };
+
+  /**
+   * The chip picked another team: its subcategories are fetched again, only the
+   * chosen subcategory (or service) is dropped, and every other answer stays.
+   */
+  const handleDepartmentChange = (next: Department) => {
+    setPickedDepartment(next);
+    setFormData((prev) => ({ ...prev, subcategory: "", category: "" }));
+    setErrors((prev) => ({ ...prev, subcategory: undefined }));
   };
 
  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
@@ -555,12 +580,14 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         <div className="form-intro">
           <h1 className="form-title">{copy.heading}</h1>
           <p className="form-subtitle">{copy.subtitle}</p>
-          <div className="form-department">
-            <span className="form-department__label">Category</span>
-            <span className="form-department__value">
-              {department?.name ?? "Loading…"}
-            </span>
-          </div>
+          <CategoryMenu
+            chipClassName="form-department"
+            labelClassName="form-department__label"
+            valueClassName="form-department__value"
+            current={activeDepartment}
+            onPick={handleDepartmentChange}
+            listLabel="Report under a different category"
+          />
         </div>
 
         {allFilled ? (

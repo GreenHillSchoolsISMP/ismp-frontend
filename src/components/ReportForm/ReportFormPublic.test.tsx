@@ -14,6 +14,7 @@ import { submitPublicReport } from '../../api/publicReport';
 import {
   useCampuses,
   useDepartmentSubcategories,
+  useDepartments,
 } from '../../hooks/useCatalogue';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
@@ -23,6 +24,7 @@ import { ReportForm } from './ReportForm';
 vi.mock('../../hooks/useCatalogue', () => ({
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
+  useDepartments: vi.fn(),
 }));
 
 vi.mock('../../pages/PublicReport/hooks/useGeolocation', () => ({
@@ -53,7 +55,29 @@ const DEPARTMENT: Department = {
 
 const REQUEST_LOCATION = vi.fn();
 
+/** A second team, so the category chip has somewhere to switch to. */
+const FACILITIES: Department = {
+  ...DEPARTMENT,
+  id: '8',
+  name: 'Facilities Management',
+  shortName: 'Facilities',
+  allowAnonymous: true,
+};
+
+const TRANSPORT: Department = {
+  ...DEPARTMENT,
+  id: '9',
+  name: 'Transport',
+  shortName: 'Transport',
+};
+
 beforeEach(() => {
+  vi.mocked(useDepartments).mockReturnValue({
+    departments: [DEPARTMENT, FACILITIES, TRANSPORT],
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
   vi.mocked(useDepartmentSubcategories).mockReturnValue({
     subcategories: [],
     options: [
@@ -996,5 +1020,129 @@ describe('ReportForm sending', () => {
       { mode: 'anon', code: 'K7M2QP' },
       'INC-2026-0317'
     );
+  });
+});
+
+describe('ReportForm category chip', () => {
+  const chip = () => screen.getByRole('button', { name: /Category/ });
+  const openList = () =>
+    screen.getByRole('listbox', { name: 'Report a different category' });
+
+  function pickDepartment(name: string) {
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByRole('option', { name }));
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('offers the departments of the backend catalogue, the current one marked', () => {
+    renderForm();
+
+    fireEvent.click(chip());
+
+    expect(chip()).toHaveAttribute('aria-expanded', 'true');
+    expect(useDepartments).toHaveBeenCalledWith({ allowFallback: false });
+
+    const list = openList();
+    expect(within(list).getAllByRole('option')).toHaveLength(3);
+    expect(
+      within(list).getByRole('option', { name: 'Security' })
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(
+      within(list).getByRole('option', { name: 'Transport' })
+    ).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('reloads the subcategories and clears only the subcategory', () => {
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: 'Socket sparking' },
+    });
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Campus'), {
+      target: { value: '1' },
+    });
+    expect(
+      screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
+    ).toBeInTheDocument();
+
+    pickDepartment('Facilities Management');
+
+    expect(useDepartmentSubcategories).toHaveBeenLastCalledWith('8', {
+      allowFallback: false,
+    });
+    expect(screen.getByLabelText('Subcategory')).toHaveValue('');
+    expect(screen.getByLabelText('Incident Title')).toHaveValue(
+      'Socket sparking'
+    );
+    expect(screen.getByLabelText('Campus')).toHaveValue('1');
+    expect(
+      screen.getByText('Part 1 of 2 · 2 of 5 fields complete')
+    ).toBeInTheDocument();
+    expect(chip()).toHaveTextContent('Facilities Management');
+  });
+
+  it('walks the list with the keyboard and closes it with Escape', () => {
+    renderForm();
+
+    fireEvent.click(chip());
+    expect(openList()).toHaveFocus();
+
+    fireEvent.keyDown(openList(), { key: 'ArrowDown' });
+    fireEvent.keyDown(openList(), { key: 'Enter' });
+
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(useDepartmentSubcategories).toHaveBeenLastCalledWith('8', {
+      allowFallback: false,
+    });
+
+    fireEvent.click(chip());
+    fireEvent.keyDown(openList(), { key: 'Escape' });
+
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(chip()).toHaveFocus();
+  });
+
+  it('draws the anonymous choice after the team that was picked', () => {
+    vi.useFakeTimers();
+    renderForm(FACILITIES);
+
+    pickDepartment('Transport');
+
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: 'Socket sparking' },
+    });
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Campus'), {
+      target: { value: '1' },
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
+    });
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'The socket in Block B sparked twice.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+
+    const done = screen.getByRole('dialog', {
+      name: 'Form completed successfully',
+    });
+    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
+
+    expect(
+      screen.getByRole('dialog', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Stay anonymous/ })).toBeNull();
   });
 });
