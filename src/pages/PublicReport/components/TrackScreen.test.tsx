@@ -30,6 +30,7 @@ const TICKET = {
 function open(overrides: Partial<Parameters<typeof TrackScreen>[0]> = {}) {
   const props = {
     identity: null,
+    connected: false,
     lockedUntil: 0,
     onConfirmIdentity: vi.fn(),
     onHome: vi.fn(),
@@ -58,7 +59,7 @@ describe('TrackScreen', () => {
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
-    expect(track).toHaveBeenCalledWith('INC-20261028-0016');
+    expect(track).toHaveBeenCalledWith({ ticketNumber: 'INC-20261028-0016' });
     expect(await screen.findByText('INC-20261028-0016')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Theft at Block B' })
@@ -100,7 +101,7 @@ describe('TrackScreen', () => {
     await user.type(screen.getByLabelText('Ticket number'), '  inc-20261028-0016 ');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
-    expect(track).toHaveBeenCalledWith('INC-20261028-0016');
+    expect(track).toHaveBeenCalledWith({ ticketNumber: 'INC-20261028-0016' });
     expect(screen.queryByText(TICKET_FORMAT_MESSAGE)).toBeNull();
   });
 
@@ -112,7 +113,7 @@ describe('TrackScreen', () => {
     await user.type(screen.getByLabelText('Ticket number'), 'REQ-20261025-0009');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
-    expect(track).toHaveBeenCalledWith('REQ-20261025-0009');
+    expect(track).toHaveBeenCalledWith({ ticketNumber: 'REQ-20261025-0009' });
     expect(await screen.findByText('REQ-20261025-0009')).toBeInTheDocument();
   });
 
@@ -136,7 +137,7 @@ describe('TrackScreen', () => {
     const props = open({ initialTicket: 'INC-20261028-0016' });
 
     expect(await screen.findByText('INC-20261028-0016')).toBeInTheDocument();
-    expect(track).toHaveBeenCalledWith('INC-20261028-0016');
+    expect(track).toHaveBeenCalledWith({ ticketNumber: 'INC-20261028-0016' });
     expect(props.onAttemptMatched).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(TICKET_FORMAT_MESSAGE)).toBeNull();
   });
@@ -174,5 +175,60 @@ describe('TrackScreen auto search', () => {
 
     await screen.findByText('INC-20261028-0016');
     await waitFor(() => expect(track).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('TrackScreen with the identity check connected', () => {
+  it('asks who is looking before it searches', () => {
+    open({ connected: true });
+
+    expect(screen.queryByLabelText('Ticket number')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /Confirm it’s you/ })
+    ).toBeInTheDocument();
+  });
+
+  it('sends the confirmed details with the ticket number', async () => {
+    const user = userEvent.setup();
+    track.mockResolvedValue(TICKET);
+    open({
+      connected: true,
+      identity: { mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' },
+    });
+
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
+    await user.click(screen.getByRole('button', { name: /Track/ }));
+
+    expect(track).toHaveBeenCalledWith({
+      ticketNumber: 'INC-20261028-0016',
+      name: 'Mary Nakimuli',
+      phone: '+256772123456',
+    });
+    expect(screen.getByText('Searching as Mary Nakimuli')).toBeInTheDocument();
+  });
+
+  it('sends the tracking code for an anonymous report', async () => {
+    const user = userEvent.setup();
+    track.mockResolvedValue(TICKET);
+    open({ connected: true, identity: { mode: 'anon', code: 'K7P2QX' } });
+
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
+    await user.click(screen.getByRole('button', { name: /Track/ }));
+
+    expect(track).toHaveBeenCalledWith({
+      ticketNumber: 'INC-20261028-0016',
+      trackingCode: 'K7P2QX',
+    });
+  });
+
+  it('keeps the "Searching as" line away while the check is not connected', () => {
+    open({
+      identity: { mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' },
+    });
+
+    expect(screen.queryByText(/Searching as/)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Not you? Start again' })
+    ).toBeNull();
   });
 });

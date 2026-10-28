@@ -238,7 +238,7 @@ describe("trackPublicReport", () => {
   it("asks the tracking endpoint for the ticket number it was given", async () => {
     vi.mocked(trackTicket).mockResolvedValue(TRACKED);
 
-    await trackPublicReport("INC-20261028-0016");
+    await trackPublicReport({ ticketNumber: "INC-20261028-0016" });
 
     expect(trackTicket).toHaveBeenCalledTimes(1);
     expect(trackTicket).toHaveBeenCalledWith("INC-20261028-0016");
@@ -247,7 +247,7 @@ describe("trackPublicReport", () => {
   it("reads out only the fields the public page shows", async () => {
     vi.mocked(trackTicket).mockResolvedValue(TRACKED);
 
-    await expect(trackPublicReport("INC-20261028-0016")).resolves.toEqual({
+    await expect(trackPublicReport({ ticketNumber: "INC-20261028-0016" })).resolves.toEqual({
       ticketNumber: "INC-20261028-0016",
       title: "Theft at Block B",
       status: "Pending Parts",
@@ -262,10 +262,23 @@ describe("trackPublicReport", () => {
   it("leaves priority and SLA behind", async () => {
     vi.mocked(trackTicket).mockResolvedValue(TRACKED);
 
-    const ticket = await trackPublicReport("INC-20261028-0016");
+    const ticket = await trackPublicReport({ ticketNumber: "INC-20261028-0016" });
 
     expect(ticket).not.toHaveProperty("priority");
     expect(ticket).not.toHaveProperty("sla");
+  });
+
+  it("sends only the ticket number until the backend can check the details", async () => {
+    vi.mocked(trackTicket).mockResolvedValue(TRACKED);
+
+    await trackPublicReport({
+      ticketNumber: "INC-20261028-0016",
+      name: "Mary Nakimuli",
+      phone: "+256772123456",
+    });
+
+    expect(trackTicket).toHaveBeenCalledTimes(1);
+    expect(trackTicket).toHaveBeenCalledWith("INC-20261028-0016");
   });
 
   it("says nothing matched when the ticket is not known", async () => {
@@ -274,7 +287,7 @@ describe("trackPublicReport", () => {
       response: { status: 404, data: {} },
     });
 
-    await expect(trackPublicReport("INC-20261028-0000")).resolves.toBeNull();
+    await expect(trackPublicReport({ ticketNumber: "INC-20261028-0000" })).resolves.toBeNull();
   });
 
   it("passes a server failure back to the caller", async () => {
@@ -283,7 +296,7 @@ describe("trackPublicReport", () => {
       response: { status: 500, data: { detail: "Server error." } },
     });
 
-    await expect(trackPublicReport("INC-20261028-0016")).rejects.toMatchObject({
+    await expect(trackPublicReport({ ticketNumber: "INC-20261028-0016" })).rejects.toMatchObject({
       status: 500,
     });
   });

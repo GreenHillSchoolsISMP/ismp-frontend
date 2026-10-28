@@ -1475,6 +1475,11 @@
   color: var(--warn);
 }
 
+/* The "coming soon" note inside "Confirm it's you". */
+.pr-v-soon {
+  margin-top: 16px;
+}
+
 .pr-notice-bad {
   margin-top: 16px;
   background: var(--danger-soft);

@@ -77,13 +77,6 @@ export function isFieldFilled(field: ReportField, draft: ReportDraft): boolean {
 }
 
 /**
- * While false, "Track your report" and "Settings" work from the ticket number
- * alone: the "Confirm it's you" pop-up is skipped and the identity code stays
- * in place for the day the backend can check it.
- */
-export const PUBLIC_IDENTITY_CHECK_ENABLED = false;
-
-/**
  * While false, the "Notifications" section of Settings shows a short "coming
  * soon" note instead of the switches, and the settings card stays in the code
  * for the day the backend ships the endpoints behind it.

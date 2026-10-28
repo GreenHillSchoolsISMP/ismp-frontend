@@ -174,13 +174,21 @@ function readRecord(value: unknown): Record<string, unknown> | null {
  * which is the same answer for a wrong ticket and for one that is not this
  * person's. Anything else that went wrong is thrown, so the caller can tell a
  * failed request from a search that found nothing.
+ *
+ * The details are only in the query when the backend can check them, so an
+ * unconnected page sends the ticket number and nothing else.
  */
 export async function trackPublicReport(
-  ticketNumber: string
+  query: PublicTrackQuery
 ): Promise<PublicReportTicket | null> {
+  // TODO: send the details as well, so the backend decides whether this person
+  // may see this report: POST /tickets/track/{number}/confirm/ (name + phone,
+  // or the tracking code) — endpoint to be confirmed with the backend.
+  // Until then only the ticket number travels, and the page never claims the
+  // details were checked.
   let tracked: TrackTicketDto;
   try {
-    tracked = await trackTicket(ticketNumber);
+    tracked = await trackTicket(query.ticketNumber);
   } catch (error) {
     const failure = toApiError(error);
     if (failure.status !== null && NO_MATCH_STATUSES.includes(failure.status)) {

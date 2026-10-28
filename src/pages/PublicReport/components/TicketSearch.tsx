@@ -11,8 +11,8 @@ import { AlertCircle, ArrowRight, Search, User } from 'lucide-react';
 import {
   trackPublicReport,
   type PublicReportTicket,
+  type PublicTrackQuery,
 } from '../../../api/publicReport';
-import { PUBLIC_IDENTITY_CHECK_ENABLED } from '../constants';
 import {
   TICKET_FORMAT_MESSAGE,
   TICKET_MISMATCH_MESSAGE,
@@ -21,12 +21,15 @@ import {
   TRACK_LOCKED_MESSAGE,
   looksLikeTicket,
   normaliseTicket,
+  trackQuery,
   type TrackIdentity,
 } from '../tracking';
 
 interface TicketSearchProps {
   /** Who proved the report is theirs; null until "Confirm it's you" is done. */
   identity: TrackIdentity | null;
+  /** Whether the backend can check the details from "Confirm it's you". */
+  connected: boolean;
   /** When searching opens again after too many failures; 0 means now. */
   lockedUntil: number;
   /** A ticket carried over from a report that was just sent. */
@@ -47,13 +50,13 @@ interface TicketSearchProps {
 }
 
 /**
- * The one ticket search behind both "Track your report" and "Notification
- * settings": a ticket number, and (once identity checks are switched on) the
- * details confirmed in the pop-up, so the backend alone decides whether this
- * person may see this report.
+ * The one ticket search behind "Track your report": a ticket number, and, once
+ * the backend can check them, the details confirmed in the pop-up, so the
+ * backend alone decides whether this person may see this report.
  */
 export function TicketSearch({
   identity,
+  connected,
   lockedUntil,
   initialTicket,
   actionLabel,
@@ -71,8 +74,8 @@ export function TicketSearch({
   const [searching, setSearching] = useState(false);
 
   const locked = lockedUntil > Date.now();
-  // While identity checks are off, the ticket number alone opens the search.
-  const needsIdentity = PUBLIC_IDENTITY_CHECK_ENABLED && !identity;
+  // Without a working check, the ticket number alone opens the search.
+  const needsIdentity = connected && !identity;
 
   const lookup = useCallback(
     async (raw: string) => {
@@ -85,10 +88,15 @@ export function TicketSearch({
         return;
       }
 
+      // The details go with the ticket number only when the backend can check
+      // them; otherwise the ticket number is all that is sent.
+      const query: PublicTrackQuery =
+        connected && identity ? trackQuery(identity, number) : { ticketNumber: number };
+
       setSearching(true);
       setMessage(null);
       try {
-        const ticket = await trackPublicReport(number);
+        const ticket = await trackPublicReport(query);
 
         if (ticket) {
           onAttemptMatched();
@@ -108,7 +116,7 @@ export function TicketSearch({
         setSearching(false);
       }
     },
-    [onAttemptFailed, onAttemptMatched]
+    [connected, identity, onAttemptFailed, onAttemptMatched]
   );
 
   // A report that was just sent comes with its own ticket number, so the
@@ -189,7 +197,7 @@ export function TicketSearch({
         </button>
       </form>
 
-      {PUBLIC_IDENTITY_CHECK_ENABLED && identity ? (
+      {connected && identity ? (
         <div className="pr-who">
           <User className="pr-ico" aria-hidden="true" />
           <span>
