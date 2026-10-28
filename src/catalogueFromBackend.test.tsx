@@ -12,9 +12,11 @@ import type {
   PopularDepartmentDto,
 } from './api/types';
 import type { Department } from './data/departments';
-import { LOAD_ERROR_MESSAGE } from './hooks/useCatalogue';
+import { LOAD_ERROR_MESSAGE, useDepartments } from './hooks/useCatalogue';
 import { CategoriesScreen } from './pages/PublicReport/components/CategoriesScreen';
 import { CategoryMenu } from './components/ReportForm/parts/CategoryMenu';
+import { ContactModal } from './pages/PublicReport/components/modals/ContactModal';
+import { EMPTY_CONTACT } from './pages/PublicReport/contact';
 import { IncidentCategories } from './pages/IncidentCategories/IncidentCategories';
 import { ReportForm } from './components/ReportForm/ReportForm';
 
@@ -87,13 +89,14 @@ interface BackendOptions {
   failDepartments?: boolean;
   failCampuses?: boolean;
   failPopular?: boolean;
+  departments?: DepartmentDto[];
 }
 
 function installBackend(options: BackendOptions = {}) {
   vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => {
     if (url === '/departments/') {
       if (options.failDepartments) throw new Error('Network Error');
-      return { data: DEPARTMENTS };
+      return { data: options.departments ?? DEPARTMENTS };
     }
     if (url === '/campuses/') {
       if (options.failCampuses) throw new Error('Network Error');
@@ -322,5 +325,114 @@ describe('failed requests show a retry instead of sample data', () => {
     const select = screen.getByLabelText(/Campus/) as HTMLSelectElement;
     expect(within(select).getAllByRole('option')).toHaveLength(1);
     expect(screen.queryByRole('option', { name: /Greenhill Kibuli/ })).toBeNull();
+  });
+});
+
+/** A `GET /departments/` row, plus the flag the backend may start sending. */
+type BackendRow = DepartmentDto & { allow_anonymous?: boolean };
+
+function backendRow(
+  id: number,
+  name: string,
+  allowAnonymous?: boolean
+): BackendRow {
+  return {
+    id,
+    name,
+    description: `${name} description`,
+    short_name: name,
+    tagline: `${name} tagline`,
+    about: `${name} about`,
+    allow_anonymous: allowAnonymous,
+  };
+}
+
+/** The contact pop-up opened for a team the real catalogue resolved. */
+function ContactStep({ name }: { name: string }) {
+  const { departments } = useDepartments();
+  const department = departments.find((row) => row.name === name);
+
+  return (
+    <ContactModal
+      contact={EMPTY_CONTACT}
+      errors={{}}
+      sending={false}
+      allowAnonymous={department?.allowAnonymous ?? false}
+      onTextChange={vi.fn()}
+      onConsentChange={vi.fn()}
+      onModeChange={vi.fn()}
+      onErrors={vi.fn()}
+      onSend={vi.fn()}
+      onBack={vi.fn()}
+    />
+  );
+}
+
+describe('the anonymous choice follows the backend department', () => {
+  const SENSITIVE: BackendRow[] = [
+    backendRow(1, 'Security'),
+    backendRow(2, 'Student Affairs'),
+    backendRow(3, 'ICT'),
+  ];
+
+  it('offers the choice for Security and Student Affairs', async () => {
+    installBackend({ departments: SENSITIVE });
+
+    const security = renderWithProviders(<ContactStep name="Security" />);
+    expect(
+      await screen.findByRole('radio', { name: /Stay anonymous/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: /Share my details/ })
+    ).toBeInTheDocument();
+    security.unmount();
+
+    renderWithProviders(<ContactStep name="Student Affairs" />);
+    expect(
+      await screen.findByRole('radio', { name: /Stay anonymous/ })
+    ).toBeInTheDocument();
+  });
+
+  it('offers no choice for ICT', async () => {
+    installBackend({ departments: SENSITIVE });
+
+    renderWithProviders(<ContactStep name="ICT" />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Stay anonymous/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /Share my details/ })).toBeNull();
+  });
+
+  it('uses allow_anonymous when the backend sends it', async () => {
+    installBackend({
+      departments: [backendRow(1, 'ICT', true), backendRow(2, 'Security', false)],
+    });
+
+    const ict = renderWithProviders(<ContactStep name="ICT" />);
+    expect(
+      await screen.findByRole('radio', { name: /Stay anonymous/ })
+    ).toBeInTheDocument();
+    ict.unmount();
+
+    renderWithProviders(<ContactStep name="Security" />);
+    expect(
+      await screen.findByRole('heading', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Stay anonymous/ })).toBeNull();
+  });
+
+  it('keeps the choice out of the staff form', async () => {
+    installBackend({ departments: SENSITIVE });
+
+    renderWithProviders(<ReportForm departmentId="1" />);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Report Incident' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Stay anonymous/)).toBeNull();
+    expect(screen.queryByText(/Share my details/)).toBeNull();
+    expect(screen.queryByRole('radio', { name: /anonymous/i })).toBeNull();
   });
 });

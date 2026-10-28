@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Menu } from 'lucide-react';
 import type { Department } from '../../data/departments';
 import { CREST_IMAGE } from './publicAssets';
-import { navKeyForScreen, PUBLIC_IDENTITY_CHECK_ENABLED, type InfoSheet, type PublicNavKey, type PublicScreen } from './constants';
+import { navKeyForScreen, type InfoSheet, type PublicNavKey, type PublicScreen } from './constants';
+import { usePublicIdentityCheck } from './hooks/usePublicIdentityCheck';
 import { useTrackSession } from './hooks/useTrackSession';
 import { usePublicSettings } from './settings';
 import type { TrackIdentity } from './tracking';
@@ -35,6 +36,8 @@ export default function PublicReport() {
     nonce: number;
   } | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  /** Whether the backend can check the answers from "Confirm it's you". */
+  const identityCheck = usePublicIdentityCheck();
   const track = useTrackSession();
   const { settings, change: changeSettings } = usePublicSettings();
 
@@ -43,21 +46,35 @@ export default function PublicReport() {
     menuButtonRef.current?.focus();
   }, []);
 
-  /** Opens the tracker, asking who is looking unless that is already settled. */
-  const openTrack = useCallback(
-    (ticketNumber?: string) => {
-      setTicketToTrack(ticketNumber ?? null);
-      if (PUBLIC_IDENTITY_CHECK_ENABLED && !track.identity) setIdentityOpen(true);
+  /**
+   * Opens the tracker. The "Confirm it's you" pop-up comes with it: once per
+   * visit while the check is not connected, and until the details are known
+   * once it is. Answering or skipping it leaves the ticket search on screen.
+   */
+  const goToTrack = useCallback(
+    (identity: TrackIdentity | null, ticketNumber: string | null) => {
+      if (identity) track.confirm(identity);
+      setTicketToTrack(ticketNumber);
       setScreen('track');
+
+      const known = identity ?? track.identity;
+      // A confirmed identity needs no pop-up; otherwise it is asked once a
+      // visit while the details cannot be checked, and until they are given
+      // when they can.
+      if (identityCheck ? !known : !track.promptSeen) setIdentityOpen(true);
     },
-    [track.identity]
+    [identityCheck, track]
   );
 
-  /** Opens the settings, asking who is looking unless that is settled. */
+  const openTrack = useCallback(
+    (ticketNumber?: string) => goToTrack(null, ticketNumber ?? null),
+    [goToTrack]
+  );
+
+  /** Opens the settings; nothing there needs to know who is looking. */
   const openSettings = useCallback(() => {
-    if (PUBLIC_IDENTITY_CHECK_ENABLED && !track.identity) setIdentityOpen(true);
     setScreen('settings');
-  }, [track.identity]);
+  }, []);
 
   /** The About links: show that section of the menu, in the drawer on phones. */
   const openInfo = useCallback((sheet: InfoSheet) => {
@@ -83,6 +100,16 @@ export default function PublicReport() {
 
   const confirmIdentity = (identity: TrackIdentity) => {
     track.confirm(identity);
+    setIdentityOpen(false);
+  };
+
+  /**
+   * "Skip and use my ticket number", and the same for "Continue" while the
+   * backend cannot check details yet: remember the pop-up was answered, so the
+   * search is shown straight away for the rest of the visit.
+   */
+  const skipIdentity = () => {
+    track.markPromptSeen();
     setIdentityOpen(false);
   };
 
@@ -151,9 +178,7 @@ export default function PublicReport() {
               }}
               onTrack={(identity, ticketNumber) => {
                 setDepartment(null);
-                if (identity) track.confirm(identity);
-                setTicketToTrack(ticketNumber);
-                setScreen('track');
+                goToTrack(identity, ticketNumber);
               }}
             />
           ) : null}
@@ -161,6 +186,7 @@ export default function PublicReport() {
           {screen === 'track' ? (
             <TrackScreen
               identity={track.identity}
+              connected={identityCheck}
               lockedUntil={track.lockedUntil}
               initialTicket={ticketToTrack ?? undefined}
               onConfirmIdentity={() => setIdentityOpen(true)}
@@ -200,8 +226,10 @@ export default function PublicReport() {
 
       {identityOpen ? (
         <ConfirmIdentityModal
+          connected={identityCheck}
           initialMode={track.identity?.mode ?? 'named'}
           onConfirm={confirmIdentity}
+          onSkip={skipIdentity}
           onCancel={() => setIdentityOpen(false)}
         />
       ) : null}

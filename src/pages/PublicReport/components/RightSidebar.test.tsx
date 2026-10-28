@@ -1,4 +1,4 @@
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -59,6 +59,15 @@ describe('RightSidebar', () => {
     for (const label of ['Report an incident', 'Track your report', 'Settings']) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
+  });
+
+  it('lists no notification settings', () => {
+    renderSidebar();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+
+    expect(within(nav).getAllByRole('button')).toHaveLength(3);
+    expect(within(nav).queryByRole('button', { name: /notification/i })).toBeNull();
+    expect(screen.queryByText(/notification/i)).toBeNull();
   });
 
   it('marks only the active destination as current', () => {

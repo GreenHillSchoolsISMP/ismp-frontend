@@ -37,8 +37,14 @@ export type IdentityField = 'name' | 'phone' | 'code';
 
 export type IdentityErrors = Partial<Record<IdentityField, string>>;
 
-/** Ticket numbers as the confirmation pop-up prints them. */
-export const TICKET_PATTERN = /^INC-\d{4}-\d{4}$/;
+/** The shape of the ticket numbers the backend mints. */
+export const TICKET_EXAMPLE = 'INC-20261028-0016';
+
+/**
+ * A prefix (INC or REQ), the day it was opened as eight digits, then the
+ * number of the day, which the backend pads to at least four digits.
+ */
+export const TICKET_PATTERN = /^(?:INC|REQ)-\d{8}-\d{4,}$/;
 
 /** Six letters or digits, the shape of a tracking code. */
 export const TRACKING_CODE_PATTERN = /^[A-Za-z0-9]{6}$/;
@@ -49,8 +55,10 @@ export const MAX_TRACK_ATTEMPTS = 5;
 /** How long the pause lasts after the last allowed attempt. */
 export const TRACK_LOCK_MINUTES = 15;
 
-export const TICKET_FORMAT_MESSAGE =
-  'Ticket numbers look like INC-2026-0317. Please check and try again.';
+export const TICKET_FORMAT_MESSAGE = `Ticket numbers look like ${TICKET_EXAMPLE}. Please check and try again.`;
+
+/** What the ticket box says before anything is typed. */
+export const TICKET_PLACEHOLDER = `Ticket number, e.g. ${TICKET_EXAMPLE}`;
 
 /** The one message a wrong ticket or wrong details both get, on purpose. */
 export const TICKET_MISMATCH_MESSAGE =
@@ -66,6 +74,11 @@ export const TRACK_FAILED_MESSAGE =
 /** Ticket numbers are matched without spaces or lower case. */
 export function normaliseTicket(value: string): string {
   return value.trim().toUpperCase();
+}
+
+/** True when what was typed could be a ticket the backend knows. */
+export function looksLikeTicket(value: string): boolean {
+  return TICKET_PATTERN.test(normaliseTicket(value));
 }
 
 /**
@@ -126,8 +139,8 @@ export function identityFromReceipt(
 
 /**
  * The ticket number with the proof of identity, as every protected request
- * carries them. Shared by the tracker and the notification settings screen so
- * the two can never ask for the same report in different words.
+ * carries them, so the tracker can never ask for the same report in a
+ * different way from the rest of the page.
  */
 export function trackQuery(
   identity: TrackIdentity,

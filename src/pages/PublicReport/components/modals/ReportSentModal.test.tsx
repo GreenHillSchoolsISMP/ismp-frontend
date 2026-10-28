@@ -4,7 +4,7 @@ import type { PublicReportReceipt } from '../../../../api/publicReport';
 import { ReportSentModal } from './ReportSentModal';
 
 const NAMED: PublicReportReceipt = {
-  ticketNumber: 'INC-2026-0317',
+  ticketNumber: 'INC-20261028-0016',
   trackingCode: null,
   departmentName: 'Security',
   anonymous: false,
@@ -76,7 +76,7 @@ describe('ReportSentModal', () => {
     renderSent();
 
     expect(screen.getByText('Ticket number')).toBeInTheDocument();
-    expect(screen.getByText('INC-2026-0317')).toBeInTheDocument();
+    expect(screen.getByText('INC-20261028-0016')).toBeInTheDocument();
   });
 
   it('copies the ticket number and says so', async () => {
@@ -84,12 +84,12 @@ describe('ReportSentModal', () => {
     renderSent();
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Copy ticket number INC-2026-0317' })
+      screen.getByRole('button', { name: 'Copy ticket number INC-20261028-0016' })
     );
 
-    expect(writeText).toHaveBeenCalledWith('INC-2026-0317');
+    expect(writeText).toHaveBeenCalledWith('INC-20261028-0016');
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'INC-2026-0317 copied.'
+      'INC-20261028-0016 copied.'
     );
   });
 
@@ -98,11 +98,11 @@ describe('ReportSentModal', () => {
     renderSent();
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Copy ticket number INC-2026-0317' })
+      screen.getByRole('button', { name: 'Copy ticket number INC-20261028-0016' })
     );
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Couldn’t copy. Please write down INC-2026-0317.'
+      'Couldn’t copy. Please write down INC-20261028-0016.'
     );
   });
 
@@ -136,7 +136,7 @@ describe('ReportSentModal', () => {
 
     expect(screen.getByText('Tracking code')).toBeInTheDocument();
     expect(screen.getByText('K7M2QP')).toBeInTheDocument();
-    expect(screen.getByText('INC-2026-0317')).toBeInTheDocument();
+    expect(screen.getByText('INC-20261028-0016')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(2);
   });
 
@@ -191,7 +191,7 @@ describe('ReportSentModal', () => {
     renderSent(ANONYMOUS);
 
     expect(
-      screen.getByRole('button', { name: 'Copy ticket number INC-2026-0317' })
+      screen.getByRole('button', { name: 'Copy ticket number INC-20261028-0016' })
     ).toHaveFocus();
   });
 });

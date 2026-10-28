@@ -1,15 +1,10 @@
-import type { AxiosResponse } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiClient } from "./client";
 import { submitIncident, trackTicket } from "./ismp";
 import type { IncidentDto, TrackTicketDto } from "./types";
 import {
   failureMessage,
-  getPublicNotificationSettings,
-  savePublicNotificationSettings,
   submitPublicReport,
   trackPublicReport,
-  type NotificationPrefs,
   type PublicReportFields,
 } from "./publicReport";
 
@@ -59,19 +54,11 @@ const CREATED: IncidentDto = {
   description: "A laptop went missing from the desk.",
   priority: "P2",
   sla: "24 hours",
-  ticket_number: "INC-2026-0007",
+  ticket_number: "INC-20261028-0007",
   status: "Pending",
   created_at: "2026-10-01T09:31:00.000Z",
   attachment_count: 0,
 };
-
-function reply(data: unknown) {
-  return { data } as unknown as AxiosResponse<unknown>;
-}
-
-function postReturns(data: unknown) {
-  return vi.spyOn(apiClient, "post").mockResolvedValue(reply(data));
-}
 
 function incidentCreated() {
   return vi.mocked(submitIncident).mockResolvedValue(CREATED);
@@ -175,7 +162,7 @@ describe("submitPublicReport", () => {
     const receipt = await submitPublicReport(NAMED);
 
     expect(receipt).toEqual({
-      ticketNumber: "INC-2026-0007",
+      ticketNumber: "INC-20261028-0007",
       trackingCode: null,
       departmentName: "Security",
       anonymous: false,
@@ -204,7 +191,7 @@ describe("submitPublicReport", () => {
     const receipt = await submitPublicReport(ANONYMOUS);
 
     expect(receipt).toMatchObject({
-      ticketNumber: "INC-2026-0007",
+      ticketNumber: "INC-20261028-0007",
       anonymous: true,
     });
   });
@@ -222,7 +209,7 @@ describe("submitPublicReport", () => {
 
 /** The tracked report the backend answers with. */
 const TRACKED: TrackTicketDto = {
-  ticket_number: "INC-2026-0317",
+  ticket_number: "INC-20261028-0016",
   title: "Theft at Block B",
   status: "Pending Parts",
   progress_message: "Waiting for the new lock to arrive.",
@@ -238,17 +225,17 @@ describe("trackPublicReport", () => {
   it("asks the tracking endpoint for the ticket number it was given", async () => {
     vi.mocked(trackTicket).mockResolvedValue(TRACKED);
 
-    await trackPublicReport("INC-2026-0317");
+    await trackPublicReport({ ticketNumber: "INC-20261028-0016" });
 
     expect(trackTicket).toHaveBeenCalledTimes(1);
-    expect(trackTicket).toHaveBeenCalledWith("INC-2026-0317");
+    expect(trackTicket).toHaveBeenCalledWith("INC-20261028-0016");
   });
 
   it("reads out only the fields the public page shows", async () => {
     vi.mocked(trackTicket).mockResolvedValue(TRACKED);
 
-    await expect(trackPublicReport("INC-2026-0317")).resolves.toEqual({
-      ticketNumber: "INC-2026-0317",
+    await expect(trackPublicReport({ ticketNumber: "INC-20261028-0016" })).resolves.toEqual({
+      ticketNumber: "INC-20261028-0016",
       title: "Theft at Block B",
       status: "Pending Parts",
       progressMessage: "Waiting for the new lock to arrive.",
@@ -262,10 +249,23 @@ describe("trackPublicReport", () => {
   it("leaves priority and SLA behind", async () => {
     vi.mocked(trackTicket).mockResolvedValue(TRACKED);
 
-    const ticket = await trackPublicReport("INC-2026-0317");
+    const ticket = await trackPublicReport({ ticketNumber: "INC-20261028-0016" });
 
     expect(ticket).not.toHaveProperty("priority");
     expect(ticket).not.toHaveProperty("sla");
+  });
+
+  it("sends only the ticket number until the backend can check the details", async () => {
+    vi.mocked(trackTicket).mockResolvedValue(TRACKED);
+
+    await trackPublicReport({
+      ticketNumber: "INC-20261028-0016",
+      name: "Mary Nakimuli",
+      phone: "+256772123456",
+    });
+
+    expect(trackTicket).toHaveBeenCalledTimes(1);
+    expect(trackTicket).toHaveBeenCalledWith("INC-20261028-0016");
   });
 
   it("says nothing matched when the ticket is not known", async () => {
@@ -274,7 +274,7 @@ describe("trackPublicReport", () => {
       response: { status: 404, data: {} },
     });
 
-    await expect(trackPublicReport("INC-2026-0000")).resolves.toBeNull();
+    await expect(trackPublicReport({ ticketNumber: "INC-20261028-0000" })).resolves.toBeNull();
   });
 
   it("passes a server failure back to the caller", async () => {
@@ -283,7 +283,7 @@ describe("trackPublicReport", () => {
       response: { status: 500, data: { detail: "Server error." } },
     });
 
-    await expect(trackPublicReport("INC-2026-0317")).rejects.toMatchObject({
+    await expect(trackPublicReport({ ticketNumber: "INC-20261028-0016" })).rejects.toMatchObject({
       status: 500,
     });
   });
@@ -303,209 +303,5 @@ describe("failureMessage", () => {
     expect(failureMessage({ message: "   " })).toBe(
       "Your report could not be sent. Check your connection and try again."
     );
-  });
-});
-
-const SWITCHES: NotificationPrefs = {
-  sms: true,
-  whatsapp: false,
-  email: true,
-  status: true,
-  info: false,
-  resolved: true,
-};
-
-describe("getPublicNotificationSettings", () => {
-  it("asks for one report's settings with the confirmed details", async () => {
-    const post = postReturns({
-      ticket_number: "INC-2026-0317",
-      phone: "+256 772 ••• 456",
-      email: "mary@example.com",
-      prefs: SWITCHES,
-    });
-
-    const outcome = await getPublicNotificationSettings({
-      ticketNumber: "INC-2026-0317",
-      name: "Mary Nakimuli",
-      phone: "+256772123456",
-    });
-
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(post.mock.calls[0][0]).toBe("/incidents/notification-settings/");
-    expect(post.mock.calls[0][1]).toEqual({
-      ticket_number: "INC-2026-0317",
-      name: "Mary Nakimuli",
-      phone: "+256772123456",
-    });
-    expect(outcome).toEqual({
-      status: "found",
-      settings: {
-        phone: "+256 772 ••• 456",
-        hasEmail: true,
-        prefs: SWITCHES,
-      },
-    });
-  });
-
-  it("reads a reply that carries the switches on their own", async () => {
-    postReturns({ found: true, settings: { has_email: true, sms: false } });
-
-    const outcome = await getPublicNotificationSettings({
-      ticketNumber: "INC-2026-0317",
-      trackingCode: "K7P2QX",
-    });
-
-    expect(outcome).toEqual({
-      status: "found",
-      settings: {
-        phone: null,
-        hasEmail: true,
-        prefs: { ...SWITCHES, sms: false, info: true },
-      },
-    });
-  });
-
-  it("leaves email off when no address was given", async () => {
-    postReturns({ has_email: false, prefs: { email: true, sms: true } });
-
-    const outcome = await getPublicNotificationSettings({
-      ticketNumber: "INC-2026-0317",
-      name: "Mary Nakimuli",
-      phone: "+256772123456",
-    });
-
-    expect(outcome.status === "found" && outcome.settings.prefs).toEqual({
-      ...SWITCHES,
-      email: false,
-      info: true,
-    });
-  });
-
-  it("says nothing matched when the answer holds no settings", async () => {
-    postReturns({ found: true });
-
-    await expect(
-      getPublicNotificationSettings({ ticketNumber: "INC-2026-0000" })
-    ).resolves.toEqual({ status: "not-found" });
-  });
-
-  it("says the feature is not available yet when the endpoint is missing", async () => {
-    vi.spyOn(apiClient, "post").mockRejectedValue({
-      isAxiosError: true,
-      response: { status: 404, data: {} },
-    });
-
-    await expect(
-      getPublicNotificationSettings({ ticketNumber: "INC-2026-0317" })
-    ).resolves.toEqual({ status: "unavailable" });
-  });
-
-  it("passes a server failure back to the caller", async () => {
-    vi.spyOn(apiClient, "post").mockRejectedValue({
-      isAxiosError: true,
-      response: { status: 500, data: { detail: "Server error." } },
-    });
-
-    await expect(
-      getPublicNotificationSettings({ ticketNumber: "INC-2026-0317" })
-    ).rejects.toMatchObject({ status: 500 });
-  });
-
-  it("never invents settings, even in development", async () => {
-    vi.stubEnv("DEV", true);
-    const post = postReturns({
-      has_email: true,
-      prefs: { ...SWITCHES, whatsapp: true },
-    });
-
-    const outcome = await getPublicNotificationSettings({
-      ticketNumber: "INC-2026-0317",
-      trackingCode: "K7P2QX",
-    });
-
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(post.mock.calls[0][1]).toEqual({
-      ticket_number: "INC-2026-0317",
-      tracking_code: "K7P2QX",
-    });
-    expect(outcome.status === "found" && outcome.settings.prefs).toEqual({
-      ...SWITCHES,
-      whatsapp: true,
-    });
-  });
-});
-
-describe("savePublicNotificationSettings", () => {
-  it("sends the whole set of switches in one request", async () => {
-    const post = postReturns({ saved: true });
-
-    const outcome = await savePublicNotificationSettings(
-      { ticketNumber: "INC-2026-0317", name: "Mary Nakimuli", phone: "+256772123456" },
-      SWITCHES
-    );
-
-    expect(post.mock.calls[0][0]).toBe("/incidents/notification-settings/save/");
-    expect(post.mock.calls[0][1]).toEqual({
-      ticket_number: "INC-2026-0317",
-      name: "Mary Nakimuli",
-      phone: "+256772123456",
-      prefs: SWITCHES,
-    });
-    expect(outcome).toEqual({ status: "saved", prefs: SWITCHES });
-  });
-
-  it("keeps what the server stored when it echoes the settings back", async () => {
-    postReturns({ has_email: true, prefs: { ...SWITCHES, whatsapp: true } });
-
-    await expect(
-      savePublicNotificationSettings(
-        { ticketNumber: "INC-2026-0317", trackingCode: "K7P2QX" },
-        SWITCHES
-      )
-    ).resolves.toEqual({
-      status: "saved",
-      prefs: { ...SWITCHES, whatsapp: true },
-    });
-  });
-
-  it("says the feature is not available yet when the endpoint is missing", async () => {
-    vi.spyOn(apiClient, "post").mockRejectedValue({
-      isAxiosError: true,
-      response: { status: 404, data: {} },
-    });
-
-    await expect(
-      savePublicNotificationSettings(
-        { ticketNumber: "INC-2026-0317", trackingCode: "K7P2QX" },
-        SWITCHES
-      )
-    ).resolves.toEqual({ status: "unavailable" });
-  });
-
-  it("says nothing matched when the report is not theirs", async () => {
-    vi.spyOn(apiClient, "post").mockRejectedValue({
-      isAxiosError: true,
-      response: { status: 403, data: {} },
-    });
-
-    await expect(
-      savePublicNotificationSettings(
-        { ticketNumber: "INC-2026-0317", name: "Nobody", phone: "+256772123456" },
-        SWITCHES
-      )
-    ).resolves.toEqual({ status: "not-found" });
-  });
-
-  it("saves through the server, even in development", async () => {
-    vi.stubEnv("DEV", true);
-    const post = postReturns({});
-
-    await expect(
-      savePublicNotificationSettings(
-        { ticketNumber: "INC-2026-0317", trackingCode: "K7P2QX" },
-        SWITCHES
-      )
-    ).resolves.toEqual({ status: "saved", prefs: SWITCHES });
-    expect(post).toHaveBeenCalledTimes(1);
   });
 });
