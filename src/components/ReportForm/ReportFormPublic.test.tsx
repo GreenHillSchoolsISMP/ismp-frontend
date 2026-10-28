@@ -391,6 +391,60 @@ describe("ReportForm part moves", () => {
     expect(screen.queryByLabelText("Location")).toBeNull();
   });
 
+  it("moves on a moment after the last dropdown is answered", () => {
+    vi.useFakeTimers();
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText("Incident Title"), {
+      target: { value: "Socket sparking" },
+    });
+    fireEvent.change(screen.getByLabelText("Subcategory"), {
+      target: { value: "1" },
+    });
+    // The campus is the last answer and it comes from a dropdown.
+    fireEvent.change(screen.getByLabelText("Campus"), {
+      target: { value: "1" },
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(299);
+    });
+    expect(screen.queryByLabelText("Location")).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByLabelText("Location")).toBeInTheDocument();
+  });
+
+  it("waits for a pause in typing when the title is answered last", () => {
+    vi.useFakeTimers();
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText("Subcategory"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText("Campus"), {
+      target: { value: "1" },
+    });
+    tick(2);
+    expect(screen.queryByLabelText("Location")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Incident Title"), {
+      target: { value: "Socket sparking" },
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(799);
+    });
+    expect(screen.queryByLabelText("Location")).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByLabelText("Location")).toBeInTheDocument();
+  });
+
   it("moves by itself only once and leaves the arrows in charge", () => {
     vi.useFakeTimers();
     renderForm();

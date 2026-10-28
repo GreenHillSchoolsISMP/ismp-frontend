@@ -86,11 +86,3 @@ export const PUBLIC_IDENTITY_CHECK_ENABLED = false;
  * the backend ships the endpoints behind it.
  */
 export const PUBLIC_NOTIFICATIONS_ENABLED = false;
-
-/** How many of the five required details are already filled in. */
-export function filledCount(draft: ReportDraft): number {
-  return (
-    PART_ONE_FIELDS.filter((field) => isFieldFilled(field, draft)).length +
-    PART_TWO_FIELDS.filter((field) => isFieldFilled(field, draft)).length
-  );
-}

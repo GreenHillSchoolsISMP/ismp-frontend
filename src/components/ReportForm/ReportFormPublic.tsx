@@ -16,7 +16,7 @@ import {
 } from '../../hooks/useCatalogue';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import {
-  filledCount,
+  isFieldFilled,
   PART_ONE_FIELDS,
   PART_TWO_FIELDS,
   REPORT_FIELD_COUNT,
@@ -51,7 +51,8 @@ import { CategoryMenu } from './parts/CategoryMenu';
 import { FieldError, invalidProps } from './parts/fieldState';
 import { ProgressBar } from './parts/ProgressBar';
 import { incidentTitlePlaceholder } from './titlePlaceholder';
-import { PART_MOVE_DELAY_MS } from './partMove';
+import { moveDelay } from './partMove';
+import { countProgress, type ProgressField } from './progress';
 import {
   flattenGroups,
   groupSubcategories,
@@ -104,6 +105,13 @@ export function ReportFormPublic({
   const [errors, setErrors] = useState<IncidentFormErrors>({});
   const [files, setFiles] = useState<File[]>([]);
   const [part, setPart] = useState<ReportPart>(1);
+  /**
+   * The details the person has answered themselves. Anything already filled in
+   * when the form opened is not counted until it appears here.
+   */
+  const [confirmedFields, setConfirmedFields] = useState<
+    ReadonlySet<ProgressField>
+  >(() => new Set());
   /** What the live region reads out when the form changes part. */
   const [partNotice, setPartNotice] = useState('');
   const [completeOpen, setCompleteOpen] = useState(false);
@@ -132,7 +140,13 @@ export function ReportFormPublic({
   const campuses = useCampuses({ allowFallback: false });
   const { state: locationState, request: requestLocation } = useGeolocation();
 
-  const filled = useMemo(() => filledCount(draft), [draft]);
+  // An answer already there when the form opened (a campus the page handed
+  // over, say) is not counted until the person touches it or the rest of its
+  // part is in, so the bar starts at 0%.
+  const filled = useMemo(
+    () => countProgress((field) => isFieldFilled(field, draft), confirmedFields),
+    [draft, confirmedFields]
+  );
   const allFilled = filled === REPORT_FIELD_COUNT;
 
   /**
@@ -197,20 +211,30 @@ export function ReportFormPublic({
 
   /**
    * Every answer restarts the wait, so part 1 only walks on to part 2 once the
-   * person has stopped answering, and only the first time. The arrows work
+   * person has stopped answering, and only the first time. A choice from a
+   * dropdown is complete at once; typing has to pause first. The arrows work
    * straight away.
    */
-  const scheduleMove = useCallback(() => {
-    if (movedByItself.current) return;
-    if (moveTimer.current !== null) window.clearTimeout(moveTimer.current);
-    moveTimer.current = window.setTimeout(() => {
-      moveTimer.current = null;
-      if (Object.keys(collectErrors(1, latestDraft.current)).length > 0) return;
-      movedByItself.current = true;
-      setPart(2);
-      setPartNotice('Part 2 of 2');
-    }, PART_MOVE_DELAY_MS);
-  }, []);
+  const scheduleMove = useCallback(
+    (answered: 'dropdown' | 'typing') => {
+      if (movedByItself.current) return;
+      if (moveTimer.current !== null) window.clearTimeout(moveTimer.current);
+      moveTimer.current = window.setTimeout(() => {
+        moveTimer.current = null;
+        if (Object.keys(collectErrors(1, latestDraft.current)).length > 0) return;
+        movedByItself.current = true;
+        setPart(2);
+        setPartNotice('Part 2 of 2');
+      }, moveDelay(answered));
+    },
+    []
+  );
+
+  /** Marks a detail as answered by the person, so the bar can count it. */
+  const confirmField = (field: ProgressField) =>
+    setConfirmedFields((current) =>
+      current.has(field) ? current : new Set(current).add(field)
+    );
 
   const chooseOption = useCallback(
     (field: 'subcategory' | 'campus', value: string) => {
@@ -219,8 +243,9 @@ export function ReportFormPublic({
           ? { ...current, subcategory: value }
           : { ...current, campus: value }
       );
+      confirmField(field);
       clearError(field);
-      scheduleMove();
+      scheduleMove('dropdown');
     },
     [scheduleMove]
   );
@@ -232,6 +257,12 @@ export function ReportFormPublic({
   const changeDepartment = (next: Department) => {
     setPickedDepartment(next);
     setDraft((current) => ({ ...current, subcategory: '' }));
+    setConfirmedFields((current) => {
+      if (!current.has('subcategory')) return current;
+      const next = new Set(current);
+      next.delete('subcategory');
+      return next;
+    });
     clearError('subcategory');
     // A team that does not take anonymous reports cannot be left on that mode.
     if (!next.allowAnonymous) {
@@ -242,19 +273,22 @@ export function ReportFormPublic({
   const updateTitle = useCallback(
     (value: string) => {
       setDraft((current) => ({ ...current, title: value }));
+      confirmField('title');
       clearError('title');
-      scheduleMove();
+      scheduleMove('typing');
     },
     [scheduleMove]
   );
 
   const updateLocation = useCallback((value: string) => {
     setDraft((current) => ({ ...current, location: value }));
+    confirmField('location');
     clearError('location');
   }, []);
 
   const updateDescription = useCallback((value: string) => {
     setDraft((current) => ({ ...current, description: value }));
+    confirmField('description');
     clearError('description');
   }, []);
 
@@ -434,6 +468,7 @@ export function ReportFormPublic({
     setContact(EMPTY_CONTACT);
     setContactErrors({});
     setSendError(null);
+    setConfirmedFields(new Set());
     movedByItself.current = false;
     if (moveTimer.current !== null) {
       window.clearTimeout(moveTimer.current);

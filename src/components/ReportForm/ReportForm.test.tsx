@@ -850,18 +850,19 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm();
 
-      // The first campus is preselected as soon as the list arrives: one of five.
-      await waitFor(() =>
-        expect(progress()).toHaveAttribute("aria-valuenow", "20")
-      );
+      // The first campus is preselected as soon as the list arrives, but the
+      // person has not touched it yet: the bar still opens at zero.
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
       // Whitespace alone is not a filled title.
       fireEvent.change(titleInput(), { target: { value: "   " } });
-      expect(progress()).toHaveAttribute("aria-valuenow", "20");
+      expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
       fireEvent.change(titleInput(), { target: { value: "Broken projector" } });
-      expect(progress()).toHaveAttribute("aria-valuenow", "40");
+      expect(progress()).toHaveAttribute("aria-valuenow", "20");
 
+      // The last part-1 answer brings the campus that was already there with it.
       await chooseSubcategory(user, "101");
       expect(progress()).toHaveAttribute("aria-valuenow", "60");
 
@@ -886,7 +887,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await waitFor(() =>
-        expect(progress()).toHaveTextContent(/1 of 5 fields complete/i)
+        expect(progress()).toHaveTextContent(/0 of 5 fields complete/i)
       );
 
       await answerPartOne(user);
@@ -895,6 +896,77 @@ describe("Incident Report Form", () => {
       expect(
         screen.getByRole("button", { name: /submit incident/i })
       ).toHaveAttribute("type", "submit");
+    });
+
+    it("starts the bar at zero even with the campus the account already has", async () => {
+      renderForm();
+
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+
+      expect(progress()).toHaveAttribute("aria-valuenow", "0");
+      expect(progress()).toHaveTextContent(
+        /part 1 of 2 · 0 of 5 fields complete/i
+      );
+    });
+
+    it("counts the campus already there once the rest of part 1 is answered", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+
+      await user.type(titleInput(), "Broken projector");
+      expect(progress()).toHaveAttribute("aria-valuenow", "20");
+
+      // The subcategory is the last part-1 answer, so the campus that was
+      // already on the form is counted with it.
+      await chooseSubcategory(user, "101");
+      expect(progress()).toHaveAttribute("aria-valuenow", "60");
+      expect(progress()).toHaveTextContent(/3 of 5 fields complete/i);
+    });
+
+    it("moves on a moment after the last dropdown is answered", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      await user.type(titleInput(), "Broken projector");
+
+      await user.selectOptions(subcategorySelect(), "101");
+      const answered = Date.now();
+
+      expect(
+        await screen.findByRole(
+          "textbox",
+          { name: /^location/i },
+          { timeout: 3000 }
+        )
+      ).toBeInTheDocument();
+      // A choice from a dropdown is complete at once: a third of a second,
+      // not the pause typing gets.
+      expect(Date.now() - answered).toBeLessThan(650);
+    });
+
+    it("waits for a pause in typing when the title is answered last", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      await chooseSubcategory(user, "101");
+
+      // Without a title there is nothing to move on to yet.
+      expect(progress()).toHaveTextContent(/part 1 of 2/i);
+
+      fireEvent.change(titleInput(), { target: { value: "Broken projector" } });
+      const answered = Date.now();
+
+      const location = await screen.findByRole(
+        "textbox",
+        { name: /^location/i },
+        { timeout: 3000 }
+      );
+      const waited = Date.now() - answered;
+
+      expect(location).toBeInTheDocument();
+      expect(waited).toBeGreaterThanOrEqual(600);
+      expect(waited).toBeLessThan(2500);
     });
 
     it("opens on part 1 and only shows the part-1 fields", async () => {

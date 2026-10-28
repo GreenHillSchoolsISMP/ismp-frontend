@@ -48,7 +48,8 @@ import { ProgressBar } from "./parts/ProgressBar";
 import { CategoryMenu } from "./parts/CategoryMenu";
 import { invalidProps } from "./parts/fieldState";
 import { incidentTitlePlaceholder } from "./titlePlaceholder";
-import { PART_MOVE_DELAY_MS } from "./partMove";
+import { moveDelay } from "./partMove";
+import { countProgress, type ProgressField } from "./progress";
 import { groupSubcategories } from "./subcategoryGroups";
 import {
   collectErrors as collectFieldErrors,
@@ -212,6 +213,13 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   /** The form is asked in two parts; part 1 opens first. */
   const [part, setPart] = useState<1 | 2>(1);
+  /**
+   * The details the person has answered themselves. Anything already filled in
+   * when the form opened is not counted until it appears here.
+   */
+  const [confirmedFields, setConfirmedFields] = useState<
+    ReadonlySet<ProgressField>
+  >(() => new Set());
   /** Field to focus once the next part renders; null lands on its first field. */
   const focusAfterRender = useRef<string | null>(null);
   /** What the live region reads out after a part change. */
@@ -289,6 +297,25 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   );
 
   /* ----------------------------------------------------------- event handlers */
+  /** The progress slot an answer belongs to, if it is one the bar counts. */
+  const progressFieldFor = (name: string): ProgressField | null => {
+    if (name === "subcategory" || name === "category") return "subcategory";
+    if (
+      name === "title" ||
+      name === "campus" ||
+      name === "location" ||
+      name === "description"
+    )
+      return name;
+    return null;
+  };
+
+  /** Marks a detail as answered by the person, so the bar can count it. */
+  const confirmField = (field: ProgressField) =>
+    setConfirmedFields((prev) =>
+      prev.has(field) ? prev : new Set(prev).add(field)
+    );
+
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
@@ -318,17 +345,25 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setCharCount(value.length);
     }
 
-    // Every keystroke restarts the wait, so part 1 only moves on once the
-    // person has stopped answering, and only the first time.
+    // Whatever the person answered themselves counts on the progress bar.
+    const progressField = progressFieldFor(name);
+    if (progressField) confirmField(progressField);
+
+    // Every answer restarts the wait, so part 1 only moves on once the person
+    // has stopped answering, and only the first time. A choice from a dropdown
+    // is complete at once; typing has to pause first.
     if (part !== 1 || movedByItself.current) return;
     if (moveTimer.current) clearTimeout(moveTimer.current);
+    const wait = moveDelay(
+      e.target instanceof HTMLSelectElement ? "dropdown" : "typing"
+    );
     moveTimer.current = setTimeout(() => {
       moveTimer.current = null;
       if (Object.keys(collectErrors(1, latestData.current)).length > 0) return;
       movedByItself.current = true;
       setPart(2);
       setPartNotice("Part 2 of 2");
-    }, PART_MOVE_DELAY_MS);
+    }, wait);
   };
 
   /**
@@ -434,6 +469,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setCharCount(0);
       setErrors({});
       setAttachmentError(null);
+      setConfirmedFields(new Set());
       movedByItself.current = false;
       setPart(1);
     }  catch (error) {
@@ -468,14 +504,21 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   };
 
   // Mirrors the checks in collectErrors() so the progress bar only counts a
-  // detail once it would actually pass.
-  const filledCount = [
-    formData.title.trim().length > 0,
-    mode === "service" ? formData.category !== "" : formData.subcategory !== "",
-    formData.campus !== "",
-    formData.location.trim().length > 0,
-    formData.description.trim().length > 0,
-  ].filter(Boolean).length;
+  // detail once it would actually pass, and only counts a pre-filled answer
+  // once the person has touched it or the rest of its part is in.
+  const filledCount = countProgress(
+    (field) => {
+      if (field === "title") return formData.title.trim().length > 0;
+      if (field === "subcategory")
+        return mode === "service"
+          ? formData.category !== ""
+          : formData.subcategory !== "";
+      if (field === "campus") return formData.campus !== "";
+      if (field === "location") return formData.location.trim().length > 0;
+      return formData.description.trim().length > 0;
+    },
+    confirmedFields
+  );
 
   const partOneReady = Object.keys(collectErrors(1)).length === 0;
   // Nothing is left to ask: the progress line gives way to the green pill.
