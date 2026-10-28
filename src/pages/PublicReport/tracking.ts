@@ -139,8 +139,8 @@ export function identityFromReceipt(
 
 /**
  * The ticket number with the proof of identity, as every protected request
- * carries them. Shared by the tracker and the notification settings screen so
- * the two can never ask for the same report in different words.
+ * carries them, so the tracker can never ask for the same report in a
+ * different way from the rest of the page.
  */
 export function trackQuery(
   identity: TrackIdentity,

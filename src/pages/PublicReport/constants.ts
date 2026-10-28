@@ -75,10 +75,3 @@ export function isFieldFilled(field: ReportField, draft: ReportDraft): boolean {
   if (field === 'campus') return draft.campus.length > 0;
   return draft.subcategory.length > 0;
 }
-
-/**
- * While false, the "Notifications" section of Settings shows a short "coming
- * soon" note instead of the switches, and the settings card stays in the code
- * for the day the backend ships the endpoints behind it.
- */
-export const PUBLIC_NOTIFICATIONS_ENABLED = false;

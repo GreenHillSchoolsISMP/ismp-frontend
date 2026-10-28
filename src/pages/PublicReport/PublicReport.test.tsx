@@ -156,6 +156,22 @@ describe('Public report drawer', () => {
     );
   });
 
+  it('offers no notification settings anywhere on the page', async () => {
+    const user = userEvent.setup();
+    renderPublicReport();
+
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+
+    expect(within(nav).queryByRole('button', { name: /notification/i })).toBeNull();
+    expect(screen.queryByText(/notification/i)).toBeNull();
+
+    await user.click(within(nav).getByRole('button', { name: 'Settings' }));
+
+    expect(screen.queryByText(/notification/i)).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+
   it('applies the chosen appearance to the whole page at once', async () => {
     const user = userEvent.setup();
     const { unmount } = renderPublicReport();
