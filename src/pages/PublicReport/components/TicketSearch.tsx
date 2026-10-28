@@ -16,9 +16,10 @@ import { PUBLIC_IDENTITY_CHECK_ENABLED } from '../constants';
 import {
   TICKET_FORMAT_MESSAGE,
   TICKET_MISMATCH_MESSAGE,
-  TICKET_PATTERN,
+  TICKET_PLACEHOLDER,
   TRACK_FAILED_MESSAGE,
   TRACK_LOCKED_MESSAGE,
+  looksLikeTicket,
   normaliseTicket,
   type TrackIdentity,
 } from '../tracking';
@@ -78,7 +79,7 @@ export function TicketSearch({
       const number = normaliseTicket(raw);
       setTicket(number);
 
-      if (!TICKET_PATTERN.test(number)) {
+      if (!looksLikeTicket(number)) {
         setResult(null);
         setMessage(TICKET_FORMAT_MESSAGE);
         return;
@@ -169,7 +170,7 @@ export function TicketSearch({
               id={inputId}
               name="ticket"
               autoComplete="off"
-              placeholder="Ticket number, e.g. INC-2026-0317"
+              placeholder={TICKET_PLACEHOLDER}
               value={ticket}
               disabled={locked}
               onChange={(event) => setTicket(event.target.value)}

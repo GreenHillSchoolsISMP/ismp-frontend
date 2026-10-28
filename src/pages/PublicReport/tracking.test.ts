@@ -4,6 +4,7 @@ import {
   canonicalStatus,
   identityFromDraft,
   identityFromReceipt,
+  looksLikeTicket,
   normaliseTicket,
   stageOf,
 } from './tracking';
@@ -20,7 +21,7 @@ const CONTACT: ContactDraft = {
 };
 
 const NAMED_RECEIPT = {
-  ticketNumber: 'INC-2026-0317',
+  ticketNumber: 'INC-20261028-0016',
   trackingCode: null,
   departmentName: 'Security',
   anonymous: false,
@@ -28,7 +29,31 @@ const NAMED_RECEIPT = {
 
 describe('normaliseTicket', () => {
   it('trims and uppercases what was typed', () => {
-    expect(normaliseTicket('  inc-2026-0317 ')).toBe('INC-2026-0317');
+    expect(normaliseTicket('  inc-20261028-0016 ')).toBe('INC-20261028-0016');
+  });
+});
+
+describe('looksLikeTicket', () => {
+  it('accepts the numbers the backend mints', () => {
+    expect(looksLikeTicket('INC-20261028-0016')).toBe(true);
+    expect(looksLikeTicket('REQ-20261025-0009')).toBe(true);
+  });
+
+  it('accepts a number longer than four digits', () => {
+    expect(looksLikeTicket('INC-20261028-12345')).toBe(true);
+  });
+
+  it('accepts lower case and stray spaces', () => {
+    expect(looksLikeTicket('  inc-20261028-0016 ')).toBe(true);
+    expect(looksLikeTicket('req-20261025-0009')).toBe(true);
+  });
+
+  it('rejects anything that is not a ticket number', () => {
+    expect(looksLikeTicket('nope')).toBe(false);
+    expect(looksLikeTicket('INC-2026-0317')).toBe(false);
+    expect(looksLikeTicket('INC-20261028')).toBe(false);
+    expect(looksLikeTicket('ABC-20261028-0016')).toBe(false);
+    expect(looksLikeTicket('INC-20261028-001')).toBe(false);
   });
 });
 

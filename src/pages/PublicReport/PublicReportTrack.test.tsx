@@ -12,7 +12,7 @@ vi.mock('../../api/publicReport', async (importOriginal) => {
 });
 
 const TICKET = {
-  ticketNumber: 'INC-2026-0317',
+  ticketNumber: 'INC-20261028-0016',
   title: 'Theft at Block B',
   status: 'In Progress',
   progressMessage: 'A guard was posted at the gate.',
@@ -51,14 +51,14 @@ describe('Public report tracking', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    await user.type(screen.getByLabelText('Ticket number'), 'INC-2026-0317');
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
     const search = container.querySelector('.pr-searchrow') as HTMLElement;
     await user.click(within(search).getByRole('button', { name: 'Track' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Theft at Block B' })
     ).toBeInTheDocument();
-    expect(trackPublicReport).toHaveBeenCalledWith('INC-2026-0317');
+    expect(trackPublicReport).toHaveBeenCalledWith('INC-20261028-0016');
   });
 
   it('shows the generic message when no report matches', async () => {
@@ -67,7 +67,7 @@ describe('Public report tracking', () => {
     const { container } = renderPublicReport();
 
     await user.click(stageTrackButton(container));
-    await user.type(screen.getByLabelText('Ticket number'), 'INC-2026-9999');
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-9999');
     const search = container.querySelector('.pr-searchrow') as HTMLElement;
     await user.click(within(search).getByRole('button', { name: 'Track' }));
 

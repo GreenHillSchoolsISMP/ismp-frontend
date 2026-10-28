@@ -19,6 +19,7 @@ import {
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { TrackIdentity } from '../../pages/PublicReport/tracking';
+import { looksLikeTicket } from '../../pages/PublicReport/tracking';
 import { ReportForm } from './ReportForm';
 
 vi.mock('../../hooks/useCatalogue', () => ({
@@ -803,7 +804,7 @@ describe('ReportForm part 2', () => {
 
 describe('ReportForm sending', () => {
   const RECEIPT = {
-    ticketNumber: 'INC-2026-0317',
+    ticketNumber: 'INC-20261028-0016',
     trackingCode: null,
     departmentName: 'Security',
     anonymous: false,
@@ -971,7 +972,7 @@ describe('ReportForm sending', () => {
 
     expect(screen.queryByRole('dialog', { name: 'Your contact details' })).toBeNull();
     const sent = screen.getByRole('dialog', { name: 'Report sent' });
-    expect(within(sent).getByText('INC-2026-0317')).toBeInTheDocument();
+    expect(within(sent).getByText('INC-20261028-0016')).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
   });
 
@@ -1063,8 +1064,11 @@ describe('ReportForm sending', () => {
 
     expect(track).toHaveBeenCalledWith(
       { mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' },
-      'INC-2026-0317'
+      'INC-20261028-0016'
     );
+    // The pop-up hands over a number the tracker accepts, so following the
+    // report never stops at the format message.
+    expect(looksLikeTicket('INC-20261028-0016')).toBe(true);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText('Incident Title')).toHaveValue('');
   });
@@ -1086,7 +1090,7 @@ describe('ReportForm sending', () => {
       )
     );
 
-    expect(track).toHaveBeenCalledWith(null, 'INC-2026-0317');
+    expect(track).toHaveBeenCalledWith(null, 'INC-20261028-0016');
   });
 
   it('follows an anonymous report with the code once the backend sends one', async () => {
@@ -1110,7 +1114,7 @@ describe('ReportForm sending', () => {
 
     expect(track).toHaveBeenCalledWith(
       { mode: 'anon', code: 'K7M2QP' },
-      'INC-2026-0317'
+      'INC-20261028-0016'
     );
   });
 });
