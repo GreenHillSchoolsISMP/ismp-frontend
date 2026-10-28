@@ -2,15 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Menu } from 'lucide-react';
 import type { Department } from '../../data/departments';
 import { CREST_IMAGE } from './publicAssets';
-import { navKeyForScreen, PUBLIC_IDENTITY_CHECK_ENABLED, type PublicNavKey, type PublicScreen } from './constants';
+import { navKeyForScreen, PUBLIC_IDENTITY_CHECK_ENABLED, type InfoSheet, type PublicNavKey, type PublicScreen } from './constants';
 import { useTrackSession } from './hooks/useTrackSession';
+import { usePublicSettings } from './settings';
 import type { TrackIdentity } from './tracking';
 import { DecorativeCurves } from './components/DecorativeCurves';
 import { CornerPhoto, StartScreen } from './components/StartScreen';
 import { CategoriesScreen } from './components/CategoriesScreen';
 import { ReportForm } from '../../components/ReportForm/ReportForm';
 import { TrackScreen } from './components/TrackScreen';
-import { NotifyScreen } from './components/NotifyScreen';
+import { SettingsScreen } from './components/SettingsScreen';
 import { ConfirmIdentityModal } from './components/modals/ConfirmIdentityModal';
 import { RightSidebar, SIDEBAR_ID } from './components/RightSidebar';
 import '../../styles/brand.css';
@@ -28,8 +29,14 @@ export default function PublicReport() {
   const [identityOpen, setIdentityOpen] = useState(false);
   /** The ticket a sent report leaves behind, searched as soon as the panel opens. */
   const [ticketToTrack, setTicketToTrack] = useState<string | null>(null);
+  /** The menu section the About links in Settings asked for. */
+  const [infoRequest, setInfoRequest] = useState<{
+    sheet: InfoSheet;
+    nonce: number;
+  } | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const track = useTrackSession();
+  const { settings, change: changeSettings } = usePublicSettings();
 
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false);
@@ -46,11 +53,17 @@ export default function PublicReport() {
     [track.identity]
   );
 
-  /** Opens the notification settings, asking who is looking unless that is settled. */
-  const openNotify = useCallback(() => {
+  /** Opens the settings, asking who is looking unless that is settled. */
+  const openSettings = useCallback(() => {
     if (PUBLIC_IDENTITY_CHECK_ENABLED && !track.identity) setIdentityOpen(true);
-    setScreen('notify');
+    setScreen('settings');
   }, [track.identity]);
+
+  /** The About links: show that section of the menu, in the drawer on phones. */
+  const openInfo = useCallback((sheet: InfoSheet) => {
+    setInfoRequest((current) => ({ sheet, nonce: (current?.nonce ?? 0) + 1 }));
+    if (window.matchMedia('(max-width: 900px)').matches) setDrawerOpen(true);
+  }, []);
 
   const handleNavigate = useCallback(
     (key: PublicNavKey) => {
@@ -59,13 +72,13 @@ export default function PublicReport() {
         openTrack();
         return;
       }
-      if (key === 'notify') {
-        openNotify();
+      if (key === 'settings') {
+        openSettings();
         return;
       }
       setScreen('categories');
     },
-    [openNotify, openTrack]
+    [openSettings, openTrack]
   );
 
   const confirmIdentity = (identity: TrackIdentity) => {
@@ -162,12 +175,15 @@ export default function PublicReport() {
             />
           ) : null}
 
-          {screen === 'notify' ? (
-            <NotifyScreen
+          {screen === 'settings' ? (
+            <SettingsScreen
+              settings={settings}
+              onChange={changeSettings}
+              onOpenInfo={openInfo}
+              onHome={() => setScreen('start')}
               identity={track.identity}
               lockedUntil={track.lockedUntil}
               onConfirmIdentity={() => setIdentityOpen(true)}
-              onHome={() => setScreen('start')}
               onStartAgain={track.clear}
               onAttemptFailed={track.recordFailure}
               onAttemptMatched={track.recordSuccess}
@@ -182,6 +198,7 @@ export default function PublicReport() {
         onNavigate={handleNavigate}
         open={drawerOpen}
         onClose={closeDrawer}
+        reveal={infoRequest}
       />
 
       {drawerOpen ? (

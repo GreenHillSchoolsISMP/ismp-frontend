@@ -17,12 +17,6 @@ const EMPTY_DRAFT = {
   description: '',
 };
 
-const FULL_DRAFT = {
-  ...EMPTY_DRAFT,
-  location: 'Block B, Room 201',
-  description: 'The socket sparked twice.',
-};
-
 function renderFields(
   overrides: Partial<Parameters<typeof PartTwoFields>[0]> = {}
 ) {
@@ -30,36 +24,26 @@ function renderFields(
     <PartTwoFields
       draft={EMPTY_DRAFT}
       errors={{}}
-      title="Socket sparking"
-      subcategory="Theft"
-      campus="GreenHill Main — Kasoa"
       files={[]}
-      allFilled={false}
       locationState={IDLE_LOCATION}
       onRequestLocation={noop}
       onLocation={noop}
       onDescription={noop}
       onFiles={noop}
-      onEditPartOne={noop}
       {...overrides}
     />
   );
 }
 
 describe('PartTwoFields', () => {
-  it('stacks the recap, the green note, the questions and the file area', () => {
+  it('stacks the questions and the file area', () => {
     const { container } = renderFields();
 
-    expect(
-      screen.getByText('Socket sparking · Theft · GreenHill Main — Kasoa')
-    ).toBeInTheDocument();
     expect(screen.getByLabelText('Location')).toBeInTheDocument();
     expect(screen.getByLabelText('Description')).toBeInTheDocument();
     expect(screen.getByText('Add photos or files')).toBeInTheDocument();
 
-    expect(container.children[0]).toHaveClass('pr-p1sum');
-    expect(container.children[1]).toHaveClass('pr-done-note');
-    expect(container.children[2]).toHaveClass('pr-grid2');
+    expect(container.children[0]).toHaveClass('pr-grid2');
   });
 
   it('offers the two part 2 fields', () => {
@@ -121,33 +105,6 @@ describe('PartTwoFields', () => {
     expect(screen.getByText('Description is required')).toHaveAttribute(
       'id',
       'pr-e-description'
-    );
-  });
-
-  it('shows the green note only once nothing is missing', () => {
-    const { rerender } = renderFields();
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
-
-    rerender(
-      <PartTwoFields
-        draft={FULL_DRAFT}
-        errors={{}}
-        title="Socket sparking"
-        subcategory="Theft"
-        campus="GreenHill Main — Kasoa"
-        files={[]}
-        allFilled
-        locationState={IDLE_LOCATION}
-        onRequestLocation={noop}
-        onLocation={noop}
-        onDescription={noop}
-        onFiles={noop}
-        onEditPartOne={noop}
-      />
-    );
-
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'All the required details are filled in. You can add photos or files below if you like, then click Submit.'
     );
   });
 });

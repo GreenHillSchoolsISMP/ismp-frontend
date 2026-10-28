@@ -1,4 +1,4 @@
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -56,11 +56,7 @@ describe('RightSidebar', () => {
     renderSidebar();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toBeInTheDocument();
-    for (const label of [
-      'Report an incident',
-      'Track your report',
-      'Notification settings',
-    ]) {
+    for (const label of ['Report an incident', 'Track your report', 'Settings']) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
   });
@@ -74,9 +70,9 @@ describe('RightSidebar', () => {
     expect(
       screen.getByRole('button', { name: 'Report an incident' })
     ).not.toHaveAttribute('aria-current');
-    expect(
-      screen.getByRole('button', { name: 'Notification settings' })
-    ).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('button', { name: 'Settings' })).not.toHaveAttribute(
+      'aria-current'
+    );
   });
 
   it('reports the chosen destination', async () => {
@@ -205,5 +201,82 @@ describe('RightSidebar', () => {
   it('moves focus to the close button when the drawer opens', () => {
     renderSidebar({ open: true });
     expect(screen.getByRole('button', { name: 'Close menu' })).toHaveFocus();
+  });
+
+  it('opens a section and puts the caret on it when Settings asks', () => {
+    renderSidebar({ reveal: { sheet: 'privacy', nonce: 1 } });
+
+    const privacy = screen.getByRole('button', { name: 'Your privacy' });
+    expect(privacy).toHaveAttribute('aria-expanded', 'true');
+    expect(privacy).toHaveFocus();
+    expect(screen.getByText(/Data Protection and Privacy Act, 2019/)).toBeInTheDocument();
+  });
+
+  it('opens "Questions" for the sheet the links ask for', () => {
+    renderSidebar({ reveal: { sheet: 'faq', nonce: 3 } });
+
+    const questions = screen.getByRole('button', { name: 'Questions' });
+    expect(questions).toHaveAttribute('aria-expanded', 'true');
+    expect(questions).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'How it works' })
+    ).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  describe('drawer mode', () => {
+    function useDrawerMode() {
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query: string) =>
+          ({
+            matches: query.includes('max-width: 900px'),
+            media: query,
+            onchange: null,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+          }) as unknown as MediaQueryList
+      );
+    }
+
+    it('hides the closed drawer from assistive tech and the tab order', async () => {
+      useDrawerMode();
+      renderSidebar();
+
+      const drawer = document.querySelector('.pr-side') as HTMLElement;
+      await waitFor(() => expect(drawer).toHaveAttribute('aria-hidden', 'true'));
+      expect(drawer).toHaveAttribute('inert');
+    });
+
+    it('keeps the open drawer reachable', async () => {
+      useDrawerMode();
+      renderSidebar({ open: true });
+
+      const drawer = screen.getByLabelText('Menu and information');
+      expect(drawer).not.toHaveAttribute('inert');
+      await waitFor(() => expect(drawer).not.toHaveAttribute('aria-hidden'));
+    });
+
+    it('leaves the sidebar reachable on desktop', () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query: string) =>
+          ({
+            matches: false,
+            media: query,
+            onchange: null,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+          }) as unknown as MediaQueryList
+      );
+      renderSidebar();
+
+      const drawer = screen.getByLabelText('Menu and information');
+      expect(drawer).not.toHaveAttribute('inert');
+      expect(drawer).not.toHaveAttribute('aria-hidden');
+    });
   });
 });

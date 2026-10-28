@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -850,18 +850,19 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm();
 
-      // The first campus is preselected as soon as the list arrives: one of five.
-      await waitFor(() =>
-        expect(progress()).toHaveAttribute("aria-valuenow", "20")
-      );
+      // The first campus is preselected as soon as the list arrives, but the
+      // person has not touched it yet: the bar still opens at zero.
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
       // Whitespace alone is not a filled title.
       fireEvent.change(titleInput(), { target: { value: "   " } });
-      expect(progress()).toHaveAttribute("aria-valuenow", "20");
+      expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
       fireEvent.change(titleInput(), { target: { value: "Broken projector" } });
-      expect(progress()).toHaveAttribute("aria-valuenow", "40");
+      expect(progress()).toHaveAttribute("aria-valuenow", "20");
 
+      // The last part-1 answer brings the campus that was already there with it.
       await chooseSubcategory(user, "101");
       expect(progress()).toHaveAttribute("aria-valuenow", "60");
 
@@ -886,7 +887,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await waitFor(() =>
-        expect(progress()).toHaveTextContent(/1 of 5 fields complete/i)
+        expect(progress()).toHaveTextContent(/0 of 5 fields complete/i)
       );
 
       await answerPartOne(user);
@@ -895,6 +896,77 @@ describe("Incident Report Form", () => {
       expect(
         screen.getByRole("button", { name: /submit incident/i })
       ).toHaveAttribute("type", "submit");
+    });
+
+    it("starts the bar at zero even with the campus the account already has", async () => {
+      renderForm();
+
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+
+      expect(progress()).toHaveAttribute("aria-valuenow", "0");
+      expect(progress()).toHaveTextContent(
+        /part 1 of 2 · 0 of 5 fields complete/i
+      );
+    });
+
+    it("counts the campus already there once the rest of part 1 is answered", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+
+      await user.type(titleInput(), "Broken projector");
+      expect(progress()).toHaveAttribute("aria-valuenow", "20");
+
+      // The subcategory is the last part-1 answer, so the campus that was
+      // already on the form is counted with it.
+      await chooseSubcategory(user, "101");
+      expect(progress()).toHaveAttribute("aria-valuenow", "60");
+      expect(progress()).toHaveTextContent(/3 of 5 fields complete/i);
+    });
+
+    it("moves on a moment after the last dropdown is answered", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      await user.type(titleInput(), "Broken projector");
+
+      await user.selectOptions(subcategorySelect(), "101");
+      const answered = Date.now();
+
+      expect(
+        await screen.findByRole(
+          "textbox",
+          { name: /^location/i },
+          { timeout: 3000 }
+        )
+      ).toBeInTheDocument();
+      // A choice from a dropdown is complete at once: a third of a second,
+      // not the pause typing gets.
+      expect(Date.now() - answered).toBeLessThan(650);
+    });
+
+    it("waits for a pause in typing when the title is answered last", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      await chooseSubcategory(user, "101");
+
+      // Without a title there is nothing to move on to yet.
+      expect(progress()).toHaveTextContent(/part 1 of 2/i);
+
+      fireEvent.change(titleInput(), { target: { value: "Broken projector" } });
+      const answered = Date.now();
+
+      const location = await screen.findByRole(
+        "textbox",
+        { name: /^location/i },
+        { timeout: 3000 }
+      );
+      const waited = Date.now() - answered;
+
+      expect(location).toBeInTheDocument();
+      expect(waited).toBeGreaterThanOrEqual(600);
+      expect(waited).toBeLessThan(2500);
     });
 
     it("opens on part 1 and only shows the part-1 fields", async () => {
@@ -1106,5 +1178,146 @@ describe("Incident Report Form", () => {
 
       expect(screen.getByTestId("completed-pill")).not.toHaveClass("is-still");
     });
+  });
+
+  describe("Category chip", () => {
+    const ICT: Department = {
+      id: "1",
+      name: "ICT",
+      description: "",
+      shortName: "ICT",
+      image: "",
+      tagline: "",
+      about: "",
+      faqs: [],
+      icon: Laptop,
+      allowAnonymous: false,
+    };
+
+    const chip = () => screen.getByRole("button", { name: /Category/ });
+    const chipList = () =>
+      screen.getByRole("listbox", {
+        name: "Report under a different category",
+      });
+
+    it("opens the departments of the catalogue and marks the current one", async () => {
+      renderForm({ department: ICT });
+
+      fireEvent.click(chip());
+
+      expect(chip()).toHaveAttribute("aria-expanded", "true");
+      await waitFor(() => expect(chipList()).toHaveFocus());
+      await waitFor(() =>
+        expect(
+          within(chipList()).getByRole("option", { name: "ICT" })
+        ).toHaveAttribute("aria-selected", "true")
+      );
+      expect(
+        within(chipList()).getByRole("option", { name: "Security" })
+      ).toHaveAttribute("aria-selected", "false");
+      expect(within(chipList()).getAllByRole("option")).toHaveLength(5);
+    });
+
+    it("reloads the subcategories and clears only the subcategory", async () => {
+      const user = userEvent.setup();
+      renderForm({ department: ICT });
+
+      await chooseSubcategory(user);
+      await user.selectOptions(campusSelect(), "2");
+      await user.type(titleInput(), "Broken projector");
+
+      expect(subcategorySelect()).toHaveValue("101");
+      expect(
+        screen.getByText(/3 of 5 fields complete/)
+      ).toBeInTheDocument();
+
+      fireEvent.click(chip());
+      fireEvent.click(
+        within(chipList()).getByRole("option", { name: "Security" })
+      );
+
+      // The new team has no subcategories of its own in the fixture, so the
+      // old ones are gone.
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("option", { name: "Projector Failure" })
+        ).not.toBeInTheDocument()
+      );
+      expect(subcategorySelect()).toHaveValue("");
+      expect(titleInput()).toHaveValue("Broken projector");
+      expect(campusSelect()).toHaveValue("2");
+      expect(screen.getByText(/2 of 5 fields complete/)).toBeInTheDocument();
+      expect(chip()).toHaveTextContent("Security");
+    });
+
+    it("closes the list with Escape and puts the caret back on the chip", () => {
+      renderForm({ department: ICT });
+
+      fireEvent.click(chip());
+      expect(chipList()).toHaveFocus();
+
+      fireEvent.keyDown(chipList(), { key: "Escape" });
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      expect(chip()).toHaveFocus();
+    });
+  });
+});
+
+describe("Report form dropdowns", () => {
+  beforeEach(() => {
+    installApiMock();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  /**
+   * The shared select is the only thing that draws a dropdown: every combobox
+   * on the page must sit inside its frame with its own chevron.
+   */
+  function expectSharedSelects(count: number) {
+    const selects = screen.getAllByRole("combobox");
+    expect(selects).toHaveLength(count);
+    for (const select of selects) {
+      expect(select).toHaveClass("select-field__input");
+      const frame = select.closest('[data-testid="select-field"]');
+      expect(frame).not.toBeNull();
+      expect(
+        frame?.querySelector(".select-field__chevron")
+      ).not.toBeNull();
+    }
+    return selects;
+  }
+
+  it("draws an incident's subcategory and campus with the shared select", async () => {
+    renderForm();
+
+    // The departments arrive from the API, so the frame is checked once the
+    // subcategory dropdown has its options.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("option", { name: "Projector Failure" })
+      ).toBeInTheDocument()
+    );
+
+    const [subcategory, campus] = expectSharedSelects(2);
+    expect(subcategory).toBe(subcategorySelect());
+    expect(campus).toBe(campusSelect());
+    expect(subcategorySelect()).toHaveAccessibleName(/^subcategory/i);
+  });
+
+  it("draws a service request's service and campus with the shared select", async () => {
+    renderForm({ mode: "service" });
+
+    await waitFor(() =>
+      expect(screen.getAllByRole("option").length).toBeGreaterThan(1)
+    );
+
+    const [service, campus] = expectSharedSelects(2);
+    expect(service).toBe(serviceSelect());
+    expect(campus).toBe(campusSelect());
   });
 });

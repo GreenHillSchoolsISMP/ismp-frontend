@@ -4,10 +4,10 @@ import type { ReportDraft, ReportField } from './types';
 export const STAFF_SIGN_IN_PATH = '/login';
 
 /** Screens the public page can show. */
-export type PublicScreen = 'start' | 'categories' | 'form' | 'track' | 'notify';
+export type PublicScreen = 'start' | 'categories' | 'form' | 'track' | 'settings';
 
 /** Sidebar navigation targets. */
-export type PublicNavKey = 'report' | 'track' | 'notify';
+export type PublicNavKey = 'report' | 'track' | 'settings';
 
 export interface PublicNavItem {
   key: PublicNavKey;
@@ -17,7 +17,7 @@ export interface PublicNavItem {
 export const PUBLIC_NAV_ITEMS: readonly PublicNavItem[] = [
   { key: 'report', label: 'Report an incident' },
   { key: 'track', label: 'Track your report' },
-  { key: 'notify', label: 'Notification settings' },
+  { key: 'settings', label: 'Settings' },
 ];
 
 /**
@@ -25,9 +25,12 @@ export const PUBLIC_NAV_ITEMS: readonly PublicNavItem[] = [
  * step of the reporting flow belongs to "Report an incident".
  */
 export function navKeyForScreen(screen: PublicScreen): PublicNavKey {
-  if (screen === 'track' || screen === 'notify') return screen;
+  if (screen === 'track' || screen === 'settings') return screen;
   return 'report';
 }
+
+/** The two menu sections the "About" links in Settings open. */
+export type InfoSheet = 'privacy' | 'faq';
 
 /** The two halves of the report form. Part 1 opens first. */
 export type ReportPart = 1 | 2;
@@ -43,24 +46,6 @@ export const PART_ONE_FIELDS = ['title', 'subcategory', 'campus'] as const;
 
 /** Fields shown on part 2 of the form, in reading order. */
 export const PART_TWO_FIELDS = ['location', 'description'] as const;
-
-/**
- * How long the "Part 1 complete" notice waits before part 2 opens by itself.
- * The only place this number is written down.
- */
-export const PART1_NOTICE_SECONDS = 5;
-
-/** Idle time after the last answer before that notice opens on its own. */
-export const PART1_NOTICE_DELAY_MS = 1100;
-
-/** The same, for a location reading, so the person can read the card first. */
-export const PART1_GPS_NOTICE_DELAY_MS = 2500;
-
-/**
- * How long the finished progress bar stays on part 2 before it fades away. The
- * green note appears straight away; only the bar needs the pause.
- */
-export const PART2_BAR_FADE_DELAY_MS = 1100;
 
 /** The answers offered by "I am a…" on the contact pop-up. */
 export const CONTACT_ROLES = [
@@ -92,23 +77,15 @@ export function isFieldFilled(field: ReportField, draft: ReportDraft): boolean {
 }
 
 /**
- * While false, "Track your report" and "Notification settings" work from the
- * ticket number alone: the "Confirm it's you" pop-up is skipped and the
- * identity code stays in place for the day the backend can check it.
+ * While false, "Track your report" and "Settings" work from the ticket number
+ * alone: the "Confirm it's you" pop-up is skipped and the identity code stays
+ * in place for the day the backend can check it.
  */
 export const PUBLIC_IDENTITY_CHECK_ENABLED = false;
 
 /**
- * While false, "Notification settings" opens a short "coming soon" note
- * instead of the switches, and the settings card stays in the code for the day
- * the backend ships the endpoints behind it.
+ * While false, the "Notifications" section of Settings shows a short "coming
+ * soon" note instead of the switches, and the settings card stays in the code
+ * for the day the backend ships the endpoints behind it.
  */
 export const PUBLIC_NOTIFICATIONS_ENABLED = false;
-
-/** How many of the five required details are already filled in. */
-export function filledCount(draft: ReportDraft): number {
-  return (
-    PART_ONE_FIELDS.filter((field) => isFieldFilled(field, draft)).length +
-    PART_TWO_FIELDS.filter((field) => isFieldFilled(field, draft)).length
-  );
-}

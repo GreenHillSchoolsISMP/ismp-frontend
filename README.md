@@ -31,6 +31,15 @@ Open the local URL printed by Vite (normally `http://localhost:5173`). The devel
 
 Variables prefixed with `VITE_` are included in code sent to the browser. Use this setting for the public API URL only; never put passwords, private keys, or other secrets in it.
 
+## Connecting to the backend
+
+Every list the app renders (departments, categories, campuses, services, tickets) comes from the backend at `VITE_API_BASE_URL`. Nothing is bundled as sample data: if the backend cannot be reached, the affected screen shows an error with a **Try again** button.
+
+- **Locally:** copy `.env.example` to `.env.local` and set the real address, for example `VITE_API_BASE_URL=https://ismp-backend.onrender.com/api/v1`. `.env.local` is ignored by git. Restart `npm run dev` after changing it — Vite reads the value when the server starts.
+- **On Render:** add `VITE_API_BASE_URL` under the service's **Environment** settings (or in `render.yaml`), then trigger a new deploy. Vite inlines `VITE_*` values into the built files, so changing the variable alone does not update a running site; the redeploy is required.
+- **CORS:** the backend must allow the frontend origin in its CORS configuration (`CORS_ALLOWED_ORIGINS`). Add both the local dev origin (for example `http://localhost:5173`) and the deployed frontend URL, or the browser will block every API call.
+- In development, the browser console prints `ISMP API: <base URL>` once at startup so you can confirm which backend is in use. This log is not included in production builds.
+
 ## Tests and build
 
 ```sh

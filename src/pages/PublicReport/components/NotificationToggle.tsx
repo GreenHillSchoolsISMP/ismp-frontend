@@ -2,7 +2,8 @@ interface NotificationToggleProps {
   /** Also the id the label points at, so the whole row is clickable. */
   id: string;
   label: string;
-  hint: string;
+  /** A line under the name; left out when the name says everything. */
+  hint?: string;
   checked: boolean;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
@@ -27,7 +28,7 @@ export function NotificationToggle({
     <label className="pr-tg" htmlFor={id}>
       <span>
         <b id={labelId}>{label}</b>
-        <small id={hintId}>{hint}</small>
+        {hint ? <small id={hintId}>{hint}</small> : null}
       </span>
       <span className="pr-switch">
         <input
@@ -37,7 +38,7 @@ export function NotificationToggle({
           checked={checked}
           disabled={disabled}
           aria-labelledby={labelId}
-          aria-describedby={hintId}
+          aria-describedby={hint ? hintId : undefined}
           onChange={(event) => onChange(event.target.checked)}
         />
         <i aria-hidden="true" />

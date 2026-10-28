@@ -16,7 +16,6 @@ import {
   CalendarClock,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -29,6 +28,7 @@ import {
 import type { IncidentFormData, IncidentFormErrors } from "./types";
 import type { Department, Option } from "../../data/departments";
 import {
+  LOAD_ERROR_MESSAGE,
   useCampuses,
   useDepartmentSubcategories,
   useServices,
@@ -45,8 +45,13 @@ import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
 import { StaffLogo } from "../../components/StaffLogo";
 import { ProgressBar } from "./parts/ProgressBar";
+import { CategoryMenu } from "./parts/CategoryMenu";
+import { SelectField } from "./parts/SelectField";
 import { invalidProps } from "./parts/fieldState";
 import { incidentTitlePlaceholder } from "./titlePlaceholder";
+import { moveDelay } from "./partMove";
+import { countProgress, type ProgressField } from "./progress";
+import { groupSubcategories } from "./subcategoryGroups";
 import {
   collectErrors as collectFieldErrors,
   firstErrorOn,
@@ -84,9 +89,6 @@ export interface ReportFormStaffProps {
   /** Opens the signed-in reporter's profile when their avatar is tapped. */
   onOpenProfile?: () => void;
 }
-
-/** How long the answers must sit still before part 1 moves on by itself. */
-const PART_MOVE_DELAY_MS = 1000;
 
 const INITIAL_DATA: IncidentFormData = {
   title: "",
@@ -150,12 +152,6 @@ const COPY: Record<FormMode, FormCopy> = {
   },
 };
 
-const SelectChevron: React.FC = () => (
-  <span className="input-chevron" data-testid="subcategory-chevron">
-    <ChevronDown size={18} />
-  </span>
-);
-
 function toLocalDateTimeValue(date: Date): string {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return localDate.toISOString().slice(0, 16);
@@ -177,19 +173,28 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const calmMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   /* ---------------------------------------------------------------- API data */
-  const campusesQuery = useCampuses();
+  /**
+   * The team picked from the category chip, if any. It wins over the one the
+   * route resolved, so the chip can switch category in place.
+   */
+  const [pickedDepartment, setPickedDepartment] = useState<Department | null>(
+    null
+  );
+  const activeDepartment = pickedDepartment ?? department;
+  const activeDepartmentId = pickedDepartment?.id ?? departmentId;
+  const campusesQuery = useCampuses({ allowFallback: false });
   // The service and subcategory ids are carried into the submission, so they
   // are read from the API only. The bundled fallback catalogue is a display-only
   // safety net whose ids do not exist on the server, and posting one is rejected
   // with `Invalid pk "<id>" - object does not exist`.
   const servicesQuery = useServices(
-    mode === "service" ? departmentId : undefined,
+    mode === "service" ? activeDepartmentId : undefined,
     { allowFallback: false }
   );
   // Incident mode offers one dropdown of every subcategory in the department.
   // The parent category travels on each row and is sent with the submission.
   const subcategoriesQuery = useDepartmentSubcategories(
-    mode === "incident" ? departmentId : undefined,
+    mode === "incident" ? activeDepartmentId : undefined,
     { allowFallback: false }
   );
 
@@ -203,6 +208,13 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   /** The form is asked in two parts; part 1 opens first. */
   const [part, setPart] = useState<1 | 2>(1);
+  /**
+   * The details the person has answered themselves. Anything already filled in
+   * when the form opened is not counted until it appears here.
+   */
+  const [confirmedFields, setConfirmedFields] = useState<
+    ReadonlySet<ProgressField>
+  >(() => new Set());
   /** Field to focus once the next part renders; null lands on its first field. */
   const focusAfterRender = useRef<string | null>(null);
   /** What the live region reads out after a part change. */
@@ -225,19 +237,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
 
   /** Subcategories grouped under their parent category, for the single select. */
-  const subcategoryGroups = useMemo(() => {
-    const groups = new Map<string, Option[]>();
-    for (const row of subcategoriesQuery.subcategories) {
-      const key = row.category_name?.trim() || "All subcategories";
-      const bucket = groups.get(key);
-      const option = { value: String(row.id), label: row.name };
-      if (bucket) bucket.push(option);
-      else groups.set(key, [option]);
-    }
-    return [...groups.entries()].map(([label, items]) => ({ label, items }));
-  }, [subcategoriesQuery.subcategories]);
+  const subcategoryGroups = useMemo(
+    () => groupSubcategories(subcategoriesQuery.subcategories),
+    [subcategoriesQuery.subcategories]
+  );
 
-  const departmentName = department?.shortName || department?.name || "";
+  const departmentName = activeDepartment?.shortName || activeDepartment?.name || "";
   const titlePlaceholder =
     mode === "incident"
       ? incidentTitlePlaceholder(departmentName)
@@ -267,6 +272,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     latestData.current = formData;
   }, [formData]);
 
+  // A team the route resolves wins over a pick made earlier.
+  useEffect(() => {
+    setPickedDepartment(null);
+  }, [department?.id, departmentId]);
+
   // Changing part drops a move the timer was still waiting to make.
   useEffect(() => {
     if (!moveTimer.current) return;
@@ -282,6 +292,25 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   );
 
   /* ----------------------------------------------------------- event handlers */
+  /** The progress slot an answer belongs to, if it is one the bar counts. */
+  const progressFieldFor = (name: string): ProgressField | null => {
+    if (name === "subcategory" || name === "category") return "subcategory";
+    if (
+      name === "title" ||
+      name === "campus" ||
+      name === "location" ||
+      name === "description"
+    )
+      return name;
+    return null;
+  };
+
+  /** Marks a detail as answered by the person, so the bar can count it. */
+  const confirmField = (field: ProgressField) =>
+    setConfirmedFields((prev) =>
+      prev.has(field) ? prev : new Set(prev).add(field)
+    );
+
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
@@ -311,17 +340,35 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setCharCount(value.length);
     }
 
-    // Every keystroke restarts the wait, so part 1 only moves on once the
-    // person has stopped answering, and only the first time.
+    // Whatever the person answered themselves counts on the progress bar.
+    const progressField = progressFieldFor(name);
+    if (progressField) confirmField(progressField);
+
+    // Every answer restarts the wait, so part 1 only moves on once the person
+    // has stopped answering, and only the first time. A choice from a dropdown
+    // is complete at once; typing has to pause first.
     if (part !== 1 || movedByItself.current) return;
     if (moveTimer.current) clearTimeout(moveTimer.current);
+    const wait = moveDelay(
+      e.target instanceof HTMLSelectElement ? "dropdown" : "typing"
+    );
     moveTimer.current = setTimeout(() => {
       moveTimer.current = null;
       if (Object.keys(collectErrors(1, latestData.current)).length > 0) return;
       movedByItself.current = true;
       setPart(2);
       setPartNotice("Part 2 of 2");
-    }, PART_MOVE_DELAY_MS);
+    }, wait);
+  };
+
+  /**
+   * The chip picked another team: its subcategories are fetched again, only the
+   * chosen subcategory (or service) is dropped, and every other answer stays.
+   */
+  const handleDepartmentChange = (next: Department) => {
+    setPickedDepartment(next);
+    setFormData((prev) => ({ ...prev, subcategory: "", category: "" }));
+    setErrors((prev) => ({ ...prev, subcategory: undefined }));
   };
 
  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
@@ -417,6 +464,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setCharCount(0);
       setErrors({});
       setAttachmentError(null);
+      setConfirmedFields(new Set());
       movedByItself.current = false;
       setPart(1);
     }  catch (error) {
@@ -451,14 +499,21 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   };
 
   // Mirrors the checks in collectErrors() so the progress bar only counts a
-  // detail once it would actually pass.
-  const filledCount = [
-    formData.title.trim().length > 0,
-    mode === "service" ? formData.category !== "" : formData.subcategory !== "",
-    formData.campus !== "",
-    formData.location.trim().length > 0,
-    formData.description.trim().length > 0,
-  ].filter(Boolean).length;
+  // detail once it would actually pass, and only counts a pre-filled answer
+  // once the person has touched it or the rest of its part is in.
+  const filledCount = countProgress(
+    (field) => {
+      if (field === "title") return formData.title.trim().length > 0;
+      if (field === "subcategory")
+        return mode === "service"
+          ? formData.category !== ""
+          : formData.subcategory !== "";
+      if (field === "campus") return formData.campus !== "";
+      if (field === "location") return formData.location.trim().length > 0;
+      return formData.description.trim().length > 0;
+    },
+    confirmedFields
+  );
 
   const partOneReady = Object.keys(collectErrors(1)).length === 0;
   // Nothing is left to ask: the progress line gives way to the green pill.
@@ -557,12 +612,14 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         <div className="form-intro">
           <h1 className="form-title">{copy.heading}</h1>
           <p className="form-subtitle">{copy.subtitle}</p>
-          <div className="form-department">
-            <span className="form-department__label">Category</span>
-            <span className="form-department__value">
-              {department?.name ?? "Loading…"}
-            </span>
-          </div>
+          <CategoryMenu
+            chipClassName="form-department"
+            labelClassName="form-department__label"
+            valueClassName="form-department__value"
+            current={activeDepartment}
+            onPick={handleDepartmentChange}
+            listLabel="Report under a different category"
+          />
         </div>
 
         {allFilled ? (
@@ -636,30 +693,24 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     {copy.categoryLabel}{" "}
                     <span className="required-asterisk">*</span>
                   </label>
-                  <div className="input-wrapper">
-                    <span className="input-icon">
-                      <Tags size={18} />
-                    </span>
-                    <select
-                      id="category"
-                      name="category"
-                      value={formData.category}
-                      onChange={handleChange}
-                      disabled={optionsLoading}
-                      className={`form-select ${errors.category ? "has-error" : ""}`}
-                      {...invalidProps({ errors, field: "category", idPrefix: "staff-e" })}
-                    >
-                      <option value="">
-                        {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
+                  <SelectField
+                    id="category"
+                    name="category"
+                    icon={<Tags size={16} />}
+                    value={formData.category}
+                    onChange={handleChange}
+                    disabled={optionsLoading}
+                    {...invalidProps({ errors, field: "category", idPrefix: "staff-e" })}
+                  >
+                    <option value="">
+                      {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
+                    </option>
+                    {options.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
                       </option>
-                      {options.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                    <SelectChevron />
-                  </div>
+                    ))}
+                  </SelectField>
                   {errors.category && (
                     <p className="error-message" id="staff-e-category">
                       {errors.category}
@@ -679,42 +730,34 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     {copy.subcategoryLabel}{" "}
                     <span className="required-asterisk">*</span>
                   </label>
-                  <div className="input-wrapper">
-                    <span className="input-icon">
-                      <Layers size={18} />
-                    </span>
-                    <select
-                      id="subcategory"
-                      name="subcategory"
-                      value={formData.subcategory}
-                      onChange={handleChange}
-                      disabled={subcategoriesQuery.isLoading}
-                      className={`form-select ${
-                        errors.subcategory ? "has-error" : ""
-                      }`}
-                      {...invalidProps({
-                        errors,
-                        field: "subcategory",
-                        idPrefix: "staff-e",
-                      })}
-                    >
-                      <option value="">
-                        {subcategoriesQuery.isLoading
-                          ? "Loading…"
-                          : copy.subcategoryPlaceholder}
-                      </option>
-                      {subcategoryGroups.map((group) => (
-                        <optgroup key={group.label} label={group.label}>
-                          {group.items.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                    <SelectChevron />
-                  </div>
+                  <SelectField
+                    id="subcategory"
+                    name="subcategory"
+                    icon={<Layers size={16} />}
+                    value={formData.subcategory}
+                    onChange={handleChange}
+                    disabled={subcategoriesQuery.isLoading}
+                    {...invalidProps({
+                      errors,
+                      field: "subcategory",
+                      idPrefix: "staff-e",
+                    })}
+                  >
+                    <option value="">
+                      {subcategoriesQuery.isLoading
+                        ? "Loading…"
+                        : copy.subcategoryPlaceholder}
+                    </option>
+                    {subcategoryGroups.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.items.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </SelectField>
                   {errors.subcategory && (
                     <p className="error-message" id="staff-e-subcategory">
                       {errors.subcategory}
@@ -728,32 +771,38 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 <label htmlFor="campus" className="form-label">
                   Campus <span className="required-asterisk">*</span>
                 </label>
-                <div className="input-wrapper">
-                  <span className="input-icon">
-                    <Building2 size={18} />
-                  </span>
-                  <select
-                    id="campus"
-                    name="campus"
-                    value={formData.campus}
-                    onChange={handleChange}
-                    disabled={campusesQuery.isLoading}
-                    className={`form-select ${errors.campus ? "has-error" : ""}`}
-                    {...invalidProps({ errors, field: "campus", idPrefix: "staff-e" })}
-                  >
-                    <option value="">
-                      {campusesQuery.isLoading
-                        ? "Loading campuses…"
-                        : "Select a campus"}
+                <SelectField
+                  id="campus"
+                  name="campus"
+                  icon={<Building2 size={16} />}
+                  value={formData.campus}
+                  onChange={handleChange}
+                  disabled={campusesQuery.isLoading}
+                  {...invalidProps({ errors, field: "campus", idPrefix: "staff-e" })}
+                >
+                  <option value="">
+                    {campusesQuery.isLoading
+                      ? "Loading campuses…"
+                      : "Select a campus"}
+                  </option>
+                  {campusOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
                     </option>
-                    {campusOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <SelectChevron />
-                </div>
+                  ))}
+                </SelectField>
+                {campusesQuery.isError && (
+                  <div className="form-load-error" role="alert">
+                    <p>{LOAD_ERROR_MESSAGE}</p>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => campusesQuery.refetch()}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
                 {errors.campus && (
                   <p className="error-message" id="staff-e-campus">
                     {errors.campus}

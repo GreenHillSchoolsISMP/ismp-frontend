@@ -14,6 +14,7 @@ import { submitPublicReport } from '../../api/publicReport';
 import {
   useCampuses,
   useDepartmentSubcategories,
+  useDepartments,
 } from '../../hooks/useCatalogue';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
@@ -23,6 +24,7 @@ import { ReportForm } from './ReportForm';
 vi.mock('../../hooks/useCatalogue', () => ({
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
+  useDepartments: vi.fn(),
 }));
 
 vi.mock('../../pages/PublicReport/hooks/useGeolocation', () => ({
@@ -53,9 +55,54 @@ const DEPARTMENT: Department = {
 
 const REQUEST_LOCATION = vi.fn();
 
+/** A second team, so the category chip has somewhere to switch to. */
+const FACILITIES: Department = {
+  ...DEPARTMENT,
+  id: '8',
+  name: 'Facilities Management',
+  shortName: 'Facilities',
+  allowAnonymous: true,
+};
+
+const TRANSPORT: Department = {
+  ...DEPARTMENT,
+  id: '9',
+  name: 'Transport',
+  shortName: 'Transport',
+};
+
 beforeEach(() => {
+  vi.mocked(useDepartments).mockReturnValue({
+    departments: [DEPARTMENT, FACILITIES, TRANSPORT],
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
   vi.mocked(useDepartmentSubcategories).mockReturnValue({
-    subcategories: [],
+    subcategories: [
+      {
+        id: 1,
+        name: 'Theft',
+        priority: 'P2',
+        sla: '24 hours',
+        description: '',
+        category: 12,
+        category_name: 'Loss of Property',
+        department: 7,
+        department_name: 'Security',
+      },
+      {
+        id: 2,
+        name: 'Trespassing',
+        priority: 'P3',
+        sla: '48 hours',
+        description: '',
+        category: 13,
+        category_name: 'Unauthorised Access',
+        department: 7,
+        department_name: 'Security',
+      },
+    ],
     options: [
       { value: '1', label: 'Theft' },
       { value: '2', label: 'Trespassing' },
@@ -72,6 +119,8 @@ beforeEach(() => {
       { value: '2', label: 'GreenHill City — Accra' },
     ],
     isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
   });
   vi.mocked(useGeolocation).mockReturnValue({
     state: { status: 'idle' },
@@ -108,19 +157,37 @@ function renderForm(
 }
 
 describe('ReportForm', () => {
-  it('heads part 1 with the chosen team', () => {
+  it('heads the form the way the staff form does', () => {
     const { container } = renderForm();
 
     expect(
-      screen.getByRole('heading', {
-        level: 2,
-        name: 'Security: tell us what happened',
-      })
+      screen.getByRole('heading', { level: 1, name: 'Report Incident' })
     ).toHaveAttribute('id', 'pr-form-heading');
+    expect(
+      screen.getByText(
+        'Let us know what happened. Please provide as much detail as possible.'
+      )
+    ).toBeInTheDocument();
+
+    const chip = container.querySelector('.pr-dept');
+    expect(chip).not.toBeNull();
+    expect(within(chip as HTMLElement).getByText('Category')).toBeInTheDocument();
+    expect(within(chip as HTMLElement).getByText('Security')).toBeInTheDocument();
+
     expect(container.querySelector('section')).toHaveAttribute(
       'aria-labelledby',
       'pr-form-heading'
     );
+  });
+
+  it('offers no Next button and no part 1 notice', () => {
+    renderForm();
+
+    expect(screen.queryByRole('button', { name: /^next$/i })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Next part' })
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('reads subcategories for the chosen team and the campus list', () => {
@@ -138,11 +205,24 @@ describe('ReportForm', () => {
     ).toBeInTheDocument();
   });
 
+  it('groups the subcategories under the category they belong to', () => {
+    renderForm();
+
+    const groups = within(screen.getByLabelText('Subcategory')).getAllByRole(
+      'group'
+    );
+
+    expect(groups.map((group) => group.getAttribute('label'))).toEqual([
+      'Loss of Property',
+      'Unauthorised Access',
+    ]);
+  });
+
   it('returns to the categories screen', async () => {
     const user = userEvent.setup();
     const { onBack } = renderForm();
 
-    await user.click(screen.getByRole('button', { name: 'Categories' }));
+    await user.click(screen.getByRole('button', { name: 'Back to categories' }));
 
     expect(onBack).toHaveBeenCalledTimes(1);
   });
@@ -182,11 +262,11 @@ describe('ReportForm', () => {
     ).toBeInTheDocument();
   });
 
-  it('blocks Next until every part 1 field is answered', async () => {
+  it('blocks the way on until every part 1 field is answered', async () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.click(screen.getByRole('button', { name: /Next/ }));
+    await user.click(screen.getByRole('button', { name: 'Next part' }));
 
     expect(screen.getByLabelText('Incident Title')).toHaveAttribute(
       'aria-invalid',
@@ -213,7 +293,7 @@ describe('ReportForm', () => {
     renderForm();
 
     await user.type(screen.getByLabelText('Incident Title'), '   ');
-    await user.click(screen.getByRole('button', { name: /Next/ }));
+    await user.click(screen.getByRole('button', { name: 'Next part' }));
 
     expect(screen.getByText('Incident title is required')).toBeInTheDocument();
   });
@@ -222,7 +302,7 @@ describe('ReportForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.click(screen.getByRole('button', { name: /Next/ }));
+    await user.click(screen.getByRole('button', { name: 'Next part' }));
     expect(screen.getByText('Please select a campus')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Campus'), '1');
@@ -240,23 +320,17 @@ describe('ReportForm', () => {
     await user.type(screen.getByLabelText('Incident Title'), 'Socket sparking');
     await user.selectOptions(screen.getByLabelText('Subcategory'), '2');
     await user.selectOptions(screen.getByLabelText('Campus'), '1');
-    await user.click(screen.getByRole('button', { name: /Next/ }));
+    await user.click(screen.getByRole('button', { name: 'Next part' }));
 
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText('Please select a campus')).toBeNull();
-    expect(screen.getByLabelText('Campus')).not.toHaveAttribute(
-      'aria-invalid'
-    );
+    expect(
+      screen.getByText('Part 2 of 2 \u00b7 3 of 5 fields complete')
+    ).toBeInTheDocument();
   });
 });
 
-describe("ReportForm part 1 notice", () => {
-  async function completePartOne(user: ReturnType<typeof userEvent.setup>) {
-    await user.type(screen.getByLabelText("Incident Title"), "Socket sparking");
-    await user.selectOptions(screen.getByLabelText("Subcategory"), "1");
-    await user.selectOptions(screen.getByLabelText("Campus"), "1");
-  }
-
+describe("ReportForm part moves", () => {
   /** Fills part 1 without the timers user-event would need. */
   function fillPartOne() {
     fireEvent.change(screen.getByLabelText("Incident Title"), {
@@ -278,52 +352,30 @@ describe("ReportForm part 1 notice", () => {
     }
   }
 
+  const nextPart = () => screen.getByRole("button", { name: "Next part" });
+  const prevPart = () => screen.getByRole("button", { name: "Previous part" });
+
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it("opens the notice when Next is pressed", async () => {
-    const user = userEvent.setup();
-    renderForm();
-
-    await completePartOne(user);
-    await user.click(screen.getByRole("button", { name: /Next/ }));
-
-    const dialog = screen.getByRole("dialog", { name: "Part 1 complete" });
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAttribute("aria-describedby", "pr-m-d");
-    expect(within(dialog).queryByRole("button")).toBeNull();
-    expect(within(dialog).getByText("5")).toBeInTheDocument();
-  });
-
-  it("cannot be dismissed with Escape or a click outside", async () => {
-    const user = userEvent.setup();
-    renderForm();
-
-    await completePartOne(user);
-    await user.click(screen.getByRole("button", { name: /Next/ }));
-    await user.keyboard("{Escape}");
-    await user.click(document.querySelector(".pr-modal-wrap") as HTMLElement);
-
-    expect(
-      screen.getByRole("dialog", { name: "Part 1 complete" })
-    ).toBeInTheDocument();
-  });
-
-  it("opens the notice on its own once the answers settle", () => {
+  it("moves to part 2 by itself once part 1 is answered and left alone", () => {
     vi.useFakeTimers();
     renderForm();
 
     fillPartOne();
-    expect(screen.queryByRole("dialog")).toBeNull();
-
-    tick(1);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.getByText("Part 1 of 2 \u00b7 3 of 5 fields complete")
+    ).toBeInTheDocument();
 
     tick(1);
     expect(
-      screen.getByRole("dialog", { name: "Part 1 complete" })
+      screen.getByText("Part 2 of 2 \u00b7 3 of 5 fields complete")
     ).toBeInTheDocument();
+    // Screen readers are told which part is on screen now.
+    expect(screen.getByTestId("part-announcement")).toHaveTextContent(
+      "Part 2 of 2"
+    );
   });
 
   it("waits while part 1 is still unanswered", () => {
@@ -335,37 +387,122 @@ describe("ReportForm part 1 notice", () => {
     });
     tick(5);
 
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.getByText("Part 1 of 2 \u00b7 1 of 5 fields complete")
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Location")).toBeNull();
   });
 
-  it("opens part 2 when the countdown runs out", () => {
+  it("moves on a moment after the last dropdown is answered", () => {
+    vi.useFakeTimers();
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText("Incident Title"), {
+      target: { value: "Socket sparking" },
+    });
+    fireEvent.change(screen.getByLabelText("Subcategory"), {
+      target: { value: "1" },
+    });
+    // The campus is the last answer and it comes from a dropdown.
+    fireEvent.change(screen.getByLabelText("Campus"), {
+      target: { value: "1" },
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(299);
+    });
+    expect(screen.queryByLabelText("Location")).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByLabelText("Location")).toBeInTheDocument();
+  });
+
+  it("waits for a pause in typing when the title is answered last", () => {
+    vi.useFakeTimers();
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText("Subcategory"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText("Campus"), {
+      target: { value: "1" },
+    });
+    tick(2);
+    expect(screen.queryByLabelText("Location")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Incident Title"), {
+      target: { value: "Socket sparking" },
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(799);
+    });
+    expect(screen.queryByLabelText("Location")).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByLabelText("Location")).toBeInTheDocument();
+  });
+
+  it("moves by itself only once and leaves the arrows in charge", () => {
     vi.useFakeTimers();
     renderForm();
 
     fillPartOne();
-    tick(2);
-    expect(screen.queryByRole("dialog")).not.toBeNull();
+    tick(1);
+    expect(screen.getByLabelText("Location")).toBeInTheDocument();
 
+    fireEvent.click(prevPart());
+    fireEvent.change(screen.getByLabelText("Incident Title"), {
+      target: { value: "Socket sparking again" },
+    });
     tick(5);
 
-    expect(screen.queryByRole("dialog")).toBeNull();
     expect(
-      screen.getByText("Part 2 of 2 \u00b7 3 of 5 fields complete")
+      screen.getByText("Part 1 of 2 \u00b7 3 of 5 fields complete")
     ).toBeInTheDocument();
+
+    fireEvent.click(nextPart());
+    expect(screen.getByLabelText("Location")).toBeInTheDocument();
   });
 
-  it("keeps part 1 open when Next finds a gap", async () => {
+  it("walks both parts with the arrows and keeps the ends closed", () => {
+    renderForm();
+
+    expect(prevPart()).toBeDisabled();
+
+    fillPartOne();
+    fireEvent.click(nextPart());
+    expect(screen.getByLabelText("Location")).toBeInTheDocument();
+    expect(nextPart()).toBeDisabled();
+
+    fireEvent.click(prevPart());
+    expect(
+      screen.getByText("Part 1 of 2 \u00b7 3 of 5 fields complete")
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Incident Title")).toHaveValue(
+      "Socket sparking"
+    );
+  });
+
+  it("keeps part 1 open when the arrow finds a gap", async () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.click(screen.getByRole("button", { name: /Next/ }));
+    await user.click(screen.getByRole("button", { name: "Next part" }));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.getByText("Part 1 of 2 \u00b7 0 of 5 fields complete")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Incident title is required")).toBeInTheDocument();
   });
 });
 
 describe('ReportForm part 2', () => {
-  /** Answers part 1, waits out the notice and lands on part 2. */
+  /** Answers part 1, lets the form move on by itself and lands on part 2. */
   function tick(seconds: number) {
     for (let step = 0; step < seconds; step += 1) {
       act(() => {
@@ -388,8 +525,7 @@ describe('ReportForm part 2', () => {
       target: { value: '1' },
     });
 
-    tick(2);
-    tick(5);
+    tick(1);
   }
 
   function answerPartTwo() {
@@ -408,15 +544,18 @@ describe('ReportForm part 2', () => {
   it('recaps part 1 and asks the two remaining questions', () => {
     openPartTwo();
 
-    expect(
-      screen.getByText('Socket sparking · Theft · GreenHill Main — Kasoa')
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByTestId('part-one-summary')).toHaveTextContent(
+      'Part 1: Socket sparking · Theft · GreenHill Main — Kasoa'
+    );
     expect(screen.getByLabelText('Location')).toHaveAttribute('type', 'text');
     expect(screen.getByLabelText('Description').tagName).toBe('TEXTAREA');
     expect(screen.getByText('Add photos or files')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Next/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^next$/i })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Previous part' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next part' })).toBeDisabled();
   });
 
   it('opens part 2 with the caret in its first field', () => {
@@ -425,10 +564,10 @@ describe('ReportForm part 2', () => {
     expect(screen.getByLabelText('Location')).toHaveFocus();
   });
 
-  it('goes back to part 1 from Edit with the first field ready to type', () => {
+  it('goes back to part 1 with ‹ and the first field ready to type', () => {
     openPartTwo();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous part' }));
 
     expect(screen.getByLabelText('Incident Title')).toHaveFocus();
     expect(
@@ -437,60 +576,52 @@ describe('ReportForm part 2', () => {
     expect(screen.queryByText('Add photos or files')).toBeNull();
   });
 
-  it('asks through the notice again when Next is pressed after an edit', () => {
+  it('carries on with the arrows after a step back, without waiting', () => {
     openPartTwo();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous part' }));
 
     tick(5);
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
+    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
 
     expect(
-      screen.getByRole('dialog', { name: 'Part 1 complete' })
+      screen.getByText('Part 2 of 2 · 3 of 5 fields complete')
     ).toBeInTheDocument();
   });
 
-  it('counts the two answers on the bar', () => {
+  it('counts the two answers on the bar until the pill takes over', () => {
     openPartTwo();
 
-    answerPartTwo();
-
-    expect(
-      screen.getByText('Part 2 of 2 · 5 of 5 fields complete')
-    ).toBeInTheDocument();
-    expect(screen.getByText('100%')).toBeInTheDocument();
-  });
-
-  it('shows the green note and then fades the bar once nothing is missing', () => {
-    openPartTwo();
-
-    answerPartTwo();
-
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'All the required details are filled in.'
-    );
-    expect(document.querySelector('.pr-pbar')).not.toHaveClass('pr-pbar-gone');
-
-    act(() => {
-      vi.advanceTimersByTime(1200);
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
     });
 
-    expect(document.querySelector('.pr-pbar')).toHaveClass('pr-pbar-gone');
+    expect(
+      screen.getByText('Part 2 of 2 · 4 of 5 fields complete')
+    ).toBeInTheDocument();
+    expect(screen.getByText('80%')).toBeInTheDocument();
+    expect(screen.queryByTestId('completed-pill')).toBeNull();
+
+    answerPartTwo();
+
+    expect(screen.getByTestId('completed-pill')).toHaveTextContent(
+      /completed/i
+    );
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('brings the bar back when a detail is taken away again', () => {
     openPartTwo();
     answerPartTwo();
-    act(() => {
-      vi.advanceTimersByTime(1200);
-    });
 
     fireEvent.change(screen.getByLabelText('Description'), {
       target: { value: '' },
     });
 
-    expect(document.querySelector('.pr-pbar')).not.toHaveClass('pr-pbar-gone');
+    expect(screen.queryByTestId('completed-pill')).toBeNull();
     expect(
       screen.getByText('Part 2 of 2 · 4 of 5 fields complete')
     ).toBeInTheDocument();
@@ -706,8 +837,7 @@ describe('ReportForm sending', () => {
     fireEvent.change(screen.getByLabelText('Campus'), {
       target: { value: '1' },
     });
-    tick(2);
-    tick(5);
+    tick(1);
 
     fireEvent.change(screen.getByLabelText('Location'), {
       target: { value: 'Block B' },
@@ -754,7 +884,7 @@ describe('ReportForm sending', () => {
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit.mock.calls[0][0]).toEqual({
       department: 7,
-      category: undefined,
+      category: 12,
       subcategory: 1,
       campus: 1,
       title: 'Socket sparking',
@@ -982,5 +1112,164 @@ describe('ReportForm sending', () => {
       { mode: 'anon', code: 'K7M2QP' },
       'INC-2026-0317'
     );
+  });
+});
+
+describe('ReportForm category chip', () => {
+  const chip = () => screen.getByRole('button', { name: /Category/ });
+  const openList = () =>
+    screen.getByRole('listbox', { name: 'Report a different category' });
+
+  function pickDepartment(name: string) {
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByRole('option', { name }));
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('offers the departments of the backend catalogue, the current one marked', () => {
+    renderForm();
+
+    fireEvent.click(chip());
+
+    expect(chip()).toHaveAttribute('aria-expanded', 'true');
+    expect(useDepartments).toHaveBeenCalledWith({ allowFallback: false });
+
+    const list = openList();
+    expect(within(list).getAllByRole('option')).toHaveLength(3);
+    expect(
+      within(list).getByRole('option', { name: 'Security' })
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(
+      within(list).getByRole('option', { name: 'Transport' })
+    ).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('reloads the subcategories and clears only the subcategory', () => {
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: 'Socket sparking' },
+    });
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Campus'), {
+      target: { value: '1' },
+    });
+    expect(
+      screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
+    ).toBeInTheDocument();
+
+    pickDepartment('Facilities Management');
+
+    expect(useDepartmentSubcategories).toHaveBeenLastCalledWith('8', {
+      allowFallback: false,
+    });
+    expect(screen.getByLabelText('Subcategory')).toHaveValue('');
+    expect(screen.getByLabelText('Incident Title')).toHaveValue(
+      'Socket sparking'
+    );
+    expect(screen.getByLabelText('Campus')).toHaveValue('1');
+    expect(
+      screen.getByText('Part 1 of 2 · 2 of 5 fields complete')
+    ).toBeInTheDocument();
+    expect(chip()).toHaveTextContent('Facilities Management');
+  });
+
+  it('walks the list with the keyboard and closes it with Escape', () => {
+    renderForm();
+
+    fireEvent.click(chip());
+    expect(openList()).toHaveFocus();
+
+    fireEvent.keyDown(openList(), { key: 'ArrowDown' });
+    fireEvent.keyDown(openList(), { key: 'Enter' });
+
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(useDepartmentSubcategories).toHaveBeenLastCalledWith('8', {
+      allowFallback: false,
+    });
+
+    fireEvent.click(chip());
+    fireEvent.keyDown(openList(), { key: 'Escape' });
+
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(chip()).toHaveFocus();
+  });
+
+  it('draws the anonymous choice after the team that was picked', () => {
+    vi.useFakeTimers();
+    renderForm(FACILITIES);
+
+    pickDepartment('Transport');
+
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: 'Socket sparking' },
+    });
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Campus'), {
+      target: { value: '1' },
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
+    });
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'The socket in Block B sparked twice.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+
+    const done = screen.getByRole('dialog', {
+      name: 'Form completed successfully',
+    });
+    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
+
+    expect(
+      screen.getByRole('dialog', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Stay anonymous/ })).toBeNull();
+  });
+});
+
+describe('ReportForm dropdowns', () => {
+  /** The shared select is the only frame a dropdown may sit in. */
+  function expectSharedSelects(count: number) {
+    const selects = screen.getAllByRole('combobox');
+    expect(selects).toHaveLength(count);
+    for (const select of selects) {
+      expect(select).toHaveClass('select-field__input');
+      const frame = select.closest('[data-testid="select-field"]');
+      expect(frame).not.toBeNull();
+      expect(frame?.querySelector('.select-field__chevron')).not.toBeNull();
+    }
+    return selects;
+  }
+
+  it('draws its subcategory and campus with the shared select', () => {
+    renderForm();
+
+    const [subcategory, campus] = expectSharedSelects(2);
+    expect(subcategory).toBe(
+      screen.getByRole('combobox', { name: 'Subcategory' })
+    );
+    expect(campus).toBe(screen.getByRole('combobox', { name: 'Campus' }));
+  });
+
+  it('keeps the category chip out of the native dropdowns', () => {
+    renderForm();
+
+    const chip = screen.getByRole('button', { name: /Category/ });
+    expect(chip).toHaveAttribute('aria-haspopup', 'listbox');
+    expect(chip).not.toHaveClass('select-field__input');
+    expect(chip.closest('[data-testid="select-field"]')).toBeNull();
+    expect(chip.querySelector('.cat-pick__chevron')).not.toBeNull();
   });
 });

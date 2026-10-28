@@ -38,7 +38,7 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
     mode === 'service' ? departmentId : undefined,
     { allowFallback: false }
   );
-  const { campuses } = useCampuses();
+  const { campuses } = useCampuses({ allowFallback: false });
   const { recordTicket } = useTickets();
   const { profile, isLoggedIn } = useUser();
 
