@@ -64,8 +64,12 @@ interface DepartmentVisual {
   tagline: string;
   about: string;
   icon: LucideIcon;
-  allowAnonymous: boolean;
 }
+
+/** What `resolveDepartmentVisual` hands back: the artwork plus the flag. */
+type ResolvedDepartmentVisual = Omit<DepartmentVisual, "pattern"> & {
+  allowAnonymous: boolean;
+};
 
 const VISUALS: DepartmentVisual[] = [
   {
@@ -76,7 +80,6 @@ const VISUALS: DepartmentVisual[] = [
     about:
       "The ICT team keeps the school running: laptops, projectors, Wi-Fi, printers and every account you use.",
     icon: Laptop,
-    allowAnonymous: false,
   },
   {
     pattern: /facilit/i,
@@ -86,7 +89,6 @@ const VISUALS: DepartmentVisual[] = [
     about:
       "Facilities looks after the buildings, furniture, plumbing, electrical fittings and general repairs.",
     icon: Wrench,
-    allowAnonymous: false,
   },
   {
     pattern: /security/i,
@@ -96,7 +98,6 @@ const VISUALS: DepartmentVisual[] = [
     about:
       "Security handles access badges, visitor control, lockers, patrols and any safety concern on campus.",
     icon: Shield,
-    allowAnonymous: true,
   },
   {
     pattern: /transport/i,
@@ -106,7 +107,6 @@ const VISUALS: DepartmentVisual[] = [
     about:
       "Transport manages school buses, routes, pick-up and drop-off, and transport for school trips.",
     icon: Bus,
-    allowAnonymous: false,
   },
   {
     pattern: /student/i,
@@ -116,7 +116,6 @@ const VISUALS: DepartmentVisual[] = [
     about:
       "Student Affairs supports student wellbeing, behaviour, clubs, dormitory life and general student enquiries.",
     icon: GraduationCap,
-    allowAnonymous: true,
   },
   {
     pattern: /marketing|communication/i,
@@ -126,7 +125,6 @@ const VISUALS: DepartmentVisual[] = [
     about:
       "Marketing manages the school brand, publications, social media, events and internal communications.",
     icon: Megaphone,
-    allowAnonymous: false,
   },
   {
     pattern: /pastoral|boarding/i,
@@ -136,7 +134,6 @@ const VISUALS: DepartmentVisual[] = [
     about:
       "Pastoral Care offers guidance, counselling and support for students, families and staff.",
     icon: Heart,
-    allowAnonymous: true,
   },
   {
     pattern: /\bhr\b|human resource/i,
@@ -146,7 +143,6 @@ const VISUALS: DepartmentVisual[] = [
     about:
       "HR looks after staff records, leave, payroll queries, contracts and professional development.",
     icon: Users,
-    allowAnonymous: true,
   },
   {
     pattern: /admin/i,
@@ -156,7 +152,6 @@ const VISUALS: DepartmentVisual[] = [
     about:
       "Administration runs the front office, school records, admissions paperwork and general enquiries.",
     icon: Briefcase,
-    allowAnonymous: false,
   },
 ];
 
@@ -166,16 +161,36 @@ const FALLBACK_VISUAL: Omit<DepartmentVisual, "pattern"> = {
   tagline: "How can we help?",
   about: "",
   icon: Briefcase,
-  allowAnonymous: false,
 };
 
+/**
+ * The teams that take anonymous reports. Names come from the backend, so the
+ * rules match whole words (never a fragment of a longer word), ignore case and
+ * allow the usual spellings.
+ */
+const ANONYMOUS_TEAM_PATTERNS: readonly RegExp[] = [
+  /\bsecurity\b/i,
+  /\bpastoral\b/i,
+  /\bboarding\b/i,
+  /\bstudent(?:s|'s)?\b/i,
+  /\bhr\b/i,
+  /\bhuman[\s-]*resources?\b/i,
+];
+
+/** Whether a report to the team with this name may leave out who sent it. */
+export function allowsAnonymousReports(name: string): boolean {
+  return ANONYMOUS_TEAM_PATTERNS.some((pattern) => pattern.test(name));
+}
+
 /** Resolve presentation metadata for a backend department by its name. */
-export function resolveDepartmentVisual(name: string): Omit<
-  DepartmentVisual,
-  "pattern"
-> {
+export function resolveDepartmentVisual(
+  name: string
+): ResolvedDepartmentVisual {
   const match = VISUALS.find((visual) => visual.pattern.test(name));
-  return match ?? FALLBACK_VISUAL;
+  return {
+    ...(match ?? FALLBACK_VISUAL),
+    allowAnonymous: allowsAnonymousReports(name),
+  };
 }
 
 /** Find a department from a list by its (stringified) backend id. */

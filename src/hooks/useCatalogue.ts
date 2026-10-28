@@ -20,12 +20,16 @@ import type {
   AppInfoDto,
   CampusDto,
   CategoryDto,
+  DepartmentDto,
   HelpContentDto,
   ServiceCategoryDto,
   ServiceDto,
   SubcategoryDto,
 } from "../api/types";
-import { resolveDepartmentVisual } from "../data/departments";
+import {
+  allowsAnonymousReports,
+  resolveDepartmentVisual,
+} from "../data/departments";
 import type { Department, Faq, Option } from "../data/departments";
 import {
   FALLBACK_APP_INFO,
@@ -158,6 +162,19 @@ export interface DepartmentsResult {
 }
 
 /**
+ * A `GET /departments/` row plus the anonymous flag the backend may start
+ * sending. Widened here so the shared DTOs stay as they are.
+ */
+type DepartmentRow = DepartmentDto & { allow_anonymous?: boolean };
+
+/** The backend flag wins; until it sends one, the name rules decide. */
+function allowsAnonymous(row: DepartmentRow): boolean {
+  return typeof row.allow_anonymous === "boolean"
+    ? row.allow_anonymous
+    : allowsAnonymousReports(row.name);
+}
+
+/**
  * Departments straight from `GET /api/v1/departments/`, enriched with
  * presentation metadata and the FAQ content from `GET /api/v1/faqs/`.
  */
@@ -176,7 +193,7 @@ export function useDepartments(
     queryFn: fetchDepartmentFaqs,
   });
 
-  const departmentData = remoteOrFallback(
+  const departmentData = remoteOrFallback<DepartmentRow>(
     departmentsQuery.data,
     departmentsQuery.isLoading,
     FALLBACK_DEPARTMENTS,
@@ -200,7 +217,7 @@ export function useDepartments(
           about: department.about?.trim() || visual.about,
           faqs: faqsForDepartment(department.name, faqsData),
           icon: visual.icon,
-          allowAnonymous: visual.allowAnonymous,
+          allowAnonymous: allowsAnonymous(department),
         };
       }),
     [departmentData, faqsData]
