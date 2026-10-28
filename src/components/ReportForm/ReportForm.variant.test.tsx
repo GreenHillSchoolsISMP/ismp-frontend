@@ -9,9 +9,9 @@ import { installApiMock } from "../../test/apiMock";
 
 /**
  * One form, two platforms: the shared component has to stay whatever the
- * platform needs it to be. These tests render both variants and check the
- * chrome each platform owns: the staff artwork band and part arrows against
- * the public team heading, Next button and privacy note.
+ * platform needs it to be. These tests render both variants and check that they
+ * walk the two parts with the same arrows, heading and category chip, and that
+ * neither of them brings back the old Next button or part 1 notice.
  */
 
 const DEPARTMENT: Department = {
@@ -57,27 +57,53 @@ describe("ReportForm variants", () => {
       screen.getByRole("button", { name: "Previous part" })
     ).toBeInTheDocument();
     expect(
+      screen.getByRole("button", { name: "Next part" })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^next$/i })).toBeNull();
+    expect(
       screen.queryByText("Only the team handling your report sees it.")
     ).not.toBeInTheDocument();
   });
 
-  it("opens the public form when the public variant is asked for", () => {
+  it("opens the public form with the staff heading and chip", () => {
     renderWithQueryClient(
       <ReportForm variant="public" department={DEPARTMENT} onBack={vi.fn()} />
     );
 
     expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: "Security: tell us what happened",
-      })
+      screen.getByRole("heading", { level: 2, name: "Report Incident" })
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /next/i })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Let us know what happened. Please provide as much detail as possible."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("Category")).toBeInTheDocument();
     expect(
       screen.getByText("Only the team handling your report sees it.")
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Previous part" })
-    ).not.toBeInTheDocument();
+  });
+
+  it("walks both variants with the same arrows and no part 1 notice", () => {
+    for (const variant of ["staff", "public"] as const) {
+      const { unmount } = renderWithQueryClient(
+        variant === "staff" ? (
+          <ReportForm departmentId="1" />
+        ) : (
+          <ReportForm
+            variant="public"
+            department={DEPARTMENT}
+            onBack={vi.fn()}
+          />
+        )
+      );
+
+      expect(screen.getByRole("button", { name: "Previous part" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Next part" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^next$/i })).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
+
+      unmount();
+    }
   });
 });

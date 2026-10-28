@@ -244,11 +244,14 @@ describe('Public report form screen', () => {
     const { stage } = await openForm();
 
     expect(
-      within(stage).getByRole('heading', {
-        level: 2,
-        name: 'Security: tell us what happened',
-      })
+      within(stage).getByRole('heading', { level: 2, name: 'Report Incident' })
     ).toBeInTheDocument();
+    expect(
+      within(stage).getByText(
+        'Let us know what happened. Please provide as much detail as possible.'
+      )
+    ).toBeInTheDocument();
+    expect(within(stage).getByText('Category')).toBeInTheDocument();
     expect(within(stage).getByRole('progressbar')).toHaveAttribute(
       'aria-valuenow',
       '0'
@@ -270,7 +273,9 @@ describe('Public report form screen', () => {
   it('goes back to the team picker from the form', async () => {
     const { user, stage } = await openForm();
 
-    await user.click(within(stage).getByRole('button', { name: 'Categories' }));
+    await user.click(
+      within(stage).getByRole('button', { name: 'Back to categories' })
+    );
 
     expect(
       within(stage).getByRole('heading', {
@@ -280,7 +285,7 @@ describe('Public report form screen', () => {
     ).toBeInTheDocument();
   });
 
-  it('raises the part 1 notice above the whole page', async () => {
+  it('moves the form on to part 2 inside the stage', async () => {
     const user = userEvent.setup();
     const { container } = renderWithCatalogue();
     const stage = container.querySelector('.pr-stage') as HTMLElement;
@@ -302,11 +307,15 @@ describe('Public report form screen', () => {
       within(stage).getByLabelText('Campus'),
       '1'
     );
-    await user.click(within(stage).getByRole('button', { name: /Next/ }));
+    await user.click(
+      within(stage).getByRole('button', { name: 'Next part' })
+    );
 
-    const dialog = screen.getByRole('dialog', { name: 'Part 1 complete' });
-    expect(stage.contains(dialog)).toBe(false);
-    expect(within(dialog).getByText('5')).toBeInTheDocument();
+    expect(within(stage).getByLabelText('Location')).toBeInTheDocument();
+    expect(within(stage).getByTestId('part-one-summary')).toHaveTextContent(
+      'Part 1: Projector dead'
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

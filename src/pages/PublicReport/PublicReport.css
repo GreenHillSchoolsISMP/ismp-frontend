@@ -769,6 +769,46 @@
   height: 17px;
 }
 
+/* The form panel keeps a back action, but its heading owns the row. */
+.pr-back-small {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  padding: 7px;
+}
+
+/* "Category <department>": the same chip the staff form shows. */
+.pr-panel-head .pr-dept {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.pr-dept-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  /* Ink 2, not ink 3: ink 3 only reaches 4.2:1 on the pill background. */
+  color: var(--ink-2);
+}
+
+.pr-dept-value {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* The part 1 recap sits between the bar and the body, inset to match them. */
+.pr-panel > .part-one-summary {
+  margin: 14px 30px 0;
+}
+
 .pr-panel-body {
   overflow: auto;
   min-height: 0;
@@ -1143,6 +1183,16 @@
   .pr-panel-foot {
     padding-left: 18px;
     padding-right: 18px;
+  }
+
+  .pr-pbar {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .pr-panel > .part-one-summary {
+    margin-left: 18px;
+    margin-right: 18px;
   }
 }
 

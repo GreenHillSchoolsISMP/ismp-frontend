@@ -47,6 +47,7 @@ import { StaffLogo } from "../../components/StaffLogo";
 import { ProgressBar } from "./parts/ProgressBar";
 import { invalidProps } from "./parts/fieldState";
 import { incidentTitlePlaceholder } from "./titlePlaceholder";
+import { PART_MOVE_DELAY_MS } from "./partMove";
 import {
   collectErrors as collectFieldErrors,
   firstErrorOn,
@@ -84,9 +85,6 @@ export interface ReportFormStaffProps {
   /** Opens the signed-in reporter's profile when their avatar is tapped. */
   onOpenProfile?: () => void;
 }
-
-/** How long the answers must sit still before part 1 moves on by itself. */
-const PART_MOVE_DELAY_MS = 1000;
 
 const INITIAL_DATA: IncidentFormData = {
   title: "",

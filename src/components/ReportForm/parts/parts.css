@@ -1,8 +1,8 @@
 ﻿/*
  * Styles for the pieces both report forms share: the progress bar, the
- * location helper, the part 1 notice and recap, the attachments area and the
- * field error. The page-level primitives they sit in - the panel, the field
- * grid and the button - stay in PublicReport.css.
+ * location helper, the attachments area and the field error. The page-level
+ * primitives they sit in - the panel, the field grid and the button - stay in
+ * PublicReport.css.
  */
 /* ---------- Report form (part 1) ---------- */
 .pr-pbar {
@@ -16,14 +16,6 @@
     opacity 0.4s ease,
     max-height 0.45s ease,
     padding 0.45s ease;
-}
-
-.pr-pbar.pr-pbar-gone {
-  max-height: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  border-bottom-width: 0;
-  opacity: 0;
 }
 
 .pr-pbar-top {
@@ -162,108 +154,6 @@
   color: var(--danger);
   font-size: 12.5px;
   font-weight: 600;
-}
-
-/* ---------- "Part 1 complete" notice ---------- */
-.pr-timer {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-}
-
-.pr-timer svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.pr-timer circle {
-  fill: none;
-  stroke-width: 3.2;
-}
-
-.pr-timer .pr-tr-bg {
-  stroke: var(--surface-3);
-}
-
-.pr-timer .pr-tr-fg {
-  stroke: var(--gold);
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 1s linear;
-}
-
-.pr-timer b {
-  position: relative;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-/* ---------- Report form (part 2) ---------- */
-.pr-p1sum {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--ok-soft);
-  color: var(--ink);
-  font-size: 13.5px;
-}
-
-.pr-p1sum-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.pr-ok-dot {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--ok);
-  color: #fff;
-}
-
-.pr-ok-dot .pr-ico {
-  width: 14px;
-  height: 14px;
-  stroke-width: 3;
-}
-
-/* Empty until every detail is in, so it takes no room and still gets read. */
-.pr-done-note {
-  margin: 0 0 14px;
-  color: var(--ok);
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.pr-done-note:not(:empty) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--ok-soft);
-}
-
-.pr-done-note .pr-ico {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
 }
 
 /* ---------- Attachments ---------- */

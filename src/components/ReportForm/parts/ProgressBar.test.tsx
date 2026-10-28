@@ -51,12 +51,6 @@ describe('ProgressBar', () => {
     expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
-  it('fades away when asked to', () => {
-    const { container } = render(<ProgressBar part={2} filled={5} gone />);
-
-    expect(container.querySelector('.pr-pbar')).toHaveClass('pr-pbar-gone');
-  });
-
   it('shows no captions under the bar', () => {
     const { container } = render(<ProgressBar part={1} filled={1} />);
 

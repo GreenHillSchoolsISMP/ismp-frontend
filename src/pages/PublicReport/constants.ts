@@ -44,24 +44,6 @@ export const PART_ONE_FIELDS = ['title', 'subcategory', 'campus'] as const;
 /** Fields shown on part 2 of the form, in reading order. */
 export const PART_TWO_FIELDS = ['location', 'description'] as const;
 
-/**
- * How long the "Part 1 complete" notice waits before part 2 opens by itself.
- * The only place this number is written down.
- */
-export const PART1_NOTICE_SECONDS = 5;
-
-/** Idle time after the last answer before that notice opens on its own. */
-export const PART1_NOTICE_DELAY_MS = 1100;
-
-/** The same, for a location reading, so the person can read the card first. */
-export const PART1_GPS_NOTICE_DELAY_MS = 2500;
-
-/**
- * How long the finished progress bar stays on part 2 before it fades away. The
- * green note appears straight away; only the bar needs the pause.
- */
-export const PART2_BAR_FADE_DELAY_MS = 1100;
-
 /** The answers offered by "I am a…" on the contact pop-up. */
 export const CONTACT_ROLES = [
   'Parent/guardian',
