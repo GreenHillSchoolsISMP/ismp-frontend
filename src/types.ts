@@ -7,6 +7,7 @@ export interface Incident {
   title: string;
   description?: string;
   department: string;
+  campus?: string;
   priority: Priority;
   sla: SlaStatus;
   opened: string;
@@ -34,6 +35,13 @@ export interface RecentTicket {
   reportedOn: string;
   assigneeId?: string;
   escalated?: boolean;
+}
+
+/** Where a ticket is being sent, and why. */
+export interface TransferRequest {
+  department: string;
+  campus: string;
+  reason: string;
 }
 
 export interface Toast {

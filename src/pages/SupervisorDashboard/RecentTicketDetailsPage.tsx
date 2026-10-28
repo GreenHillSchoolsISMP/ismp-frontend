@@ -1,8 +1,11 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
+import { TicketMovementList, TransferNotice } from '../../components/TicketMovementList';
+import { TransferTicketDialog } from '../../components/TransferTicketDialog';
 import { TECHNICIANS } from '../../data/mockData';
-import type { Priority, RecentTicket, Toast } from '../../types';
+import type { TicketMovement } from '../../utils/ticketMovements';
+import type { Priority, RecentTicket, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 
 interface RecentTicketDetailsPageProps {
@@ -16,6 +19,10 @@ interface RecentTicketDetailsPageProps {
   onAssign: (ticketId: string, technicianId: string) => void;
   onEscalate: (ticketId: string) => void;
   onChangePriority: (ticketId: string, priority: Priority) => void;
+  onTransfer: (ticketId: string, request: TransferRequest) => void;
+  /** Only supervisors and administrators may transfer tickets. */
+  canTransfer?: boolean;
+  movements?: TicketMovement[];
 }
 
 export const RecentTicketDetailsPage = ({
@@ -29,7 +36,12 @@ export const RecentTicketDetailsPage = ({
   onAssign,
   onEscalate,
   onChangePriority,
+  onTransfer,
+  canTransfer = true,
+  movements = [],
 }: RecentTicketDetailsPageProps) => {
+  const [transferOpen, setTransferOpen] = useState(false);
+
   if (!ticket) {
     return (
       <DashboardLayout title="Ticket not found">
@@ -88,6 +100,8 @@ export const RecentTicketDetailsPage = ({
           </div>
         </dl>
 
+        <TransferNotice movements={movements} />
+
         <section className="gh-ticket-description" aria-label="Ticket description">
           <h4>Description</h4>
           <p>{ticket.description}</p>
@@ -140,6 +154,16 @@ export const RecentTicketDetailsPage = ({
             >
               {ticket.escalated ? 'Already escalated' : 'Escalate'}
             </button>
+            {canTransfer && (
+              <button
+                type="button"
+                className="gh-btn-outline"
+                data-testid={`detail-transfer-ticket-${ticket.id}`}
+                onClick={() => setTransferOpen(true)}
+              >
+                Transfer
+              </button>
+            )}
           </div>
 
           <div className="gh-detail-action-group">
@@ -178,7 +202,20 @@ export const RecentTicketDetailsPage = ({
             </ul>
           )}
         </section>
+        <TicketMovementList movements={movements} />
       </article>
+      {transferOpen && (
+        <TransferTicketDialog
+          ticketId={ticket.id}
+          currentDepartment={ticket.department}
+          currentCampus={ticket.campus}
+          onCancel={() => setTransferOpen(false)}
+          onSubmit={(request) => {
+            onTransfer(ticket.id, request);
+            setTransferOpen(false);
+          }}
+        />
+      )}
       <ToastStack toasts={toasts} />
     </DashboardLayout>
   );

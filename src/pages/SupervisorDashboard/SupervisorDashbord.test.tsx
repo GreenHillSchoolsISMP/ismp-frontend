@@ -1,9 +1,11 @@
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { SupervisorDashboard } from './supervisorDashboard';
+import { clearTicketMovements } from '../../utils/ticketMovements';
+import { TicketMovements } from '../TicketMovements/TicketMovements';
 import { SlaEscalations } from '../SlaEscalations/SlaEscalations';
-import { INITIAL_INCIDENTS, RECENT_TICKETS } from '../../data/mockData';
+import { DEFAULT_CAMPUS, INITIAL_INCIDENTS, RECENT_TICKETS } from '../../data/mockData';
 
 afterEach(cleanup);
 
@@ -281,6 +283,102 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.getByTestId('nav-dashboard')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('nav-incidents')).not.toHaveAttribute('aria-current');
     expect(screen.getByTestId('nav-incidents')).toHaveAttribute('href', '/incidents');
+  });
+
+  describe('transferring a ticket', () => {
+    const openTransfer = () => {
+      renderDashboard();
+      const incident = INITIAL_INCIDENTS[0];
+      fireEvent.click(screen.getByTestId(`actions-${incident.id}`));
+      fireEvent.click(screen.getByTestId(`detail-transfer-${incident.id}`));
+      return { incident, dialog: screen.getByRole('dialog', { name: `Transfer ${incident.id}` }) };
+    };
+
+    it('blocks a transfer to the same place or without a reason', () => {
+      const { dialog } = openTransfer();
+
+      fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
+      expect(within(dialog).getByText('Pick a different department.')).toBeInTheDocument();
+      expect(within(dialog).getByText(/at least 10 characters/i)).toBeInTheDocument();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('moves the incident, clears the assignee and logs the reason', () => {
+      const { incident, dialog } = openTransfer();
+
+      fireEvent.change(within(dialog).getByTestId('transfer-department'), { target: { value: 'Security' } });
+      fireEvent.change(within(dialog).getByTestId('transfer-reason'), {
+        target: { value: 'This is a physical access issue.' },
+      });
+      fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByTestId('incident-page')).toHaveTextContent('Security');
+      expect(screen.getByTestId('incident-page')).toHaveTextContent(DEFAULT_CAMPUS);
+      expect(screen.getByTestId('incident-page')).toHaveTextContent('This is a physical access issue.');
+      expect(document.querySelector('.gh-toast-container')).toHaveTextContent(
+        `${incident.id} transferred to Security, ${DEFAULT_CAMPUS}`
+      );
+    });
+
+    it('closes without changes on Escape', () => {
+      openTransfer();
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('tracking moved tickets', () => {
+    beforeEach(clearTicketMovements);
+
+    it('records a transfer and a reassignment in the ticket history', () => {
+      renderDashboard();
+      const incident = INITIAL_INCIDENTS[0];
+      fireEvent.click(screen.getByTestId(`actions-${incident.id}`));
+
+      fireEvent.change(screen.getByTestId(`incident-action-comment-${incident.id}`), {
+        target: { value: 'Covering the evening shift.' },
+      });
+      fireEvent.click(screen.getByTestId(`detail-reassign-${incident.id}-t3`));
+
+      fireEvent.click(screen.getByTestId(`detail-transfer-${incident.id}`));
+      const dialog = screen.getByRole('dialog');
+      fireEvent.change(within(dialog).getByTestId('transfer-department'), { target: { value: 'Security' } });
+      fireEvent.change(within(dialog).getByTestId('transfer-reason'), {
+        target: { value: 'This is a physical access issue.' },
+      });
+      fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
+
+      expect(screen.getByTestId('transfer-notice')).toHaveTextContent(
+        `From ICT, ${DEFAULT_CAMPUS} to Security, ${DEFAULT_CAMPUS}`
+      );
+      expect(screen.getByTestId('transfer-notice')).toHaveTextContent(
+        'Reason: This is a physical access issue.'
+      );
+      const history = screen.getByTestId('movement-history');
+      expect(history).toHaveTextContent('Reassigned · Daniel O. → Sharon M.');
+            expect(history).toHaveTextContent('Reason: This is a physical access issue.');
+      expect(history).toHaveTextContent(`Transferred · ICT, ${DEFAULT_CAMPUS} → Security, ${DEFAULT_CAMPUS}`);
+      expect(JSON.parse(window.localStorage.getItem('ismp.ticket-movements')!)).toHaveLength(2);
+    });
+
+    it('lists every movement on the Ticket Movements page and filters by type', () => {
+      renderDashboard();
+      const incident = INITIAL_INCIDENTS[0];
+      fireEvent.click(screen.getByTestId(`actions-${incident.id}`));
+      fireEvent.click(screen.getByTestId(`detail-reassign-${incident.id}-t3`));
+      cleanup();
+
+      render(
+        <MemoryRouter>
+          <TicketMovements />
+        </MemoryRouter>,
+      );
+      expect(screen.getByTestId(`movement-row-${incident.id}`)).toHaveTextContent('Sharon M.');
+
+      fireEvent.change(screen.getByTestId('movement-filter'), { target: { value: 'transfer' } });
+      expect(screen.getByText('No tickets have been transferred or reassigned yet.')).toBeInTheDocument();
+    });
   });
 
 });

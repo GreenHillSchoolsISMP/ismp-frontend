@@ -11,14 +11,23 @@ import { ToastStack } from '../../components/ToastStack';
 import { IncidentDetailsPage } from './IncidentDetailsPage';
 import { RecentTicketDetailsPage } from './RecentTicketDetailsPage';
 import { useToasts } from '../../hooks/useToasts';
+import { useCan } from '../../context/UserContext';
+import { addTicketMovement, useTicketMovements } from '../../utils/ticketMovements';
 import {
   addTicketCommunication,
   useTicketCommunications,
 } from '../../utils/ticketCommunications';
-import type { Incident, Priority, RecentTicket } from '../../types';
-import { INITIAL_INCIDENTS, RECENT_TICKETS, TECHNICIANS } from '../../data/mockData';
+import type { Incident, Priority, RecentTicket, TransferRequest } from '../../types';
+import {
+  DEFAULT_CAMPUS,
+  INITIAL_INCIDENTS,
+  RECENT_TICKETS,
+  TECHNICIANS,
+} from '../../data/mockData';
 
 export const SupervisorDashboard: React.FC = () => {
+  const can = useCan();
+  const canTransfer = can('ticket:transfer');
   const navigate = useNavigate();
   const location = useLocation();
   const { incidentId, ticketId } = useParams<{ incidentId: string; ticketId: string }>();
@@ -31,6 +40,7 @@ export const SupervisorDashboard: React.FC = () => {
   );
   const { toasts, pushToast } = useToasts();
   const ticketCommunications = useTicketCommunications();
+  const ticketMovements = useTicketMovements();
   const [incidentActionComment, setIncidentActionComment] = useState('');
   const [ticketActionComment, setTicketActionComment] = useState('');
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
@@ -76,9 +86,31 @@ export const SupervisorDashboard: React.FC = () => {
     }
   };
 
+  const technicianName = (technicianId?: string) =>
+    TECHNICIANS.find((t) => t.id === technicianId)?.name ?? 'Unassigned';
+
+  const trackReassignment = (
+    ticket: { id: string; title: string; assigneeId?: string },
+    technicianId: string,
+    reason: string
+  ) => {
+    if (ticket.assigneeId === technicianId) return;
+    addTicketMovement({
+      ticketId: ticket.id,
+      ticketTitle: ticket.title,
+      kind: 'reassign',
+      from: technicianName(ticket.assigneeId),
+      to: technicianName(technicianId),
+      reason: reason.trim(),
+      movedBy: 'Supervisor',
+    });
+  };
+
   // 1. Reassign tickets across campus technicians
   const handleReassign = (id: string, technicianId: string) => {
     const tech = TECHNICIANS.find((t) => t.id === technicianId);
+    const incident = incidents.find((i) => i.id === id);
+    if (incident) trackReassignment(incident, technicianId, incidentActionComment);
     setIncidents((prev) =>
       prev.map((i) => (i.id === id ? { ...i, assigneeId: technicianId } : i))
     );
@@ -95,6 +127,7 @@ export const SupervisorDashboard: React.FC = () => {
       return;
     }
 
+    trackReassignment(incident, technician.id, 'Assigned from the unassigned queue');
     setIncidents((prev) =>
       prev.map((item) => (item.id === id ? { ...item, assigneeId: technician.id } : item))
     );
@@ -141,6 +174,8 @@ export const SupervisorDashboard: React.FC = () => {
   // Recent ticket actions
   const handleAssignTicket = (id: string, technicianId: string) => {
     const tech = TECHNICIANS.find((t) => t.id === technicianId);
+    const ticket = tickets.find((t) => t.id === id);
+    if (ticket) trackReassignment(ticket, technicianId, ticketActionComment);
     setTickets((prev) =>
       prev.map((t) => (t.id === id ? { ...t, assigneeId: technicianId } : t))
     );
@@ -161,6 +196,65 @@ export const SupervisorDashboard: React.FC = () => {
     pushToast(`${id} escalated to Tier 3`, 'warning');
   };
 
+  // Transfers: re-home a ticket and log the reason in its history.
+  const transferTicket = (
+    id: string,
+    request: TransferRequest,
+    from: { title: string; department: string; campus: string },
+    apply: () => void
+  ) => {
+    const destination = `${request.department}, ${request.campus}`;
+    const recorded = recordSupervisorAction(
+      id,
+      `Transferred from ${from.department}, ${from.campus} to ${destination}`,
+      request.reason
+    );
+    if (!recorded) return;
+    addTicketMovement({
+      ticketId: id,
+      ticketTitle: from.title,
+      kind: 'transfer',
+      from: `${from.department}, ${from.campus}`,
+      to: destination,
+      reason: request.reason,
+      movedBy: 'Supervisor',
+    });
+    apply();
+    pushToast(`${id} transferred to ${destination}`, 'success');
+  };
+
+  const handleTransfer = (id: string, request: TransferRequest) => {
+    const incident = incidents.find((i) => i.id === id);
+    if (!incident) return;
+    transferTicket(
+      id,
+      request,
+      { title: incident.title, department: incident.department, campus: incident.campus ?? DEFAULT_CAMPUS },
+      () =>
+        setIncidents((prev) =>
+          prev.map((i) =>
+            i.id === id
+              ? { ...i, department: request.department, campus: request.campus, assigneeId: undefined }
+              : i
+          )
+        )
+    );
+  };
+
+  const handleTicketTransfer = (id: string, request: TransferRequest) => {
+    const ticket = tickets.find((t) => t.id === id);
+    if (!ticket) return;
+    transferTicket(id, request, ticket, () =>
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === id
+            ? { ...t, department: request.department, campus: request.campus, assigneeId: undefined }
+            : t
+        )
+      )
+    );
+  };
+
   if (incidentId) {
     return (
       <IncidentDetailsPage
@@ -176,6 +270,9 @@ export const SupervisorDashboard: React.FC = () => {
         onApproveExpenditure={handleApproveExpenditure}
         onReassign={handleReassign}
         onChangePriority={handleChangePriority}
+        onTransfer={handleTransfer}
+        movements={ticketMovements.filter((entry) => entry.ticketId === incidentId)}
+        canTransfer={canTransfer}
       />
     );
   }
@@ -193,6 +290,9 @@ export const SupervisorDashboard: React.FC = () => {
         onAssign={handleAssignTicket}
         onEscalate={handleTicketEscalate}
         onChangePriority={handleTicketChangePriority}
+        onTransfer={handleTicketTransfer}
+        movements={ticketMovements.filter((entry) => entry.ticketId === ticketId)}
+        canTransfer={canTransfer}
       />
     );
   }
