@@ -326,8 +326,8 @@ const Home: React.FC = () => {
           <Clock size={16} aria-hidden="true" />
           <span>
             {tickets.length} ticket{tickets.length === 1 ? '' : 's'} on record ·{' '}
-            {tickets.filter((ticket) => ticket.status === 'Resolved').length}{' '}
-            resolved
+            {tickets.filter((ticket) => ticket.status === 'Completed').length}{' '}
+            completed
           </span>
           <CheckCircle2 size={16} aria-hidden="true" />
         </div>

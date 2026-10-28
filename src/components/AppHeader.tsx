@@ -10,23 +10,14 @@ import './AppHeader.css';
 interface AppHeaderProps {
   showBack?: boolean;
   onBack?: () => void;
-  /** Set to false to hide the profile picture (e.g. on the home page). */
+  /** Hide the profile avatar (used on the home page). */
   showAvatar?: boolean;
-  /** Hides the centred logo and the "GreenHill Schools / ISMP" wordmark. */
-  hideBrand?: boolean;
-  /**
-   * Hides the leading buttons (the drawer menu and the back arrow). Used on
-   * pages whose own card already provides a way back.
-   */
-  hideLeading?: boolean;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
   showBack,
   onBack,
   showAvatar = true,
-  hideBrand = false,
-  hideLeading = false,
 }) => {
   const navigate = useNavigate();
   const { profile, dto, initials, isLoggedIn } = useUser();
@@ -84,30 +75,13 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           {showAvatar && (
             <Link
               to="/profile"
-              className="app-header__account"
-              aria-label={isLoggedIn ? 'Open profile' : 'Not signed in'}
-              title={
-                isLoggedIn ? `${displayName} · ${displayEmail}` : 'Not signed in'
-              }
+              className="app-header__avatar"
+              aria-label="Open profile"
             >
-              <span className="app-header__avatar" aria-hidden="true">
-                {!isLoggedIn ? (
-                  <UserRound size={18} />
-                ) : profile.avatar ? (
-                  <img src={profile.avatar} alt="" />
-                ) : (
-                  <span className="app-header__initials">{initials}</span>
-                )}
-              </span>
-              {isLoggedIn && (
-                <span className="app-header__account-meta">
-                  <span className="app-header__account-name">
-                    {displayName}
-                  </span>
-                  <span className="app-header__account-role">
-                    {displayRole}
-                  </span>
-                </span>
+              {profile.avatar ? (
+                <img src={profile.avatar} alt="" />
+              ) : (
+                <span className="app-header__initials">{initials}</span>
               )}
             </Link>
           )}

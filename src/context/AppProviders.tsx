@@ -5,17 +5,16 @@ import { ThemeProvider } from './ThemeContext';
 import { UserProvider } from './UserContext';
 import { SettingsProvider } from './SettingsContext';
 import { AppDataProvider } from './AppDataContext';
+import { SettingsProvider } from './SettingsContext';
 
 export const AppProviders: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (
-  <QueryClientProvider client={queryClient}>
-    <ThemeProvider>
-      <UserProvider>
-        <SettingsProvider>
-          <AppDataProvider>{children}</AppDataProvider>
-        </SettingsProvider>
-      </UserProvider>
-    </ThemeProvider>
-  </QueryClientProvider>
+  <ThemeProvider>
+    <UserProvider>
+      <SettingsProvider>
+        <AppDataProvider>{children}</AppDataProvider>
+      </SettingsProvider>
+    </UserProvider>
+  </ThemeProvider>
 );

@@ -5,10 +5,10 @@ import {
   Ban,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
-  ClipboardList,
-  Clock3,
-  RefreshCw,
+  MapPin,
+  Ticket as TicketIcon,
+  Trash2,
+  Wrench,
 } from 'lucide-react';
 import type {
   Ticket,
@@ -21,13 +21,11 @@ import type {
 import { useRequests } from './useRequests';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { AppHeader } from '../../components/AppHeader';
-import { BottomNav } from '../../components/BottomNav';import { EmptyState } from './components/EmptyState';
-import { ErrorState } from './components/ErrorState';
-import { Pagination } from './components/Pagination';
-import { StatCard } from './components/StatCard';
-import { TableSkeleton } from './components/TableSkeleton';
-import { TicketTable } from './components/TicketTable';
-import './RequestsShared.css';
+import { BottomNav } from '../../components/BottomNav';
+import { useTickets } from '../../context/AppDataContext';
+import type { Ticket } from '../../context/AppDataContext';
+import { formatRelative } from '../../utils/format';
+import { statusModifier } from '../../utils/status';
 import './Requests.css';
 
 type KindFilter = 'all' | TicketKind;
@@ -45,44 +43,11 @@ const KIND_TABS: { key: KindFilter; label: string }[] = [
   { key: 'service', label: 'Service requests' },
 ];
 
-const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
-  { key: 'all', label: 'All statuses' },
-  { key: 'submitted', label: 'Submitted' },
-  { key: 'pending-approval', label: 'Pending approval' },
-  { key: 'approved', label: 'Approved' },
-  { key: 'in-progress', label: 'In progress' },
-  { key: 'completed', label: 'Completed' },
-  { key: 'rejected', label: 'Rejected' },
-];
-
-const PRIORITY_OPTIONS: { key: PriorityFilter; label: string }[] = [
-  { key: 'all', label: 'All priorities' },
-  { key: 'P1', label: 'P1 · Critical' },
-  { key: 'P2', label: 'P2 · High' },
-  { key: 'P3', label: 'P3 · Medium' },
-  { key: 'P4', label: 'P4 · Low' },
-];
-
-const NO_COUNTS: TicketCounts = {
-  all: 0,
-  awaiting: 0,
-  inProgress: 0,
-  completed: 0,
-  rejected: 0,
-  needsAction: 0,
-};
-
-/**
- * My Requests — the reporter's view of every incident and service request
- * they have submitted, with the latest status and any outstanding action.
- */
-export function RequestsPage() {
+export const Requests: React.FC = () => {
   const navigate = useNavigate();
-  const [kind, setKind] = useState<KindFilter>('all');
-  const [status, setStatus] = useState<StatusFilter>('all');
-  const [priority, setPriority] = useState<PriorityFilter>('all');
-  const [onlyAction, setOnlyAction] = useState(false);
-  const [page, setPage] = useState(1);
+  const { tickets, deleteTicket } = useTickets();
+  const [filter, setFilter] = useState<FilterKey>('all');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Phones start with a short list so the page needs far less scrolling.
   const isPhone = useMediaQuery('(max-width: 720px)');
@@ -101,76 +66,74 @@ export function RequestsPage() {
     [kind, status, priority, onlyAction, page]
   );
 
-  const { data, loading, isInitialLoading, error, lastUpdatedAt, retry } =
-    useRequests(query);
+  const renderCard = (ticket: Ticket) => {
+    const isOpen = expandedId === ticket.id;
+    const Icon = ticket.kind === 'incident' ? AlertTriangle : Wrench;
 
-  const counts = data?.counts ?? NO_COUNTS;
-  const items = data?.items ?? [];
+    return (
+      <li key={ticket.id} className={`request-card${isOpen ? ' is-open' : ''}`}>
+        <button
+          type="button"
+          className="request-card__head"
+          aria-expanded={isOpen}
+          onClick={() => setExpandedId(isOpen ? null : ticket.id)}
+        >
+          <span className={`request-card__icon request-card__icon--${ticket.kind}`}>
+            <Icon size={17} aria-hidden="true" />
+          </span>
+          <span className="request-card__main">
+            <span className="request-card__top">
+              <span className="request-card__id">{ticket.id}</span>
+              <span className={`status-pill status-pill--${statusModifier(ticket.status)}`}>
+                {ticket.status}
+              </span>
+            </span>
+            <span className="request-card__title">{ticket.title}</span>
+            <span className="request-card__meta">
+              {ticket.categoryName} · {formatRelative(ticket.createdAt)}
+            </span>
+          </span>
+          <ChevronDown size={17} aria-hidden="true" className="request-card__chevron" />
+        </button>
 
-  // A collapsed phone list should not stay collapsed-but-stale when the
-  // results change, and it should not trim a long read mid-scroll either.
-  useEffect(() => {
-    setShowAllTickets(false);
-  }, [kind, status, priority, onlyAction, page]);
+        {isOpen && (
+          <div className="request-card__body">
+            <p className="request-card__description">{ticket.description}</p>
+            <dl className="request-card__facts">
+              <div>
+                <dt>Category</dt>
+                <dd>{ticket.subcategory}</dd>
+              </div>
+              <div>
+                <dt>Location</dt>
+                <dd>
+                  <MapPin size={12} aria-hidden="true" /> {ticket.location}
+                </dd>
+              </div>
+              <div>
+                <dt>Campus</dt>
+                <dd>{ticket.campus}</dd>
+              </div>
+            </dl>
 
-  const collapsed = isPhone && !showAllTickets;
-  const visibleItems = collapsed
-    ? items.slice(0, PHONE_PREVIEW_COUNT)
-    : items;
-  const hiddenCount = items.length - visibleItems.length;
-
-  const hasActiveFilters =
-    kind !== 'all' || status !== 'all' || priority !== 'all' || onlyAction;
-
-  const clearFilters = useCallback(() => {
-    setKind('all');
-    setStatus('all');
-    setPriority('all');
-    setOnlyAction(false);
-    setPage(1);
-  }, []);
-
-  const focusStatus = useCallback((next: StatusFilter) => {
-    setKind('all');
-    setStatus(next);
-    setPriority('all');
-    setOnlyAction(false);
-    setPage(1);
-  }, []);
-
-  const reviewActions = useCallback(() => {
-    setKind('all');
-    setStatus('all');
-    setPriority('all');
-    setOnlyAction(true);
-    setPage(1);
-  }, []);
-
-  const handleRefresh = useCallback(() => {
-    retry();
-  }, [retry]);
-
-  // Opening a request replaces the list with its own page, so start at the top.
-  const openTicket = useCallback(
-    (ticket: Ticket) => {
-      navigate(`/requests/${encodeURIComponent(ticket.id)}`, {
-        state: { ticket },
-      });
-      try {
-        window.scrollTo({ top: 0 });
-      } catch {
-        // jsdom and some embedded browsers do not implement scrolling.
-      }
-    },
-    [navigate]
-  );
-
-  const lastUpdatedLabel = lastUpdatedAt
-    ? lastUpdatedAt.toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '—';
+            <div className="request-card__actions">
+              <button
+                type="button"
+                className="btn btn-danger request-card__delete"
+                onClick={() => {
+                  deleteTicket(ticket.id);
+                  setExpandedId(null);
+                }}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                Move to bin
+              </button>
+            </div>
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <div className="page-shell requests-page">

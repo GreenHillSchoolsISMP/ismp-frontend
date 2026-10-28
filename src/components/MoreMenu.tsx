@@ -16,7 +16,10 @@ interface MoreMenuProps {
   align?: 'left' | 'right';
   label?: string;
   className?: string;
-  /** When provided, Settings navigates there instead of opening the quick sheet. */
+  /**
+   * Where the "Settings" item should go. When given, the quick settings
+   * sheet is not used and the caller handles the navigation instead.
+   */
   onSettingsSelect?: () => void;
 }
 
@@ -152,7 +155,7 @@ export const MoreMenu: React.FC<MoreMenuProps> = ({
             role="menuitem"
             className="more-menu__item"
             onClick={() => {
-              closeAndReturnFocus();
+              setOpen(false);
               if (onSettingsSelect) onSettingsSelect();
               else setSettingsOpen(true);
             }}

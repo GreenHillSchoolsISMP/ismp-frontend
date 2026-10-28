@@ -11,8 +11,6 @@ import {
   Building2,
   Camera,
   CheckCircle2,
-  Laptop,
-  LogIn,
   Mail,
   Phone,
   Save,
@@ -26,6 +24,7 @@ import { dtoToProfile } from '../../context/UserContext';
 import type { UserProfile } from '../../context/UserContext';
 import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
 import { useTickets } from '../../context/AppDataContext';
+import { isOpenStatus } from '../../utils/status';
 import './Profile.css';
 
 const ROLE_OPTIONS = [
@@ -63,21 +62,7 @@ function validate(profile: UserProfile): FieldErrors {
 }
 
 export const Profile: React.FC = () => {
-  const {
-    profile,
-    dto,
-    sessions,
-    isLoading,
-    isSaving,
-    syncError,
-    initials,
-    isLoggedIn,
-    updateProfile,
-    replaceProfile,
-    saveProfile,
-    signIn,
-    revokeSession,
-  } = useUser();
+  const { profile, initials, updateProfile, replaceProfile } = useUser();
   const { tickets } = useTickets();
   const { campuses } = useCampuses({ allowFallback: false });
   const { departments } = useDepartments({ allowFallback: false });
@@ -129,8 +114,8 @@ export const Profile: React.FC = () => {
   const stats = useMemo(
     () => ({
       total: tickets.length,
-      open: tickets.filter((ticket) => ticket.status !== 'Resolved').length,
-      resolved: tickets.filter((ticket) => ticket.status === 'Resolved').length,
+      open: tickets.filter((ticket) => isOpenStatus(ticket.status)).length,
+      completed: tickets.filter((ticket) => ticket.status === 'Completed').length,
     }),
     [tickets]
   );
@@ -194,10 +179,6 @@ export const Profile: React.FC = () => {
       if (!editing) updateProfile({ avatar: dataUrl });
     };
     reader.readAsDataURL(file);
-  };
-
-  const handleSignIn = () => {
-    signIn();
   };
 
   const avatarSrc = editing ? draft.avatar : profile.avatar;
@@ -284,8 +265,8 @@ export const Profile: React.FC = () => {
             <span>Open</span>
           </div>
           <div>
-            <strong>{stats.resolved}</strong>
-            <span>Resolved</span>
+            <strong>{stats.completed}</strong>
+            <span>Completed</span>
           </div>
         </div>
       </section>
@@ -541,7 +522,7 @@ export const Profile: React.FC = () => {
             Sign in
           </button>
         </div>
-      )}
+      </form>
 
       <BottomNav />
     </div>

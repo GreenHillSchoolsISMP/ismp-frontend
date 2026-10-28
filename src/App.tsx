@@ -4,64 +4,14 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './api/queryClient';
 import { AppProviders } from './context/AppProviders';
-import PublicReport from './pages/PublicReport/PublicReport';
-import { SideNavProvider } from './components/SideNav';
-
-/*
- * Staff pages are loaded on demand so the first screen only downloads the code
- * it needs. Pages with named exports are re-exposed as defaults for `lazy`.
- */
-const Home = lazy(() => import('./pages/Home/Home'));
-const ReportFlow = lazy(() => import('./pages/ReportFlow'));
-const IncidentCategories = lazy(
-  () => import('./pages/IncidentCategories/IncidentCategories')
-);
-const Requests = lazy(() => import('./pages/Requests/Requests'));
-const RequestDetail = lazy(() => import('./pages/Requests/RequestDetail'));
-const Notifications = lazy(() => import('./pages/Notifications/Notifications'));
-const Profile = lazy(() => import('./pages/Profile/Profile'));
-const Settings = lazy(() => import('./pages/Settings/Settings'));
-const TicketDetail = lazy(() => import('./pages/incidentreportticket'));
-const FaqsIndex = lazy(() =>
-  import('./pages/Faqs/Faqs').then((m) => ({ default: m.FaqsIndex }))
-);
-const FaqDetail = lazy(() =>
-  import('./pages/Faqs/Faqs').then((m) => ({ default: m.FaqDetail }))
-);
-const SupervisorDashboard = lazy(() =>
-  import('./pages/SupervisorDashboard').then((m) => ({
-    default: m.SupervisorDashboard,
-  }))
-);
-const Incidents = lazy(() =>
-  import('./pages/Incidents/Incidents').then((m) => ({ default: m.Incidents }))
-);
-const ChangeTicketPriority = lazy(() =>
-  import('./pages/ChangeTicketPriority/ChangeTicketPriority').then((m) => ({
-    default: m.ChangeTicketPriority,
-  }))
-);
-const Reports = lazy(() =>
-  import('./pages/Reports/Reports').then((m) => ({ default: m.Reports }))
-);
-const Team = lazy(() =>
-  import('./pages/Team/Team').then((m) => ({ default: m.Team }))
-);
-const SlaEscalations = lazy(() =>
-  import('./pages/SlaEscalations/SlaEscalations').then((m) => ({
-    default: m.SlaEscalations,
-  }))
-);
-const TicketMovements = lazy(() =>
-  import('./pages/TicketMovements/TicketMovements').then((m) => ({
-    default: m.TicketMovements,
-  }))
-);
-const Admindashboard = lazy(() =>
-  import('./pages/Admindashboard/Admindashboard').then((m) => ({
-    default: m.Admindashboard,
-  }))
-);
+import Home from './pages/Home/Home';
+import ReportFlow from './pages/ReportFlow';
+import IncidentCategories from './pages/IncidentCategories/IncidentCategories';
+import Requests from './pages/Requests/Requests';
+import Notifications from './pages/Notifications/Notifications';
+import Profile from './pages/Profile/Profile';
+import Settings from './pages/Settings/Settings';
+import { FaqsIndex, FaqDetail } from './pages/Faqs/Faqs';
 
 export default function App() {
   return (
@@ -93,33 +43,44 @@ function PublicReportRoute() {
 function StaffApp() {
   return (
     <AppProviders>
-      <SideNavProvider>
-        <div className="app-container">
-          <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
-          <Routes>
-            <Route path="/staff" element={<Home />} />
+      <div className="app-container">
+        <Routes>
+          <Route path="/" element={<Home />} />
 
-            <Route path="/dashboard" element={<SupervisorDashboard />} />
-            <Route path="/admin" element={<Admindashboard />} />
-            <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
-            <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
-            <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />
-            <Route path="/incidents" element={<Incidents />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/team" element={<Team />} />
-            <Route path="/sla-escalations" element={<SlaEscalations />} />
-            <Route path="/ticket-movements" element={<TicketMovements />} />
-            <Route path="/admin-dashboard" element={<Admindashboard />} />
+          {/* Category pickers */}
+          <Route
+            path="/report-incident"
+            element={<IncidentCategories mode="incident" />}
+          />
+          <Route
+            path="/request-service"
+            element={<IncidentCategories mode="service" />}
+          />
 
-            {/* Category pickers */}
-            <Route
-              path="/report-incident"
-              element={<IncidentCategories mode="incident" />}
-            />
-            <Route
-              path="/request-service"
-              element={<IncidentCategories mode="service" />}
-            />
+          {/* Forms */}
+          <Route
+            path="/report-incident/:departmentId"
+            element={<ReportFlow mode="incident" />}
+          />
+          <Route
+            path="/request-service/:departmentId"
+            element={<ReportFlow mode="service" />}
+          />
+
+          {/* Account */}
+          <Route path="/requests" element={<Requests />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
+
+          {/* Help */}
+          <Route path="/faqs" element={<FaqsIndex />} />
+          <Route path="/faqs/:departmentId" element={<FaqDetail />} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
+    </AppProviders>
 
             {/* Forms */}
             <Route

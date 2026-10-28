@@ -245,33 +245,49 @@ svg {
   white-space: nowrap;
 }
 
-.status-pill--received,
-.status-pill--open {
+/* One modifier per lifecycle status, in lifecycle order. */
+
+.status-pill--submitted {
   background: var(--info-soft);
   color: var(--info);
 }
 
-.status-pill--pending {
-  background: var(--warning-soft, #fff7ed);
-  color: #b45309;
-}
-
-.status-pill--closed {
-  background: var(--surface-2, #f1f5f9);
-  color: var(--muted, #64748b);
-}
-
-.status-pill--in-progress {
+.status-pill--pending-approval {
   background: #fff7ed;
   color: #b45309;
 }
 
-[data-theme="dark"] .status-pill--in-progress {
+[data-theme="dark"] .status-pill--pending-approval {
   background: #2a2113;
   color: var(--warning);
 }
 
-.status-pill--resolved {
+.status-pill--approved {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+[data-theme="dark"] .status-pill--approved {
+  background: #1e1b4b;
+  color: #a5b4fc;
+}
+
+.status-pill--rejected {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.status-pill--in-progress {
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+[data-theme="dark"] .status-pill--in-progress {
+  background: #221a3f;
+  color: #c4b5fd;
+}
+
+.status-pill--completed {
   background: var(--success-soft);
   color: var(--success);
 }
