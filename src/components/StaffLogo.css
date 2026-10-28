@@ -1,0 +1,17 @@
+/* Shared staff logo badge. only sets the width and height. */
+.staff-logo {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #fff;
+  overflow: hidden;
+}
+
+.staff-logo__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+
+  transform: translate(-10%, -5.9%) scale(1.5);
+}

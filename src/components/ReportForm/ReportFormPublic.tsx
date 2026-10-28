@@ -1,0 +1,743 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import './ReportForm.css';
+import './parts/parts.css';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Shield,
+} from 'lucide-react';
+import type { Department } from '../../data/departments';
+import {
+  LOAD_ERROR_MESSAGE,
+  useCampuses,
+  useDepartmentSubcategories,
+} from '../../hooks/useCatalogue';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import {
+  isFieldFilled,
+  PART_ONE_FIELDS,
+  PART_TWO_FIELDS,
+  REPORT_FIELD_COUNT,
+  type ReportPart,
+} from '../../pages/PublicReport/constants';
+import {
+  EMPTY_REPORT_DRAFT,
+  type ReportDraft,
+  type ReportField,
+} from '../../pages/PublicReport/types';
+import type { IncidentFormErrors } from './types';
+import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
+import {
+  failureMessage,
+  submitPublicReport,
+  type PublicReportReceipt,
+} from '../../api/publicReport';
+import { identityFromReceipt, type TrackIdentity } from '../../pages/PublicReport/tracking';
+import {
+  EMPTY_CONTACT,
+  normalisePhone,
+  type ContactDraft,
+  type ContactErrors,
+  type ContactField,
+  type ContactTextField,
+} from '../../pages/PublicReport/contact';
+import { ContactModal } from '../../pages/PublicReport/components/modals/ContactModal';
+import { FormCompleteModal } from '../../pages/PublicReport/components/modals/FormCompleteModal';
+import { ReportSentModal } from '../../pages/PublicReport/components/modals/ReportSentModal';
+import { PartTwoFields } from './parts/PartTwoFields';
+import { CategoryMenu } from './parts/CategoryMenu';
+import { SelectField } from './parts/SelectField';
+import { FieldError, invalidProps } from './parts/fieldState';
+import { ProgressBar } from './parts/ProgressBar';
+import { incidentTitlePlaceholder } from './titlePlaceholder';
+import { moveDelay } from './partMove';
+import { countProgress, type ProgressField } from './progress';
+import {
+  flattenGroups,
+  groupSubcategories,
+} from './subcategoryGroups';
+import { collectErrors } from './validation';
+
+export interface ReportFormPublicProps {
+  /** Which platform is asking. */
+  variant?: 'public';
+  department: Department;
+  /** Returns to the team picker. */
+  onBack: () => void;
+  /** Returns to the start of the page, with nothing kept. */
+  onDone?: () => void;
+  /**
+   * Follows the report that was just sent: the details that were typed count
+   * as confirmed, so the tracker opens on the ticket straight away. Null when
+   * the report was anonymous, which leaves only the ticket number.
+   */
+  onTrack?: (identity: TrackIdentity | null, ticketNumber: string) => void;
+}
+
+/** Replaces any existing GPS reading so repeated taps stay idempotent. */
+function withGpsReading(location: string, latitude: number, longitude: number) {
+  const rest = location.replace(/^GPS -?[\d.]+, -?[\d.]+(?: · )?/, '').trim();
+  return `GPS ${latitude.toFixed(5)}, ${longitude.toFixed(5)} · ${rest}`;
+}
+
+/** Focuses the field the person still has to answer. */
+function focusField(field: ReportField) {
+  document.getElementById(`pr-f-${field}`)?.focus();
+}
+
+/**
+ * The report itself, in two parts. Part 1 asks for the title, the kind of
+ * problem and the campus; part 2 asks where it happened and what happened.
+ */
+export function ReportFormPublic({
+  department,
+  onBack,
+  onDone,
+  onTrack,
+}: ReportFormPublicProps) {
+  const calmMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
+  /** A team picked from the chip; it wins over the one the page opened with. */
+  const [pickedDepartment, setPickedDepartment] = useState<Department | null>(
+    null
+  );
+  const [errors, setErrors] = useState<IncidentFormErrors>({});
+  const [files, setFiles] = useState<File[]>([]);
+  const [part, setPart] = useState<ReportPart>(1);
+  /**
+   * The details the person has answered themselves. Anything already filled in
+   * when the form opened is not counted until it appears here.
+   */
+  const [confirmedFields, setConfirmedFields] = useState<
+    ReadonlySet<ProgressField>
+  >(() => new Set());
+  /** What the live region reads out when the form changes part. */
+  const [partNotice, setPartNotice] = useState('');
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [contact, setContact] = useState<ContactDraft>(EMPTY_CONTACT);
+  const [contactErrors, setContactErrors] = useState<ContactErrors>({});
+  const [sending, setSending] = useState(false);
+  /** What the server said when the report could not be sent. */
+  const [sendError, setSendError] = useState<string | null>(null);
+  /** Set once the backend has the report, and the pop-up can show the refs. */
+  const [receipt, setReceipt] = useState<PublicReportReceipt | null>(null);
+  /** A field that should take the caret once the part it lives in is rendered. */
+  const focusAfterRender = useRef<ReportField | null>(null);
+  /** True once the form has walked to part 2 by itself; it only does it once. */
+  const movedByItself = useRef(false);
+  /** The answers as they stand, read from inside the move timer. */
+  const latestDraft = useRef(draft);
+  /** The pending move to part 2, so a new answer can restart the wait. */
+  const moveTimer = useRef<number | null>(null);
+
+  const activeDepartment = pickedDepartment ?? department;
+
+  const subcategories = useDepartmentSubcategories(activeDepartment.id, {
+    allowFallback: false,
+  });
+  const campuses = useCampuses({ allowFallback: false });
+  const { state: locationState, request: requestLocation } = useGeolocation();
+
+  // An answer already there when the form opened (a campus the page handed
+  // over, say) is not counted until the person touches it or the rest of its
+  // part is in, so the bar starts at 0%.
+  const filled = useMemo(
+    () => countProgress((field) => isFieldFilled(field, draft), confirmedFields),
+    [draft, confirmedFields]
+  );
+  const allFilled = filled === REPORT_FIELD_COUNT;
+
+  /**
+   * The same subcategories the staff form shows, grouped under their parent
+   * category and in the order the API returned them.
+   */
+  const subcategoryGroups = useMemo(
+    () => groupSubcategories(subcategories.subcategories),
+    [subcategories.subcategories]
+  );
+  const subcategoryOptions = useMemo(
+    () => flattenGroups(subcategoryGroups),
+    [subcategoryGroups]
+  );
+
+  const label = (
+    options: readonly { value: string; label: string }[],
+    id: string
+  ) => options.find((option) => option.value === id)?.label ?? '';
+
+  /** The part 1 answers, read back on part 2 the way the staff form does. */
+  const partOneRecap = [
+    draft.title.trim(),
+    label(subcategoryOptions, draft.subcategory),
+    label(campuses.options, draft.campus),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const partOneReady = Object.keys(collectErrors(1, draft)).length === 0;
+
+  const clearError = (field: ReportField) =>
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+
+  useEffect(() => {
+    latestDraft.current = draft;
+  }, [draft]);
+
+  // A team the page hands over today wins over a pick made earlier.
+  useEffect(() => {
+    setPickedDepartment(null);
+  }, [department.id]);
+
+  // Changing part drops a move the timer was still waiting to make.
+  useEffect(() => {
+    if (moveTimer.current === null) return;
+    window.clearTimeout(moveTimer.current);
+    moveTimer.current = null;
+  }, [part]);
+
+  useEffect(
+    () => () => {
+      if (moveTimer.current !== null) window.clearTimeout(moveTimer.current);
+    },
+    []
+  );
+
+  /**
+   * Every answer restarts the wait, so part 1 only walks on to part 2 once the
+   * person has stopped answering, and only the first time. A choice from a
+   * dropdown is complete at once; typing has to pause first. The arrows work
+   * straight away.
+   */
+  const scheduleMove = useCallback(
+    (answered: 'dropdown' | 'typing') => {
+      if (movedByItself.current) return;
+      if (moveTimer.current !== null) window.clearTimeout(moveTimer.current);
+      moveTimer.current = window.setTimeout(() => {
+        moveTimer.current = null;
+        if (Object.keys(collectErrors(1, latestDraft.current)).length > 0) return;
+        movedByItself.current = true;
+        setPart(2);
+        setPartNotice('Part 2 of 2');
+      }, moveDelay(answered));
+    },
+    []
+  );
+
+  /** Marks a detail as answered by the person, so the bar can count it. */
+  const confirmField = (field: ProgressField) =>
+    setConfirmedFields((current) =>
+      current.has(field) ? current : new Set(current).add(field)
+    );
+
+  const chooseOption = useCallback(
+    (field: 'subcategory' | 'campus', value: string) => {
+      setDraft((current) =>
+        field === 'subcategory'
+          ? { ...current, subcategory: value }
+          : { ...current, campus: value }
+      );
+      confirmField(field);
+      clearError(field);
+      scheduleMove('dropdown');
+    },
+    [scheduleMove]
+  );
+
+  /**
+   * The chip picked another team: its subcategories are fetched again, only the
+   * chosen subcategory is dropped, and every other answer stays.
+   */
+  const changeDepartment = (next: Department) => {
+    setPickedDepartment(next);
+    setDraft((current) => ({ ...current, subcategory: '' }));
+    setConfirmedFields((current) => {
+      if (!current.has('subcategory')) return current;
+      const next = new Set(current);
+      next.delete('subcategory');
+      return next;
+    });
+    clearError('subcategory');
+    // A team that does not take anonymous reports cannot be left on that mode.
+    if (!next.allowAnonymous) {
+      setContact((current) => ({ ...current, anonymous: false }));
+    }
+  };
+
+  const updateTitle = useCallback(
+    (value: string) => {
+      setDraft((current) => ({ ...current, title: value }));
+      confirmField('title');
+      clearError('title');
+      scheduleMove('typing');
+    },
+    [scheduleMove]
+  );
+
+  const updateLocation = useCallback((value: string) => {
+    setDraft((current) => ({ ...current, location: value }));
+    confirmField('location');
+    clearError('location');
+  }, []);
+
+  const updateDescription = useCallback((value: string) => {
+    setDraft((current) => ({ ...current, description: value }));
+    confirmField('description');
+    clearError('description');
+  }, []);
+
+  // Fold a fresh GPS reading into the free-text place, keeping anything the
+  // person already typed after it, then put the caret back in that field.
+  useEffect(() => {
+    if (locationState.status !== 'success') return;
+    setDraft((current) => ({
+      ...current,
+      location: withGpsReading(
+        current.location,
+        locationState.latitude,
+        locationState.longitude
+      ),
+      latitude: locationState.latitude,
+      longitude: locationState.longitude,
+      accuracy: locationState.accuracy,
+    }));
+    const input = document.getElementById(
+      'pr-f-location'
+    ) as HTMLInputElement | null;
+    input?.focus();
+    input?.setSelectionRange(input.value.length, input.value.length);
+  }, [locationState]);
+
+  // Land the caret in the first field of the part on screen so keyboard users
+  // can start immediately; a validation error from the other part wins.
+  useEffect(() => {
+    const target =
+      focusAfterRender.current ?? (part === 1 ? 'title' : 'location');
+    focusAfterRender.current = null;
+    document.getElementById(`pr-f-${target}`)?.focus();
+  }, [part]);
+
+  /** Switches parts and reads the new one out. */
+  const goToPart = (next: ReportPart) => {
+    focusAfterRender.current = null;
+    setPart(next);
+    setPartNotice(next === 2 ? 'Part 2 of 2' : 'Part 1 of 2');
+  };
+
+  /** The "›" arrow: never leaves part 1 while something is still missing. */
+  const handleNextPart = () => {
+    if (part === 2) return;
+    const found = collectErrors(1, draft);
+    setErrors(found);
+    const first = PART_ONE_FIELDS.find((field) => found[field]);
+    if (first) {
+      focusField(first);
+      return;
+    }
+    goToPart(2);
+  };
+
+  const handleSubmit = () => {
+    if (part === 1) {
+      const found = collectErrors(1, draft);
+      setErrors(found);
+      const first = PART_ONE_FIELDS.find((field) => found[field]);
+      if (first) {
+        focusField(first);
+        return;
+      }
+      goToPart(2);
+      return;
+    }
+
+    // Editing part 1 can empty it again, so sending checks both parts.
+    const partOne = collectErrors(1, draft);
+    const found: IncidentFormErrors = { ...partOne, ...collectErrors(2, draft) };
+    setErrors(found);
+
+    const earlier = PART_ONE_FIELDS.find((field) => partOne[field]);
+    if (earlier) {
+      goToPart(1);
+      return;
+    }
+
+    const first = PART_TWO_FIELDS.find((field) => found[field]);
+    if (first) {
+      focusField(first);
+      return;
+    }
+    setCompleteOpen(true);
+  };
+
+  const reviewReport = () => setCompleteOpen(false);
+
+  const openContact = () => {
+    setCompleteOpen(false);
+    setContactErrors({});
+    setContactOpen(true);
+  };
+
+  const backToReport = () => {
+    setContactOpen(false);
+    setContactErrors({});
+    setSendError(null);
+    // Leaving the pop-up cancels whatever was on its way.
+    setSending(false);
+  };
+
+  const clearContactError = (field: ContactField) =>
+    setContactErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+
+  const updateContact = (field: ContactTextField, value: string) => {
+    setContact((current) => {
+      const next = { ...current };
+      next[field] = value;
+      return next;
+    });
+    clearContactError(field);
+  };
+
+  const updateConsent = (consent: boolean) => {
+    setContact((current) => ({ ...current, consent }));
+    clearContactError('consent');
+  };
+
+  const changeMode = (anonymous: boolean) => {
+    setContact((current) => ({ ...current, anonymous }));
+    setContactErrors({});
+  };
+
+  const sendReport = async (details: ContactDraft) => {
+    setContact(details);
+    setSendError(null);
+    setSending(true);
+    // The category is only sent when the chosen subcategory row carries one.
+    const chosen = subcategories.subcategories.find(
+      (row) => String(row.id) === draft.subcategory
+    );
+    try {
+      const sent = await submitPublicReport({
+        department: Number(activeDepartment.id),
+        category: chosen?.category,
+        subcategory: Number(draft.subcategory),
+        campus: Number(draft.campus),
+        title: draft.title.trim(),
+        location: draft.location.trim(),
+        description: draft.description.trim(),
+        name: details.anonymous ? undefined : details.name.trim(),
+        phone: details.anonymous
+          ? undefined
+          : normalisePhone(details.phone) ?? undefined,
+        email: details.anonymous ? undefined : details.email.trim(),
+        role: details.anonymous ? undefined : details.role,
+        anonymous: details.anonymous,
+        attachments: files,
+      });
+      setContactOpen(false);
+      setReceipt(sent);
+    } catch (error) {
+      // The pop-up stays open with everything still typed in it, so the same
+      // Send button can be pressed again.
+      setSendError(failureMessage(error));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const finishReport = () => {
+    setReceipt(null);
+    setDraft(EMPTY_REPORT_DRAFT);
+    setPickedDepartment(null);
+    setErrors({});
+    setFiles([]);
+    setPart(1);
+    setPartNotice('');
+    setCompleteOpen(false);
+    setContactOpen(false);
+    setContact(EMPTY_CONTACT);
+    setContactErrors({});
+    setSendError(null);
+    setConfirmedFields(new Set());
+    movedByItself.current = false;
+    if (moveTimer.current !== null) {
+      window.clearTimeout(moveTimer.current);
+      moveTimer.current = null;
+    }
+    (onDone ?? onBack)();
+  };
+
+  /** "Track this report": clears the form, then opens the tracker on the ticket. */
+  const trackReport = (
+    identity: TrackIdentity | null,
+    ticketNumber: string
+  ) => {
+    const followUp = onTrack;
+    finishReport();
+    followUp?.(identity, ticketNumber);
+  };
+
+  return (
+    <section
+      className="pr-screen on pr-panelwrap"
+      aria-labelledby="pr-form-heading"
+    >
+      <form
+        className="pr-panel"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          handleSubmit();
+        }}
+      >
+        <div className="pr-panel-head">
+          <button
+            type="button"
+            className="pr-back pr-back-small"
+            onClick={onBack}
+            aria-label="Back to categories"
+            title="Back to categories"
+          >
+            <ArrowLeft className="pr-ico" aria-hidden="true" />
+          </button>
+          <div className="pr-grow">
+            <h1 id="pr-form-heading">Report Incident</h1>
+            <p>
+              Let us know what happened. Please provide as much detail as
+              possible.
+            </p>
+            <CategoryMenu
+              chipClassName="pr-dept"
+              labelClassName="pr-dept-label"
+              valueClassName="pr-dept-value"
+              current={activeDepartment}
+              onPick={changeDepartment}
+              listLabel="Report a different category"
+            />
+          </div>
+        </div>
+
+        {allFilled ? (
+          <div className="pr-pbar pr-pbar-done">
+            <p
+              className={
+                calmMotion ? 'staff-complete is-still' : 'staff-complete'
+              }
+              role="status"
+              data-testid="completed-pill"
+            >
+              <Check size={16} aria-hidden="true" />
+              Completed
+            </p>
+          </div>
+        ) : (
+          <ProgressBar part={part} filled={filled} />
+        )}
+
+        {/* Read out when the form walks to the other part on its own. */}
+        <p
+          className="sr-only"
+          aria-live="polite"
+          data-testid="part-announcement"
+        >
+          {partNotice}
+        </p>
+
+        {part === 2 && partOneRecap && (
+          <p className="part-one-summary" data-testid="part-one-summary">
+            <strong>Part 1:</strong> {partOneRecap}
+          </p>
+        )}
+
+        <div className="pr-panel-body">
+          {part === 1 ? (
+            <>
+              <div className="pr-grid2">
+                <div className="pr-field pr-full">
+                  <label htmlFor="pr-f-title">Incident Title</label>
+                  <input
+                    className="pr-input"
+                    id="pr-f-title"
+                    type="text"
+                    placeholder={incidentTitlePlaceholder(
+                      activeDepartment.shortName || activeDepartment.name
+                    )}
+                    value={draft.title}
+                    onChange={(event) => updateTitle(event.target.value)}
+                    {...invalidProps({ errors, field: 'title' })}
+                  />
+                  <FieldError errors={errors} field="title" />
+                </div>
+
+                <div className="pr-field">
+                  <label htmlFor="pr-f-subcategory">Subcategory</label>
+                  <SelectField
+                    id="pr-f-subcategory"
+                    value={draft.subcategory}
+                    onChange={(event) =>
+                      chooseOption('subcategory', event.target.value)
+                    }
+                    {...invalidProps({ errors, field: 'subcategory' })}
+                  >
+                    <option value="">
+                      {subcategories.isLoading
+                        ? 'Loading…'
+                        : 'Select the closest subcategory'}
+                    </option>
+                    {subcategoryGroups.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.items.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </SelectField>
+                  <FieldError errors={errors} field="subcategory" />
+                </div>
+
+                <div className="pr-field">
+                  <label htmlFor="pr-f-campus">Campus</label>
+                  <SelectField
+                    id="pr-f-campus"
+                    value={draft.campus}
+                    onChange={(event) =>
+                      chooseOption('campus', event.target.value)
+                    }
+                    {...invalidProps({ errors, field: 'campus' })}
+                  >
+                    <option value="">
+                      {campuses.isLoading
+                        ? 'Loading campuses…'
+                        : 'Select a campus'}
+                    </option>
+                    {campuses.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </SelectField>
+                  {campuses.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="pr-back"
+                        onClick={() => campuses.refetch()}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  <FieldError errors={errors} field="campus" />
+                </div>
+              </div>
+            </>
+          ) : (
+            <PartTwoFields
+              draft={draft}
+              errors={errors}
+              files={files}
+              locationState={locationState}
+              onRequestLocation={requestLocation}
+              onLocation={updateLocation}
+              onDescription={updateDescription}
+              onFiles={setFiles}
+            />
+          )}
+
+          {/* One step either way, in the bottom-right corner of the panel. */}
+          <div className="part-arrows">
+            <button
+              type="button"
+              className="part-arrow"
+              onClick={() => goToPart(1)}
+              disabled={part === 1}
+              aria-label="Previous part"
+              title="Previous part"
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="part-arrow"
+              onClick={handleNextPart}
+              disabled={part === 2}
+              aria-disabled={part === 1 && !partOneReady ? true : undefined}
+              aria-label="Next part"
+              title="Next part"
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="pr-panel-foot">
+          <span className="pr-reassure">
+            <Shield className="pr-ico" aria-hidden="true" />
+            Only the team handling your report sees it.
+          </span>
+          {/* The arrows lead the way through the parts, so only part 2 sends. */}
+          {part === 2 && (
+            <button type="submit" className="pr-btn pr-btn-navy">
+              Submit
+              <span className="pr-arrow">
+                <ArrowRight className="pr-ico" aria-hidden="true" />
+              </span>
+            </button>
+          )}
+        </div>
+      </form>
+
+      {completeOpen && (
+        <FormCompleteModal onReview={reviewReport} onSubmit={openContact} />
+      )}
+
+      {contactOpen && (
+        <ContactModal
+          contact={contact}
+          errors={contactErrors}
+          sending={sending}
+          error={sendError}
+          allowAnonymous={activeDepartment.allowAnonymous}
+          onTextChange={updateContact}
+          onConsentChange={updateConsent}
+          onModeChange={changeMode}
+          onErrors={setContactErrors}
+          onSend={sendReport}
+          onBack={backToReport}
+        />
+      )}
+
+      {receipt && (
+        <ReportSentModal
+          receipt={receipt}
+          departmentName={department.name}
+          onDone={finishReport}
+          onTrack={
+            onTrack
+              ? () =>
+                  trackReport(
+                    identityFromReceipt(receipt, contact),
+                    receipt.ticketNumber
+                  )
+              : undefined
+          }
+        />
+      )}
+    </section>
+  );
+}

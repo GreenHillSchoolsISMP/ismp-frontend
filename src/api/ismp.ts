@@ -1,0 +1,331 @@
+import { apiClient } from "./client";
+import type {
+  AppInfoDto,
+  BinAction,
+  BinActionResultDto,
+  BinTicketListDto,
+  CampusDto,
+  CategoryDto,
+  DepartmentDto,
+  DepartmentFaqsDto,
+  GeneralFaqDto,
+  HelpContentDto,
+  IncidentDto,
+  IncidentSubmission,
+  MyTicketListDto,
+  NotificationDto,
+  PasswordChange,
+  PasswordChangeResult,
+  PopularDepartmentDto,
+  ProfileDto,
+  ProfileUpdate,
+  ServiceCategoryDto,
+  ServiceDto,
+  ServiceRequestSubmission,
+  SettingsUpdate,
+  SubcategoryDto,
+  TicketDto,
+  TrackTicketDto,
+  UserSessionDto,
+} from "./types";
+
+/**
+ * Typed wrappers around every backend endpoint the app relies on.
+ * Import these instead of touching `apiClient` directly.
+ */
+
+export async function fetchDepartments(): Promise<DepartmentDto[]> {
+  const { data } = await apiClient.get<DepartmentDto[]>("/departments/");
+  return data;
+}
+
+export async function fetchDepartment(
+  id: string | number
+): Promise<DepartmentDto> {
+  const { data } = await apiClient.get<DepartmentDto>(
+    `/departments/${encodeURIComponent(String(id))}/`
+  );
+  return data;
+}
+
+export async function fetchServiceCategories(
+  search?: string
+): Promise<ServiceCategoryDto[]> {
+  const { data } = await apiClient.get<ServiceCategoryDto[]>(
+    "/service-categories/",
+    { params: search ? { search } : undefined }
+  );
+  return data;
+}
+
+export async function fetchCampuses(): Promise<CampusDto[]> {
+  const { data } = await apiClient.get<CampusDto[]>("/campuses/");
+  return data;
+}
+
+export async function fetchCategories(
+  departmentId?: string | number
+): Promise<CategoryDto[]> {
+  const { data } = await apiClient.get<CategoryDto[]>("/categories/", {
+    params: departmentId ? { department: departmentId } : undefined,
+  });
+  return data;
+}
+
+export async function fetchSubcategories(
+  categoryId: string | number
+): Promise<SubcategoryDto[]> {
+  const { data } = await apiClient.get<SubcategoryDto[]>(
+    `/categories/${categoryId}/subcategories/`
+  );
+  return data;
+}
+
+export async function fetchServices(
+  departmentId?: string | number
+): Promise<ServiceDto[]> {
+  const { data } = await apiClient.get<ServiceDto[]>("/services/", {
+    params: departmentId ? { department: departmentId } : undefined,
+  });
+  return data;
+}
+
+/**
+ * Every subcategory that belongs to a department, flattened across its
+ * categories. The report form shows these in a single dropdown and reads the
+ * `category` field of the chosen row to know its parent.
+ */
+export async function fetchDepartmentSubcategories(
+  departmentId: string | number
+): Promise<SubcategoryDto[]> {
+  const { data } = await apiClient.get<SubcategoryDto[]>(
+    `/departments/${encodeURIComponent(String(departmentId))}/subcategories/`
+  );
+  return data;
+}
+
+function incidentFormData(payload: IncidentSubmission): FormData {
+  const form = new FormData();
+  form.append("department", String(payload.department));
+  // Only sent when the caller knows the parent category; the backend derives
+  // it from the subcategory otherwise.
+  if (payload.category !== undefined && payload.category !== null) {
+    form.append("category", String(payload.category));
+  }
+  form.append("subcategory", String(payload.subcategory));
+  form.append("campus", String(payload.campus));
+  form.append("title", payload.title);
+  form.append("location", payload.location);
+  form.append("description", payload.description);
+
+  if (payload.reporter_name) form.append("reporter_name", payload.reporter_name);
+  if (payload.reporter_email)
+    form.append("reporter_email", payload.reporter_email);
+  if (payload.reporter_phone)
+    form.append("reporter_phone", payload.reporter_phone);
+
+  for (const file of payload.attachments ?? []) {
+    form.append("attachments", file);
+  }
+
+  return form;
+}
+
+export async function submitIncident(
+  payload: IncidentSubmission
+): Promise<IncidentDto> {
+  const { data } = await apiClient.post<IncidentDto>(
+    "/incidents/",
+    incidentFormData(payload),
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+  return data;
+}
+
+export async function submitServiceRequest(
+  payload: ServiceRequestSubmission
+): Promise<TicketDto> {
+  const form = new FormData();
+  form.append("service", String(payload.service));
+  form.append("category", String(payload.category));
+  form.append("campus", String(payload.campus));
+  form.append("title", payload.title);
+  form.append("service_location", payload.service_location);
+  if (payload.required_by) form.append("required_by", payload.required_by);
+  form.append("description", payload.description);
+  for (const file of payload.attachments ?? []) {
+    form.append("attachments", file);
+  }
+
+  const { data } = await apiClient.post<TicketDto>(
+    "/services/",
+    form,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+  return data;
+}
+
+export async function trackTicket(
+  ticketNumber: string
+): Promise<TrackTicketDto> {
+  const { data } = await apiClient.get<TrackTicketDto>(
+    `/tickets/track/${encodeURIComponent(ticketNumber)}/`
+  );
+  return data;
+}
+
+export async function fetchHelpContent(key: string): Promise<HelpContentDto> {
+  const { data } = await apiClient.get<HelpContentDto>(
+    `/help/${encodeURIComponent(key)}/`
+  );
+  return data;
+}
+
+export async function fetchAllHelpContent(): Promise<
+  Record<string, HelpContentDto>
+> {
+  const { data } = await apiClient.get<Record<string, HelpContentDto>>(
+    "/help/"
+  );
+  return data;
+}
+
+export async function fetchDepartmentFaqs(): Promise<DepartmentFaqsDto> {
+  const { data } = await apiClient.get<DepartmentFaqsDto>("/faqs/");
+  return data;
+}
+
+/** The general/popular FAQs that are not tied to one department. */
+export async function fetchPopularFaqs(): Promise<GeneralFaqDto[]> {
+  const { data } = await apiClient.get<GeneralFaqDto[]>("/faqs/popular/");
+  return data;
+}
+
+/** Departments highlighted by the "Popular Category" row. */
+export async function fetchPopularDepartments(): Promise<
+  PopularDepartmentDto[]
+> {
+  const { data } = await apiClient.get<PopularDepartmentDto[]>(
+    "/departments/popular/"
+  );
+  return data;
+}
+
+/* ------------------------------------------------------------------ */
+/* Profile                                                             */
+/* ------------------------------------------------------------------ */
+
+export async function fetchProfile(): Promise<ProfileDto> {
+  const { data } = await apiClient.get<ProfileDto>("/profile/");
+  return data;
+}
+
+export async function updateProfile(
+  patch: ProfileUpdate
+): Promise<ProfileDto> {
+  const { data } = await apiClient.patch<ProfileDto>("/profile/", patch);
+  return data;
+}
+
+export async function updateProfileSettings(
+  patch: SettingsUpdate
+): Promise<ProfileDto> {
+  const { data } = await apiClient.patch<ProfileDto>(
+    "/profile/settings/",
+    patch
+  );
+  return data;
+}
+
+/** `GET /profile/settings/` — the same payload, without writing anything. */
+export async function fetchProfileSettings(): Promise<ProfileDto> {
+  const { data } = await apiClient.get<ProfileDto>("/profile/settings/");
+  return data;
+}
+
+export async function changePassword(
+  payload: PasswordChange
+): Promise<PasswordChangeResult> {
+  const { data } = await apiClient.post<PasswordChangeResult>(
+    "/profile/password/",
+    payload
+  );
+  return data;
+}
+
+export async function fetchProfileSessions(): Promise<UserSessionDto[]> {
+  const { data } = await apiClient.get<UserSessionDto[]>("/profile/sessions/");
+  return data;
+}
+
+export async function revokeProfileSession(id: number): Promise<void> {
+  await apiClient.delete(`/profile/sessions/${id}/`);
+}
+
+/* ------------------------------------------------------------------ */
+/* Notifications                                                       */
+/* ------------------------------------------------------------------ */
+
+export async function fetchNotifications(): Promise<NotificationDto[]> {
+  const { data } = await apiClient.get<NotificationDto[]>("/notifications/");
+  return data;
+}
+
+export async function markNotificationRead(id: number): Promise<NotificationDto> {
+  const { data } = await apiClient.post<NotificationDto>(
+    `/notifications/${id}/read/`
+  );
+  return data;
+}
+
+export async function markAllNotificationsRead(): Promise<{ updated: number }> {
+  const { data } = await apiClient.post<{ updated: number }>(
+    "/notifications/read-all/"
+  );
+  return data;
+}
+
+export async function clearNotifications(): Promise<void> {
+  await apiClient.post("/notifications/clear/");
+}
+
+/* ------------------------------------------------------------------ */
+/* System information                                                  */
+/* ------------------------------------------------------------------ */
+
+export async function fetchAppInfo(): Promise<AppInfoDto> {
+  const { data } = await apiClient.get<AppInfoDto>("/app-info/");
+  return data;
+}
+
+/* ------------------------------------------------------------------ */
+/* The bin (restore-only — nothing is ever permanently deleted)         */
+/* ------------------------------------------------------------------ */
+
+export async function fetchBinTickets(): Promise<BinTicketListDto> {
+  const { data } = await apiClient.get<BinTicketListDto>("/tickets/bin/");
+  return data;
+}
+
+export async function fetchMyTickets(
+  includeBinned = false
+): Promise<MyTicketListDto> {
+  const { data } = await apiClient.get<MyTicketListDto>("/tickets/", {
+    params: includeBinned ? { bin: 1 } : undefined,
+  });
+  return data;
+}
+
+/**
+ * Move a ticket into the bin (`delete`) or pull it back out (`restore`).
+ * There is no third option: the API refuses anything else on purpose.
+ */
+export async function setTicketBinState(
+  ticketNumber: string,
+  action: BinAction
+): Promise<BinActionResultDto> {
+  const { data } = await apiClient.post<BinActionResultDto>(
+    `/tickets/${encodeURIComponent(ticketNumber)}/${action}/`
+  );
+  return data;
+}

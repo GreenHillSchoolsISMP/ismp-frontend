@@ -11,10 +11,20 @@ import {
 } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
-import { DEPARTMENTS, getDepartment } from '../../data/departments';
 import type { Faq } from '../../data/departments';
-import { POPULAR_FAQS } from '../../data/content';
+import { useDepartments } from '../../hooks/useCatalogue';
 import './Faqs.css';
+
+/** How many department FAQs are surfaced as "Most asked questions". */
+const POPULAR_LIMIT = 5;
+
+function popularFaqs(
+  departments: ReturnType<typeof useDepartments>['departments']
+): Faq[] {
+  return departments
+    .flatMap((department) => department.faqs.slice(0, 1))
+    .slice(0, POPULAR_LIMIT);
+}
 
 function matches(faq: Faq, needle: string): boolean {
   return (
@@ -59,6 +69,7 @@ const FaqList: React.FC<FaqListProps> = ({
 
 export const FaqsIndex: React.FC = () => {
   const navigate = useNavigate();
+  const { departments, isLoading, isError, refetch } = useDepartments();
   const [query, setQuery] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
 
@@ -66,18 +77,22 @@ export const FaqsIndex: React.FC = () => {
 
   const results = useMemo(() => {
     if (!needle) return [];
-    return DEPARTMENTS.map((department) => ({
-      department,
-      faqs: department.faqs.filter((faq) => matches(faq, needle)),
-    })).filter((entry) => entry.faqs.length > 0);
-  }, [needle]);
+    return departments
+      .map((department) => ({
+        department,
+        faqs: department.faqs.filter((faq) => matches(faq, needle)),
+      }))
+      .filter((entry) => entry.faqs.length > 0);
+  }, [departments, needle]);
+
+  const mostAsked = useMemo(() => popularFaqs(departments), [departments]);
 
   const toggle = (key: string) =>
     setOpenKey((prev) => (prev === key ? null : key));
 
   return (
     <div className="page-shell faqs-page">
-      <AppHeader showBack onBack={() => navigate('/')} />
+      <AppHeader showBack onBack={() => navigate('/staff')} />
 
       <header className="faqs-head">
         <h1 className="page-title">Frequently Asked Questions</h1>
@@ -108,7 +123,26 @@ export const FaqsIndex: React.FC = () => {
         </div>
       </header>
 
-      {needle ? (
+      {isLoading && (
+        <div className="empty-state" role="status">
+          <HelpCircle size={26} aria-hidden="true" />
+          <h3>Loading FAQs…</h3>
+          <p>Fetching the latest answers from each department.</p>
+        </div>
+      )}
+
+      {isError && (
+        <div className="empty-state" role="alert">
+          <HelpCircle size={26} aria-hidden="true" />
+          <h3>FAQs are unavailable</h3>
+          <p>We couldn't reach the ISMP service. Please try again.</p>
+          <button type="button" className="btn btn-ghost" onClick={refetch}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !isError && needle ? (
         <section>
           <h2 className="faqs-section-title">
             {results.length} department{results.length === 1 ? '' : 's'} matched
@@ -153,12 +187,12 @@ export const FaqsIndex: React.FC = () => {
             </div>
           )}
         </section>
-      ) : (
+      ) : !isLoading && !isError ? (
         <>
           <section>
             <h2 className="faqs-section-title">Most asked questions</h2>
             <FaqList
-              items={POPULAR_FAQS}
+              items={mostAsked}
               idPrefix="popular"
               openKey={openKey}
               onToggle={toggle}
@@ -168,7 +202,7 @@ export const FaqsIndex: React.FC = () => {
           <section>
             <h2 className="faqs-section-title">Browse by department</h2>
             <div className="faqs-dept-grid">
-              {DEPARTMENTS.map((department) => (
+              {departments.map((department) => (
                 <button
                   key={department.id}
                   type="button"
@@ -192,7 +226,7 @@ export const FaqsIndex: React.FC = () => {
             </div>
           </section>
         </>
-      )}
+      ) : null}
 
       <BottomNav />
     </div>
@@ -202,20 +236,44 @@ export const FaqsIndex: React.FC = () => {
 export const FaqDetail: React.FC = () => {
   const navigate = useNavigate();
   const { departmentId } = useParams<{ departmentId?: string }>();
-  const department = getDepartment(departmentId);
+  const { departments, isLoading, isError } = useDepartments();
   const [openKey, setOpenKey] = useState<string | null>('dept-0');
+
+  const department = departments.find(
+    (item) => item.id === String(departmentId)
+  );
 
   const toggle = (key: string) =>
     setOpenKey((prev) => (prev === key ? null : key));
+
+  if (isLoading) {
+    return (
+      <div className="page-shell faqs-page">
+        <AppHeader showBack onBack={() => navigate('/faqs')} />
+        <div className="empty-state" role="status">
+          <HelpCircle size={26} aria-hidden="true" />
+          <h3>Loading department…</h3>
+          <p>Fetching the latest information from the ISMP service.</p>
+        </div>
+        <BottomNav />
+      </div>
+    );
+  }
 
   if (!department) {
     return (
       <div className="page-shell faqs-page">
         <AppHeader showBack onBack={() => navigate('/faqs')} />
-        <div className="empty-state">
+        <div className="empty-state" role={isError ? 'alert' : undefined}>
           <HelpCircle size={26} aria-hidden="true" />
-          <h3>Department not found</h3>
-          <p>We could not find that department. Browse all FAQs instead.</p>
+          <h3>
+            {isError ? 'FAQs are unavailable' : 'Department not found'}
+          </h3>
+          <p>
+            {isError
+              ? "We couldn't reach the ISMP service. Please try again."
+              : 'We could not find that department. Browse all FAQs instead.'}
+          </p>
           <button
             type="button"
             className="btn btn-primary"
@@ -273,7 +331,8 @@ export const FaqDetail: React.FC = () => {
 
       <h2 className="faqs-section-title">Other departments</h2>
       <div className="faq-other-list">
-        {DEPARTMENTS.filter((item) => item.id !== department.id)
+        {departments
+          .filter((item) => item.id !== department.id)
           .slice(0, 6)
           .map((item) => (
             <button

@@ -1,0 +1,354 @@
+/**
+ * Data transfer objects mirroring the Django REST Framework serializers.
+ * Keep these in sync with `ismp-backend/ismp/serializers.py`.
+ */
+
+export interface DepartmentDto {
+  id: number;
+  name: string;
+  description: string;
+  short_name: string;
+  tagline: string;
+  about: string;
+}
+
+export interface ServiceCategoryDto {
+  id: number;
+  name: string;
+  description: string;
+}
+
+export interface CategoryDto {
+  id: number;
+  name: string;
+  description: string;
+  department: number | null;
+  department_name: string | null;
+}
+
+export interface SubcategoryDto {
+  id: number;
+  name: string;
+  priority: "P1" | "P2" | "P3" | "P4" | string;
+  sla: string;
+  description: string;
+  /** Parent category id. Returned by `GET /departments/<id>/subcategories/`. */
+  category?: number;
+  category_name?: string;
+  /** Department id inherited from the parent category. */
+  department?: number | null;
+  department_name?: string | null;
+}
+
+export interface CampusDto {
+  id: number;
+  name: string;
+  location: string;
+}
+
+export interface ServiceDto {
+  id: number;
+  name: string;
+  description: string;
+  category: number;
+  category_name: string;
+  department: number;
+  department_name: string;
+  approval_person: string;
+  fulfilment_target: string;
+  requirements: string;
+  eligibility: string;
+  requires_purchase: boolean;
+}
+
+export type IncidentStatus =
+  | "OPEN"
+  | "IN_PROGRESS"
+  | "PENDING"
+  | "RESOLVED"
+  | "CLOSED";
+
+export interface IncidentDto {
+  id: number;
+  department: number;
+  department_name: string;
+  category: number;
+  category_name: string;
+  subcategory: number;
+  subcategory_name: string;
+  campus: number;
+  campus_name: string;
+  reporter_name: string;
+  reporter_email: string;
+  reporter_phone: string;
+  title: string;
+  location: string;
+  required_by: string | null;
+  description: string;
+  priority: string;
+  sla: string;
+  ticket_number: string;
+  status: IncidentStatus | string;
+  created_at: string;
+  attachment_count: number;
+}
+
+export interface TicketDto {
+  id: number;
+  ticketNumber: string;
+  ticket_type: "INCIDENT" | "SERVICE";
+  status: string;
+  service: number | null;
+  category: string;
+  description: string;
+  reportedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TrackTicketDto {
+  ticket_number: string;
+  title: string;
+  status: IncidentStatus | string;
+  progress_message: string;
+  priority: string;
+  sla: string;
+  department_name: string | null;
+  category_name: string;
+  campus_name: string;
+  last_updated: string;
+}
+
+export interface HelpSectionDto {
+  heading: string;
+  text: string;
+}
+
+export interface HelpContentDto {
+  title: string;
+  text: string;
+  sections: HelpSectionDto[];
+}
+
+export interface DepartmentFaqDto {
+  question: string;
+  answer: string;
+}
+
+/** Map of department name -> list of FAQs. */
+export type DepartmentFaqsDto = Record<string, DepartmentFaqDto[]>;
+
+/** Payload used by the reporting form when submitting an incident. */
+export interface IncidentSubmission {
+  department: number;
+  /**
+   * Optional: the backend derives the category (and the department) from the
+   * chosen subcategory, so the form no longer asks for one separately.
+   */
+  category?: number;
+  subcategory: number;
+  campus: number;
+  title: string;
+  location: string;
+  description: string;
+  reporter_name?: string;
+  reporter_email?: string;
+  reporter_phone?: string;
+  attachments?: File[];
+}
+
+/** Payload used by the reporting form when submitting a service request. */
+export interface ServiceRequestSubmission {
+  service: number;
+  category: number;
+  campus: number;
+  title: string;
+  service_location: string;
+  required_by?: string;
+  description: string;
+  attachments?: File[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Profile, settings, sessions, notifications and system information    */
+/* ------------------------------------------------------------------ */
+
+export type UserRole =
+  | "Staff"
+  | "Teacher"
+  | "Student"
+  | "Parent"
+  | "Administrator";
+
+export type ThemeChoice = "light" | "dark";
+
+/** `GET /api/v1/profile/` — identity, security facts and preferences. */
+export interface ProfileDto {
+  id: number;
+  username: string;
+  email: string;
+  full_name: string;
+  phone: string;
+  role: UserRole | string;
+  bio: string;
+  campus: number | null;
+  campus_name: string | null;
+  department: number | null;
+  department_name: string | null;
+  avatar: string;
+  initials: string;
+  two_factor: boolean;
+  login_alerts: boolean;
+  notify_ticket_updates: boolean;
+  notify_reminders: boolean;
+  notify_announcements: boolean;
+  notify_email_digest: boolean;
+  theme: ThemeChoice | string;
+  reduce_motion: boolean;
+  last_login_at: string | null;
+  password_changed_at: string | null;
+}
+
+/** Body accepted by `PATCH /api/v1/profile/`. Every field is optional. */
+export interface ProfileUpdate {
+  full_name?: string;
+  phone?: string;
+  role?: string;
+  bio?: string;
+  avatar?: string;
+  campus?: number | null;
+  department?: number | null;
+  username?: string;
+  email?: string;
+}
+
+/** Body accepted by `PATCH /api/v1/profile/settings/`. */
+export interface SettingsUpdate {
+  notify_ticket_updates?: boolean;
+  notify_reminders?: boolean;
+  notify_announcements?: boolean;
+  notify_email_digest?: boolean;
+  two_factor?: boolean;
+  login_alerts?: boolean;
+  theme?: ThemeChoice;
+  reduce_motion?: boolean;
+}
+
+/** Body accepted by `POST /api/v1/profile/password/`. */
+export interface PasswordChange {
+  current_password?: string;
+  new_password: string;
+  confirm_password?: string;
+}
+
+export interface PasswordChangeResult {
+  detail: string;
+  password_changed_at: string;
+}
+
+/** `GET /api/v1/profile/sessions/` */
+export interface UserSessionDto {
+  id: number;
+  device: string;
+  network: string;
+  is_current: boolean;
+  last_active: string;
+}
+
+/** `GET /api/v1/notifications/` */
+export interface NotificationDto {
+  id: number;
+  kind: "ticket" | "reminder" | "announcement" | string;
+  title: string;
+  message: string;
+  read: boolean;
+  ticket_number: string;
+  created_at: string;
+}
+
+/** `GET /api/v1/app-info/` — version, support details and legal links. */
+export interface LegalLinkDto {
+  label: string;
+  description: string;
+  url: string;
+  icon: string;
+}
+
+export interface AppInfoDto {
+  application: string;
+  version: string;
+  build: string;
+  environment: string;
+  support_email: string;
+  links: LegalLinkDto[];
+}
+
+export interface GeneralFaqDto {
+  id: number;
+  question: string;
+  answer: string;
+}
+
+export interface PopularDepartmentDto {
+  id: number;
+  name: string;
+  short_name: string;
+  tagline: string;
+  description: string;
+}
+
+/** An entry returned by `GET /api/v1/tickets/bin/`. */
+export interface BinTicketDto {
+  id: string;
+  kind: "incident" | "service";
+  categoryId: string;
+  categoryName: string;
+  title: string | number;
+  service_name?: string;
+  service?: string | number | null;
+  subcategory: string;
+  location?: string;
+  service_location?: string;
+  description: string;
+  campus: string | number;
+  campus_name?: string;
+  required_by?: string | null;
+  status: string;
+  createdAt: string;
+  /** `null` for live tickets — only the bin carries a removal timestamp. */
+  deletedAt: string | null;
+}
+
+export interface BinTicketListDto {
+  count: number;
+  results: BinTicketDto[];
+}
+
+/** The only two bin transitions the API accepts. Nothing deletes for good. */
+export type BinAction = "delete" | "restore";
+
+export interface BinActionDto {
+  ticket_number: string;
+  action: BinAction;
+}
+
+export interface BinActionResultDto {
+  id: string | number;
+  ticket_number: string;
+  deleted_at: string | null;
+  restored: boolean;
+}
+
+/** Any error body the bin endpoints can return. */
+export interface DetailDto {
+  detail: string;
+}
+
+/**
+ * `GET /api/v1/tickets/` returns the same row shape as the bin, so my tickets
+ * reuse `BinTicketDto` (whose `deletedAt` is `null` for live tickets).
+ */
+export interface MyTicketListDto {
+  count: number;
+  results: BinTicketDto[];
+}

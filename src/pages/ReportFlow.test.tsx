@@ -1,0 +1,276 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { AppProviders } from "../context/AppProviders";
+import { apiClient } from "../api/client";
+import { queryClient } from "../api/queryClient";
+import { installApiMock } from "../test/apiMock";
+import App from "../App";
+import ReportFlow from "./ReportFlow";
+
+describe("ReportFlow service submission", () => {
+  beforeEach(() => {
+    installApiMock();
+    queryClient.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    queryClient.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("maps the form values to the backend service request fields", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppProviders>
+        <MemoryRouter initialEntries={["/request-service/2"]}>
+          <Routes>
+            <Route
+              path="/request-service/:departmentId"
+              element={<ReportFlow mode="service" />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    await user.type(
+      screen.getByRole("textbox", { name: /service type or title/i }),
+      "New staff ID badge"
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("option", { name: "New ID Badge" })
+      ).toBeInTheDocument()
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: /^service/i }),
+      "20"
+    );
+    // Part 1 is complete, so the "›" arrow reveals the rest of the request.
+    await user.click(screen.getByRole("button", { name: /^next part$/i }));
+    await user.type(
+      screen.getByRole("textbox", { name: /^location/i }),
+      "Administration block"
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /^description/i }),
+      "Replacement for a damaged badge"
+    );
+
+    const localRequiredBy = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const requiredByValue = new Date(
+      localRequiredBy.getTime() -
+        localRequiredBy.getTimezoneOffset() * 60_000
+    )
+      .toISOString()
+      .slice(0, 16);
+    fireEvent.change(screen.getByLabelText(/required by/i), {
+      target: { value: requiredByValue },
+    });
+
+    await user.click(screen.getByRole("button", { name: /submit request/i }));
+
+    const post = vi.mocked(apiClient.post);
+    let body: FormData | undefined;
+    await waitFor(() => {
+      const call = post.mock.calls.find(([url]) => url === "/services/");
+      expect(call).toBeDefined();
+      body = call?.[1] as FormData;
+      expect(body.get("title")).toBe("New staff ID badge");
+    });
+
+    expect(body?.get("service")).toBe("20");
+    expect(body?.get("category")).toBe("10");
+    expect(body?.get("campus")).toBe("1");
+    expect(body?.get("service_location")).toBe("Administration block");
+    expect(body?.get("required_by")).toBe(
+      new Date(requiredByValue).toISOString()
+    );
+    expect(body?.get("description")).toBe("Replacement for a damaged badge");
+    expect(body?.get("reportedBy")).toBeNull();
+  }, 10_000);
+});
+
+const FORM_PAGES = [
+  {
+    mode: "incident",
+    path: "/report-incident/1",
+    heading: "Report Incident",
+    backHeading: "Incident categories",
+    navLabel: "Report an incident",
+  },
+  {
+    mode: "service",
+    path: "/request-service/2",
+    heading: "Request Service",
+    backHeading: "Service categories",
+    navLabel: "Request a service",
+  },
+] as const;
+
+/** Renders one of the two staff form pages inside the app's providers. */
+function renderFlowPage(mode: "incident" | "service") {
+  const path = mode === "service" ? "/request-service/2" : "/report-incident/1";
+
+  return render(
+    <AppProviders>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route
+            path="/report-incident/:departmentId"
+            element={<ReportFlow mode="incident" />}
+          />
+          <Route
+            path="/request-service/:departmentId"
+            element={<ReportFlow mode="service" />}
+          />
+          {/* Stand-ins for the category pickers the card's back arrow returns to. */}
+          <Route
+            path="/report-incident"
+            element={<h1>Incident categories</h1>}
+          />
+          <Route
+            path="/request-service"
+            element={<h1>Service categories</h1>}
+          />
+        </Routes>
+      </MemoryRouter>
+    </AppProviders>
+  );
+}
+
+describe("Staff form page chrome", () => {
+  beforeEach(() => {
+    installApiMock();
+    queryClient.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    queryClient.clear();
+    vi.restoreAllMocks();
+  });
+
+  it.each(FORM_PAGES)(
+    "shows the staff top bar with only the ⋮ menu on the $mode page",
+    async ({ mode, heading }) => {
+      const user = userEvent.setup();
+      renderFlowPage(mode);
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: heading })
+      ).toBeInTheDocument();
+
+      const header = document.querySelector(".app-header") as HTMLElement;
+      expect(header).not.toBeNull();
+      const buttons = within(header).getAllByRole("button");
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0]).toHaveAccessibleName("More options");
+      expect(header.querySelector(".staff-logo")).toBeNull();
+      expect(within(header).queryByText("GreenHill Schools")).toBeNull();
+      expect(within(header).queryByText("ISMP")).toBeNull();
+      expect(within(header).queryByRole("link")).toBeNull();
+
+      // The same ⋮ menu as the staff home, and it opens.
+      await user.click(buttons[0]);
+      expect(screen.getByRole("menu")).toBeInTheDocument();
+      expect(
+        screen.getByRole("menuitem", { name: "Settings" })
+      ).toBeInTheDocument();
+    }
+  );
+
+  it.each(FORM_PAGES)(
+    "keeps the form card's header and its back arrow on the $mode page",
+    async ({ mode, backHeading }) => {
+      const user = userEvent.setup();
+      renderFlowPage(mode);
+
+      const card = document.querySelector(".form-card") as HTMLElement;
+      expect(card).not.toBeNull();
+      expect(card.querySelector(".staff-logo")).not.toBeNull();
+
+      await user.click(within(card).getByRole("button", { name: "Go back" }));
+
+      expect(
+        screen.getByRole("heading", { level: 1, name: backHeading })
+      ).toBeInTheDocument();
+    }
+  );
+
+  it.each(FORM_PAGES)(
+    "shows the phone bottom navigation on the $mode page",
+    async ({ mode }) => {
+      renderFlowPage(mode);
+
+      const nav = screen.getByRole("navigation", { name: "Primary" });
+      for (const label of ["Home", "Requests", "Notifications", "Profile"]) {
+        expect(
+          within(nav).getByRole("link", { name: label })
+        ).toBeInTheDocument();
+      }
+
+      // The forms sit outside the four tabs, so the highlighted item is the
+      // same as on the category pages that lead here: none.
+      expect(
+        within(nav).queryAllByRole("link", { current: "page" })
+      ).toHaveLength(0);
+    }
+  );
+
+  it.each(FORM_PAGES)(
+    "shows the staff side navigation on the $mode page",
+    async ({ path, heading, navLabel }) => {
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+        </MemoryRouter>
+      );
+
+      await screen.findByRole("heading", { level: 1, name: heading });
+
+      const rail = screen.getByRole("complementary", {
+        name: "Application sections",
+      });
+      expect(within(rail).getByRole("link", { name: "Home" })).toHaveAttribute(
+        "href",
+        "/staff"
+      );
+      // The rail marks the form the reader is on, as on the other staff pages.
+      expect(within(rail).getByRole("link", { name: navLabel })).toHaveAttribute(
+        "aria-current",
+        "page"
+      );
+
+      // Inside the staff shell the top bar still carries only the ⋮ menu.
+      const header = document.querySelector(".app-header") as HTMLElement;
+      expect(within(header).getAllByRole("button")).toHaveLength(1);
+    }
+  );
+
+  it("leaves the full staff top bar on the other staff pages", async () => {
+    render(
+      <MemoryRouter initialEntries={["/staff"]}>
+        <App />
+      </MemoryRouter>
+    );
+
+    // The staff pages are code-split, so wait for the lazy route to land.
+    expect(await screen.findByText("GreenHill Schools")).toBeInTheDocument();
+
+    const header = document.querySelector(".app-header") as HTMLElement;
+    expect(header).not.toBeNull();
+    expect(
+      within(header).getByRole("button", { name: "Open navigation" })
+    ).toBeInTheDocument();
+    expect(header.querySelector(".app-header__logo")).not.toBeNull();
+    expect(within(header).getByText("GreenHill Schools")).toBeInTheDocument();
+    expect(within(header).getByText("ISMP")).toBeInTheDocument();
+    expect(
+      within(header).getByRole("button", { name: "More options" })
+    ).toBeInTheDocument();
+  });
+});

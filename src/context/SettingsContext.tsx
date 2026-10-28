@@ -6,25 +6,21 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { fetchProfileSettings, updateProfileSettings } from '../api/ismp';
+import type { ProfileDto, SettingsUpdate } from '../api/types';
 
 const STORAGE_KEY = 'ismp.settings';
 
-/* -------------------------------------------------------------------------- */
-/* Types                                                                      */
-/* -------------------------------------------------------------------------- */
-
 export interface AppSettings {
-  /* Notifications */
+  /** Notifications */
   notifyTicketUpdates: boolean;
   notifyReminders: boolean;
   notifyAnnouncements: boolean;
   notifyEmailDigest: boolean;
-
-  /* Security */
+  /** Security */
   loginAlerts: boolean;
   twoFactor: boolean;
-
-  /* Accessibility */
+  /** Appearance */
   reduceMotion: boolean;
 }
 
@@ -38,10 +34,31 @@ export const DEFAULT_SETTINGS: AppSettings = {
   reduceMotion: false,
 };
 
+/** camelCase (UI) → snake_case (`GET/PATCH /profile/settings/`). */
+const SETTINGS_TO_API: Record<keyof AppSettings, keyof SettingsUpdate> = {
+  notifyTicketUpdates: 'notify_ticket_updates',
+  notifyReminders: 'notify_reminders',
+  notifyAnnouncements: 'notify_announcements',
+  notifyEmailDigest: 'notify_email_digest',
+  loginAlerts: 'login_alerts',
+  twoFactor: 'two_factor',
+  reduceMotion: 'reduce_motion',
+};
+
 interface SettingsContextValue {
   settings: AppSettings;
+  /** The raw backend payload the settings screen reads its facts from. */
+  dto: ProfileDto | null;
+  isLoading: boolean;
+  isSaving: boolean;
+  /** Set when the last backend call failed; the local data stays usable. */
+  syncError: string | null;
+  /** Updates locally straight away, then persists to the backend. */
   updateSettings: (patch: Partial<AppSettings>) => void;
+  /** Awaits the backend write — use when the caller needs confirmation. */
+  saveSettings: (patch: Partial<AppSettings>) => Promise<boolean>;
   resetSettings: () => void;
+  refresh: () => Promise<void>;
 }
 
 const SettingsContext = createContext<SettingsContextValue | undefined>(
@@ -60,10 +77,45 @@ function readStoredSettings(): AppSettings {
   }
 }
 
+/** The subset of `ProfileDto` that belongs to the settings screen. */
+export function dtoToSettings(dto: ProfileDto): AppSettings {
+  return {
+    notifyTicketUpdates: dto.notify_ticket_updates,
+    notifyReminders: dto.notify_reminders,
+    notifyAnnouncements: dto.notify_announcements,
+    notifyEmailDigest: dto.notify_email_digest,
+    loginAlerts: dto.login_alerts,
+    twoFactor: dto.two_factor,
+    reduceMotion: dto.reduce_motion,
+  };
+}
+
+function settingsToPatch(patch: Partial<AppSettings>): SettingsUpdate {
+  const body: SettingsUpdate = {};
+  (Object.keys(patch) as (keyof AppSettings)[]).forEach((key) => {
+    const value = patch[key];
+    if (value === undefined) return;
+    const apiKey = SETTINGS_TO_API[key];
+    // Every mapped field is a boolean on the API side.
+    (body as Record<string, boolean>)[apiKey] = value;
+  });
+  return body;
+}
+
+function messageFor(error: unknown, fallback: string): string {
+  const detail = (error as { response?: { data?: { detail?: string } } })
+    ?.response?.data?.detail;
+  return typeof detail === 'string' ? detail : fallback;
+}
+
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [settings, setSettings] = useState<AppSettings>(readStoredSettings);
+  const [dto, setDto] = useState<ProfileDto | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -73,19 +125,89 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [settings]);
 
-  const updateSettings = useCallback((patch: Partial<AppSettings>) => {
-    setSettings((prev) => ({ ...prev, ...patch }));
+  /**
+   * Notification, security and appearance preferences all live on the
+   * profile, so this re-reads that one row. Failing here is not fatal: the
+   * local copy stays in place and the screen keeps working offline.
+   */
+  const refresh = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const nextDto = await fetchProfileSettings();
+      setDto(nextDto);
+      setSettings(dtoToSettings(nextDto));
+      setSyncError(null);
+    } catch (error) {
+      setSyncError(
+        messageFor(error, 'Could not reach the server. Showing saved data.')
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
-  const resetSettings = useCallback(() => setSettings(DEFAULT_SETTINGS), []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const saveSettings = useCallback(async (patch: Partial<AppSettings>) => {
+    setIsSaving(true);
+    try {
+      const nextDto = await updateProfileSettings(settingsToPatch(patch));
+      setDto(nextDto);
+      setSettings(dtoToSettings(nextDto));
+      setSyncError(null);
+      return true;
+    } catch (error) {
+      setSyncError(messageFor(error, 'Could not save your preferences.'));
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  }, []);
+
+  const updateSettings = useCallback(
+    (patch: Partial<AppSettings>) => {
+      setSettings((prev) => ({ ...prev, ...patch }));
+      void saveSettings(patch);
+    },
+    [saveSettings]
+  );
+
+  const resetSettings = useCallback(() => {
+    setSettings(DEFAULT_SETTINGS);
+    void saveSettings(DEFAULT_SETTINGS);
+  }, [saveSettings]);
 
   const value = useMemo(
-    () => ({ settings, updateSettings, resetSettings }),
-    [settings, updateSettings, resetSettings]
+    () => ({
+      settings,
+      dto,
+      isLoading,
+      isSaving,
+      syncError,
+      updateSettings,
+      saveSettings,
+      resetSettings,
+      refresh,
+    }),
+    [
+      settings,
+      dto,
+      isLoading,
+      isSaving,
+      syncError,
+      updateSettings,
+      saveSettings,
+      resetSettings,
+      refresh,
+    ]
   );
 
   return (
-    <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
+    <SettingsContext.Provider value={value}>
+      {children}
+    </SettingsContext.Provider>
   );
 };
 

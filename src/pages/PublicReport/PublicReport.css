@@ -1,0 +1,2166 @@
+﻿/**
+ * One-screen shell for the public reporting page: a single full-height column
+ * layout that never scrolls the document. The secondary column is reserved for
+ * the sidebar that will sit beside the main panel.
+ */
+
+.pr-app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--navy-950);
+  color: var(--ink);
+}
+
+.pr-main {
+  position: relative;
+  overflow: hidden;
+  background: var(--navy-900);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Campus photography, blurred back into the navy field. */
+.pr-main::before {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  background: url('../../assets/greenhill-pupils-walking.jpg') center / cover no-repeat;
+  filter: blur(3px) saturate(1.05);
+  opacity: 0.32;
+  transform: scale(1.04);
+}
+
+/* Brand glows on top of the photograph. */
+.pr-main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(245, 197, 24, 0.18), transparent 34%),
+    radial-gradient(circle at 88% 12%, rgba(44, 91, 224, 0.55), transparent 42%),
+    radial-gradient(circle at 78% 92%, rgba(30, 155, 215, 0.4), transparent 40%),
+    linear-gradient(
+      135deg,
+      rgba(11, 22, 56, 0.94) 0%,
+      rgba(20, 41, 94, 0.86) 45%,
+      rgba(38, 71, 200, 0.78) 100%
+    );
+}
+
+.pr-deco {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pr-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: clamp(20px, 3.2vw, 44px);
+}
+
+.pr-screen {
+  display: none;
+  flex: 1;
+  min-height: 0;
+}
+
+.pr-screen.on {
+  display: flex;
+}
+
+/* ---------- Top bar (narrow screens only) ---------- */
+.pr-topbar {
+  display: none;
+}
+
+/* ---------- Sidebar ---------- */
+.pr-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--navy-800) 0%, var(--navy-950) 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* Campus photograph, barely visible behind the panel. */
+.pr-side::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../../assets/greenhill-pupils-reading.jpg') center / cover no-repeat;
+  opacity: 0.07;
+}
+
+.pr-side > * {
+  position: relative;
+}
+
+.pr-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 22px 16px;
+}
+
+.pr-brand img {
+  width: 46px;
+  height: auto;
+}
+
+.pr-brand b {
+  display: block;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.pr-brand small {
+  display: block;
+  margin-top: 3px;
+  color: var(--gold);
+  font-weight: 600;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pr-side .pr-close {
+  display: none;
+  place-items: center;
+  margin-left: auto;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+
+.pr-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 14px 10px;
+}
+
+.pr-nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pr-nav button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.pr-nav button[aria-current='page'] {
+  background: rgba(245, 197, 24, 0.14);
+  color: #fff;
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.pr-nav-ni {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--gold);
+}
+
+.pr-nav-ni .pr-ico {
+  width: 17px;
+  height: 17px;
+}
+
+.pr-info {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pr-acc {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pr-acc > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 8px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pr-acc > button .pr-ico {
+  width: 17px;
+  height: 17px;
+  color: var(--gold);
+}
+
+.pr-acc > button .pr-chevron {
+  margin-left: auto;
+  color: inherit;
+  opacity: 0.7;
+  transition: transform 0.2s;
+}
+
+.pr-acc > button[aria-expanded='true'] .pr-chevron {
+  transform: rotate(180deg);
+}
+
+.pr-acc-body {
+  padding: 0 8px 14px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.pr-acc-body[hidden] {
+  display: none;
+}
+
+.pr-how {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  counter-reset: s;
+}
+
+.pr-how li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  counter-increment: s;
+}
+
+.pr-how li::before {
+  content: counter(s);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--gold-ink);
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.pr-faq {
+  margin: 0;
+}
+
+.pr-faq dt {
+  margin-top: 10px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.pr-faq dt:first-child {
+  margin-top: 0;
+}
+
+.pr-faq dd {
+  margin: 2px 0 0;
+}
+
+.pr-staff {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 14px 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.pr-staff b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+}
+
+.pr-staff:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.pr-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: rgba(6, 12, 32, 0.55);
+}
+
+.pr-ico {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- Start screen ---------- */
+.pr-start {
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.pr-start-copy {
+  flex: 1 1 560px;
+  max-width: 640px;
+  min-width: 0;
+}
+
+.pr-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pr-eyebrow::before {
+  content: '';
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+
+.pr-start h1 {
+  font-size: clamp(32px, 3.8vw, 54px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.pr-start h1 em {
+  position: relative;
+  color: var(--gold);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+/* Hand-drawn underline behind the emphasised word. */
+.pr-start h1 em::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.02em;
+  height: 0.12em;
+  border-radius: 4px;
+  background: rgba(245, 197, 24, 0.35);
+}
+
+.pr-lead {
+  margin-top: 18px;
+  max-width: 46ch;
+  font-size: clamp(15px, 1.25vw, 18px);
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* `.gh-brand p` zeroes margins at 0,1,1, so the gap above restates it with
+   one extra class. */
+.gh-brand .pr-lead {
+  margin-top: 18px;
+}
+
+.pr-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 30px;
+}
+
+.pr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.pr-btn:hover {
+  transform: translateY(-1px);
+}
+
+.pr-btn-gold {
+  min-height: 54px;
+  padding: 12px 14px 12px 28px;
+  background: var(--gold);
+  color: var(--gold-ink);
+  font-size: 16px;
+  box-shadow: 0 10px 26px rgba(245, 197, 24, 0.32);
+}
+
+.pr-arrow {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--navy-900);
+  color: var(--gold);
+}
+
+.pr-btn-ghost {
+  min-height: 54px;
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  font-size: 16px;
+}
+
+.pr-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 30px;
+}
+
+.pr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.09);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.pr-chip-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(245, 197, 24, 0.18);
+  color: var(--gold);
+}
+
+.pr-chip-dot .pr-ico {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- Photo collage (wide screens) ---------- */
+.pr-collage {
+  position: relative;
+  flex: 0 1 380px;
+  min-width: 300px;
+  height: min(420px, 60vh);
+}
+
+.pr-ph {
+  position: absolute;
+  overflow: hidden;
+  border: 6px solid #fff;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.pr-ph img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pr-ph-a {
+  top: 0;
+  right: 0;
+  width: 88%;
+  height: 68%;
+  transform: rotate(2deg);
+}
+
+.pr-ph-b {
+  bottom: 0;
+  left: 0;
+  width: 58%;
+  height: 44%;
+  transform: rotate(-4deg);
+}
+
+.pr-float {
+  position: absolute;
+  right: 4%;
+  bottom: 6%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 250px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #fff;
+  color: #16203a;
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: var(--shadow);
+}
+
+.pr-float b {
+  display: block;
+  font-size: 14px;
+}
+
+.pr-float-badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--navy-900);
+}
+
+/* ---------- Round corner photo (narrow screens) ---------- */
+.pr-sidephoto {
+  position: absolute;
+  z-index: 1;
+  top: -11vh;
+  right: -6vh;
+  display: none;
+  width: min(40vh, 330px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  animation: pr-sp-in 0.7s ease both;
+}
+
+.pr-sp-img {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 5px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: #10214f;
+  box-shadow: 0 24px 60px rgba(4, 10, 30, 0.55);
+}
+
+.pr-sp-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% 60%;
+}
+
+/* Vignette so the photograph melts into the navy field. */
+.pr-sp-img::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    200deg,
+    rgba(14, 31, 77, 0.05) 20%,
+    rgba(14, 31, 77, 0.35) 60%,
+    rgba(11, 22, 56, 0.7) 100%
+  );
+}
+
+.pr-sp-ring,
+.pr-sp-ring2,
+.pr-sp-dot {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.pr-sp-ring {
+  inset: -16px;
+  border: 2px solid rgba(245, 197, 24, 0.75);
+}
+
+.pr-sp-ring2 {
+  inset: -38px;
+  border: 1px dashed rgba(183, 160, 240, 0.45);
+  animation: pr-spin 60s linear infinite;
+}
+
+.pr-sp-dot {
+  left: 4%;
+  bottom: 12%;
+  width: 14px;
+  height: 14px;
+  background: var(--gold);
+  box-shadow: 0 0 0 5px rgba(245, 197, 24, 0.18);
+}
+
+.pr-sp-dot-alt {
+  left: -22px;
+  top: 46%;
+  bottom: auto;
+  width: 9px;
+  height: 9px;
+  background: #8ec5ff;
+  box-shadow: 0 0 0 4px rgba(142, 197, 255, 0.2);
+}
+
+@keyframes pr-sp-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Category panel ---------- */
+.pr-panelwrap {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.pr-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1040px;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.pr-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--gold),
+    var(--blue-500) 55%,
+    var(--purple)
+  );
+}
+
+.pr-panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 26px 30px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pr-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.pr-panel-head h1,
+.pr-panel-head h2 {
+  font-size: clamp(20px, 1.9vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.pr-panel-head p {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+
+.pr-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 7px 14px 7px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pr-back:hover {
+  background: var(--surface-2);
+}
+
+.pr-back .pr-ico {
+  width: 17px;
+  height: 17px;
+}
+
+/* The form panel keeps a back action, but its heading owns the row. */
+.pr-back-small {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  padding: 7px;
+}
+
+/* "Category <department>": the same chip the staff form shows. */
+.pr-panel-head .pr-dept {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.pr-dept-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  /* Ink 2, not ink 3: ink 3 only reaches 4.2:1 on the pill background. */
+  color: var(--ink-2);
+}
+
+.pr-dept-value {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* The part 1 recap sits between the bar and the body, inset to match them. */
+.pr-panel > .part-one-summary {
+  margin: 14px 30px 0;
+}
+
+.pr-panel-body {
+  overflow: auto;
+  min-height: 0;
+  padding: 22px 30px 26px;
+}
+
+.pr-panel-status {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pr-panel-status .pr-back {
+  margin-top: 12px;
+}
+
+.pr-cats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.pr-cat {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 96px;
+  padding: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.pr-cat:hover {
+  transform: translateY(-2px);
+  border-color: var(--blue-500);
+  box-shadow: var(--shadow-sm);
+}
+
+.pr-ci {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--navy-800), var(--blue-600));
+  color: var(--gold);
+}
+
+.pr-ci .pr-ico {
+  width: 22px;
+  height: 22px;
+}
+
+.pr-cat-text {
+  display: block;
+  min-width: 0;
+  margin-top: 3px;
+}
+
+.pr-cat-text b {
+  display: block;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+/* Descriptions stay a single short sentence: two lines at most. */
+.pr-cat-text span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 3px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.pr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pr-field label {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* The description counter sits under the box, on the right. */
+.pr-count {
+  align-self: flex-end;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pr-inp {
+  position: relative;
+}
+
+/* Icons sit inside the field, so the text starts after them. */
+.pr-inp .pr-ico {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.pr-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-field);
+  outline: none;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.pr-inp .pr-input {
+  padding-left: 42px;
+}
+
+.pr-input:focus {
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 4px rgba(44, 91, 224, 0.15);
+}
+
+.pr-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.pr-panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  padding: 14px 30px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.pr-reassure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Ink 2, not ink 3: ink 3 only reaches 4.2:1 on the footer tint. */
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.pr-reassure .pr-ico {
+  width: 16px;
+  height: 16px;
+}
+
+.pr-btn-navy {
+  padding: 8px 8px 8px 22px;
+  background: var(--navy-800);
+  color: #fff;
+}
+
+/* `.gh-brand button` in brand.css resets `font: inherit` and `color: inherit`
+   at 0,1,1, so the button typography and colours above need one extra class
+   to win the cascade. */
+.gh-brand .pr-btn {
+  font-weight: 700;
+}
+
+.gh-brand .pr-btn-gold,
+.gh-brand .pr-btn-ghost {
+  font-size: 16px;
+}
+
+.gh-brand .pr-back {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.gh-brand .pr-btn-gold {
+  color: var(--gold-ink);
+}
+
+.gh-brand .pr-btn-ghost {
+  color: #fff;
+}
+
+.gh-brand .pr-btn-navy {
+  color: #fff;
+}
+
+.pr-btn-navy:hover {
+  background: var(--navy-700);
+}
+
+.pr-btn-navy .pr-arrow {
+  width: 32px;
+  height: 32px;
+  background: var(--gold);
+  color: var(--navy-900);
+}
+
+.pr-btn-navy .pr-ico {
+  width: 17px;
+  height: 17px;
+}
+
+@media (max-width: 1180px) {
+  .pr-collage {
+    display: none;
+  }
+
+  .pr-sidephoto {
+    display: block;
+  }
+}
+
+@media (max-width: 540px) {
+  .pr-sidephoto {
+    top: -62px;
+    right: -56px;
+    width: min(54vw, 230px);
+  }
+
+  .pr-sp-ring2 {
+    inset: -28px;
+  }
+
+  .pr-sp-ring {
+    inset: -12px;
+  }
+
+  .pr-start h1 {
+    font-size: 32px;
+  }
+
+  .pr-chips {
+    margin-top: 20px;
+  }
+}
+
+@media (max-width: 900px) {
+  .pr-app {
+    grid-template-columns: 1fr;
+  }
+
+  .pr-topbar {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 0;
+  }
+
+  .pr-topbar img {
+    width: 34px;
+    height: auto;
+  }
+
+  .pr-topbar b {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+  }
+
+  .pr-topbar button {
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .pr-side {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(340px, 88vw);
+    transform: translateX(100%);
+    /* Hidden while closed so its links leave the tab order and the a11y tree;
+       the delay lets the slide-out finish first. */
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0s linear 0.22s;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: var(--shadow);
+  }
+
+  .pr-side.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.22s ease, visibility 0s;
+  }
+
+  .pr-side .pr-close {
+    display: grid;
+  }
+
+  .pr-stage {
+    padding: 16px;
+  }
+
+  .pr-btn-gold,
+  .pr-btn-ghost {
+    min-height: 50px;
+  }
+}
+
+/* ---------- Category panel (responsive) ---------- */
+@media (max-width: 900px) {
+  .pr-cats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pr-panel-head,
+  .pr-panel-body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+@media (max-width: 540px) {
+  .pr-cats {
+    grid-template-columns: 1fr;
+  }
+
+  .pr-cat {
+    min-height: 0;
+    padding: 12px;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 901px) {
+  .pr-cat {
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .pr-cat-text span {
+    display: none;
+  }
+}
+
+/* ---------- Report form (responsive) ---------- */
+@media (max-width: 900px) {
+  .pr-panel-foot {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .pr-pbar {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .pr-panel > .part-one-summary {
+    margin-left: 18px;
+    margin-right: 18px;
+  }
+}
+
+@media (max-width: 540px) {
+  .pr-panel-foot {
+    padding-bottom: 14px;
+  }
+
+  .pr-panel-foot .pr-btn {
+    flex: 1;
+  }
+
+  .pr-reassure {
+    order: 2;
+    flex-basis: 100%;
+  }
+}
+
+/* Pop-ups
+   ---------------------------------------------------------------- */
+
+@keyframes pr-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pr-modal-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 12, 32, 0.62);
+  backdrop-filter: blur(3px);
+  animation: pr-fade 0.18s ease both;
+}
+
+.pr-modal {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.pr-modal::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 0;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, var(--gold), var(--blue-500));
+}
+
+.pr-modal:focus {
+  outline: none;
+}
+
+.pr-modal-small {
+  width: min(380px, 100%);
+  text-align: left;
+}
+
+.pr-modal h2 {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pr-modal .pr-sub {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-modal-wrap {
+    animation: none;
+  }
+}
+
+.pr-done-ico {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.pr-done-ico .pr-ico {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.6;
+}
+
+.pr-done-ico-blue {
+  background: var(--blue-500);
+  color: #fff;
+}
+
+.pr-done-ico-green {
+  background: #17803d;
+  color: #fff;
+}
+
+@media (max-width: 540px) {
+  .pr-modal {
+    padding: 20px;
+    border-radius: 20px;
+  }
+
+  .pr-modal::before {
+    left: 20px;
+    right: 20px;
+  }
+}
+
+.pr-hint {
+  /* Ink 2, not ink 3: ink 3 only reaches 4.2:1 on the panel tint. */
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* Pop-up actions and the contact form
+   ---------------------------------------------------------------- */
+
+.pr-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.pr-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-top: 16px;
+}
+
+.pr-btn-line {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+}
+
+.pr-btn-line:hover {
+  background: var(--surface-2);
+}
+
+.gh-brand .pr-btn-line {
+  color: var(--ink);
+}
+
+.pr-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pr-opt2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pr-opt2 label {
+  position: relative;
+  cursor: pointer;
+}
+
+.pr-opt2 input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pr-opt2 span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 11px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.pr-opt2 span b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.pr-opt2 span .pr-ico {
+  width: 16px;
+  height: 16px;
+}
+
+.pr-opt2 input:checked + span {
+  border-color: var(--navy-800);
+  box-shadow: inset 0 0 0 1px var(--navy-800);
+  background: var(--surface-2);
+}
+
+.pr-opt2 input:focus-visible + span {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.pr-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pr-check input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--navy-800);
+}
+
+/* Out of sight, but still submitted, so bots fill it in and people cannot. */
+.pr-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.pr-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+}
+
+.pr-notice .pr-ico {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.pr-notice-info {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.pr-notice-bad {
+  margin-top: 16px;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* The confirmation pop-up
+   ---------------------------------------------------------------- */
+
+.pr-refbox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.pr-refbox-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.pr-refbox b {
+  font-size: 19px;
+  letter-spacing: 0.04em;
+}
+
+.pr-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gh-brand .pr-copy {
+  color: var(--ink);
+}
+
+.pr-copy:hover {
+  background: var(--surface-3);
+}
+
+.pr-copy .pr-ico {
+  width: 15px;
+  height: 15px;
+}
+
+.pr-sent-note {
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.pr-sent-toast {
+  margin-top: 8px;
+  color: var(--ok);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pr-sent-toast:empty {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  .pr-opt2 {
+    grid-template-columns: 1fr;
+  }
+
+  .pr-acts .pr-btn {
+    flex: 1;
+  }
+}
+
+/* The tracker
+   ---------------------------------------------------------------- */
+
+.pr-searchrow {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pr-searchrow .pr-btn {
+  flex: 0 0 auto;
+}
+
+.pr-who {
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content) auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.pr-who .pr-ico {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+.pr-who .pr-linkbtn {
+  justify-self: start;
+}
+
+@media (max-width: 540px) {
+  .pr-who {
+    grid-template-columns: auto minmax(0, max-content);
+    align-items: start;
+  }
+
+  .pr-who > span[aria-hidden='true'] {
+    display: none;
+  }
+
+  .pr-who .pr-ico {
+    margin-top: 2px;
+  }
+
+  .pr-who .pr-linkbtn {
+    grid-column: 2;
+  }
+}
+
+.pr-linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-500);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pr-result {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+}
+
+.pr-result-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pr-result-top small {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.pr-result-top h3 {
+  margin-top: 2px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.pr-result-h {
+  margin-top: 18px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pr-badge-s {
+  display: inline-flex;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pr-badge-new {
+  background: var(--surface-3);
+  color: var(--ink-2);
+}
+
+.pr-badge-prog {
+  background: #e3ebff;
+  color: #1e3fb0;
+}
+
+.pr-badge-hold {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.pr-badge-done {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.pr-tracker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 22px 0 6px;
+}
+
+.pr-st {
+  position: relative;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* The line back to the step before, drawn from the middle of each circle. */
+.pr-st::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: -50%;
+  right: 50%;
+  height: 3px;
+  background: var(--line);
+}
+
+.pr-st:first-child::before {
+  display: none;
+}
+
+.pr-st-done::before,
+.pr-st-now::before {
+  background: var(--blue-500);
+}
+
+.pr-c {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 6px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--ink-3);
+}
+
+.pr-c .pr-ico {
+  width: 15px;
+  height: 15px;
+}
+
+.pr-st-done {
+  color: var(--ink);
+}
+
+.pr-st-done .pr-c {
+  background: var(--blue-500);
+  color: #fff;
+}
+
+.pr-st-now {
+  color: var(--ink);
+}
+
+.pr-st-now .pr-c {
+  background: var(--gold);
+  color: var(--gold-ink);
+  box-shadow: 0 0 0 5px rgba(245, 197, 24, 0.25);
+}
+
+.pr-st small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.pr-kv {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.pr-kv div {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.pr-kv span {
+  display: block;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.pr-kv b {
+  font-size: 14px;
+}
+
+.pr-updates {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-updates li {
+  position: relative;
+  padding: 0 0 12px 22px;
+  font-size: 14px;
+}
+
+.pr-updates li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.pr-updates li::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 18px;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.pr-updates li:last-child::after {
+  display: none;
+}
+
+.pr-updates small {
+  display: block;
+  color: var(--ink-3);
+}
+
+.pr-muted {
+  margin-top: 10px;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.pr-latest {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .pr-kv {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pr-st {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 420px) {
+  .pr-searchrow .pr-btn {
+    width: 100%;
+  }
+
+  .pr-st {
+    font-size: 10.5px;
+  }
+
+  .pr-st small {
+    font-size: 10px;
+  }
+}
+
+/* Notification settings
+   ---------------------------------------------------------------- */
+
+.pr-prefs {
+  margin-top: 20px;
+}
+
+.pr-prefs-note {
+  margin-top: 16px;
+}
+
+.pr-prefs-h {
+  margin-top: 22px;
+}
+
+.pr-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.pr-tg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.pr-tg b {
+  font-size: 14px;
+}
+
+.pr-tg small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+/* The switch is a real checkbox, drawn as a track and a knob. */
+.pr-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 26px;
+}
+
+.pr-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pr-switch input:disabled {
+  cursor: not-allowed;
+}
+
+.pr-switch i {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.pr-switch i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(8, 18, 48, 0.3);
+  transition: transform 0.15s ease;
+}
+
+.pr-switch input:checked + i {
+  border-color: var(--blue-500);
+  background: var(--blue-500);
+}
+
+.pr-switch input:checked + i::after {
+  transform: translateX(20px);
+}
+
+.pr-switch input:focus-visible + i {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.pr-switch input:disabled + i {
+  opacity: 0.45;
+}
+
+.pr-prefs-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+/* The saved confirmation, bottom centre, out of the way of the switches. */
+.pr-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  max-width: calc(100% - 32px);
+  padding: 11px 18px;
+  border-radius: 12px;
+  background: var(--navy-950);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+  animation: pr-fade 0.18s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-acc > button .pr-chevron {
+    transition: none;
+  }
+
+  .pr-switch i,
+  .pr-switch i::after,
+  .pr-toast {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Settings
+   ---------------------------------------------------------------- */
+
+.pr-choice {
+  margin-top: 20px;
+  padding: 0;
+  border: 0;
+}
+
+.pr-choice:first-of-type {
+  margin-top: 0;
+}
+
+.pr-set-h {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.pr-choice-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pr-choice-opt {
+  position: relative;
+  cursor: pointer;
+}
+
+.pr-choice-opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pr-choice-opt span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pr-choice-opt:hover span {
+  border-color: var(--ink-3);
+}
+
+/* A dot as well as a colour, so the choice does not rest on colour alone. */
+.pr-choice-opt input:checked + span {
+  border-color: var(--blue-500);
+  box-shadow: inset 0 0 0 1px var(--blue-500);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.pr-choice-opt input:checked + span::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue-500);
+}
+
+.pr-choice-opt input:focus-visible + span {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.pr-set-group {
+  margin-top: 22px;
+}
+
+.pr-set-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.pr-set-actions .pr-btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+}
+
+.pr-set-note {
+  margin-top: 12px;
+}
+
+.pr-set-about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.pr-set-about b {
+  font-size: 15px;
+}
+
+.pr-set-about span {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+@media (max-width: 540px) {
+  .pr-set-actions .pr-btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Appearance, text size and motion
+   ---------------------------------------------------------------- */
+
+/* "Navy" is data-theme="dark", which brand.css already defines with the same
+   navy, blue and gold palette, so every screen keeps its tokens. */
+
+/* Large text scales the whole page, so labels, hints and buttons grow together
+   rather than only the paragraphs. */
+:root[data-text-size="large"] .pr-app {
+  zoom: 1.15;
+}
+
+/* Reduced motion, as asked for by the device itself. */
+@media (prefers-reduced-motion: reduce) {
+  .gh-brand *,
+  .gh-brand *::before,
+  .gh-brand *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

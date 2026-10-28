@@ -31,6 +31,15 @@ Open the local URL printed by Vite (normally `http://localhost:5173`). The devel
 
 Variables prefixed with `VITE_` are included in code sent to the browser. Use this setting for the public API URL only; never put passwords, private keys, or other secrets in it.
 
+## Connecting to the backend
+
+Every list the app renders (departments, categories, campuses, services, tickets) comes from the backend at `VITE_API_BASE_URL`. Nothing is bundled as sample data: if the backend cannot be reached, the affected screen shows an error with a **Try again** button.
+
+- **Locally:** copy `.env.example` to `.env.local` and set the real address, for example `VITE_API_BASE_URL=https://ismp-backend.onrender.com/api/v1`. `.env.local` is ignored by git. Restart `npm run dev` after changing it — Vite reads the value when the server starts.
+- **On Render:** add `VITE_API_BASE_URL` under the service's **Environment** settings (or in `render.yaml`), then trigger a new deploy. Vite inlines `VITE_*` values into the built files, so changing the variable alone does not update a running site; the redeploy is required.
+- **CORS:** the backend must allow the frontend origin in its CORS configuration (`CORS_ALLOWED_ORIGINS`). Add both the local dev origin (for example `http://localhost:5173`) and the deployed frontend URL, or the browser will block every API call.
+- In development, the browser console prints `ISMP API: <base URL>` once at startup so you can confirm which backend is in use. This log is not included in production builds.
+
 ## Tests and build
 
 ```sh
@@ -76,9 +85,12 @@ Stop the container with `Ctrl+C`, then run `docker compose down`.
 
 ## Deploy the static frontend
 
-For a Vite static deployment such as Netlify, use `npm run build` as the build command and `dist` as the publish directory. Configure `VITE_API_BASE_URL` in the deployment environment with the backend's public API base URL, then trigger a new build. The backend must allow the deployed frontend origin in its CORS settings.
-
-Deployment hosting and production environment values are not configured in this repository yet.
+This project includes a `render.yaml` blueprint configured for Render Static Sites:
+- **Build Command:** `npm install --include=dev && npm run build` (ensures `typescript` and `vite` in devDependencies are installed even when `NODE_ENV=production`).
+- **Publish Directory:** `./dist`
+- **Node Version:** Node 22 (`NODE_VERSION: 22.12.0`, enforced via `.node-version`, `.nvmrc`, and `render.yaml`).
+- **SPA Rewrites:** Catch-all rewrite (`/*` -> `/index.html`) so React Router subroutes (`/requests`, `/report-incident`, `/faqs`, etc.) do not 404 on page refresh or direct navigation.
+- **Environment Variables:** Set `VITE_API_BASE_URL` in the Render environment settings to the deployed backend API URL (e.g., `https://ismp-backend.onrender.com/api/v1`). The backend must also include the deployed frontend origin in its `CORS_ALLOWED_ORIGINS`.
 
 ## GitHub Actions
 

@@ -1,0 +1,534 @@
+/* =========================================================
+   ADMIN DASHBOARD LAYOUT & RESET
+   ========================================================= */
+.admin-dashboard-wrapper {
+  display: flex;
+  min-height: 100vh;
+  background-color: #f8fafc;
+  font-family: var(--font-sans);
+  color: #0f172a;
+}
+
+/* =========================================================
+   DARK SIDEBAR
+   ========================================================= */
+.admin-sidebar {
+  width: 260px;
+  background-color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.admin-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 24px;
+}
+
+.admin-brand-logo {
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-brand-title {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.admin-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.admin-nav-link.active {
+  background-color: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* =========================================================
+   MAIN CONTENT AREA
+   ========================================================= */
+.admin-main-content {
+  flex: 1;
+  padding: 32px 40px;
+  overflow-y: auto;
+  max-width: calc(100vw - 260px);
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   TOPBAR
+   ========================================================= */
+.admin-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.admin-topbar-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.admin-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.admin-topbar-bell {
+  color: #64748b;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.admin-topbar-bell:hover {
+  color: #0f172a;
+}
+
+.admin-user-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 6px 12px 6px 8px;
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.admin-user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.admin-user-role {
+  font-size: 11px;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.admin-user-avatar {
+  width: 28px;
+  height: 28px;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.admin-user-chevron {
+  color: #64748b;
+}
+
+/* =========================================================
+   CARDS & SECTIONS
+   ========================================================= */
+.admin-section-card,
+.admin-controls-card,
+.admin-table-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.admin-section-header,
+.admin-table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.admin-section-header h3,
+.admin-table-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0;
+}
+
+.admin-overview-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* =========================================================
+   SEARCH BOX & BUTTONS
+   ========================================================= */
+.admin-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  padding: 6px 12px;
+  border-radius: 8px;
+  width: 280px;
+  color: #64748b;
+}
+
+.admin-search-box input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  width: 100%;
+  color: #0f172a;
+}
+
+.admin-search-box input::placeholder {
+  color: #94a3b8;
+}
+
+.admin-btn-secondary,
+.admin-btn-dark,
+.admin-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.admin-btn-secondary {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}
+
+.admin-btn-secondary:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.admin-btn-dark {
+  background: #0f172a;
+  border: 1px solid #0f172a;
+  color: #ffffff;
+}
+
+.admin-btn-dark:hover {
+  background: #1e293b;
+}
+
+.admin-btn-primary {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
+}
+
+.admin-btn-primary:hover {
+  background: #dbeafe;
+}
+
+/* =========================================================
+   METRICS GRID
+   ========================================================= */
+.admin-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.admin-metric-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.01);
+  transition: transform 0.2s;
+}
+
+.admin-metric-card:hover {
+  border-color: #cbd5e1;
+}
+
+.admin-metric-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.admin-metric-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.admin-metric-arrow {
+  color: #94a3b8;
+  font-size: 16px;
+}
+
+.admin-metric-value-row {
+  display: flex;
+  align-items: baseline;
+}
+
+.admin-metric-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+/* =========================================================
+   ADMINISTRATIVE CONTROLS STRIP
+   ========================================================= */
+.admin-controls-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.admin-controls-info h4 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+}
+
+.admin-controls-info p {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+.admin-controls-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* =========================================================
+   DATA TABLES & FILTER PILLS
+   ========================================================= */
+.admin-filter-pills {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.admin-pill-btn {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.admin-pill-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.admin-pill-btn.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.dropdown-pill {
+  background: #ffffff;
+  color: #334155;
+}
+
+.admin-table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.admin-data-table th {
+  color: #64748b;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.admin-data-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #334155;
+  vertical-align: middle;
+}
+
+.admin-data-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.cell-id {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.cell-title {
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.cell-campus, .cell-type, .cell-opened {
+  color: #64748b;
+}
+
+.cell-owner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.owner-avatar-sm {
+  width: 22px;
+  height: 22px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 10px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.cell-action {
+  color: #94a3b8;
+  cursor: pointer;
+  text-align: right;
+  letter-spacing: 2px;
+}
+
+/* =========================================================
+   SEVERITY & STATUS BADGES
+   ========================================================= */
+.severity-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.severity-badge.p1 {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.severity-badge.p2 {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.severity-badge.p3 {
+  background: #fef9c3;
+  color: #a16207;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.status-investigating {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.status-inprogress {
+  background: #faf5ff;
+  color: #7e22ce;
+}
+
+.status-review {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.admin-table-footer {
+  margin-top: 16px;
+  text-align: left;
+}
+
+.admin-table-footer a {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.admin-table-footer a:hover {
+  text-decoration: underline;
+}

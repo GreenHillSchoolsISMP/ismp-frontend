@@ -3,7 +3,12 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
-import { DEPARTMENTS } from '../../data/departments';
+import {
+  LOAD_ERROR_MESSAGE,
+  useDepartments,
+  usePopularDepartments,
+  usePrefetchReportData,
+} from '../../hooks/useCatalogue';
 import './IncidentCategories.css';
 
 export type CategoryMode = 'incident' | 'service';
@@ -16,18 +21,16 @@ const COPY = {
   incident: {
     title: 'Incident Categories',
     subtitle: 'Choose the department the issue belongs to.',
-    searchPlaceholder: 'Search incident categories...',
+    searchPlaceholder: 'Search incident categories by department…',
     basePath: '/report-incident',
   },
   service: {
     title: 'Service Categories',
-    subtitle: 'Choose the department that provides the service.',
-    searchPlaceholder: 'Search service categories...',
+    subtitle: 'Select the department responsible for providing the service.',
+    searchPlaceholder: 'Search service categories by department…',
     basePath: '/request-service',
   },
 } as const;
-
-const POPULAR_IDS = ['ict', 'facilities'];
 
 export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
   mode,
@@ -36,48 +39,79 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
   const params = useParams<{ categoryId?: string }>();
   const [query, setQuery] = useState('');
   const copy = COPY[mode];
+  
+  const { departments, isLoading, isError, refetch } = useDepartments({
+    allowFallback: false,
+  });
+  const {
+    popular: popularEntries,
+    isError: popularIsError,
+    refetch: refetchPopular,
+  } = usePopularDepartments({ allowFallback: false });
+  const prefetchReportData = usePrefetchReportData(mode);
 
   const activeCategoryId = params.categoryId;
+  const trimmedQuery = query.trim();
 
   const popular = useMemo(
     () =>
-      POPULAR_IDS.map((id) =>
-        DEPARTMENTS.find((department) => department.id === id)
-      ).filter((department): department is (typeof DEPARTMENTS)[number] =>
-        Boolean(department)
-      ),
-    []
+      popularEntries
+        .map((entry) => {
+          const department =
+            departments.find((item) => item.id === String(entry.id)) ??
+            departments.find(
+              (item) =>
+                item.shortName.toLowerCase() === entry.short_name.toLowerCase()
+            );
+          return department
+            ? { ...department, label: entry.short_name || department.shortName }
+            : undefined;
+        })
+        .filter(
+          (department): department is (typeof departments)[number] & {
+            label: string;
+          } => Boolean(department)
+        ),
+    [popularEntries, departments]
   );
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return DEPARTMENTS;
-    return DEPARTMENTS.filter(
+    const needle = trimmedQuery.toLowerCase();
+    if (!needle) return departments;
+    return departments.filter(
       (department) =>
         department.name.toLowerCase().includes(needle) ||
         department.shortName.toLowerCase().includes(needle) ||
-        department.tagline.toLowerCase().includes(needle)
+        department.tagline.toLowerCase().includes(needle) ||
+        (department.description && department.description.toLowerCase().includes(needle))
     );
-  }, [query]);
+  }, [departments, trimmedQuery]);
 
   return (
     <div className="page-shell categories-page">
-      <AppHeader showBack onBack={() => navigate('/')} />
+      <AppHeader showBack onBack={() => navigate('/staff')} />
 
       <header className="categories-head">
         <h1 className="page-title">{copy.title}</h1>
         <p className="page-subtitle">{copy.subtitle}</p>
 
-        <div className="categories-search">
+        <form
+          className="categories-search"
+          role="search"
+          onSubmit={(event) => event.preventDefault()}
+        >
           <Search size={18} aria-hidden="true" />
           <input
+            id="categories-search"
             type="search"
             value={query}
             placeholder={copy.searchPlaceholder}
             aria-label={copy.searchPlaceholder}
+            autoComplete="off"
+            enterKeyHint="search"
             onChange={(event) => setQuery(event.target.value)}
           />
-          {query && (
+          {query ? (
             <button
               type="button"
               className="categories-search__clear"
@@ -86,11 +120,49 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
             >
               <X size={16} />
             </button>
-          )}
-        </div>
+          ) : null}
+        </form>
+
+        {trimmedQuery ? (
+          <p className="categories-search__hint" role="status">
+            {filtered.length === 1
+              ? '1 department matches'
+              : `${filtered.length} departments match`}{' '}
+            “{trimmedQuery}”.
+          </p>
+        ) : null}
       </header>
 
-      {!query && (
+      {isLoading && (
+        <div className="empty-state" role="status">
+          <h3>Loading departments…</h3>
+          <p>Fetching the latest catalogue from the ISMP service.</p>
+        </div>
+      )}
+
+      {isError && (
+        <div className="empty-state" role="alert">
+          <h3>{LOAD_ERROR_MESSAGE}</h3>
+          <button type="button" className="btn btn-ghost" onClick={refetch}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !isError && popularIsError && !trimmedQuery && (
+        <div className="empty-state" role="alert">
+          <h3>{LOAD_ERROR_MESSAGE}</h3>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={refetchPopular}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !isError && !trimmedQuery && popular.length > 0 && (
         <section className="categories-popular">
           <h2 className="categories-section-title">Popular Category</h2>
           <div className="categories-popular-grid">
@@ -102,62 +174,71 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
                   activeCategoryId === department.id ? ' is-active' : ''
                 }`}
                 onClick={() => navigate(`${copy.basePath}/${department.id}`)}
+                onPointerEnter={() => prefetchReportData(department.id)}
+                onFocus={() => prefetchReportData(department.id)}
+                onTouchStart={() => prefetchReportData(department.id)}
               >
                 <img src={department.image} alt="" loading="lazy" />
-                <span className="popular-card__label">
-                  {department.shortName}
-                </span>
+                <span className="popular-card__label">{department.label}</span>
               </button>
             ))}
           </div>
         </section>
       )}
 
-      <section>
-        <h2 className="categories-section-title">
-          {query ? `Results (${filtered.length})` : 'All Departments'}
-        </h2>
+      {!isLoading && !isError && (
+        <section>
+          <h2 className="categories-section-title">
+            {trimmedQuery ? `Results (${filtered.length})` : 'All Categories'}
+          </h2>
 
-        {filtered.length === 0 ? (
-          <div className="empty-state">
-            <h3>No categories found</h3>
-            <p>
-              Nothing matched “{query}”. Try a different word, or clear the
-              search to see every department.
-            </p>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setQuery('')}
-            >
-              Clear search
-            </button>
-          </div>
-        ) : (
-          <div className="categories-grid">
-            {filtered.map((department) => (
-              <button
-                key={department.id}
-                type="button"
-                className={`category-card${
-                  activeCategoryId === department.id ? ' is-active' : ''
-                }`}
-                onClick={() => navigate(`${copy.basePath}/${department.id}`)}
-              >
-                <span className="category-card__media">
-                  <img src={department.image} alt="" loading="lazy" />
-                </span>
-                <span className="category-card__body">
-                  <span className="category-card__name">{department.name}</span>
-                  <span className="category-card__tagline">
-                    {department.tagline}
+          {filtered.length === 0 ? (
+            <div className="empty-state">
+              <h3>{trimmedQuery ? 'No categories found' : 'No categories yet'}</h3>
+              <p>
+                {trimmedQuery
+                  ? `Nothing matched “${trimmedQuery}”. Try a different word, or clear the search to see every department.`
+                  : 'The ISMP service did not return any departments.'}
+              </p>
+              {trimmedQuery ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setQuery('')}
+                >
+                  Clear search
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="categories-grid">
+              {filtered.map((department) => (
+                <button
+                  key={department.id}
+                  type="button"
+                  className={`category-card${
+                    activeCategoryId === department.id ? ' is-active' : ''
+                  }`}
+                  onClick={() => navigate(`${copy.basePath}/${department.id}`)}
+                  onPointerEnter={() => prefetchReportData(department.id)}
+                  onFocus={() => prefetchReportData(department.id)}
+                  onTouchStart={() => prefetchReportData(department.id)}
+                >
+                  <span className="category-card__media">
+                    <img src={department.image} alt="" loading="lazy" />
                   </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
+                  <span className="category-card__body">
+                    <span className="category-card__name">{department.name}</span>
+                    <span className="category-card__tagline">
+                      {department.description || department.tagline}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <BottomNav />
     </div>
