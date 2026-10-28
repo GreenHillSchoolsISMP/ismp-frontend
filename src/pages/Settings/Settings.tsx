@@ -1,75 +1,79 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle,
   Bell,
-  CheckCircle2,
-  ChevronRight,
+  BookOpen,
+  ExternalLink,
   Info,
   KeyRound,
   LifeBuoy,
-  Lock,
   LogOut,
   Mail,
+  MessageSquare,
   Moon,
-  Palette,
   RotateCcw,
-  Send,
   ShieldCheck,
   Smartphone,
   Sun,
   Trash2,
+  Undo2,
+  UserRound,
 } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { Modal } from '../../components/Modal';
-import { useTheme, type Theme } from '../../context/ThemeContext';
-import { useSettings } from '../../context/SettingsContext';
+import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
-import { useTickets, useNotifications } from '../../context/AppDataContext';
+import { useSettings } from '../../context/SettingsContext';
+import { useNotifications, useTickets } from '../../context/AppDataContext';
+import { useAppInfo } from '../../hooks/useCatalogue';
 import { formatRelative } from '../../utils/format';
 import './Settings.css';
 
-const APP_VERSION = '1.4.0';
-const APP_BUILD = '2026.10.12';
-const SUPPORT_EMAIL = 'support@greenhill.edu';
+/** `2026-07-12T09:30:00Z` → `12 Jul 2026, 09:30`. */
+function formatMoment(value: string | null | undefined): string {
+  if (!value) return 'Not recorded yet';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return 'Not recorded yet';
+  return parsed.toLocaleString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 /* -------------------------------------------------------------------------- */
-/* Small building blocks                                                      */
+/* Building blocks                                                            */
 /* -------------------------------------------------------------------------- */
 
 interface ToggleProps {
   label: string;
-  description: string;
   checked: boolean;
   onChange: (next: boolean) => void;
 }
 
-const Toggle: React.FC<ToggleProps> = ({
-  label,
-  description,
-  checked,
-  onChange,
-}) => (
-  <div className="settings-row">
-    <div className="settings-row__text">
-      <span className="settings-row__label">{label}</span>
-      <span className="settings-row__desc">{description}</span>
-    </div>
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      className={`settings-toggle${checked ? ' is-on' : ''}`}
-      onClick={() => onChange(!checked)}
-    >
-      <span className="settings-toggle__knob" />
-    </button>
-  </div>
+const Toggle: React.FC<ToggleProps> = ({ label, checked, onChange }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    className={`settings-toggle${checked ? ' is-on' : ''}`}
+    onClick={() => onChange(!checked)}
+  >
+    <span className="settings-toggle__knob" aria-hidden="true" />
+  </button>
 );
 
-interface CardProps {
+interface SettingsCardProps {
   id: string;
   icon: React.ReactNode;
   title: string;
@@ -77,7 +81,7 @@ interface CardProps {
   children: React.ReactNode;
 }
 
-const SettingsCard: React.FC<CardProps> = ({
+const SettingsCard: React.FC<SettingsCardProps> = ({
   id,
   icon,
   title,
@@ -89,23 +93,16 @@ const SettingsCard: React.FC<CardProps> = ({
       <span className="settings-card__icon" aria-hidden="true">
         {icon}
       </span>
-      <div>
+      <span className="settings-card__text">
         <h2 className="settings-card__title" id={id}>
           {title}
         </h2>
         <p className="settings-card__subtitle">{subtitle}</p>
-      </div>
+      </span>
     </header>
     <div className="settings-card__body">{children}</div>
   </section>
 );
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(1)} KB`;
-  return `${(kb / 1024).toFixed(2)} MB`;
-}
 
 /* -------------------------------------------------------------------------- */
 /* Page                                                                       */
@@ -114,12 +111,22 @@ function formatBytes(bytes: number): string {
 export const Settings: React.FC = () => {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
+  const {
+    profile,
+    dto,
+    sessions,
+    resetProfile,
+    changePassword,
+    revokeSession,
+  } = useUser();
   const { settings, updateSettings, resetSettings } = useSettings();
-  const { profile, resetProfile } = useUser();
-  const { tickets, deletedTickets, restoreTicket, purgeTicket, emptyBin } =
-    useTickets();
   const { clearAll } = useNotifications();
+  // The bin is restore-only: the API has no permanent-delete endpoint.
+  const { tickets, deletedTickets, restoreTicket, syncError } = useTickets();
+  // Version, build, support address and the legal links live on the API.
+  const { appInfo } = useAppInfo();
 
+  const [notice, setNotice] = useState('');
   const [dialog, setDialog] = useState<'password' | 'feedback' | null>(null);
   const [logoutStage, setLogoutStage] = useState<'confirm' | 'done' | null>(
     null
@@ -129,25 +136,25 @@ export const Settings: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
 
   const [feedback, setFeedback] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
-  const [notice, setNotice] = useState('');
 
   const binSize = useMemo(
     () => formatBytes(JSON.stringify(deletedTickets).length),
     [deletedTickets]
   );
 
-  const themeOptions: { value: Theme; label: string; icon: React.ReactNode }[] =
-    [
-      { value: 'light', label: 'Light', icon: <Sun size={17} /> },
-      { value: 'dark', label: 'Dark', icon: <Moon size={17} /> },
-    ];
+  /** The device the user is reading this on, straight from the API. */
+  const currentSession = useMemo(
+    () => sessions.find((session) => session.is_current) ?? sessions[0],
+    [sessions]
+  );
 
-  const handleSavePassword = (event: React.FormEvent) => {
+  const handleSavePassword = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!currentPassword) {
+    if (!currentPassword.trim()) {
       setPasswordError('Enter your current password.');
       return;
     }
@@ -159,12 +166,32 @@ export const Settings: React.FC = () => {
       setPasswordError('The two new passwords do not match.');
       return;
     }
+
     setPasswordError('');
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setDialog(null);
-    setNotice('Your password was updated.');
+    setPasswordSaving(true);
+    try {
+      await changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setDialog(null);
+      setNotice('Your password was updated.');
+    } catch (error) {
+      const data = (
+        error as { response?: { data?: Record<string, string[]> } }
+      )?.response?.data;
+      const first = data ? Object.values(data)[0] : undefined;
+      setPasswordError(
+        (Array.isArray(first) && first[0]) ||
+          'Could not update your password.'
+      );
+    } finally {
+      setPasswordSaving(false);
+    }
   };
 
   const handleSendFeedback = (event: React.FormEvent) => {
@@ -176,11 +203,14 @@ export const Settings: React.FC = () => {
   };
 
   const handleLogout = () => {
-    // Signing out clears the signed-in session: your details go back to
-    // defaults and the notification feed is emptied.
     resetProfile();
     clearAll();
     setLogoutStage('done');
+  };
+
+  const handleRestoreDefaults = () => {
+    resetSettings();
+    setNotice('Default settings restored.');
   };
 
   return (
@@ -190,14 +220,16 @@ export const Settings: React.FC = () => {
       <header className="settings-hero">
         <h1 className="page-title">Settings</h1>
         <p className="page-subtitle">
-          Signed in as <strong>@{profile.username}</strong>
+          Signed in as{' '}
+          <strong>@{dto?.username || profile.username}</strong>
+          {dto?.role ? ` · ${dto.role}` : ''}
         </p>
       </header>
 
       {notice && (
-        <p className="settings-notice" role="status">
-          <CheckCircle2 size={15} aria-hidden="true" />
-          {notice}
+        <div className="settings-notice" role="status">
+          <Info size={16} aria-hidden="true" />
+          <span>{notice}</span>
           <button
             type="button"
             className="settings-notice__close"
@@ -206,109 +238,152 @@ export const Settings: React.FC = () => {
           >
             ×
           </button>
-        </p>
+        </div>
       )}
 
       <div className="settings-grid">
-        {/* ------------------------------ Appearance ----------------------- */}
+        {/* ---------------------------------------------------------- */}
+        {/* Appearance                                                 */}
+        {/* ---------------------------------------------------------- */}
         <SettingsCard
           id="settings-appearance"
-          icon={<Palette size={18} />}
+          icon={<Sun size={18} />}
           title="Appearance"
-          subtitle="Control how the ISMP portal looks on this device."
+          subtitle="How ISMP looks and moves on this device."
         >
           <div
             className="settings-segmented"
             role="radiogroup"
             aria-label="Interface theme"
           >
-            {themeOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={theme === option.value}
-                className={`settings-segment${
-                  theme === option.value ? ' is-active' : ''
-                }`}
-                onClick={() => setTheme(option.value)}
-              >
-                {option.icon}
-                <span>{option.label}</span>
-              </button>
-            ))}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={theme === 'light'}
+              className={`settings-segment${theme === 'light' ? ' is-active' : ''}`}
+              onClick={() => setTheme('light')}
+            >
+              <Sun size={15} aria-hidden="true" />
+              Light
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={theme === 'dark'}
+              className={`settings-segment${theme === 'dark' ? ' is-active' : ''}`}
+              onClick={() => setTheme('dark')}
+            >
+              <Moon size={15} aria-hidden="true" />
+              Dark
+            </button>
           </div>
-          <p className="settings-hint">
-            Currently using the <strong>{theme}</strong> theme. Your choice is
-            remembered on this device.
-          </p>
 
-          <Toggle
-            label="Reduce motion"
-            description="Tone down animations and transitions across the app."
-            checked={settings.reduceMotion}
-            onChange={(next) => updateSettings({ reduceMotion: next })}
-          />
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">Reduce motion</span>
+              <span className="settings-row__desc">
+                Turn off sliding and fade transitions.
+              </span>
+            </span>
+            <Toggle
+              label="Reduce motion"
+              checked={settings.reduceMotion}
+              onChange={(next) => updateSettings({ reduceMotion: next })}
+            />
+          </div>
         </SettingsCard>
 
-        {/* ---------------------------- Notifications ---------------------- */}
+        {/* ---------------------------------------------------------- */}
+        {/* Notifications                                              */}
+        {/* ---------------------------------------------------------- */}
         <SettingsCard
           id="settings-notifications"
           icon={<Bell size={18} />}
           title="Notifications"
-          subtitle="Choose what ISMP tells you about."
+          subtitle="Choose what lands in your feed and inbox."
         >
-          <Toggle
-            label="Ticket updates"
-            description="When a ticket changes status or gets a reply."
-            checked={settings.notifyTicketUpdates}
-            onChange={(next) => updateSettings({ notifyTicketUpdates: next })}
-          />
-          <Toggle
-            label="Service reminders"
-            description="Reminders about scheduled or outstanding service work."
-            checked={settings.notifyReminders}
-            onChange={(next) => updateSettings({ notifyReminders: next })}
-          />
-          <Toggle
-            label="School announcements"
-            description="Campus-wide notices from administration."
-            checked={settings.notifyAnnouncements}
-            onChange={(next) => updateSettings({ notifyAnnouncements: next })}
-          />
-          <Toggle
-            label="Weekly email digest"
-            description="A Monday summary of your tickets by email."
-            checked={settings.notifyEmailDigest}
-            onChange={(next) => updateSettings({ notifyEmailDigest: next })}
-          />
-
-          <div className="settings-inline-action">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => navigate('/notifications')}
-            >
-              <Bell size={15} aria-hidden="true" />
-              Open notifications
-            </button>
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">Ticket updates</span>
+              <span className="settings-row__desc">
+                Status changes on tickets you submitted.
+              </span>
+            </span>
+            <Toggle
+              label="Ticket updates"
+              checked={settings.notifyTicketUpdates}
+              onChange={(next) => updateSettings({ notifyTicketUpdates: next })}
+            />
           </div>
+
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">Service reminders</span>
+              <span className="settings-row__desc">
+                Reminders about scheduled maintenance visits.
+              </span>
+            </span>
+            <Toggle
+              label="Service reminders"
+              checked={settings.notifyReminders}
+              onChange={(next) => updateSettings({ notifyReminders: next })}
+            />
+          </div>
+
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">School announcements</span>
+              <span className="settings-row__desc">
+                Campus-wide notices and service-hour changes.
+              </span>
+            </span>
+            <Toggle
+              label="School announcements"
+              checked={settings.notifyAnnouncements}
+              onChange={(next) => updateSettings({ notifyAnnouncements: next })}
+            />
+          </div>
+
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">Weekly email digest</span>
+              <span className="settings-row__desc">
+                A Monday summary of everything you tracked.
+              </span>
+            </span>
+            <Toggle
+              label="Weekly email digest"
+              checked={settings.notifyEmailDigest}
+              onChange={(next) => updateSettings({ notifyEmailDigest: next })}
+            />
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-ghost settings-inline-action"
+            onClick={() => navigate('/notifications')}
+          >
+            <Bell size={15} aria-hidden="true" />
+            Open notifications
+          </button>
         </SettingsCard>
 
-        {/* ------------------------------ Security ------------------------- */}
+        {/* ---------------------------------------------------------- */}
+        {/* Security                                                   */}
+        {/* ---------------------------------------------------------- */}
         <SettingsCard
           id="settings-security"
           icon={<ShieldCheck size={18} />}
           title="Security"
-          subtitle="Keep your GreenHill account protected."
+          subtitle="Password, sign-in alerts and this device."
         >
           <div className="settings-row">
-            <div className="settings-row__text">
+            <span className="settings-row__text">
               <span className="settings-row__label">Password</span>
               <span className="settings-row__desc">
-                Last changed 3 months ago.
+                Last changed {formatMoment(dto?.password_changed_at)}.
               </span>
-            </div>
+            </span>
             <button
               type="button"
               className="btn btn-ghost settings-row__btn"
@@ -322,43 +397,107 @@ export const Settings: React.FC = () => {
             </button>
           </div>
 
-          <Toggle
-            label="Two-factor authentication"
-            description="Ask for a one-time code when signing in on a new device."
-            checked={settings.twoFactor}
-            onChange={(next) => updateSettings({ twoFactor: next })}
-          />
-          <Toggle
-            label="Login alerts"
-            description="Email me whenever my account is used on a new device."
-            checked={settings.loginAlerts}
-            onChange={(next) => updateSettings({ loginAlerts: next })}
-          />
-
           <div className="settings-row">
-            <div className="settings-row__text">
+            <span className="settings-row__text">
               <span className="settings-row__label">
-                <Smartphone size={14} aria-hidden="true" /> This device
+                Two-factor authentication
+                <span className="settings-badge">Recommended</span>
               </span>
               <span className="settings-row__desc">
-                Active now · GreenHill network
+                Ask for a code from your phone at sign-in.
               </span>
-            </div>
-            <span className="settings-badge">Current</span>
+            </span>
+            <Toggle
+              label="Two-factor authentication"
+              checked={settings.twoFactor}
+              onChange={(next) => updateSettings({ twoFactor: next })}
+            />
           </div>
+
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">Login alerts</span>
+              <span className="settings-row__desc">
+                Email me when a new device signs in.
+              </span>
+            </span>
+            <Toggle
+              label="Login alerts"
+              checked={settings.loginAlerts}
+              onChange={(next) => updateSettings({ loginAlerts: next })}
+            />
+          </div>
+
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">This device</span>
+              <span className="settings-row__desc">
+                {currentSession
+                  ? `${currentSession.device} · ${currentSession.network}`
+                  : 'Reading your signed-in devices…'}
+              </span>
+            </span>
+            <span className="settings-badge settings-badge--active">
+              <Smartphone size={13} aria-hidden="true" />
+              Current
+            </span>
+          </div>
+
+          {sessions.length > 1 && (
+            <ul className="settings-device-list">
+              {sessions.map((session) => (
+                <li key={session.id} className="settings-row">
+                  <span className="settings-row__text">
+                    <span className="settings-row__label">
+                      {session.device}
+                    </span>
+                    <span className="settings-row__desc">
+                      {session.network} · active {formatMoment(session.last_active)}
+                    </span>
+                  </span>
+                  {session.is_current ? (
+                    <span className="settings-badge settings-badge--active">
+                      Current
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-ghost settings-row__btn"
+                      onClick={() => {
+                        void revokeSession(session.id).then((ok) => {
+                          setNotice(
+                            ok
+                              ? `Signed out of ${session.device}.`
+                              : 'Could not sign that device out.'
+                          );
+                        });
+                      }}
+                    >
+                      <LogOut size={14} aria-hidden="true" />
+                      Sign out
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </SettingsCard>
 
-        {/* -------------------------- Bin / deleted ------------------------ */}
+        {/* ---------------------------------------------------------- */}
+        {/* Bin storage                                                */}
+        {/* ---------------------------------------------------------- */}
         <SettingsCard
           id="settings-bin"
           icon={<Trash2 size={18} />}
           title="Bin storage"
-          subtitle="Tickets you deleted are kept here until you remove them for good."
+          subtitle="Deleted ticket details you can still recover — nothing is ever erased."
         >
           <div className="settings-bin-summary">
             <div>
               <strong>{deletedTickets.length}</strong>
-              <span>deleted ticket{deletedTickets.length === 1 ? '' : 's'}</span>
+              <span>
+                deleted ticket{deletedTickets.length === 1 ? '' : 's'}
+              </span>
             </div>
             <div>
               <strong>{binSize}</strong>
@@ -370,11 +509,16 @@ export const Settings: React.FC = () => {
             </div>
           </div>
 
+          {syncError && (
+            <p className="settings-empty" role="alert">
+              {syncError}
+            </p>
+          )}
+
           {deletedTickets.length === 0 ? (
             <p className="settings-empty">
-              The bin is empty. Tickets you delete from{' '}
-              <strong>My Requests</strong> show up here with their details, and
-              you can restore them any time.
+              The bin is empty. Tickets you delete from <strong>Dashboard</strong>{' '}
+              show up here with their details, and you can restore them any time.
             </p>
           ) : (
             <>
@@ -395,184 +539,197 @@ export const Settings: React.FC = () => {
                       <button
                         type="button"
                         className="btn btn-ghost settings-row__btn"
-                        onClick={() => restoreTicket(ticket.id)}
+                        onClick={() => {
+                          restoreTicket(ticket.id);
+                          setNotice(`${ticket.id} was restored to Dashboard.`);
+                        }}
                       >
-                        <RotateCcw size={14} aria-hidden="true" />
+                        <Undo2 size={14} aria-hidden="true" />
                         Restore
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger settings-row__btn"
-                        onClick={() => purgeTicket(ticket.id)}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                        Delete
                       </button>
                     </div>
                   </li>
                 ))}
               </ul>
 
-              <div className="settings-inline-action">
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={emptyBin}
-                >
-                  <Trash2 size={15} aria-hidden="true" />
-                  Empty bin permanently
-                </button>
-              </div>
+              <p className="settings-empty">
+                Tickets in the bin are kept so you can restore them later. Only
+                the service desk can remove them for good.
+              </p>
             </>
           )}
         </SettingsCard>
 
-        {/* ------------------------------ About ---------------------------- */}
+        {/* ---------------------------------------------------------- */}
+        {/* About the system                                           */}
+        {/* ---------------------------------------------------------- */}
         <SettingsCard
           id="settings-about"
           icon={<Info size={18} />}
           title="About the system"
-          subtitle="GreenHill Incident & Service Management Portal."
+          subtitle="Version details and legal information."
         >
           <dl className="settings-facts">
             <div>
               <dt>Application</dt>
-              <dd>GreenHill ISMP</dd>
+              <dd>{appInfo.application}</dd>
             </div>
             <div>
               <dt>Version</dt>
-              <dd>{APP_VERSION}</dd>
+              <dd>{appInfo.version}</dd>
             </div>
             <div>
               <dt>Build</dt>
-              <dd>{APP_BUILD}</dd>
+              <dd>{appInfo.build}</dd>
             </div>
             <div>
               <dt>Environment</dt>
-              <dd>Web · student &amp; staff portal</dd>
+              <dd>{appInfo.environment}</dd>
             </div>
             <div>
               <dt>Campus</dt>
-              <dd>{profile.campus}</dd>
+              <dd>{dto?.campus_name || profile.campus}</dd>
             </div>
           </dl>
 
-          <p className="settings-hint">
-            ISMP lets students and staff report incidents, request services and
-            follow every ticket from submission to resolution.
-          </p>
-
           <div className="settings-links">
-            <button type="button" className="settings-link">
-              <span>Terms of use</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
-            <button type="button" className="settings-link">
-              <span>Privacy policy</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
-            <button type="button" className="settings-link">
-              <span>Open-source licences</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
+            {appInfo.links.map((link) => (
+              <a
+                key={link.label}
+                className="settings-link"
+                href={link.url || '/faqs'}
+              >
+                <BookOpen size={15} aria-hidden="true" />
+                <span>
+                  {link.label}
+                  <em>{link.description}</em>
+                </span>
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            ))}
           </div>
         </SettingsCard>
 
-        {/* --------------------------- Help & feedback --------------------- */}
+        {/* ---------------------------------------------------------- */}
+        {/* Help and feedback                                          */}
+        {/* ---------------------------------------------------------- */}
         <SettingsCard
           id="settings-help"
           icon={<LifeBuoy size={18} />}
           title="Help and feedback"
-          subtitle="Get answers fast, or tell us how we can improve."
+          subtitle="Get answers or tell us what to improve."
         >
-          <div className="settings-links">
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">Help centre</span>
+              <span className="settings-row__desc">
+                Answers and guides for every department.
+              </span>
+            </span>
             <button
               type="button"
-              className="settings-link"
+              className="btn btn-ghost settings-row__btn"
               onClick={() => navigate('/faqs')}
             >
-              <span>
-                <strong>Help centre &amp; FAQs</strong>
-                <em>Answers for every department</em>
-              </span>
-              <ChevronRight size={16} aria-hidden="true" />
+              <BookOpen size={15} aria-hidden="true" />
+              Open
             </button>
+          </div>
 
-            <a className="settings-link" href={`mailto:${SUPPORT_EMAIL}`}>
-              <span>
-                <strong>Contact support</strong>
-                <em>{SUPPORT_EMAIL}</em>
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">Contact support</span>
+              <span className="settings-row__desc">
+                {appInfo.support_email}
               </span>
-              <ChevronRight size={16} aria-hidden="true" />
+            </span>
+            <a
+              className="btn btn-ghost settings-row__btn"
+              href={`mailto:${appInfo.support_email}`}
+            >
+              <Mail size={15} aria-hidden="true" />
+              Email
             </a>
+          </div>
 
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">Send feedback</span>
+              <span className="settings-row__desc">
+                Report a problem or suggest an idea.
+              </span>
+            </span>
             <button
               type="button"
-              className="settings-link"
-              onClick={() => {
-                setFeedbackSent(false);
-                setDialog('feedback');
-              }}
+              className="btn btn-ghost settings-row__btn"
+              onClick={() => setDialog('feedback')}
             >
-              <span>
-                <strong>Send feedback</strong>
-                <em>Report a problem or suggest an idea</em>
-              </span>
-              <ChevronRight size={16} aria-hidden="true" />
+              <MessageSquare size={15} aria-hidden="true" />
+              Write
             </button>
           </div>
 
           {feedbackSent && (
             <p className="settings-notice settings-notice--inline" role="status">
-              <CheckCircle2 size={15} aria-hidden="true" />
+              <CheckIcon />
               Thanks! Your feedback was sent to the ISMP team.
             </p>
           )}
         </SettingsCard>
 
-        {/* ------------------------------ Account -------------------------- */}
+        {/* ---------------------------------------------------------- */}
+        {/* Account                                                    */}
+        {/* ---------------------------------------------------------- */}
         <SettingsCard
           id="settings-account"
-          icon={<Lock size={18} />}
+          icon={<UserRound size={18} />}
           title="Account"
-          subtitle="Sign out of ISMP on this device."
+          subtitle="Your account details and session."
         >
           <div className="settings-row">
-            <div className="settings-row__text">
+            <span className="settings-row__text">
               <span className="settings-row__label">
-                <Mail size={14} aria-hidden="true" /> {profile.email}
+                {dto?.email || profile.email}
               </span>
               <span className="settings-row__desc">
-                {profile.role} · {profile.department}
+                @{dto?.username || profile.username} ·{' '}
+                {dto?.role || profile.role}
+                {dto?.department_name ? ` · ${dto.department_name}` : ''}
               </span>
-            </div>
+            </span>
             <button
               type="button"
-              className="btn btn-danger settings-row__btn"
-              onClick={() => setLogoutStage('confirm')}
+              className="btn btn-ghost settings-row__btn"
+              onClick={() => navigate('/profile')}
             >
-              <LogOut size={15} aria-hidden="true" />
-              Log out
+              <UserRound size={15} aria-hidden="true" />
+              Profile
             </button>
           </div>
 
-          <div className="settings-inline-action">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => {
-                resetSettings();
-                setNotice('Settings restored to their defaults.');
-              }}
-            >
-              <RotateCcw size={15} aria-hidden="true" />
-              Restore default settings
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn btn-danger settings-inline-action"
+            onClick={() => setLogoutStage('confirm')}
+          >
+            <LogOut size={15} aria-hidden="true" />
+            Log out
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-ghost settings-inline-action"
+            onClick={handleRestoreDefaults}
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+            Restore default settings
+          </button>
         </SettingsCard>
       </div>
 
-      {/* ------------------------------ Dialogs --------------------------- */}
+      {/* ------------------------------------------------------------ */}
+      {/* Change password                                               */}
+      {/* ------------------------------------------------------------ */}
       <Modal
         open={dialog === 'password'}
         onClose={() => setDialog(null)}
@@ -585,46 +742,59 @@ export const Settings: React.FC = () => {
             <input
               type="password"
               value={currentPassword}
-              onChange={(event) => setCurrentPassword(event.target.value)}
               autoComplete="current-password"
-              placeholder="••••••••"
+              onChange={(event) => setCurrentPassword(event.target.value)}
             />
           </label>
+
           <label className="settings-dialog-field">
             <span>New password</span>
             <input
               type="password"
               value={newPassword}
-              onChange={(event) => setNewPassword(event.target.value)}
               autoComplete="new-password"
-              placeholder="At least 8 characters"
+              onChange={(event) => setNewPassword(event.target.value)}
             />
           </label>
+
           <label className="settings-dialog-field">
             <span>Confirm new password</span>
             <input
               type="password"
               value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
               autoComplete="new-password"
-              placeholder="Repeat the new password"
+              onChange={(event) => setConfirmPassword(event.target.value)}
             />
           </label>
 
           {passwordError && (
             <p className="settings-dialog-error" role="alert">
-              <AlertTriangle size={14} aria-hidden="true" />
               {passwordError}
             </p>
           )}
 
-          <button type="submit" className="btn btn-primary btn-block">
-            <ShieldCheck size={16} aria-hidden="true" />
-            Update password
-          </button>
+          <div className="settings-dialog-actions">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setDialog(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={passwordSaving}
+            >
+              {passwordSaving ? 'Updating…' : 'Update password'}
+            </button>
+          </div>
         </form>
       </Modal>
 
+      {/* ------------------------------------------------------------ */}
+      {/* Send feedback                                                 */}
+      {/* ------------------------------------------------------------ */}
       <Modal
         open={dialog === 'feedback'}
         onClose={() => setDialog(null)}
@@ -637,29 +807,40 @@ export const Settings: React.FC = () => {
             <textarea
               rows={5}
               value={feedback}
-              maxLength={600}
-              onChange={(event) => setFeedback(event.target.value)}
               placeholder="Tell us what worked, what did not, or what you would like to see next..."
+              onChange={(event) => setFeedback(event.target.value)}
             />
           </label>
-          <button
-            type="submit"
-            className="btn btn-primary btn-block"
-            disabled={!feedback.trim()}
-          >
-            <Send size={16} aria-hidden="true" />
-            Send feedback
-          </button>
+
+          <div className="settings-dialog-actions">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setDialog(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={!feedback.trim()}
+            >
+              <MessageSquare size={15} aria-hidden="true" />
+              Send feedback
+            </button>
+          </div>
         </form>
       </Modal>
 
+      {/* ------------------------------------------------------------ */}
+      {/* Log out confirmation                                          */}
+      {/* ------------------------------------------------------------ */}
       <Modal
         open={logoutStage === 'confirm'}
         onClose={() => setLogoutStage(null)}
         title="Log out of ISMP?"
-        variant="center"
         footer={
-          <div className="settings-dialog-actions">
+          <>
             <button
               type="button"
               className="btn btn-ghost"
@@ -675,7 +856,7 @@ export const Settings: React.FC = () => {
               <LogOut size={15} aria-hidden="true" />
               Yes, log out
             </button>
-          </div>
+          </>
         }
       >
         <p className="settings-dialog-text">
@@ -683,32 +864,34 @@ export const Settings: React.FC = () => {
           the defaults and your notification feed is cleared.
         </p>
         <p className="settings-dialog-text">
-          Tickets you already submitted stay on the school&rsquo;s records.
+          Tickets you already submitted stay on the school’s records.
         </p>
       </Modal>
 
+      {/* ------------------------------------------------------------ */}
+      {/* Signed out                                                    */}
+      {/* ------------------------------------------------------------ */}
       <Modal
         open={logoutStage === 'done'}
         onClose={() => setLogoutStage(null)}
         title="Signed out"
-        variant="center"
         footer={
           <button
             type="button"
-            className="btn btn-primary btn-block"
+            className="btn btn-primary"
             onClick={() => {
               setLogoutStage(null);
-              navigate('/');
+              navigate('/staff');
             }}
           >
-            <CheckCircle2 size={16} aria-hidden="true" />
+            <LogOut size={15} aria-hidden="true" />
             Back to home
           </button>
         }
       >
         <p className="settings-dialog-text">
-          <CheckCircle2 size={16} aria-hidden="true" /> You have been signed out
-          of ISMP.
+          <CheckIcon />
+          You have been signed out of ISMP.
         </p>
       </Modal>
 
@@ -716,5 +899,28 @@ export const Settings: React.FC = () => {
     </div>
   );
 };
+
+/* Small inline check mark used in confirmations. */
+function CheckIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className="settings-check"
+    >
+      <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.15" />
+      <path
+        d="M8 12.5l2.5 2.5L16 9.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export default Settings;
