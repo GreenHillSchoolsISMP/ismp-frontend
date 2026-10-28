@@ -1,13 +1,21 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ConfirmIdentityModal } from './ConfirmIdentityModal';
+import { ConfirmIdentityModal, IDENTITY_SOON_NOTICE } from './ConfirmIdentityModal';
 
-function renderModal() {
+function renderModal({ connected = true }: { connected?: boolean } = {}) {
   const onConfirm = vi.fn();
+  const onSkip = vi.fn();
   const onCancel = vi.fn();
-  render(<ConfirmIdentityModal onConfirm={onConfirm} onCancel={onCancel} />);
-  return { onConfirm, onCancel };
+  render(
+    <ConfirmIdentityModal
+      connected={connected}
+      onConfirm={onConfirm}
+      onSkip={onSkip}
+      onCancel={onCancel}
+    />
+  );
+  return { onConfirm, onSkip, onCancel };
 }
 
 afterEach(cleanup);
@@ -136,5 +144,60 @@ describe('ConfirmIdentityModal', () => {
     await user.keyboard('{Escape}');
 
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('says the check is coming soon while the backend cannot do it', () => {
+    renderModal({ connected: false });
+
+    expect(screen.getByText(IDENTITY_SOON_NOTICE)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Skip and use my ticket number' })
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing about coming soon once the backend can check', () => {
+    renderModal({ connected: true });
+
+    expect(screen.queryByText(IDENTITY_SOON_NOTICE)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Skip and use my ticket number' })
+    ).toBeNull();
+  });
+
+  it('continues to the ticket number without sending anything', async () => {
+    const user = userEvent.setup();
+    const { onConfirm, onSkip } = renderModal({ connected: false });
+
+    await user.type(screen.getByLabelText('Full name'), 'Mary Nakimuli');
+    await user.type(screen.getByLabelText('Phone number'), '0772 123 456');
+    await user.click(screen.getByRole('button', { name: /Continue/ }));
+
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('lets Continue go on even when nothing was filled in', async () => {
+    const user = userEvent.setup();
+    const { onSkip, onConfirm } = renderModal({ connected: false });
+
+    await user.click(screen.getByRole('button', { name: /Continue/ }));
+
+    expect(
+      screen.queryByText('Enter the name you used when reporting.')
+    ).toBeNull();
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('skips to the ticket number straight away', async () => {
+    const user = userEvent.setup();
+    const { onSkip, onConfirm } = renderModal({ connected: false });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Skip and use my ticket number' })
+    );
+
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 });

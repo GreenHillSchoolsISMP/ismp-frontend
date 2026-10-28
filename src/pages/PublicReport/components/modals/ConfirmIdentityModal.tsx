@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, EyeOff, Phone, Shield, User } from 'lucide-react';
+import { ArrowRight, EyeOff, Info, Phone, Shield, User } from 'lucide-react';
 import {
   EMPTY_IDENTITY_DRAFT,
   identityFromDraft,
@@ -13,11 +13,23 @@ import {
 import { FieldError, invalidProps } from '../../../../components/ReportForm/parts/fieldState';
 import { Modal } from './Modal';
 
+/**
+ * What the pop-up says while the backend cannot check the details yet. It
+ * promises the check and gives the way that works today, without ever
+ * suggesting the answers were looked at.
+ */
+export const IDENTITY_SOON_NOTICE =
+  'Coming soon: we’ll check these details to keep your report private. For now, you can track with your ticket number.';
+
 interface ConfirmIdentityModalProps {
+  /** True when the backend can check the details that are typed in. */
+  connected: boolean;
   /** Which way of reporting the pop-up opens on. */
   initialMode?: IdentityMode;
   /** The answers passed the checks; they are how the report is looked up. */
   onConfirm: (identity: TrackIdentity) => void;
+  /** "Skip and use my ticket number": on to the search without any details. */
+  onSkip: () => void;
   /** Closes the pop-up; nothing is remembered. */
   onCancel: () => void;
 }
@@ -25,11 +37,14 @@ interface ConfirmIdentityModalProps {
 /**
  * "Confirm it's you", so only the person who sent a report can read it. The
  * answers never leave the browser until the ticket search sends them, and
- * they are kept in memory only for this visit.
+ * they are kept in memory only for this visit. While the check is not
+ * connected the pop-up says so and everyone continues with a ticket number.
  */
 export function ConfirmIdentityModal({
+  connected,
   initialMode = 'named',
   onConfirm,
+  onSkip,
   onCancel,
 }: ConfirmIdentityModalProps) {
   const [draft, setDraft] = useState<IdentityDraft>({
@@ -51,6 +66,13 @@ export function ConfirmIdentityModal({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    // Nothing can check these details yet, so they are neither demanded nor
+    // sent: continue straight to the ticket number search.
+    if (!connected) {
+      onSkip();
+      return;
+    }
 
     const found = validateIdentity(draft);
     setErrors(found);
@@ -77,6 +99,13 @@ export function ConfirmIdentityModal({
         <p className="pr-sub" id="pr-v-d">
           So only you can see your report.
         </p>
+
+        {connected ? null : (
+          <p className="pr-notice pr-notice-info pr-v-soon" role="status">
+            <Info className="pr-ico" aria-hidden="true" />
+            <span>{IDENTITY_SOON_NOTICE}</span>
+          </p>
+        )}
 
         <div className="pr-stack">
           <div className="pr-opt2" role="radiogroup" aria-label="How did you report?">
@@ -183,6 +212,11 @@ export function ConfirmIdentityModal({
           >
             Cancel
           </button>
+          {connected ? null : (
+            <button type="button" className="pr-btn pr-btn-line" onClick={onSkip}>
+              Skip and use my ticket number
+            </button>
+          )}
           <button type="submit" className="pr-btn pr-btn-navy">
             Continue
             <span className="pr-arrow">

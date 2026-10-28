@@ -7,6 +7,13 @@ import App from '../../App';
 import { apiClient } from '../../api/client';
 import { installApiMock } from '../../test/apiMock';
 import PublicReport from './PublicReport';
+import { IDENTITY_SOON_NOTICE } from './components/modals/ConfirmIdentityModal';
+
+// The backend switch behind the "Confirm it's you" pop-up.
+const identitySwitch = vi.hoisted(() => ({ connected: false }));
+vi.mock('./hooks/usePublicIdentityCheck', () => ({
+  usePublicIdentityCheck: () => identitySwitch.connected,
+}));
 
 function renderPublicReport() {
   return render(
@@ -34,6 +41,7 @@ function renderWithCatalogue() {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  identitySwitch.connected = false;
   window.localStorage.clear();
   const root = document.documentElement;
   root.removeAttribute('data-theme');
@@ -146,6 +154,22 @@ describe('Public report drawer', () => {
       'aria-current',
       'page'
     );
+  });
+
+  it('offers no notification settings anywhere on the page', async () => {
+    const user = userEvent.setup();
+    renderPublicReport();
+
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+
+    expect(within(nav).queryByRole('button', { name: /notification/i })).toBeNull();
+    expect(screen.queryByText(/notification/i)).toBeNull();
+
+    await user.click(within(nav).getByRole('button', { name: 'Settings' }));
+
+    expect(screen.queryByText(/notification/i)).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 
   it('applies the chosen appearance to the whole page at once', async () => {
@@ -373,6 +397,85 @@ describe('Public report form screen', () => {
   });
 });
 
+describe('Public report identity pop-up', () => {
+  function stageTrack(container: HTMLElement) {
+    const stage = container.querySelector('.pr-stage') as HTMLElement;
+    return within(stage).getByRole('button', { name: /Track your report/ });
+  }
+
+  it('says the check is coming soon the first time tracking opens', async () => {
+    const user = userEvent.setup();
+    const { container } = renderPublicReport();
+
+    await user.click(stageTrack(container));
+
+    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
+    expect(within(popUp).getByText(IDENTITY_SOON_NOTICE)).toBeInTheDocument();
+    expect(
+      within(popUp).getByRole('button', { name: 'Skip and use my ticket number' })
+    ).toBeInTheDocument();
+  });
+
+  it('goes on to the ticket number when the pop-up is skipped', async () => {
+    const user = userEvent.setup();
+    const { container } = renderPublicReport();
+
+    await user.click(stageTrack(container));
+    await user.click(
+      screen.getByRole('button', { name: 'Skip and use my ticket number' })
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
+  });
+
+  it('goes on to the ticket number from Continue as well', async () => {
+    const user = userEvent.setup();
+    const { container } = renderPublicReport();
+
+    await user.click(stageTrack(container));
+    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
+    await user.click(within(popUp).getByRole('button', { name: /Continue/ }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
+    expect(screen.queryByText(/Searching as/)).toBeNull();
+  });
+
+  it('asks again when tracking is opened later in a new visit', async () => {
+    const user = userEvent.setup();
+    const { container, unmount } = renderPublicReport();
+
+    await user.click(stageTrack(container));
+    await user.click(
+      screen.getByRole('button', { name: 'Skip and use my ticket number' })
+    );
+    unmount();
+
+    const again = renderPublicReport();
+    await user.click(stageTrack(again.container));
+
+    expect(
+      screen.getByRole('dialog', { name: 'Confirm it’s you' })
+    ).toBeInTheDocument();
+  });
+
+  it('drops the notice once the backend can check the details', async () => {
+    const user = userEvent.setup();
+    identitySwitch.connected = true;
+    const { container } = renderPublicReport();
+
+    await user.click(stageTrack(container));
+
+    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
+    expect(within(popUp).queryByText(IDENTITY_SOON_NOTICE)).toBeNull();
+    expect(
+      within(popUp).queryByRole('button', { name: 'Skip and use my ticket number' })
+    ).toBeNull();
+    expect(within(popUp).getByLabelText('Full name')).toBeInTheDocument();
+  });
+});
+
 describe('Public report route', () => {
   it('serves the public page at /report without the staff shell', () => {
     installApiMock();
@@ -384,6 +487,8 @@ describe('Public report route', () => {
 
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(document.querySelector('.app-container')).toBeNull();
-    expect(apiClient.get).not.toHaveBeenCalled();
+    // Nothing from the staff session or its data is fetched: only the app info
+    // the identity check reads.
+    expect(apiClient.get).not.toHaveBeenCalledWith('/profile/');
   });
 });

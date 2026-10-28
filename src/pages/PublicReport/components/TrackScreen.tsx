@@ -6,6 +6,8 @@ import { TrackResultCard } from './TrackResultCard';
 interface TrackScreenProps {
   /** Who proved the report is theirs; null until "Confirm it's you" is done. */
   identity: TrackIdentity | null;
+  /** Whether the backend can check the details from "Confirm it's you". */
+  connected: boolean;
   /** When searching opens again after too many failures; 0 means now. */
   lockedUntil: number;
   /** A ticket carried over from a report that was just sent. */
@@ -28,6 +30,7 @@ interface TrackScreenProps {
  */
 export function TrackScreen({
   identity,
+  connected,
   lockedUntil,
   initialTicket,
   onConfirmIdentity,
@@ -54,6 +57,7 @@ export function TrackScreen({
         <div className="pr-panel-body">
           <TicketSearch
             identity={identity}
+            connected={connected}
             lockedUntil={lockedUntil}
             initialTicket={initialTicket}
             actionLabel="Track"

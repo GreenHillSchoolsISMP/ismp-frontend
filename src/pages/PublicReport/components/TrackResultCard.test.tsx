@@ -4,7 +4,7 @@ import type { PublicReportTicket } from '../../../api/publicReport';
 import { TrackResultCard } from './TrackResultCard';
 
 const TICKET: PublicReportTicket = {
-  ticketNumber: 'INC-2026-0317',
+  ticketNumber: 'INC-20261028-0016',
   title: 'Theft at Block B',
   status: 'In Progress',
   progressMessage: 'A guard was posted at the gate.',
@@ -20,7 +20,7 @@ describe('TrackResultCard', () => {
   it('heads the card with the ticket, its title and the status', () => {
     const { container } = render(<TrackResultCard ticket={TICKET} />);
 
-    expect(screen.getByText('INC-2026-0317')).toBeInTheDocument();
+    expect(screen.getByText('INC-20261028-0016')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Theft at Block B' })
     ).toBeInTheDocument();
