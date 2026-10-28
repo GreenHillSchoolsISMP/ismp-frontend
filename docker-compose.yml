@@ -5,6 +5,33 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
     container_name: ismp-frontend
+    expose:
+      - "80"
+    restart: unless-stopped
+    networks: [ismp_net]
+
+  caddy:
+    image: caddy:2
+    container_name: ismp-caddy
     ports:
       - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
     restart: unless-stopped
+    networks: [ismp_net]
+
+networks:
+  ismp_net:
+    external: true
+
+volumes:
+  caddy_data:
+  caddy_config:
