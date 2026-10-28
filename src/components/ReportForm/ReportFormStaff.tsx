@@ -28,6 +28,7 @@ import {
 import type { IncidentFormData, IncidentFormErrors } from "./types";
 import type { Department, Option } from "../../data/departments";
 import {
+  LOAD_ERROR_MESSAGE,
   useCampuses,
   useDepartmentSubcategories,
   useServices,
@@ -181,7 +182,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   );
   const activeDepartment = pickedDepartment ?? department;
   const activeDepartmentId = pickedDepartment?.id ?? departmentId;
-  const campusesQuery = useCampuses();
+  const campusesQuery = useCampuses({ allowFallback: false });
   // The service and subcategory ids are carried into the submission, so they
   // are read from the API only. The bundled fallback catalogue is a display-only
   // safety net whose ids do not exist on the server, and posting one is rejected
@@ -790,6 +791,18 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     </option>
                   ))}
                 </SelectField>
+                {campusesQuery.isError && (
+                  <div className="form-load-error" role="alert">
+                    <p>{LOAD_ERROR_MESSAGE}</p>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => campusesQuery.refetch()}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
                 {errors.campus && (
                   <p className="error-message" id="staff-e-campus">
                     {errors.campus}

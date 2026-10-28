@@ -119,6 +119,8 @@ beforeEach(() => {
       { value: '2', label: 'GreenHill City — Accra' },
     ],
     isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
   });
   vi.mocked(useGeolocation).mockReturnValue({
     state: { status: 'idle' },

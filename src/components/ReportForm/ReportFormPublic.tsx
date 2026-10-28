@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { Department } from '../../data/departments';
 import {
+  LOAD_ERROR_MESSAGE,
   useCampuses,
   useDepartmentSubcategories,
 } from '../../hooks/useCatalogue';
@@ -629,6 +630,18 @@ export function ReportFormPublic({
                       </option>
                     ))}
                   </SelectField>
+                  {campuses.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="pr-back"
+                        onClick={() => campuses.refetch()}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
                   <FieldError errors={errors} field="campus" />
                 </div>
               </div>

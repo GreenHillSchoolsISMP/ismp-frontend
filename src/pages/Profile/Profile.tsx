@@ -79,8 +79,8 @@ export const Profile: React.FC = () => {
     revokeSession,
   } = useUser();
   const { tickets } = useTickets();
-  const { campuses } = useCampuses();
-  const { departments } = useDepartments();
+  const { campuses } = useCampuses({ allowFallback: false });
+  const { departments } = useDepartments({ allowFallback: false });
 
   const campusOptions = useMemo(
     () => campuses.map((campus) => campus.name),

@@ -7,9 +7,14 @@ import { useDepartments } from '../../../hooks/useCatalogue';
 import type { DepartmentsResult } from '../../../hooks/useCatalogue';
 import { CategoriesScreen } from './CategoriesScreen';
 
-vi.mock('../../../hooks/useCatalogue', () => ({
-  useDepartments: vi.fn(),
-}));
+vi.mock('../../../hooks/useCatalogue', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../../hooks/useCatalogue')>();
+  return {
+    ...actual,
+    useDepartments: vi.fn(),
+  };
+});
 
 afterEach(() => {
   cleanup();
