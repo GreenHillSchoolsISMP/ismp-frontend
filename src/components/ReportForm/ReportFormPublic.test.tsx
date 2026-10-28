@@ -79,7 +79,30 @@ beforeEach(() => {
     refetch: vi.fn(),
   });
   vi.mocked(useDepartmentSubcategories).mockReturnValue({
-    subcategories: [],
+    subcategories: [
+      {
+        id: 1,
+        name: 'Theft',
+        priority: 'P2',
+        sla: '24 hours',
+        description: '',
+        category: 12,
+        category_name: 'Loss of Property',
+        department: 7,
+        department_name: 'Security',
+      },
+      {
+        id: 2,
+        name: 'Trespassing',
+        priority: 'P3',
+        sla: '48 hours',
+        description: '',
+        category: 13,
+        category_name: 'Unauthorised Access',
+        department: 7,
+        department_name: 'Security',
+      },
+    ],
     options: [
       { value: '1', label: 'Theft' },
       { value: '2', label: 'Trespassing' },
@@ -178,6 +201,19 @@ describe('ReportForm', () => {
     expect(
       screen.getByRole('option', { name: 'GreenHill City — Accra' })
     ).toBeInTheDocument();
+  });
+
+  it('groups the subcategories under the category they belong to', () => {
+    renderForm();
+
+    const groups = within(screen.getByLabelText('Subcategory')).getAllByRole(
+      'group'
+    );
+
+    expect(groups.map((group) => group.getAttribute('label'))).toEqual([
+      'Loss of Property',
+      'Unauthorised Access',
+    ]);
   });
 
   it('returns to the categories screen', async () => {
@@ -792,7 +828,7 @@ describe('ReportForm sending', () => {
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit.mock.calls[0][0]).toEqual({
       department: 7,
-      category: undefined,
+      category: 12,
       subcategory: 1,
       campus: 1,
       title: 'Socket sparking',

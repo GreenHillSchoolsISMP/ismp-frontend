@@ -49,6 +49,7 @@ import { CategoryMenu } from "./parts/CategoryMenu";
 import { invalidProps } from "./parts/fieldState";
 import { incidentTitlePlaceholder } from "./titlePlaceholder";
 import { PART_MOVE_DELAY_MS } from "./partMove";
+import { groupSubcategories } from "./subcategoryGroups";
 import {
   collectErrors as collectFieldErrors,
   firstErrorOn,
@@ -233,17 +234,10 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
 
   /** Subcategories grouped under their parent category, for the single select. */
-  const subcategoryGroups = useMemo(() => {
-    const groups = new Map<string, Option[]>();
-    for (const row of subcategoriesQuery.subcategories) {
-      const key = row.category_name?.trim() || "All subcategories";
-      const bucket = groups.get(key);
-      const option = { value: String(row.id), label: row.name };
-      if (bucket) bucket.push(option);
-      else groups.set(key, [option]);
-    }
-    return [...groups.entries()].map(([label, items]) => ({ label, items }));
-  }, [subcategoriesQuery.subcategories]);
+  const subcategoryGroups = useMemo(
+    () => groupSubcategories(subcategoriesQuery.subcategories),
+    [subcategoriesQuery.subcategories]
+  );
 
   const departmentName = activeDepartment?.shortName || activeDepartment?.name || "";
   const titlePlaceholder =

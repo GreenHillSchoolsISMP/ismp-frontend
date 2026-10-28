@@ -52,6 +52,10 @@ import { FieldError, invalidProps } from './parts/fieldState';
 import { ProgressBar } from './parts/ProgressBar';
 import { incidentTitlePlaceholder } from './titlePlaceholder';
 import { PART_MOVE_DELAY_MS } from './partMove';
+import {
+  flattenGroups,
+  groupSubcategories,
+} from './subcategoryGroups';
 import { collectErrors } from './validation';
 
 export interface ReportFormPublicProps {
@@ -131,6 +135,19 @@ export function ReportFormPublic({
   const filled = useMemo(() => filledCount(draft), [draft]);
   const allFilled = filled === REPORT_FIELD_COUNT;
 
+  /**
+   * The same subcategories the staff form shows, grouped under their parent
+   * category and in the order the API returned them.
+   */
+  const subcategoryGroups = useMemo(
+    () => groupSubcategories(subcategories.subcategories),
+    [subcategories.subcategories]
+  );
+  const subcategoryOptions = useMemo(
+    () => flattenGroups(subcategoryGroups),
+    [subcategoryGroups]
+  );
+
   const label = (
     options: readonly { value: string; label: string }[],
     id: string
@@ -139,7 +156,7 @@ export function ReportFormPublic({
   /** The part 1 answers, read back on part 2 the way the staff form does. */
   const partOneRecap = [
     draft.title.trim(),
-    label(subcategories.options, draft.subcategory),
+    label(subcategoryOptions, draft.subcategory),
     label(campuses.options, draft.campus),
   ]
     .filter(Boolean)
@@ -543,10 +560,14 @@ export function ReportFormPublic({
                         ? 'Loading…'
                         : 'Select the closest subcategory'}
                     </option>
-                    {subcategories.options.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
+                    {subcategoryGroups.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.items.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                   <FieldError errors={errors} field="subcategory" />
