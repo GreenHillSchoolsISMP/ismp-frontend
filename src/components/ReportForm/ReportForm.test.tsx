@@ -1263,3 +1263,61 @@ describe("Incident Report Form", () => {
     });
   });
 });
+
+describe("Report form dropdowns", () => {
+  beforeEach(() => {
+    installApiMock();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  /**
+   * The shared select is the only thing that draws a dropdown: every combobox
+   * on the page must sit inside its frame with its own chevron.
+   */
+  function expectSharedSelects(count: number) {
+    const selects = screen.getAllByRole("combobox");
+    expect(selects).toHaveLength(count);
+    for (const select of selects) {
+      expect(select).toHaveClass("select-field__input");
+      const frame = select.closest('[data-testid="select-field"]');
+      expect(frame).not.toBeNull();
+      expect(
+        frame?.querySelector(".select-field__chevron")
+      ).not.toBeNull();
+    }
+    return selects;
+  }
+
+  it("draws an incident's subcategory and campus with the shared select", async () => {
+    renderForm();
+
+    // The departments arrive from the API, so the frame is checked once the
+    // subcategory dropdown has its options.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("option", { name: "Projector Failure" })
+      ).toBeInTheDocument()
+    );
+
+    const [subcategory, campus] = expectSharedSelects(2);
+    expect(subcategory).toBe(subcategorySelect());
+    expect(campus).toBe(campusSelect());
+    expect(subcategorySelect()).toHaveAccessibleName(/^subcategory/i);
+  });
+
+  it("draws a service request's service and campus with the shared select", async () => {
+    renderForm({ mode: "service" });
+
+    await waitFor(() =>
+      expect(screen.getAllByRole("option").length).toBeGreaterThan(1)
+    );
+
+    const [service, campus] = expectSharedSelects(2);
+    expect(service).toBe(serviceSelect());
+    expect(campus).toBe(campusSelect());
+  });
+});

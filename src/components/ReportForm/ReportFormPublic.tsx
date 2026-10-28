@@ -48,6 +48,7 @@ import { FormCompleteModal } from '../../pages/PublicReport/components/modals/Fo
 import { ReportSentModal } from '../../pages/PublicReport/components/modals/ReportSentModal';
 import { PartTwoFields } from './parts/PartTwoFields';
 import { CategoryMenu } from './parts/CategoryMenu';
+import { SelectField } from './parts/SelectField';
 import { FieldError, invalidProps } from './parts/fieldState';
 import { ProgressBar } from './parts/ProgressBar';
 import { incidentTitlePlaceholder } from './titlePlaceholder';
@@ -581,8 +582,7 @@ export function ReportFormPublic({
 
                 <div className="pr-field">
                   <label htmlFor="pr-f-subcategory">Subcategory</label>
-                  <select
-                    className="pr-input"
+                  <SelectField
                     id="pr-f-subcategory"
                     value={draft.subcategory}
                     onChange={(event) =>
@@ -604,14 +604,13 @@ export function ReportFormPublic({
                         ))}
                       </optgroup>
                     ))}
-                  </select>
+                  </SelectField>
                   <FieldError errors={errors} field="subcategory" />
                 </div>
 
                 <div className="pr-field">
                   <label htmlFor="pr-f-campus">Campus</label>
-                  <select
-                    className="pr-input"
+                  <SelectField
                     id="pr-f-campus"
                     value={draft.campus}
                     onChange={(event) =>
@@ -629,7 +628,7 @@ export function ReportFormPublic({
                         {option.label}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                   <FieldError errors={errors} field="campus" />
                 </div>
               </div>

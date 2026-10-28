@@ -249,6 +249,15 @@
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
+/*
+ * Each variant's pill sets its own padding, so the right side is overridden
+ * here: the chevron sits 16px inside the border, the way it does in the
+ * dropdowns.
+ */
+.cat-pick .cat-pick__chip[aria-haspopup='listbox'] {
+  padding-right: 16px;
+}
+
 .cat-pick__chip:hover {
   border-color: var(--blue-500);
 }
@@ -519,7 +528,6 @@
 }
 
 .form-page .form-input,
-.form-page .form-select,
 .form-page .form-textarea {
   width: 100%;
   min-height: 46px;
@@ -532,17 +540,6 @@
   color: var(--ink);
   padding: 12px 14px 12px 42px;
   border-radius: var(--radius-field);
-}
-
-.form-page .form-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 42px;
-  cursor: pointer;
-}
-
-.form-select option {
-  color: #0f172a;
 }
 
 .form-page .form-textarea {
@@ -565,16 +562,6 @@
 .campus-input:disabled {
   cursor: not-allowed;
   opacity: 0.85;
-}
-
-.input-chevron {
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  transform: translateY(-50%);
-  display: inline-flex;
-  color: var(--ink-3);
-  pointer-events: none;
 }
 
 .campus-badge {
@@ -906,6 +893,7 @@
   .header-back-button,
   .header-avatar,
   .input-wrapper,
+  .select-field,
   .file-upload-box,
   .file-upload-remove {
     transition: none;

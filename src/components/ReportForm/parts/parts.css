@@ -1,9 +1,98 @@
 ﻿/*
  * Styles for the pieces both report forms share: the progress bar, the
- * location helper, the attachments area and the field error. The page-level
- * primitives they sit in - the panel, the field grid and the button - stay in
- * PublicReport.css.
+ * location helper, the attachments area, the shared dropdown and the field
+ * error. The page-level primitives they sit in - the panel, the field grid and
+ * the button - stay in PublicReport.css.
  */
+/* ---------- Shared dropdown ---------- */
+/*
+ * One look for every dropdown in both variants. The field draws its own frame,
+ * so the select inside needs no border of its own and no browser arrow.
+ */
+.select-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-field);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.select-field:focus-within {
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 4px rgba(44, 91, 224, 0.15);
+}
+
+.select-field:has([aria-invalid="true"]) {
+  border-color: var(--danger);
+}
+
+.select-field:has([aria-invalid="true"]):focus-within {
+  box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.14);
+}
+
+.select-field__input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  /* Room on the right for the chevron, so no text ever runs under it. */
+  padding: 12px 44px 12px 14px;
+  border: none;
+  border-radius: var(--radius-field);
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--ink);
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+/* The text starts after the icon rather than under it. */
+.select-field--icon .select-field__input {
+  padding-left: 42px;
+}
+
+.select-field__input:disabled {
+  cursor: not-allowed;
+  opacity: 0.85;
+  color: var(--ink-2);
+}
+
+.select-field__input option {
+  color: #0f172a;
+}
+
+.select-field__icon {
+  position: absolute;
+  top: 50%;
+  /* 14px, the same inset the form's text fields use for their icons. */
+  left: 14px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.select-field__chevron {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
 /* ---------- Report form (part 1) ---------- */
 .pr-pbar {
   flex-shrink: 0;

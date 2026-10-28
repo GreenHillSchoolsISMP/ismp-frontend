@@ -16,7 +16,6 @@ import {
   CalendarClock,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -46,6 +45,7 @@ import { Modal } from "../../components/Modal";
 import { StaffLogo } from "../../components/StaffLogo";
 import { ProgressBar } from "./parts/ProgressBar";
 import { CategoryMenu } from "./parts/CategoryMenu";
+import { SelectField } from "./parts/SelectField";
 import { invalidProps } from "./parts/fieldState";
 import { incidentTitlePlaceholder } from "./titlePlaceholder";
 import { moveDelay } from "./partMove";
@@ -150,12 +150,6 @@ const COPY: Record<FormMode, FormCopy> = {
     successBody: "Your request has been received and will be handled shortly.",
   },
 };
-
-const SelectChevron: React.FC = () => (
-  <span className="input-chevron" data-testid="subcategory-chevron">
-    <ChevronDown size={18} />
-  </span>
-);
 
 function toLocalDateTimeValue(date: Date): string {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -698,30 +692,24 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     {copy.categoryLabel}{" "}
                     <span className="required-asterisk">*</span>
                   </label>
-                  <div className="input-wrapper">
-                    <span className="input-icon">
-                      <Tags size={18} />
-                    </span>
-                    <select
-                      id="category"
-                      name="category"
-                      value={formData.category}
-                      onChange={handleChange}
-                      disabled={optionsLoading}
-                      className={`form-select ${errors.category ? "has-error" : ""}`}
-                      {...invalidProps({ errors, field: "category", idPrefix: "staff-e" })}
-                    >
-                      <option value="">
-                        {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
+                  <SelectField
+                    id="category"
+                    name="category"
+                    icon={<Tags size={16} />}
+                    value={formData.category}
+                    onChange={handleChange}
+                    disabled={optionsLoading}
+                    {...invalidProps({ errors, field: "category", idPrefix: "staff-e" })}
+                  >
+                    <option value="">
+                      {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
+                    </option>
+                    {options.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
                       </option>
-                      {options.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                    <SelectChevron />
-                  </div>
+                    ))}
+                  </SelectField>
                   {errors.category && (
                     <p className="error-message" id="staff-e-category">
                       {errors.category}
@@ -741,42 +729,34 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     {copy.subcategoryLabel}{" "}
                     <span className="required-asterisk">*</span>
                   </label>
-                  <div className="input-wrapper">
-                    <span className="input-icon">
-                      <Layers size={18} />
-                    </span>
-                    <select
-                      id="subcategory"
-                      name="subcategory"
-                      value={formData.subcategory}
-                      onChange={handleChange}
-                      disabled={subcategoriesQuery.isLoading}
-                      className={`form-select ${
-                        errors.subcategory ? "has-error" : ""
-                      }`}
-                      {...invalidProps({
-                        errors,
-                        field: "subcategory",
-                        idPrefix: "staff-e",
-                      })}
-                    >
-                      <option value="">
-                        {subcategoriesQuery.isLoading
-                          ? "Loading…"
-                          : copy.subcategoryPlaceholder}
-                      </option>
-                      {subcategoryGroups.map((group) => (
-                        <optgroup key={group.label} label={group.label}>
-                          {group.items.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                    <SelectChevron />
-                  </div>
+                  <SelectField
+                    id="subcategory"
+                    name="subcategory"
+                    icon={<Layers size={16} />}
+                    value={formData.subcategory}
+                    onChange={handleChange}
+                    disabled={subcategoriesQuery.isLoading}
+                    {...invalidProps({
+                      errors,
+                      field: "subcategory",
+                      idPrefix: "staff-e",
+                    })}
+                  >
+                    <option value="">
+                      {subcategoriesQuery.isLoading
+                        ? "Loading…"
+                        : copy.subcategoryPlaceholder}
+                    </option>
+                    {subcategoryGroups.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.items.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </SelectField>
                   {errors.subcategory && (
                     <p className="error-message" id="staff-e-subcategory">
                       {errors.subcategory}
@@ -790,32 +770,26 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 <label htmlFor="campus" className="form-label">
                   Campus <span className="required-asterisk">*</span>
                 </label>
-                <div className="input-wrapper">
-                  <span className="input-icon">
-                    <Building2 size={18} />
-                  </span>
-                  <select
-                    id="campus"
-                    name="campus"
-                    value={formData.campus}
-                    onChange={handleChange}
-                    disabled={campusesQuery.isLoading}
-                    className={`form-select ${errors.campus ? "has-error" : ""}`}
-                    {...invalidProps({ errors, field: "campus", idPrefix: "staff-e" })}
-                  >
-                    <option value="">
-                      {campusesQuery.isLoading
-                        ? "Loading campuses…"
-                        : "Select a campus"}
+                <SelectField
+                  id="campus"
+                  name="campus"
+                  icon={<Building2 size={16} />}
+                  value={formData.campus}
+                  onChange={handleChange}
+                  disabled={campusesQuery.isLoading}
+                  {...invalidProps({ errors, field: "campus", idPrefix: "staff-e" })}
+                >
+                  <option value="">
+                    {campusesQuery.isLoading
+                      ? "Loading campuses…"
+                      : "Select a campus"}
+                  </option>
+                  {campusOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
                     </option>
-                    {campusOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <SelectChevron />
-                </div>
+                  ))}
+                </SelectField>
                 {errors.campus && (
                   <p className="error-message" id="staff-e-campus">
                     {errors.campus}

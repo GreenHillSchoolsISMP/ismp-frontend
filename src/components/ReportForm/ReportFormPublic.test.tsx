@@ -1236,3 +1236,38 @@ describe('ReportForm category chip', () => {
     expect(screen.queryByRole('radio', { name: /Stay anonymous/ })).toBeNull();
   });
 });
+
+describe('ReportForm dropdowns', () => {
+  /** The shared select is the only frame a dropdown may sit in. */
+  function expectSharedSelects(count: number) {
+    const selects = screen.getAllByRole('combobox');
+    expect(selects).toHaveLength(count);
+    for (const select of selects) {
+      expect(select).toHaveClass('select-field__input');
+      const frame = select.closest('[data-testid="select-field"]');
+      expect(frame).not.toBeNull();
+      expect(frame?.querySelector('.select-field__chevron')).not.toBeNull();
+    }
+    return selects;
+  }
+
+  it('draws its subcategory and campus with the shared select', () => {
+    renderForm();
+
+    const [subcategory, campus] = expectSharedSelects(2);
+    expect(subcategory).toBe(
+      screen.getByRole('combobox', { name: 'Subcategory' })
+    );
+    expect(campus).toBe(screen.getByRole('combobox', { name: 'Campus' }));
+  });
+
+  it('keeps the category chip out of the native dropdowns', () => {
+    renderForm();
+
+    const chip = screen.getByRole('button', { name: /Category/ });
+    expect(chip).toHaveAttribute('aria-haspopup', 'listbox');
+    expect(chip).not.toHaveClass('select-field__input');
+    expect(chip.closest('[data-testid="select-field"]')).toBeNull();
+    expect(chip.querySelector('.cat-pick__chevron')).not.toBeNull();
+  });
+});
