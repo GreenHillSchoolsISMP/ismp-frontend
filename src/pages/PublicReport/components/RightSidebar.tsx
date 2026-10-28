@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { CREST_IMAGE } from '../publicAssets';
 import {
   PUBLIC_NAV_ITEMS,
@@ -94,6 +95,9 @@ export function RightSidebar({
   const closeRef = useRef<HTMLButtonElement>(null);
   const faqRef = useRef<HTMLButtonElement>(null);
   const privacyRef = useRef<HTMLButtonElement>(null);
+  /* Below 900px the menu is a drawer; closed, it must leave the tab order. */
+  const isDrawer = useMediaQuery('(max-width: 900px)');
+  const offscreen = isDrawer && !open;
 
   const toggle = (key: AccordionKey) =>
     setExpanded((current) => (current === key ? null : key));
@@ -116,6 +120,8 @@ export function RightSidebar({
       id={SIDEBAR_ID}
       className={`pr-side${open ? ' open' : ''}`}
       aria-label="Menu and information"
+      aria-hidden={offscreen || undefined}
+      inert={offscreen}
     >
       <div className="pr-brand">
         <img src={CREST_IMAGE} alt="GreenHill Schools crest" />

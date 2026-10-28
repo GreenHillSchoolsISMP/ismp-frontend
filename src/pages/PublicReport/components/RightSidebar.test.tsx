@@ -1,4 +1,4 @@
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -221,5 +221,62 @@ describe('RightSidebar', () => {
     expect(
       screen.getByRole('button', { name: 'How it works' })
     ).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  describe('drawer mode', () => {
+    function useDrawerMode() {
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query: string) =>
+          ({
+            matches: query.includes('max-width: 900px'),
+            media: query,
+            onchange: null,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+          }) as unknown as MediaQueryList
+      );
+    }
+
+    it('hides the closed drawer from assistive tech and the tab order', async () => {
+      useDrawerMode();
+      renderSidebar();
+
+      const drawer = document.querySelector('.pr-side') as HTMLElement;
+      await waitFor(() => expect(drawer).toHaveAttribute('aria-hidden', 'true'));
+      expect(drawer).toHaveAttribute('inert');
+    });
+
+    it('keeps the open drawer reachable', async () => {
+      useDrawerMode();
+      renderSidebar({ open: true });
+
+      const drawer = screen.getByLabelText('Menu and information');
+      expect(drawer).not.toHaveAttribute('inert');
+      await waitFor(() => expect(drawer).not.toHaveAttribute('aria-hidden'));
+    });
+
+    it('leaves the sidebar reachable on desktop', () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query: string) =>
+          ({
+            matches: false,
+            media: query,
+            onchange: null,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+          }) as unknown as MediaQueryList
+      );
+      renderSidebar();
+
+      const drawer = screen.getByLabelText('Menu and information');
+      expect(drawer).not.toHaveAttribute('inert');
+      expect(drawer).not.toHaveAttribute('aria-hidden');
+    });
   });
 });

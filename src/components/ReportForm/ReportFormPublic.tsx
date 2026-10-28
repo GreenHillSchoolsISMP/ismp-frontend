@@ -512,7 +512,7 @@ export function ReportFormPublic({
             <ArrowLeft className="pr-ico" aria-hidden="true" />
           </button>
           <div className="pr-grow">
-            <h2 id="pr-form-heading">Report Incident</h2>
+            <h1 id="pr-form-heading">Report Incident</h1>
             <p>
               Let us know what happened. Please provide as much detail as
               possible.

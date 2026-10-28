@@ -310,7 +310,7 @@ describe('Public report form screen', () => {
     const { stage } = await openForm();
 
     expect(
-      within(stage).getByRole('heading', { level: 2, name: 'Report Incident' })
+      within(stage).getByRole('heading', { level: 1, name: 'Report Incident' })
     ).toBeInTheDocument();
     expect(
       within(stage).getByText(

@@ -119,6 +119,10 @@ export interface CatalogueOptions {
   allowFallback?: boolean;
 }
 
+/** Shown by every surface when a catalogue request fails, with a retry action. */
+export const LOAD_ERROR_MESSAGE =
+  "We couldn't load this right now. Please try again.";
+
 /**
  * Remote-first read helper: prefer the API rows, otherwise serve the bundled
  * fallback once the request has settled. While loading we stay empty so real
@@ -249,7 +253,15 @@ export function useCampuses(catalogueOptions: CatalogueOptions = {}) {
     [campuses]
   );
 
-  return { campuses, options, isLoading: query.isLoading };
+  return {
+    campuses,
+    options,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    refetch: () => {
+      void query.refetch();
+    },
+  };
 }
 
 export function useCategories(departmentId?: string | number) {
@@ -565,7 +577,11 @@ export function usePopularFaqs() {
  * The departments shown in the "Popular Category" row
  * (`GET /api/v1/departments/popular/`), previously `POPULAR_SHORT_NAMES`.
  */
-export function usePopularDepartments() {
+export function usePopularDepartments(
+  options: CatalogueOptions = {}
+) {
+  const { allowFallback = true } = options;
+
   const query = useQuery({
     queryKey: queryKeys.popularDepartments,
     queryFn: fetchPopularDepartments,
@@ -574,10 +590,18 @@ export function usePopularDepartments() {
   const popular = remoteOrFallback(
     query.data,
     query.isLoading,
-    FALLBACK_POPULAR_DEPARTMENTS
+    FALLBACK_POPULAR_DEPARTMENTS,
+    allowFallback
   );
 
-  return { popular, isLoading: query.isLoading };
+  return {
+    popular,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    refetch: () => {
+      void query.refetch();
+    },
+  };
 }
 
 /** Version, build, support address and legal links (`GET /api/v1/app-info/`). */

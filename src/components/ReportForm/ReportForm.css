@@ -327,6 +327,27 @@
   color: var(--ink-2);
 }
 
+.cat-pick__error {
+  padding: 9px 12px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.cat-pick__error p {
+  margin: 0 0 8px;
+}
+
+.cat-pick__retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-500);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 @media (max-width: 480px) {
   .cat-pick__list {
     min-width: 0;

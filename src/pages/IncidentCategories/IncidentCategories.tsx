@@ -4,6 +4,7 @@ import { Search, X } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
 import {
+  LOAD_ERROR_MESSAGE,
   useDepartments,
   usePopularDepartments,
   usePrefetchReportData,
@@ -39,8 +40,14 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
   const [query, setQuery] = useState('');
   const copy = COPY[mode];
   
-  const { departments, isLoading, isError, refetch } = useDepartments();
-  const { popular: popularEntries } = usePopularDepartments();
+  const { departments, isLoading, isError, refetch } = useDepartments({
+    allowFallback: false,
+  });
+  const {
+    popular: popularEntries,
+    isError: popularIsError,
+    refetch: refetchPopular,
+  } = usePopularDepartments({ allowFallback: false });
   const prefetchReportData = usePrefetchReportData(mode);
 
   const activeCategoryId = params.categoryId;
@@ -135,9 +142,21 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
 
       {isError && (
         <div className="empty-state" role="alert">
-          <h3>We couldn't load the departments</h3>
-          <p>Check that the ISMP service is running, then try again.</p>
+          <h3>{LOAD_ERROR_MESSAGE}</h3>
           <button type="button" className="btn btn-ghost" onClick={refetch}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !isError && popularIsError && !trimmedQuery && (
+        <div className="empty-state" role="alert">
+          <h3>{LOAD_ERROR_MESSAGE}</h3>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={refetchPopular}
+          >
             Try again
           </button>
         </div>
@@ -175,18 +194,21 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
 
           {filtered.length === 0 ? (
             <div className="empty-state">
-              <h3>No categories found</h3>
+              <h3>{trimmedQuery ? 'No categories found' : 'No categories yet'}</h3>
               <p>
-                Nothing matched “{trimmedQuery}”. Try a different word, or clear
-                the search to see every department.
+                {trimmedQuery
+                  ? `Nothing matched “${trimmedQuery}”. Try a different word, or clear the search to see every department.`
+                  : 'The ISMP service did not return any departments.'}
               </p>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setQuery('')}
-              >
-                Clear search
-              </button>
+              {trimmedQuery ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setQuery('')}
+                >
+                  Clear search
+                </button>
+              ) : null}
             </div>
           ) : (
             <div className="categories-grid">
@@ -208,7 +230,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
                   <span className="category-card__body">
                     <span className="category-card__name">{department.name}</span>
                     <span className="category-card__tagline">
-                      {department.tagline}
+                      {department.description || department.tagline}
                     </span>
                   </span>
                 </button>

@@ -2,7 +2,11 @@ node_modules/
 dist/
 coverage/
 .env
+.env.local
+.env.*.local
 .env.*
 !.env.example
+# Local seed notes for the backend team only.
+docs/backend-seed-data.md
 *.log
 .DS_Store

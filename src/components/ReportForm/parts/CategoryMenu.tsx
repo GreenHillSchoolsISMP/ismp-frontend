@@ -7,7 +7,10 @@ import {
 } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import type { Department } from '../../../data/departments';
-import { useDepartments } from '../../../hooks/useCatalogue';
+import {
+  LOAD_ERROR_MESSAGE,
+  useDepartments,
+} from '../../../hooks/useCatalogue';
 
 export interface CategoryMenuProps {
   /**
@@ -40,7 +43,9 @@ export function CategoryMenu({
 }: CategoryMenuProps) {
   // The ids are sent back to the API, so the display-only fallback catalogue is
   // never offered here.
-  const { departments, isLoading } = useDepartments({ allowFallback: false });
+  const { departments, isLoading, isError, refetch } = useDepartments({
+    allowFallback: false,
+  });
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -140,7 +145,9 @@ export function CategoryMenu({
         }}
       >
         <span className={labelClassName}>Category</span>{' '}
-        <span className={valueClassName}>{current?.name ?? 'Loading…'}</span>
+        <span className={valueClassName}>
+          {current?.name ?? (isLoading ? 'Loading…' : 'Choose category')}
+        </span>
         <ChevronDown className="cat-pick__chevron" size={14} aria-hidden="true" />
       </button>
 
@@ -157,7 +164,19 @@ export function CategoryMenu({
           ref={listRef}
           onKeyDown={handleListKeyDown}
         >
-          {departments.length === 0 && (
+          {isError ? (
+            <li className="cat-pick__error" role="alert">
+              <p>{LOAD_ERROR_MESSAGE}</p>
+              <button
+                type="button"
+                className="cat-pick__retry"
+                onClick={() => refetch()}
+              >
+                Try again
+              </button>
+            </li>
+          ) : null}
+          {!isError && departments.length === 0 && (
             <li className="cat-pick__empty" role="presentation">
               {isLoading ? 'Loading…' : 'No departments available'}
             </li>

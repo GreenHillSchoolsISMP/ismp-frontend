@@ -159,7 +159,7 @@ describe('ReportForm', () => {
     const { container } = renderForm();
 
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Report Incident' })
+      screen.getByRole('heading', { level: 1, name: 'Report Incident' })
     ).toHaveAttribute('id', 'pr-form-heading');
     expect(
       screen.getByText(

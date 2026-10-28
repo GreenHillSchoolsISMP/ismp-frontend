@@ -122,7 +122,7 @@ describe('CategoriesScreen', () => {
     renderScreen();
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'We couldn’t load the teams just now.'
+      "We couldn't load this right now. Please try again."
     );
 
     await user.click(screen.getByRole('button', { name: 'Try again' }));

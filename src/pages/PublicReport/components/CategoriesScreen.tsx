@@ -1,5 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
-import { useDepartments } from '../../../hooks/useCatalogue';
+import {
+  LOAD_ERROR_MESSAGE,
+  useDepartments,
+} from '../../../hooks/useCatalogue';
 import type { Department } from '../../../data/departments';
 import { CategoryGrid } from './CategoryGrid';
 
@@ -43,10 +46,7 @@ export function CategoriesScreen({ onBack, onPick }: CategoriesScreenProps) {
 
           {isError ? (
             <div className="pr-panel-status" role="alert">
-              <p>
-                We couldn’t load the teams just now. Please check your connection
-                and try again.
-              </p>
+              <p>{LOAD_ERROR_MESSAGE}</p>
               <button type="button" className="pr-back" onClick={refetch}>
                 Try again
               </button>

@@ -71,7 +71,7 @@ describe("ReportForm variants", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 2, name: "Report Incident" })
+      screen.getByRole("heading", { level: 1, name: "Report Incident" })
     ).toBeInTheDocument();
     expect(
       screen.getByText(

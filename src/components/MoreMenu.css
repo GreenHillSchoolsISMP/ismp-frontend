@@ -21,6 +21,19 @@
   background: var(--surface-alt);
 }
 
+/* index.css only paints a soft blue glow on focus; the ⋮ and its items sit on
+   plain surfaces, so give them a solid ring as well. `currentColor` keeps the
+   ring readable in both the light and the dark theme. */
+.more-menu__trigger:focus-visible,
+.more-menu__item:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.more-menu__item:focus-visible {
+  background: var(--surface-alt);
+}
+
 .more-menu__panel {
   position: absolute;
   top: calc(100% + 8px);

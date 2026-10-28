@@ -57,6 +57,18 @@
   color: var(--on-brand);
 }
 
+/* A solid ring so the active item (brand blue) stays distinguishable. */
+.nav-item:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* The active item's own text colour is the on-brand pairing, which would
+   vanish against the bar behind it, so ring it in the body ink instead. */
+.nav-item.active:focus-visible {
+  outline-color: var(--text);
+}
+
 @media (min-width: 768px) {
   .bottom-nav {
     max-width: 900px;
