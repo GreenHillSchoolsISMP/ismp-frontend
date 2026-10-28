@@ -12,12 +12,21 @@ interface AppHeaderProps {
   onBack?: () => void;
   /** Set to false to hide the profile picture (e.g. on the home page). */
   showAvatar?: boolean;
+  /** Hides the centred logo and the "GreenHill Schools / ISMP" wordmark. */
+  hideBrand?: boolean;
+  /**
+   * Hides the leading buttons (the drawer menu and the back arrow). Used on
+   * pages whose own card already provides a way back.
+   */
+  hideLeading?: boolean;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
   showBack,
   onBack,
   showAvatar = true,
+  hideBrand = false,
+  hideLeading = false,
 }) => {
   const navigate = useNavigate();
   const { profile, dto, initials, isLoggedIn } = useUser();
@@ -32,35 +41,43 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     <>
       <header className="app-header">
         <div className="app-header__side">
-          <button
-            type="button"
-            className="app-header__icon-btn app-header__menu-btn"
-            aria-label={sideNavOpen ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={sideNavOpen}
-            aria-controls="side-nav"
-            onClick={toggleSideNav}
-          >
-            <Menu size={20} />
-          </button>
+          {!hideLeading && (
+            <>
+              <button
+                type="button"
+                className="app-header__icon-btn app-header__menu-btn"
+                aria-label={sideNavOpen ? 'Close navigation' : 'Open navigation'}
+                aria-expanded={sideNavOpen}
+                aria-controls="side-nav"
+                onClick={toggleSideNav}
+              >
+                <Menu size={20} />
+              </button>
 
-          {showBack && (
-            <button
-              type="button"
-              className="app-header__icon-btn"
-              aria-label="Go back"
-              onClick={() => (onBack ? onBack() : navigate(-1))}
-            >
-              <ArrowLeft size={20} />
-            </button>
+              {showBack && (
+                <button
+                  type="button"
+                  className="app-header__icon-btn"
+                  aria-label="Go back"
+                  onClick={() => (onBack ? onBack() : navigate(-1))}
+                >
+                  <ArrowLeft size={20} />
+                </button>
+              )}
+            </>
           )}
         </div>
 
         <div className="app-header__center">
-          <StaffLogo alt="" className="app-header__logo" />
-          <span className="app-header__brand">
-            <span className="app-header__brand-name">GreenHill Schools</span>
-            <span className="app-header__brand-sub">ISMP</span>
-          </span>
+          {!hideBrand && (
+            <>
+              <StaffLogo alt="" className="app-header__logo" />
+              <span className="app-header__brand">
+                <span className="app-header__brand-name">GreenHill Schools</span>
+                <span className="app-header__brand-sub">ISMP</span>
+              </span>
+            </>
+          )}
         </div>
 
         <div className="app-header__side app-header__side--right">
