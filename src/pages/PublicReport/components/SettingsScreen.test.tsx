@@ -1,29 +1,16 @@
 import { useState, type ComponentProps } from 'react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  getPublicNotificationSettings,
-  savePublicNotificationSettings,
-  trackPublicReport,
-} from '../../../api/publicReport';
-import { NOTIFICATIONS_SOON_MESSAGE } from '../notifications';
 import {
   DEFAULT_PUBLIC_SETTINGS,
   LAST_TICKET_KEY,
   PUBLIC_APP_NAME,
   PUBLIC_APP_VERSION,
-  RECENT_CATEGORIES_KEY,
   readStoredValue,
   type PublicSettings,
 } from '../settings';
 import { SettingsScreen } from './SettingsScreen';
-
-vi.mock('../../../api/publicReport', () => ({
-  getPublicNotificationSettings: vi.fn(),
-  savePublicNotificationSettings: vi.fn(),
-  trackPublicReport: vi.fn(),
-}));
 
 type Props = ComponentProps<typeof SettingsScreen>;
 
@@ -47,13 +34,6 @@ function renderScreen(overrides: Partial<Props> = {}) {
         }}
         onOpenInfo={handlers.onOpenInfo}
         onHome={handlers.onHome}
-        identity={overrides.identity ?? null}
-        lockedUntil={overrides.lockedUntil ?? 0}
-        onConfirmIdentity={vi.fn()}
-        onStartAgain={vi.fn()}
-        onAttemptFailed={vi.fn()}
-        onAttemptMatched={vi.fn()}
-        onUnlock={vi.fn()}
       />
     );
   }
@@ -81,31 +61,40 @@ describe('SettingsScreen', () => {
     expect(handlers.onHome).toHaveBeenCalledTimes(1);
   });
 
-  it('holds the six sections in order', () => {
+  it('holds the sections in order', () => {
     renderScreen();
 
     const headings = screen
       .getAllByRole('heading', { level: 3 })
       .map((heading) => heading.textContent);
-    expect(headings).toEqual(['Notifications', 'Data on this device', 'About']);
+    expect(headings).toEqual(['About']);
     expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Text size' })).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Reduce motion' })).toBeInTheDocument();
   });
 
-  it('offers Light, Navy and Match my device, following the device to start', async () => {
+  it('leaves out the notification and motion settings', () => {
+    renderScreen();
+
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByText('Notifications')).toBeNull();
+    expect(screen.queryByText('Data on this device')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear recently used categories' })).toBeNull();
+    expect(screen.queryByLabelText('Ticket number')).toBeNull();
+  });
+
+  it('offers Light and Navy, opening in Light', async () => {
     const user = userEvent.setup();
     const handlers = renderScreen();
 
-    expect(screen.getByRole('radio', { name: 'Light' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Navy' })).not.toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Match my device' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'Match my device' })).toBeNull();
 
     await user.click(screen.getByRole('radio', { name: 'Navy' }));
 
     expect(handlers.onChange).toHaveBeenCalledWith({ appearance: 'navy' });
     expect(screen.getByRole('radio', { name: 'Navy' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Match my device' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Light' })).not.toBeChecked();
   });
 
   it('offers Standard and Large text', async () => {
@@ -124,69 +113,16 @@ describe('SettingsScreen', () => {
     const user = userEvent.setup();
     const handlers = renderScreen();
 
-    screen.getByRole('radio', { name: 'Match my device' }).focus();
-    await user.keyboard('{ArrowLeft}');
+    screen.getByRole('radio', { name: 'Light' }).focus();
+    await user.keyboard('{ArrowRight}');
 
     expect(handlers.onChange).toHaveBeenCalledWith({ appearance: 'navy' });
     expect(screen.getByRole('radio', { name: 'Navy' })).toBeChecked();
   });
 
-  it('turns reduce motion on and off, following the device until asked', async () => {
-    const user = userEvent.setup();
-    const handlers = renderScreen();
-
-    expect(screen.getByRole('switch', { name: 'Reduce motion' })).not.toBeChecked();
-
-    await user.click(screen.getByRole('switch', { name: 'Reduce motion' }));
-
-    expect(handlers.onChange).toHaveBeenCalledWith({ reduceMotion: true });
-    expect(screen.getByRole('switch', { name: 'Reduce motion' })).toBeChecked();
-  });
-
-  it('starts with reduce motion on when the device asks for it', () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query }));
-
-    renderScreen();
-
-    expect(screen.getByRole('switch', { name: 'Reduce motion' })).toBeChecked();
-  });
-
-  it('keeps the notification switches behind the coming-soon note', async () => {
-    const user = userEvent.setup();
-    renderScreen();
-
-    const heading = screen.getByRole('heading', { level: 3, name: 'Notifications' });
-    const section = heading.parentElement as HTMLElement;
-
-    expect(within(section).getByText(NOTIFICATIONS_SOON_MESSAGE)).toBeInTheDocument();
-    expect(within(section).queryByRole('switch')).toBeNull();
-    expect(screen.queryByLabelText('Ticket number')).toBeNull();
-
-    await user.click(screen.getByRole('switch', { name: 'Reduce motion' }));
-
-    expect(trackPublicReport).not.toHaveBeenCalled();
-    expect(getPublicNotificationSettings).not.toHaveBeenCalled();
-    expect(savePublicNotificationSettings).not.toHaveBeenCalled();
-  });
-
-  it('clears the recently used categories and says so', async () => {
-    const user = userEvent.setup();
-    window.localStorage.setItem(RECENT_CATEGORIES_KEY, '["security"]');
-    renderScreen();
-
-    await user.click(
-      screen.getByRole('button', { name: 'Clear recently used categories' })
-    );
-
-    expect(readStoredValue(RECENT_CATEGORIES_KEY)).toBeNull();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Recently used categories cleared.'
-    );
-  });
-
   it('forgets the last ticket number and says so', async () => {
     const user = userEvent.setup();
-    window.localStorage.setItem(LAST_TICKET_KEY, 'GH-1042');
+    window.localStorage.setItem(LAST_TICKET_KEY, 'INC-20261028-0016');
     renderScreen();
 
     await user.click(screen.getByRole('button', { name: 'Forget my last ticket number' }));

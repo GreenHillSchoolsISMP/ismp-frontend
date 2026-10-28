@@ -181,13 +181,6 @@ export default function PublicReport() {
               onChange={changeSettings}
               onOpenInfo={openInfo}
               onHome={() => setScreen('start')}
-              identity={track.identity}
-              lockedUntil={track.lockedUntil}
-              onConfirmIdentity={() => setIdentityOpen(true)}
-              onStartAgain={track.clear}
-              onAttemptFailed={track.recordFailure}
-              onAttemptMatched={track.recordSuccess}
-              onUnlock={track.unlock}
             />
           ) : null}
         </div>

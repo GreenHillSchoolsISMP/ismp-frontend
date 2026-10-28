@@ -1883,23 +1883,6 @@
   margin-top: 20px;
 }
 
-/* The short note that stands in for the switches until notifications ship. */
-.pr-soon {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 0;
-  font-size: 14.5px;
-}
-
-.pr-soon .pr-ico {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
-  color: var(--ink-3);
-}
-
 .pr-prefs-note {
   margin-top: 16px;
 }
@@ -2168,14 +2151,16 @@
   zoom: 1.15;
 }
 
-/* "Reduce motion", whether chosen in Settings or asked for by the device. */
-:root[data-reduce-motion="on"] .gh-brand *,
-:root[data-reduce-motion="on"] .gh-brand *::before,
-:root[data-reduce-motion="on"] .gh-brand *::after {
-  animation-duration: 0.001ms !important;
-  animation-delay: 0s !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.001ms !important;
-  transition-delay: 0s !important;
-  scroll-behavior: auto !important;
+/* Reduced motion, as asked for by the device itself. */
+@media (prefers-reduced-motion: reduce) {
+  .gh-brand *,
+  .gh-brand *::before,
+  .gh-brand *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }
