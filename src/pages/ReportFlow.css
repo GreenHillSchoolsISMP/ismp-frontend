@@ -1,0 +1,63 @@
+/**
+ * Staff report / service pages.
+ *
+ * The page shell around the form owns the staff chrome: the top bar above the
+ * artwork band and, on phones, the bottom navigation. The form card itself
+ * keeps its own header, artwork band and card styling in
+ * components/ReportForm/ReportForm.css.
+ */
+
+.form-route {
+  min-height: 100vh;
+  background: var(--bg-app);
+  color: var(--text);
+  /* The bottom navigation is fixed, so the page is padded, not the shell. */
+  padding-bottom: 0;
+}
+
+/* The route is the viewport-tall surface now; the form sits inside it. */
+.form-route .form-page {
+  min-height: 0;
+}
+
+/*
+ * The top bar carries no leading content and no wordmark, so it only needs the
+ * horizontal rhythm of the other staff pages. On desktop the card below
+ * already reserves the side navigation's footprint.
+ */
+.form-route > .app-header {
+  padding: 20px 20px 0;
+  margin-bottom: 8px;
+}
+
+@media (min-width: 768px) {
+  .form-route > .app-header {
+    padding: 28px 40px 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .form-route > .app-header {
+    /* Mirrors `.page-shell`: clear of the side rail, same rhythm as the card. */
+    padding: 36px 48px 0 calc(var(--side-nav-space) + 24px);
+  }
+}
+
+@media (min-width: 1440px) {
+  .form-route > .app-header {
+    padding-right: 64px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .form-route > .app-header {
+    padding-right: 88px;
+  }
+}
+
+/* Keep the card clear of the phone bottom navigation. */
+@media (max-width: 1023.98px) {
+  .form-route .form-page {
+    padding-bottom: calc(112px + var(--safe-bottom));
+  }
+}

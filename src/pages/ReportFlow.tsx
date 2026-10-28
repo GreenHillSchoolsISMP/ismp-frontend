@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { AppHeader } from '../components/AppHeader';
+import { BottomNav } from '../components/BottomNav';
 import { ReportForm } from '../components/ReportForm/ReportForm';
 import type { FormMode } from '../components/ReportForm/ReportForm';
 import type { IncidentFormData } from '../components/ReportForm/types';
@@ -8,6 +10,7 @@ import { submitIncident, submitServiceRequest } from '../api/ismp';
 import { useTickets } from '../context/AppDataContext';
 import type { TicketKind } from '../context/AppDataContext';
 import { useUser } from '../context/UserContext';
+import './ReportFlow.css';
 
 interface ReportFlowProps {
   mode: FormMode;
@@ -143,20 +146,31 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
   };
 
   return (
-    <ReportForm
-      mode={mode}
-      // The URL already names the department, so its dropdowns load in parallel
-      // with the department list instead of waiting for it.
-      departmentId={department?.id ?? departmentId}
-      department={department}
-      reporter={
-        isLoggedIn ? { name: profile.fullName, avatar: profile.avatar } : undefined
-      }
-      onOpenProfile={() => navigate('/profile')}
-      onSubmit={handleSubmit}
-      onBack={() => navigate(basePath)}
-      onFinish={() => navigate('/requests')}
-    />
+    <div className="form-route">
+      {/*
+        The staff top bar, trimmed to the ⋮ menu: the form card keeps its own
+        header (back arrow, logo, reporter avatar), so this bar only carries the
+        account menu, exactly like the one on the staff home.
+      */}
+      <AppHeader hideBrand hideLeading showAvatar={false} />
+
+      <ReportForm
+        mode={mode}
+        // The URL already names the department, so its dropdowns load in parallel
+        // with the department list instead of waiting for it.
+        departmentId={department?.id ?? departmentId}
+        department={department}
+        reporter={
+          isLoggedIn ? { name: profile.fullName, avatar: profile.avatar } : undefined
+        }
+        onOpenProfile={() => navigate('/profile')}
+        onSubmit={handleSubmit}
+        onBack={() => navigate(basePath)}
+        onFinish={() => navigate('/requests')}
+      />
+
+      <BottomNav />
+    </div>
   );
 };
 
