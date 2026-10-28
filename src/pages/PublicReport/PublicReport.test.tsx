@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from '../../App';
 import { apiClient } from '../../api/client';
 import { installApiMock } from '../../test/apiMock';
-import { NOTIFICATIONS_SOON_MESSAGE } from './notifications';
 import PublicReport from './PublicReport';
 
 function renderPublicReport() {
@@ -39,7 +38,6 @@ afterEach(() => {
   const root = document.documentElement;
   root.removeAttribute('data-theme');
   root.removeAttribute('data-text-size');
-  root.removeAttribute('data-reduce-motion');
 });
 
 describe('PublicReport layout shell', () => {
@@ -142,7 +140,7 @@ describe('Public report drawer', () => {
       screen.getByRole('heading', { level: 2, name: 'Settings' })
     ).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
-    expect(screen.getByText(NOTIFICATIONS_SOON_MESSAGE)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
     expect(screen.queryByLabelText('Ticket number')).toBeNull();
     expect(within(nav).getByRole('button', { name: 'Settings' })).toHaveAttribute(
       'aria-current',
@@ -172,29 +170,19 @@ describe('Public report drawer', () => {
     expect(screen.getByRole('radio', { name: 'Navy' })).toBeChecked();
   });
 
-  it('turns motion off for the whole page and keeps it off after a reload', async () => {
+  it('opens in Light again when an old "Match my device" choice was saved', async () => {
     const user = userEvent.setup();
-    const { unmount } = renderPublicReport();
-
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
-
-    // The device has no preference here, so nothing is switched off to start.
-    expect(screen.getByRole('switch', { name: 'Reduce motion' })).not.toBeChecked();
-    expect(document.documentElement.hasAttribute('data-reduce-motion')).toBe(false);
-
-    await user.click(screen.getByRole('switch', { name: 'Reduce motion' }));
-    expect(document.documentElement.getAttribute('data-reduce-motion')).toBe('on');
-
-    unmount();
-    expect(document.documentElement.hasAttribute('data-reduce-motion')).toBe(false);
+    window.localStorage.setItem(
+      'ismp.public-settings',
+      JSON.stringify({ appearance: 'device', textSize: 'standard', reduceMotion: true })
+    );
 
     renderPublicReport();
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
     await user.click(screen.getByRole('button', { name: 'Settings' }));
 
-    expect(document.documentElement.getAttribute('data-reduce-motion')).toBe('on');
-    expect(screen.getByRole('switch', { name: 'Reduce motion' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
 
   it('opens "Your privacy" in the menu from the About links', async () => {

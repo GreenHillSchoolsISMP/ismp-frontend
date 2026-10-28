@@ -5,20 +5,13 @@ import {
   SETTING_ATTRIBUTES,
   applyPublicSettings,
   clearStoredValue,
-  prefersReducedMotion,
   readPageAttributes,
   readPublicSettings,
   readStoredValue,
-  resolvesToReducedMotion,
   restorePageAttributes,
   savePublicSettings,
   type PublicSettings,
 } from './settings';
-
-/** Makes the device itself ask for less movement. */
-function deviceWantsLessMotion(matches: boolean) {
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches, media: query }));
-}
 
 afterEach(() => {
   window.localStorage.clear();
@@ -27,27 +20,21 @@ afterEach(() => {
   const root = document.documentElement;
   root.removeAttribute(SETTING_ATTRIBUTES.appearance);
   root.removeAttribute(SETTING_ATTRIBUTES.textSize);
-  root.removeAttribute(SETTING_ATTRIBUTES.reduceMotion);
 });
 
 describe('public settings on this device', () => {
-  it('opens with the device theme, standard text and the device’s motion', () => {
-    deviceWantsLessMotion(false);
-
+  it('opens in Light with the standard text size', () => {
     expect(readPublicSettings()).toEqual(DEFAULT_PUBLIC_SETTINGS);
     expect(DEFAULT_PUBLIC_SETTINGS).toEqual({
-      appearance: 'device',
+      appearance: 'light',
       textSize: 'standard',
-      reduceMotion: null,
     });
-    expect(prefersReducedMotion()).toBe(false);
   });
 
   it('remembers what was chosen', () => {
     const chosen: PublicSettings = {
       appearance: 'navy',
       textSize: 'large',
-      reduceMotion: true,
     };
 
     savePublicSettings(chosen);
@@ -62,7 +49,7 @@ describe('public settings on this device', () => {
 
     window.localStorage.setItem(
       PUBLIC_SETTINGS_KEY,
-      JSON.stringify({ appearance: 'purple', textSize: 9, reduceMotion: 'yes' })
+      JSON.stringify({ appearance: 'purple', textSize: 9 })
     );
     expect(readPublicSettings()).toEqual(DEFAULT_PUBLIC_SETTINGS);
 
@@ -73,7 +60,18 @@ describe('public settings on this device', () => {
     expect(readPublicSettings()).toEqual({
       appearance: 'light',
       textSize: 'standard',
-      reduceMotion: null,
+    });
+  });
+
+  it('falls back to Light for the old "Match my device" choice', () => {
+    window.localStorage.setItem(
+      PUBLIC_SETTINGS_KEY,
+      JSON.stringify({ appearance: 'device', textSize: 'standard', reduceMotion: true })
+    );
+
+    expect(readPublicSettings()).toEqual({
+      appearance: 'light',
+      textSize: 'standard',
     });
   });
 
@@ -106,15 +104,12 @@ describe('public settings on this device', () => {
 describe('applying the public settings to the page', () => {
   const root = document.documentElement;
 
-  it('writes the theme for Light and Navy and clears it for Match my device', () => {
+  it('writes the theme for Light and Navy', () => {
     applyPublicSettings(root, { ...DEFAULT_PUBLIC_SETTINGS, appearance: 'light' });
     expect(root.getAttribute(SETTING_ATTRIBUTES.appearance)).toBe('light');
 
     applyPublicSettings(root, { ...DEFAULT_PUBLIC_SETTINGS, appearance: 'navy' });
     expect(root.getAttribute(SETTING_ATTRIBUTES.appearance)).toBe('dark');
-
-    applyPublicSettings(root, { ...DEFAULT_PUBLIC_SETTINGS, appearance: 'device' });
-    expect(root.hasAttribute(SETTING_ATTRIBUTES.appearance)).toBe(false);
   });
 
   it('marks the text size only when it is Large', () => {
@@ -125,23 +120,6 @@ describe('applying the public settings to the page', () => {
     expect(root.hasAttribute(SETTING_ATTRIBUTES.textSize)).toBe(false);
   });
 
-  it('turns motion off when it is chosen or when the device asks for it', () => {
-    deviceWantsLessMotion(false);
-    expect(resolvesToReducedMotion(DEFAULT_PUBLIC_SETTINGS)).toBe(false);
-
-    applyPublicSettings(root, { ...DEFAULT_PUBLIC_SETTINGS, reduceMotion: true });
-    expect(root.getAttribute(SETTING_ATTRIBUTES.reduceMotion)).toBe('on');
-
-    deviceWantsLessMotion(true);
-    expect(resolvesToReducedMotion(DEFAULT_PUBLIC_SETTINGS)).toBe(true);
-    applyPublicSettings(root, DEFAULT_PUBLIC_SETTINGS);
-    expect(root.getAttribute(SETTING_ATTRIBUTES.reduceMotion)).toBe('on');
-
-    deviceWantsLessMotion(true);
-    applyPublicSettings(root, { ...DEFAULT_PUBLIC_SETTINGS, reduceMotion: false });
-    expect(root.hasAttribute(SETTING_ATTRIBUTES.reduceMotion)).toBe(false);
-  });
-
   it('puts the page back exactly as it was', () => {
     root.setAttribute(SETTING_ATTRIBUTES.appearance, 'light');
     root.setAttribute(SETTING_ATTRIBUTES.textSize, 'large');
@@ -150,12 +128,10 @@ describe('applying the public settings to the page', () => {
     applyPublicSettings(root, {
       appearance: 'navy',
       textSize: 'standard',
-      reduceMotion: true,
     });
     restorePageAttributes(root, before);
 
     expect(root.getAttribute(SETTING_ATTRIBUTES.appearance)).toBe('light');
     expect(root.getAttribute(SETTING_ATTRIBUTES.textSize)).toBe('large');
-    expect(root.hasAttribute(SETTING_ATTRIBUTES.reduceMotion)).toBe(false);
   });
 });

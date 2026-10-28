@@ -2,35 +2,31 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { version as packageVersion } from '../../../package.json';
 
 /**
- * The settings the public page keeps on this device: how it looks, how big the
- * text is, and whether it is allowed to move. Nothing here is sent to the
- * server, and every read or write is guarded, because a browser can refuse
- * storage in a private window and the page still has to work.
+ * The settings the public page keeps on this device: how it looks and how big
+ * the text is. Nothing here is sent to the server, and every read or write is
+ * guarded, because a browser can refuse storage in a private window and the
+ * page still has to work.
  */
 
 /** "Navy" is the dark palette that brand.css already defines. */
-export type PublicAppearance = 'light' | 'navy' | 'device';
+export type PublicAppearance = 'light' | 'navy';
 
 export type PublicTextSize = 'standard' | 'large';
 
 export interface PublicSettings {
   appearance: PublicAppearance;
   textSize: PublicTextSize;
-  /** true or false once chosen; null while it follows the device. */
-  reduceMotion: boolean | null;
 }
 
-/** A fresh visit follows the device and keeps the standard text size. */
+/** A fresh visit opens in Light and keeps the standard text size. */
 export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
-  appearance: 'device',
+  appearance: 'light',
   textSize: 'standard',
-  reduceMotion: null,
 };
 
 export const PUBLIC_SETTINGS_KEY = 'ismp.public-settings';
 
-/** Where "recently used categories" and the last ticket number are kept. */
-export const RECENT_CATEGORIES_KEY = 'ismp.public-recent-categories';
+/** Where the last ticket number is kept. */
 export const LAST_TICKET_KEY = 'ismp.public-last-ticket';
 
 export const PUBLIC_APP_NAME = 'GreenHill Schools ISMP';
@@ -42,16 +38,16 @@ export const PUBLIC_APP_VERSION = packageVersion;
 export const SETTING_ATTRIBUTES = {
   appearance: 'data-theme',
   textSize: 'data-text-size',
-  reduceMotion: 'data-reduce-motion',
 } as const;
 
 /** Navy reuses the dark tokens; brand.css has no separate navy palette. */
-const THEME_VALUES: Record<Exclude<PublicAppearance, 'device'>, string> = {
+const THEME_VALUES: Record<PublicAppearance, string> = {
   light: 'light',
   navy: 'dark',
 };
 
-const APPEARANCES: readonly PublicAppearance[] = ['light', 'navy', 'device'];
+/** Anything else in storage, including an old "Match my device", reads as Light. */
+const APPEARANCES: readonly PublicAppearance[] = ['light', 'navy'];
 const TEXT_SIZES: readonly PublicTextSize[] = ['standard', 'large'];
 
 function isAppearance(value: unknown): value is PublicAppearance {
@@ -101,8 +97,6 @@ function normalise(raw: unknown): PublicSettings {
     textSize: isTextSize(source.textSize)
       ? source.textSize
       : DEFAULT_PUBLIC_SETTINGS.textSize,
-    reduceMotion:
-      typeof source.reduceMotion === 'boolean' ? source.reduceMotion : null,
   };
 }
 
@@ -125,24 +119,9 @@ export function savePublicSettings(settings: PublicSettings): void {
   }
 }
 
-/** True when the device itself asks for less movement. */
-export function prefersReducedMotion(): boolean {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-}
-
-/** The choice if there is one, otherwise what the device asked for. */
-export function resolvesToReducedMotion(settings: PublicSettings): boolean {
-  return settings.reduceMotion ?? prefersReducedMotion();
-}
-
 export interface PageSettingsAttributes {
   appearance: string | null;
   textSize: string | null;
-  reduceMotion: string | null;
 }
 
 function setOrRemove(root: HTMLElement, name: string, value: string | null): void {
@@ -154,7 +133,6 @@ export function readPageAttributes(root: HTMLElement): PageSettingsAttributes {
   return {
     appearance: root.getAttribute(SETTING_ATTRIBUTES.appearance),
     textSize: root.getAttribute(SETTING_ATTRIBUTES.textSize),
-    reduceMotion: root.getAttribute(SETTING_ATTRIBUTES.reduceMotion),
   };
 }
 
@@ -163,17 +141,12 @@ export function applyPublicSettings(root: HTMLElement, settings: PublicSettings)
   setOrRemove(
     root,
     SETTING_ATTRIBUTES.appearance,
-    settings.appearance === 'device' ? null : THEME_VALUES[settings.appearance]
+    THEME_VALUES[settings.appearance]
   );
   setOrRemove(
     root,
     SETTING_ATTRIBUTES.textSize,
     settings.textSize === 'large' ? 'large' : null
-  );
-  setOrRemove(
-    root,
-    SETTING_ATTRIBUTES.reduceMotion,
-    resolvesToReducedMotion(settings) ? 'on' : null
   );
 }
 
@@ -184,7 +157,6 @@ export function restorePageAttributes(
 ): void {
   setOrRemove(root, SETTING_ATTRIBUTES.appearance, attributes.appearance);
   setOrRemove(root, SETTING_ATTRIBUTES.textSize, attributes.textSize);
-  setOrRemove(root, SETTING_ATTRIBUTES.reduceMotion, attributes.reduceMotion);
 }
 
 export interface PublicSettingsControls {
