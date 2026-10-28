@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Bell,
   ChevronDown,
   Flag,
   HelpCircle,
   List,
   LogIn,
   Search,
+  Settings,
   Shield,
   X,
 } from 'lucide-react';
@@ -16,6 +16,7 @@ import { CREST_IMAGE } from '../publicAssets';
 import {
   PUBLIC_NAV_ITEMS,
   STAFF_SIGN_IN_PATH,
+  type InfoSheet,
   type PublicNavKey,
 } from '../constants';
 
@@ -24,10 +25,10 @@ export const SIDEBAR_ID = 'public-report-sidebar';
 const NAV_ICONS: Record<PublicNavKey, LucideIcon> = {
   report: Flag,
   track: Search,
-  notify: Bell,
+  settings: Settings,
 };
 
-type AccordionKey = 'how' | 'faq' | 'privacy';
+type AccordionKey = 'how' | InfoSheet;
 
 interface AccordionProps {
   sheetId: string;
@@ -35,6 +36,8 @@ interface AccordionProps {
   icon: LucideIcon;
   expanded: boolean;
   onToggle: () => void;
+  /** Lets Settings put the caret on a section it just opened. */
+  buttonRef?: Ref<HTMLButtonElement>;
   children: ReactNode;
 }
 
@@ -44,12 +47,14 @@ function Accordion({
   icon: Icon,
   expanded,
   onToggle,
+  buttonRef,
   children,
 }: AccordionProps) {
   return (
     <div className="pr-acc">
       <button
         type="button"
+        ref={buttonRef}
         aria-expanded={expanded}
         aria-controls={sheetId}
         onClick={onToggle}
@@ -71,11 +76,24 @@ interface RightSidebarProps {
   /** Drawer state; only meaningful below the 900px breakpoint. */
   open: boolean;
   onClose: () => void;
+  /**
+   * A section to open and put the caret on, asked for by the About links in
+   * Settings. A fresh object each time, so asking twice asks again.
+   */
+  reveal?: { sheet: InfoSheet; nonce: number } | null;
 }
 
-export function RightSidebar({ active, onNavigate, open, onClose }: RightSidebarProps) {
+export function RightSidebar({
+  active,
+  onNavigate,
+  open,
+  onClose,
+  reveal = null,
+}: RightSidebarProps) {
   const [expanded, setExpanded] = useState<AccordionKey | null>('how');
   const closeRef = useRef<HTMLButtonElement>(null);
+  const faqRef = useRef<HTMLButtonElement>(null);
+  const privacyRef = useRef<HTMLButtonElement>(null);
 
   const toggle = (key: AccordionKey) =>
     setExpanded((current) => (current === key ? null : key));
@@ -83,6 +101,15 @@ export function RightSidebar({ active, onNavigate, open, onClose }: RightSidebar
   useEffect(() => {
     if (open) closeRef.current?.focus();
   }, [open]);
+
+  // Opened from Settings: show the section and move the caret onto it. Focus
+  // also brings it into view inside the menu's own scroll area.
+  useEffect(() => {
+    if (!reveal) return;
+    setExpanded(reveal.sheet);
+    const button = reveal.sheet === 'faq' ? faqRef.current : privacyRef.current;
+    button?.focus();
+  }, [reveal]);
 
   return (
     <aside
@@ -151,6 +178,7 @@ export function RightSidebar({ active, onNavigate, open, onClose }: RightSidebar
           icon={HelpCircle}
           expanded={expanded === 'faq'}
           onToggle={() => toggle('faq')}
+          buttonRef={faqRef}
         >
           <dl className="pr-faq">
             <dt>Who can see my report?</dt>
@@ -176,6 +204,7 @@ export function RightSidebar({ active, onNavigate, open, onClose }: RightSidebar
           icon={Shield}
           expanded={expanded === 'privacy'}
           onToggle={() => toggle('privacy')}
+          buttonRef={privacyRef}
         >
           <p>
             We use your details only to follow up on your report, in line with the Data

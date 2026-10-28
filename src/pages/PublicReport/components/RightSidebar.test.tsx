@@ -56,11 +56,7 @@ describe('RightSidebar', () => {
     renderSidebar();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toBeInTheDocument();
-    for (const label of [
-      'Report an incident',
-      'Track your report',
-      'Notification settings',
-    ]) {
+    for (const label of ['Report an incident', 'Track your report', 'Settings']) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
   });
@@ -74,9 +70,9 @@ describe('RightSidebar', () => {
     expect(
       screen.getByRole('button', { name: 'Report an incident' })
     ).not.toHaveAttribute('aria-current');
-    expect(
-      screen.getByRole('button', { name: 'Notification settings' })
-    ).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('button', { name: 'Settings' })).not.toHaveAttribute(
+      'aria-current'
+    );
   });
 
   it('reports the chosen destination', async () => {
@@ -205,5 +201,25 @@ describe('RightSidebar', () => {
   it('moves focus to the close button when the drawer opens', () => {
     renderSidebar({ open: true });
     expect(screen.getByRole('button', { name: 'Close menu' })).toHaveFocus();
+  });
+
+  it('opens a section and puts the caret on it when Settings asks', () => {
+    renderSidebar({ reveal: { sheet: 'privacy', nonce: 1 } });
+
+    const privacy = screen.getByRole('button', { name: 'Your privacy' });
+    expect(privacy).toHaveAttribute('aria-expanded', 'true');
+    expect(privacy).toHaveFocus();
+    expect(screen.getByText(/Data Protection and Privacy Act, 2019/)).toBeInTheDocument();
+  });
+
+  it('opens "Questions" for the sheet the links ask for', () => {
+    renderSidebar({ reveal: { sheet: 'faq', nonce: 3 } });
+
+    const questions = screen.getByRole('button', { name: 'Questions' });
+    expect(questions).toHaveAttribute('aria-expanded', 'true');
+    expect(questions).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'How it works' })
+    ).toHaveAttribute('aria-expanded', 'false');
   });
 });

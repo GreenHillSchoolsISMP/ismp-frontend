@@ -35,6 +35,11 @@ function renderWithCatalogue() {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  window.localStorage.clear();
+  const root = document.documentElement;
+  root.removeAttribute('data-theme');
+  root.removeAttribute('data-text-size');
+  root.removeAttribute('data-reduce-motion');
 });
 
 describe('PublicReport layout shell', () => {
@@ -124,28 +129,89 @@ describe('Public report drawer', () => {
     );
   });
 
-  it('opens the notification settings from the drawer', async () => {
+  it('opens the settings from the drawer', async () => {
     const user = userEvent.setup();
     renderPublicReport();
 
     const nav = screen.getByRole('navigation', { name: 'Main' });
 
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(
-      within(nav).getByRole('button', { name: 'Notification settings' })
-    );
+    await user.click(within(nav).getByRole('button', { name: 'Settings' }));
 
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Notification settings' })
+      screen.getByRole('heading', { level: 2, name: 'Settings' })
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Choose how we keep you updated about your report.')
-    ).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
     expect(screen.getByText(NOTIFICATIONS_SOON_MESSAGE)).toBeInTheDocument();
     expect(screen.queryByLabelText('Ticket number')).toBeNull();
-    expect(
-      within(nav).getByRole('button', { name: 'Notification settings' })
-    ).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('button', { name: 'Settings' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+  });
+
+  it('applies the chosen appearance to the whole page at once', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderPublicReport();
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    await user.click(screen.getByRole('radio', { name: 'Navy' }));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+    unmount();
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+
+    renderPublicReport();
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    // Remembered on this device: the page opens in Navy without asking again.
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(screen.getByRole('radio', { name: 'Navy' })).toBeChecked();
+  });
+
+  it('turns motion off for the whole page and keeps it off after a reload', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderPublicReport();
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    // The device has no preference here, so nothing is switched off to start.
+    expect(screen.getByRole('switch', { name: 'Reduce motion' })).not.toBeChecked();
+    expect(document.documentElement.hasAttribute('data-reduce-motion')).toBe(false);
+
+    await user.click(screen.getByRole('switch', { name: 'Reduce motion' }));
+    expect(document.documentElement.getAttribute('data-reduce-motion')).toBe('on');
+
+    unmount();
+    expect(document.documentElement.hasAttribute('data-reduce-motion')).toBe(false);
+
+    renderPublicReport();
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    expect(document.documentElement.getAttribute('data-reduce-motion')).toBe('on');
+    expect(screen.getByRole('switch', { name: 'Reduce motion' })).toBeChecked();
+  });
+
+  it('opens "Your privacy" in the menu from the About links', async () => {
+    const user = userEvent.setup();
+    renderPublicReport();
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    const panel = document.querySelector('.pr-panel') as HTMLElement;
+    await user.click(within(panel).getByRole('button', { name: 'Your privacy' }));
+
+    const privacy = screen
+      .getAllByRole('button', { name: 'Your privacy' })
+      .find((button) => button.getAttribute('aria-controls') === 'pr-acc-privacy');
+    expect(privacy).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/Data Protection and Privacy Act, 2019/)).toBeInTheDocument();
   });
 });
 
