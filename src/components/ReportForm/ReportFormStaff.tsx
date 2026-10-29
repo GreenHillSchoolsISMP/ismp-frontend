@@ -250,15 +250,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
   const campusOptions = campusesQuery.options;
 
-  // Preselect the first campus returned by the backend.
-  useEffect(() => {
-    const [first] = campusOptions;
-    if (!first) return;
-    setFormData((prev) =>
-      prev.campus ? prev : { ...prev, campus: first.value }
-    );
-  }, [campusOptions]);
-
   // Land the caret in the first field of the part on screen so keyboard users
   // can start immediately; a validation error from the other part wins.
   useEffect(() => {

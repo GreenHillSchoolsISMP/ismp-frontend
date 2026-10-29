@@ -74,6 +74,20 @@ async function chooseSubcategory(
   await user.selectOptions(subcategorySelect(), subcategoryId);
 }
 
+/** Selects a campus once the API-backed options have loaded. */
+async function chooseCampus(
+  user: ReturnType<typeof userEvent.setup>,
+  campusId = "1"
+) {
+  await waitFor(() =>
+    expect(
+      screen.getByRole("option", { name: /Greenhill Kibuli/i })
+    ).toBeInTheDocument()
+  );
+  await user.selectOptions(campusSelect(), campusId);
+  await waitFor(() => expect(campusSelect()).toHaveValue(campusId));
+}
+
 /** The "›" arrow at the bottom of the card: the staff flow's only way on. */
 const nextPartButton = () =>
   screen.getByRole("button", { name: /^next part$/i });
@@ -88,6 +102,7 @@ async function answerPartOne(
   user: ReturnType<typeof userEvent.setup>,
   title = "Broken projector"
 ) {
+  await chooseCampus(user);
   await user.type(titleInput(), title);
   await chooseSubcategory(user, "101");
 }
@@ -323,12 +338,18 @@ describe("Incident Report Form", () => {
 
   //  CAMPUS DROPDOWN
   describe("Campus dropdown", () => {
-    it("preselects the first campus returned by the API", async () => {
+    it("keeps the select-campus placeholder until the user chooses a campus", async () => {
       renderForm();
 
-      await waitFor(() => {
-        expect(campusSelect()).toHaveValue("1");
-      });
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: /Greenhill Kibuli/i })
+        ).toBeInTheDocument()
+      );
+      expect(campusSelect()).toHaveValue("");
+      expect(
+        screen.getByRole("option", { name: "Select a campus" })
+      ).toBeInTheDocument();
       expect(
         screen.getByRole("option", { name: /Greenhill Kibuli/i })
       ).toBeInTheDocument();
@@ -375,6 +396,7 @@ describe("Incident Report Form", () => {
 
       renderForm({ onSubmit: handleSubmit });
 
+      await chooseCampus(user);
       await user.type(titleInput(), "Bullying in hallway");
       await chooseSubcategory(user, "101");
       await user.click(nextPartButton());
@@ -484,6 +506,7 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm();
 
+      await chooseCampus(user);
       await user.click(nextPartButton());
 
       const title = await screen.findByLabelText(/incident title/i);
@@ -753,6 +776,7 @@ describe("Incident Report Form", () => {
       const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("REQ-TEST-1");
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
+      await chooseCampus(user);
       await user.type(titleInput(), "New staff ID badge");
       await waitFor(() =>
         expect(
@@ -817,6 +841,7 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm({ mode: "service" });
 
+      await chooseCampus(user);
       await user.type(titleInput(), "New staff ID badge");
       await waitFor(() =>
         expect(
@@ -842,6 +867,7 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm({ mode: "service" });
 
+      await chooseCampus(user);
       await user.type(titleInput(), "New staff ID badge");
       await waitFor(() =>
         expect(
@@ -849,8 +875,8 @@ describe("Incident Report Form", () => {
         ).toBeInTheDocument()
       );
       await user.selectOptions(serviceSelect(), "20");
-      await user.click(nextPartButton());
 
+      await screen.findByRole("textbox", { name: /^location/i });
       await user.type(locationInput(), "Administration block");
       await user.type(descriptionInput(), "Replacement for a damaged badge");
 
@@ -872,9 +898,7 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm();
 
-      // The first campus is preselected as soon as the list arrives, but the
-      // person has not touched it yet: the bar still opens at zero.
-      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      // The campus placeholder is empty until the person chooses a campus.
       expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
       // Whitespace alone is not a filled title.
@@ -884,11 +908,13 @@ describe("Incident Report Form", () => {
       fireEvent.change(titleInput(), { target: { value: "Broken projector" } });
       expect(progress()).toHaveAttribute("aria-valuenow", "20");
 
-      // The last part-1 answer brings the campus that was already there with it.
+      await chooseCampus(user);
+      expect(progress()).toHaveAttribute("aria-valuenow", "40");
+
       await chooseSubcategory(user, "101");
       expect(progress()).toHaveAttribute("aria-valuenow", "60");
 
-      await user.click(nextPartButton());
+      await screen.findByRole("textbox", { name: /^location/i });
       fireEvent.change(locationInput(), { target: { value: "Room 12" } });
       expect(progress()).toHaveAttribute("aria-valuenow", "80");
 
@@ -920,10 +946,10 @@ describe("Incident Report Form", () => {
       ).toHaveAttribute("type", "submit");
     });
 
-    it("starts the bar at zero even with the campus the account already has", async () => {
+    it("starts the bar at zero while the campus placeholder is selected", async () => {
       renderForm();
 
-      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      await waitFor(() => expect(campusSelect()).toHaveValue(""));
 
       expect(progress()).toHaveAttribute("aria-valuenow", "0");
       expect(progress()).toHaveTextContent(
@@ -931,16 +957,16 @@ describe("Incident Report Form", () => {
       );
     });
 
-    it("counts the campus already there once the rest of part 1 is answered", async () => {
+    it("counts the campus after the user selects it", async () => {
       const user = userEvent.setup();
       renderForm();
-      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      await waitFor(() => expect(campusSelect()).toHaveValue(""));
 
-      await user.type(titleInput(), "Broken projector");
+      await chooseCampus(user);
       expect(progress()).toHaveAttribute("aria-valuenow", "20");
+      await user.type(titleInput(), "Broken projector");
+      expect(progress()).toHaveAttribute("aria-valuenow", "40");
 
-      // The subcategory is the last part-1 answer, so the campus that was
-      // already on the form is counted with it.
       await chooseSubcategory(user, "101");
       expect(progress()).toHaveAttribute("aria-valuenow", "60");
       expect(progress()).toHaveTextContent(/3 of 5 fields complete/i);
@@ -949,7 +975,7 @@ describe("Incident Report Form", () => {
     it("moves on a moment after the last dropdown is answered", async () => {
       const user = userEvent.setup();
       renderForm();
-      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      await chooseCampus(user);
       await user.type(titleInput(), "Broken projector");
 
       await user.selectOptions(subcategorySelect(), "101");
@@ -970,7 +996,7 @@ describe("Incident Report Form", () => {
     it("waits for a pause in typing when the title is answered last", async () => {
       const user = userEvent.setup();
       renderForm();
-      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
+      await chooseCampus(user);
       await chooseSubcategory(user, "101");
 
       // Without a title there is nothing to move on to yet.
@@ -1047,8 +1073,6 @@ describe("Incident Report Form", () => {
     it("keeps the way forward out of part 1: no Next button, no countdown", async () => {
       renderForm();
 
-      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
-
       expect(
         screen.queryByRole("button", { name: /^next$/i })
       ).not.toBeInTheDocument();
@@ -1062,7 +1086,6 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm();
 
-      await waitFor(() => expect(campusSelect()).toHaveValue("1"));
       // Part 1 is the first part, so "‹" leads nowhere yet, and "›" is shown
       // as unavailable while the answers are still missing.
       expect(prevPartButton()).toBeDisabled();
@@ -1077,6 +1100,7 @@ describe("Incident Report Form", () => {
 
       // /reported/ is written straight into the fields so the answers land in
       // one go and the assertions below read the same tick.
+      await chooseCampus(user);
       await waitFor(() =>
         expect(
           screen.getByRole("option", { name: SUBCATEGORY_NAMES["101"] })

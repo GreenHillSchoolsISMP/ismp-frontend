@@ -36,6 +36,15 @@ describe("ReportFlow service submission", () => {
       </AppProviders>
     );
 
+    await waitFor(() =>
+      expect(
+        screen.getByRole("option", { name: /Greenhill Kibuli/i })
+      ).toBeInTheDocument()
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: /^campus/i }),
+      "1"
+    );
     await user.type(
       screen.getByRole("textbox", { name: /service type or title/i }),
       "New staff ID badge"
@@ -49,7 +58,6 @@ describe("ReportFlow service submission", () => {
       screen.getByRole("combobox", { name: /^service/i }),
       "20"
     );
-    // Part 1 is complete, so the "›" arrow reveals the rest of the request.
     await user.click(screen.getByRole("button", { name: /^next part$/i }));
     await user.type(
       screen.getByRole("textbox", { name: /^location/i }),
