@@ -1,4 +1,11 @@
 {$SITE_ADDRESS} {
   encode gzip
-  reverse_proxy frontend:80
+
+  handle /api/* {
+    reverse_proxy ismp-backend:8000
+  }
+
+  handle {
+    reverse_proxy ismp-frontend:80
+  }
 }
