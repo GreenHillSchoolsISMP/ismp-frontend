@@ -202,11 +202,19 @@ export const Settings: React.FC = () => {
     setDialog(null);
   };
 
-  const handleLogout = () => {
-    resetProfile();
-    clearAll();
-    setLogoutStage('done');
-  };
+  const handleLogout = async () => {
+  resetProfile();
+  clearAll();
+  try {
+    await fetch(`${import.meta.env.VITE_AUTH_API_URL}/auth/logout/`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+  } catch {
+    /* even if auth cannot be reached, still leave ISMP */
+  }
+  window.location.href = import.meta.env.VITE_AUTH_LOGIN_URL;
+};
 
   const handleRestoreDefaults = () => {
     resetSettings();
