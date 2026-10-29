@@ -17,6 +17,7 @@ type SubmitHandler = (data: IncidentFormData) => Promise<string | void>;
  */
 function renderForm(props: {
   onSubmit?: SubmitHandler;
+  onFinish?: () => void;
   departmentId?: string;
   mode?: "incident" | "service";
   department?: Department;
@@ -404,17 +405,38 @@ describe("Incident Report Form", () => {
 
     it("shows the ticket number returned by the backend", async () => {
       const user = userEvent.setup();
+      const onFinish = vi.fn();
       const handleSubmit = vi
         .fn<SubmitHandler>()
         .mockResolvedValue("INC-TEST-1");
 
-      renderForm({ onSubmit: handleSubmit });
+      renderForm({ onSubmit: handleSubmit, onFinish });
       await fillRequiredFields(user);
       await user.click(
         screen.getByRole("button", { name: /submit incident/i })
       );
 
-      expect(await screen.findByText("INC-TEST-1")).toBeInTheDocument();
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByText("INC-TEST-1")).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("button", { name: "Close success message" })
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole("button", { name: /^close$/i })
+      ).not.toBeInTheDocument();
+      const actions = dialog.querySelector(".form-success__actions");
+      const actionButtons = actions?.querySelectorAll("button");
+      expect(actionButtons).toHaveLength(1);
+      expect(actionButtons?.[0]).toHaveAccessibleName("Done");
+      expect(dialog.querySelector(".form-success__note")?.nextElementSibling).toBe(
+        actions
+      );
+
+      await user.click(
+        within(dialog).getByRole("button", { name: "Close success message" })
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(onFinish).not.toHaveBeenCalled();
     });
 
     it("surfaces a submission failure returned by the API", async () => {

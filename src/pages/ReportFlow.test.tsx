@@ -91,6 +91,20 @@ describe("ReportFlow service submission", () => {
     );
     expect(body?.get("description")).toBe("Replacement for a damaged badge");
     expect(body?.get("reportedBy")).toBeNull();
+
+    const successDialog = await screen.findByRole("dialog");
+    const successActions = successDialog.querySelector(
+      ".form-success__actions"
+    );
+    expect(successActions).not.toBeNull();
+    const successActionButtons = successActions?.querySelectorAll("button");
+    expect(successActionButtons).toHaveLength(1);
+    expect(successActionButtons?.[0]).toHaveAccessibleName("Done");
+    expect(
+      within(successDialog).getByRole("button", {
+        name: "Close success message",
+      })
+    ).toBeInTheDocument();
   }, 10_000);
 });
 

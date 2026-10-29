@@ -1025,6 +1025,14 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
       <Modal open={successOpen} onClose={closeSuccess} variant="center">
         <div className="form-success">
+          <button
+            type="button"
+            className="form-success__close"
+            onClick={closeSuccess}
+            aria-label="Close success message"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
           <span className="form-success__icon" aria-hidden="true">
             <CheckCircle2 size={30} />
           </span>
@@ -1040,9 +1048,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
             from the home page.
           </p>
           <div className="form-success__actions">
-            <button type="button" className="btn btn-ghost" onClick={closeSuccess}>
-              Close
-            </button>
             <button
               type="button"
               className="btn btn-primary"
