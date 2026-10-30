@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './api/queryClient';
 import { AppProviders } from './context/AppProviders';
 import PublicReport from './pages/PublicReport/PublicReport';
+import SignInRedirect from './pages/SignInRedirect/SignInRedirect';
 import { SideNavProvider } from './components/SideNav';
 
 /*
@@ -72,11 +73,11 @@ export default function App() {
   return (
     <Routes>
       {/*
-        Public reporting sits outside the staff shell: it must not mount the
-        side navigation, the session providers or any staff data query. It is
-        the first page people see, and /report keeps working for old links.
+        The root path belongs to the auth front end: it is configured per
+        deployment through VITE_AUTH_LOGIN_URL. Public reporting is still served
+        at /report, which keeps old links working.
       */}
-      <Route path="/" element={<PublicReportRoute />} />
+      <Route path="/" element={<SignInRedirect />} />
       <Route path="/report" element={<PublicReportRoute />} />
 
       {/* A real login page lands here later; until then staff go straight in. */}
@@ -149,7 +150,8 @@ function StaffApp() {
             <Route path="/faqs" element={<FaqsIndex />} />
             <Route path="/faqs/:departmentId" element={<FaqDetail />} />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* Unknown staff paths fall back to the public report page. */}
+            <Route path="*" element={<Navigate to="/report" replace />} />
           </Routes>
           </Suspense>
         </div>

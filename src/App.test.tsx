@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import { installApiMock } from './test/apiMock';
+import { AUTH_LOGIN_MISSING_MESSAGE } from './utils/authLogin';
 
 const renderAt = (path: string) =>
   render(
@@ -12,18 +13,92 @@ const renderAt = (path: string) =>
     </MemoryRouter>
   );
 
+const LOGIN_URL = 'https://auth.example.test/sign-in';
+
+const redirectTo = vi.fn();
+let restoreLocation: () => void = () => {};
+
+/*
+ * jsdom cannot navigate, so the real location object is swapped for a stand-in
+ * that records the target address. The original is restored after every test.
+ */
+const spyOnRedirect = () => {
+  const original = window.location;
+  Object.defineProperty(window, 'location', {
+    value: { ...original, replace: redirectTo },
+    configurable: true,
+    writable: true,
+  });
+  restoreLocation = () => {
+    Object.defineProperty(window, 'location', {
+      value: original,
+      configurable: true,
+      writable: true,
+    });
+  };
+};
+
 describe('App routes', () => {
   beforeEach(() => {
     installApiMock();
+    redirectTo.mockReset();
+    spyOnRedirect();
   });
 
   afterEach(() => {
     cleanup();
+    restoreLocation();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
-  it('serves the public report page at the root path', () => {
+  it('sends the root path to the configured sign in page', () => {
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
     renderAt('/');
+
+    expect(redirectTo).toHaveBeenCalledWith(LOGIN_URL);
+    // The holding screen, not the public report page.
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Taking you to sign in/i
+    );
+    expect(
+      screen.queryByRole('heading', { name: /Report an incident/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('trims spaces around the configured sign in address', () => {
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', `  ${LOGIN_URL}  `);
+    renderAt('/');
+
+    expect(redirectTo).toHaveBeenCalledWith(LOGIN_URL);
+  });
+
+  it('explains that sign in is not configured when the address is missing', () => {
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', '');
+    renderAt('/');
+
+    expect(redirectTo).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      AUTH_LOGIN_MISSING_MESSAGE
+    );
+    expect(
+      screen.queryByRole('heading', { name: /Report an incident/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('treats a blank sign in address as missing', () => {
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', '   ');
+    renderAt('/');
+
+    expect(redirectTo).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      AUTH_LOGIN_MISSING_MESSAGE
+    );
+  });
+
+  it('keeps the public report page at /report', () => {
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
+    renderAt('/report');
 
     expect(
       screen.getByRole('heading', { name: /Report an incident/ })
@@ -35,15 +110,7 @@ describe('App routes', () => {
     ).not.toBeInTheDocument();
     // The public crest is untouched by the staff logo change.
     expect(document.querySelector('.staff-logo')).toBeNull();
-  });
-
-  it('keeps the public report page at /report', () => {
-    renderAt('/report');
-
-    expect(
-      screen.getByRole('heading', { name: /Report an incident/ })
-    ).toBeInTheDocument();
-    expect(document.querySelector('.app-container')).toBeNull();
+    expect(redirectTo).not.toHaveBeenCalled();
   });
 
   it('serves the staff home at /staff', async () => {
@@ -87,11 +154,13 @@ describe('App routes', () => {
   });
 
   it('sends unknown paths to the public report page', async () => {
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
     renderAt('/no-such-page');
 
     expect(
       await screen.findByRole('heading', { name: /Report an incident/ })
     ).toBeInTheDocument();
     expect(document.querySelector('.app-container')).toBeNull();
+    expect(redirectTo).not.toHaveBeenCalled();
   });
 });

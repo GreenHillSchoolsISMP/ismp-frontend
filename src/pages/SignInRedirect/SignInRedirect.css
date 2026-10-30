@@ -1,0 +1,33 @@
+/* Root route: a short holding screen while the browser leaves for the auth app. */
+.signin-redirect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: var(--bg-app, #f8f9fa);
+}
+
+.signin-redirect__card {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px 24px;
+  border: 1px solid var(--border, rgba(16, 24, 40, 0.08));
+  border-radius: var(--radius, 16px);
+  background: var(--surface, #ffffff);
+  box-shadow: var(--shadow-1, 0 2px 8px rgba(16, 24, 40, 0.06));
+  text-align: center;
+}
+
+.signin-redirect__title {
+  margin: 0 0 8px;
+  color: var(--text, #1a2b4c);
+  font-size: 1.125rem;
+}
+
+.signin-redirect__text {
+  margin: 0;
+  color: var(--text-2, #4b5563);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
