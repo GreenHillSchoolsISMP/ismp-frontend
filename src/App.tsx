@@ -80,8 +80,8 @@ export default function App() {
       <Route path="/" element={<SignInRedirect />} />
       <Route path="/report" element={<PublicReportRoute />} />
 
-      {/* A real login page lands here later; until then staff go straight in. */}
-      <Route path="/login" element={<Navigate to="/staff" replace />} />
+      {/* Sign in lives in the auth front end, so /login leaves the same way. */}
+      <Route path="/login" element={<SignInRedirect />} />
 
       <Route path="*" element={<StaffApp />} />
     </Routes>
@@ -150,8 +150,11 @@ function StaffApp() {
             <Route path="/faqs" element={<FaqsIndex />} />
             <Route path="/faqs/:departmentId" element={<FaqDetail />} />
 
-            {/* Unknown staff paths fall back to the public report page. */}
-            <Route path="*" element={<Navigate to="/report" replace />} />
+            {/*
+              Unknown paths are not staff pages: send them back to the root so
+              they leave for the auth front end like "/" does.
+            */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </Suspense>
         </div>

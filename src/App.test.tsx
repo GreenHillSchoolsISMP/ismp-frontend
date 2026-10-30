@@ -144,23 +144,53 @@ describe('App routes', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('sends /login to the staff home', async () => {
+  it('sends /login to the configured sign in page', () => {
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
     renderAt('/login');
 
+    expect(redirectTo).toHaveBeenCalledWith(LOGIN_URL);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Taking you to sign in/i
+    );
     expect(
-      await screen.findByText(/What do you need help with today/i)
-    ).toBeInTheDocument();
-    expect(document.querySelector('.app-container')).not.toBeNull();
+      screen.queryByText(/What do you need help with today/i)
+    ).not.toBeInTheDocument();
   });
 
-  it('sends unknown paths to the public report page', async () => {
+  it('explains that sign in is not configured at /login when the address is missing', () => {
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', '');
+    renderAt('/login');
+
+    expect(redirectTo).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      AUTH_LOGIN_MISSING_MESSAGE
+    );
+  });
+
+  it('sends unknown paths to the configured sign in page', async () => {
     vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
     renderAt('/no-such-page');
 
     expect(
-      await screen.findByRole('heading', { name: /Report an incident/ })
+      await screen.findByText(/Taking you to sign in/i)
     ).toBeInTheDocument();
-    expect(document.querySelector('.app-container')).toBeNull();
+    expect(redirectTo).toHaveBeenCalledWith(LOGIN_URL);
+    // Unknown paths no longer show the public report page.
+    expect(
+      screen.queryByRole('heading', { name: /Report an incident/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('explains that sign in is not configured on an unknown path', async () => {
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', '');
+    renderAt('/no-such-page');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      AUTH_LOGIN_MISSING_MESSAGE
+    );
     expect(redirectTo).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('heading', { name: /Report an incident/ })
+    ).not.toBeInTheDocument();
   });
 });
