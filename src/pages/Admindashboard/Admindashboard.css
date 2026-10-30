@@ -2,93 +2,20 @@
    ADMIN DASHBOARD LAYOUT & RESET
    ========================================================= */
 .admin-dashboard-wrapper {
-  display: flex;
   min-height: 100vh;
+  padding-left: calc(var(--side-nav-space) + 24px);
   background-color: #f8fafc;
   font-family: var(--font-sans);
   color: #0f172a;
 }
 
 /* =========================================================
-   DARK SIDEBAR
-   ========================================================= */
-.admin-sidebar {
-  width: 260px;
-  background-color: #0f172a;
-  display: flex;
-  flex-direction: column;
-  padding: 24px 16px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  box-sizing: border-box;
-  overflow-y: auto;
-}
-
-.admin-sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  margin-bottom: 24px;
-}
-
-.admin-brand-logo {
-  background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.admin-brand-title {
-  color: #ffffff;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
-
-.admin-sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.admin-nav-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 12px;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  color: #94a3b8;
-  font-size: 13px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.admin-nav-link:hover {
-  background-color: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
-}
-
-.admin-nav-link.active {
-  background-color: #2563eb;
-  color: #ffffff;
-  font-weight: 600;
-}
-
-/* =========================================================
    MAIN CONTENT AREA
    ========================================================= */
 .admin-main-content {
-  flex: 1;
-  padding: 32px 40px;
-  overflow-y: auto;
-  max-width: calc(100vw - 260px);
+  width: 100%;
+  max-width: none;
+  padding: 32px clamp(20px, 4vw, 48px);
   box-sizing: border-box;
 }
 
@@ -408,6 +335,76 @@
   font-size: 13px;
 }
 
+.admin-sla-page {
+  width: calc(100% - var(--side-nav-space) - 24px);
+  max-width: 1100px;
+  margin-left: calc(var(--side-nav-space) + 24px);
+  padding: 48px clamp(20px, 4vw, 48px) 64px;
+  min-height: 100vh;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.sla-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.sla-page-header p {
+  margin: 0.5rem 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.sla-configuration-card > h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 20px;
+}
+
+.sla-configuration-card > p {
+  margin: 0.5rem 0 1rem;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.sla-save-message {
+  margin: 0.75rem 0 0;
+  color: #15803d;
+  font-size: 13px;
+}
+
+.sla-configuration-card {
+  max-width: 860px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.06);
+}
+
+.sla-configuration-card .sla-settings-group {
+  margin-top: 1.1rem;
+  padding: 1.25rem;
+  background: #fbfcfe;
+}
+
+.sla-configuration-card input:not([type="checkbox"]) {
+  background: #fff;
+}
+
+.sla-page-header .admin-topbar-title {
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.035em;
+}
+
+.sla-page-header .admin-btn-secondary {
+  min-height: 42px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
 /* =========================================================
    METRICS GRID
    ========================================================= */
@@ -666,6 +663,15 @@
 }
 
 @media (max-width: 700px) {
+  .admin-main-content {
+    padding: 24px 16px calc(120px + var(--safe-bottom));
+  }
+
+  .sla-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .sla-days-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -676,5 +682,22 @@
 
   .sla-holiday-entry .admin-btn-secondary {
     justify-content: center;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .admin-dashboard-wrapper {
+    padding-left: 0;
+  }
+
+  .admin-main-content {
+    padding-bottom: calc(120px + var(--safe-bottom));
+  }
+
+  .admin-sla-page {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    padding-bottom: calc(120px + var(--safe-bottom));
   }
 }

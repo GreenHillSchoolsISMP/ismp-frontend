@@ -62,6 +62,11 @@ const Admindashboard = lazy(() =>
     default: m.Admindashboard,
   }))
 );
+const SlaConfigurationPage = lazy(() =>
+  import('./pages/Admindashboard/Admindashboard').then((m) => ({
+    default: m.SlaConfigurationPage,
+  }))
+);
 
 export default function App() {
   return (
@@ -101,6 +106,7 @@ function StaffApp() {
 
             <Route path="/dashboard" element={<SupervisorDashboard />} />
             <Route path="/admin" element={<Admindashboard />} />
+            <Route path="/sla-configuration" element={<SlaConfigurationPage />} />
             <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
             <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
             <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />

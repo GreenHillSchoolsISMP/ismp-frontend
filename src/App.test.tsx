@@ -65,6 +65,18 @@ describe('App routes', () => {
     expect(document.querySelector('.admin-dashboard-wrapper')).not.toBeNull();
   });
 
+  it('serves SLA configuration as its own page', async () => {
+    renderAt('/sla-configuration');
+
+    expect(
+      await screen.findByRole('heading', { name: 'SLA Configuration' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Back to dashboard' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('sends /login to the staff home', async () => {
     renderAt('/login');
 

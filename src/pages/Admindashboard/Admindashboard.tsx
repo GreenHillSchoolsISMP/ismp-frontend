@@ -1,24 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle,
-  BarChart2,
   Bell,
-  BookOpen,
   ChevronDown,
-  Clock,
   Download,
-  FileText,
-  GitPullRequest,
-  Home,
-  LayoutDashboard,
   Search,
-  Settings as SettingsIcon,
   SlidersHorizontal,
-  Users,
-  Wrench,
 } from 'lucide-react';
-import ismpLogo from '../../assets/ISMPlog.jpeg';
 import './Admindashboard.css';
 
 const SLA_STORAGE_KEY = 'ismp.sla-configuration.v1';
@@ -95,76 +83,9 @@ export const Admindashboard: React.FC = () => {
   const navigate = useNavigate();
   const [incidentFilter, setIncidentFilter] = useState('All');
   const [serviceFilter, setServiceFilter] = useState('All');
-  const [isSlaModalOpen, setIsSlaModalOpen] = useState(false);
 
   return (
     <div className="admin-dashboard-wrapper">
-      
-      {/* SIDEBAR */}
-      <aside className="admin-sidebar">
-        <div className="admin-sidebar-brand">
-          <div 
-            className="admin-brand-logo" 
-            style={{
-              background: 'transparent',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <img 
-              src={ismpLogo} 
-              alt="ISMP Logo" 
-              style={{
-                width: '38px',
-                height: '38px',
-                objectFit: 'cover',
-                borderRadius: '8px'
-              }} 
-            />
-          </div>
-          <span className="admin-brand-title">ISMP</span>
-        </div>
-
-        <nav className="admin-sidebar-nav">
-          <button onClick={() => navigate('/')} className="admin-nav-link">
-            <Home size={18} /> HOME
-          </button>
-          <button onClick={() => navigate('/admin')} className="admin-nav-link active">
-            <LayoutDashboard size={18} /> Dashboard
-          </button>
-          <button onClick={() => navigate('/change-ticket-priority')} className="admin-nav-link">
-            <GitPullRequest size={18} /> Change ticket priority
-          </button>
-          <button onClick={() => navigate('/incidents')} className="admin-nav-link">
-            <AlertTriangle size={18} /> Incidents
-          </button>
-          <button onClick={() => navigate('/request-service')} className="admin-nav-link">
-            <Wrench size={18} /> Service Request
-          </button>
-          <button onClick={() => navigate('/requests')} className="admin-nav-link">
-            <FileText size={18} /> My Requests
-          </button>
-          <button onClick={() => navigate('/reports')} className="admin-nav-link">
-            <BarChart2 size={18} /> Reports
-          </button>
-          <button onClick={() => navigate('/faqs')} className="admin-nav-link">
-            <BookOpen size={18} /> Knowledge Base
-          </button>
-          <button onClick={() => navigate('/team')} className="admin-nav-link">
-            <Users size={18} /> Team
-          </button>
-          <button onClick={() => navigate('/sla-escalations')} className="admin-nav-link">
-            <Clock size={18} /> SLA Escalations
-          </button>
-          <button onClick={() => navigate('/notifications')} className="admin-nav-link">
-            <Bell size={18} /> Notifications
-          </button>
-          <button onClick={() => navigate('/settings')} className="admin-nav-link">
-            <SettingsIcon size={18} /> Settings
-          </button>
-        </nav>
-      </aside>
 
       {/* MAIN CONTENT AREA */}
       <main className="admin-main-content">
@@ -192,7 +113,7 @@ export const Admindashboard: React.FC = () => {
                 <Search size={14} />
                 <input type="text" placeholder="Search incidents, services, or anything..." />
               </div>
-              <button className="admin-btn-secondary" onClick={() => setIsSlaModalOpen(true)}>
+              <button className="admin-btn-secondary" onClick={() => navigate('/sla-configuration')}>
                 <SlidersHorizontal size={14} /> Configure SLA Timers
               </button>
               <button className="admin-btn-secondary">
@@ -293,8 +214,6 @@ export const Admindashboard: React.FC = () => {
 
       </main>
 
-      {/* SLA CONFIGURATION MODAL */}
-      <SlaConfigModal isOpen={isSlaModalOpen} onClose={() => setIsSlaModalOpen(false)} />
     </div>
   );
 };
@@ -360,22 +279,14 @@ const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: s
 
 export default Admindashboard;
 
-const SlaConfigModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
-  const [configuration, setConfiguration] = useState(DEFAULT_SLA_CONFIGURATION);
-  const [storageError, setStorageError] = useState('');
+export const SlaConfigurationPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [initialState] = useState(readSlaConfiguration);
+  const [configuration, setConfiguration] = useState(initialState.configuration);
+  const [storageError, setStorageError] = useState(initialState.error);
   const [holidayName, setHolidayName] = useState('');
   const [holidayDate, setHolidayDate] = useState('');
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const savedState = readSlaConfiguration();
-    setConfiguration(savedState.configuration);
-    setStorageError(savedState.error);
-    setHolidayName('');
-    setHolidayDate('');
-  }, [isOpen]);
-
-  if (!isOpen) return null;
+  const [saveMessage, setSaveMessage] = useState('');
 
   const updateTimer = (priority: keyof SlaConfiguration['timers'], value: string) => {
     setConfiguration((current) => ({
@@ -422,9 +333,10 @@ const SlaConfigModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
     try {
       window.localStorage.setItem(SLA_STORAGE_KEY, JSON.stringify(configuration));
       setStorageError('');
-      onClose();
+      setSaveMessage('SLA settings saved.');
     } catch {
       setStorageError('SLA settings could not be saved. Check browser storage and try again.');
+      setSaveMessage('');
     }
   };
 
@@ -434,30 +346,18 @@ const SlaConfigModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
     !configuration.holidays.some((holiday) => holiday.date === holidayDate);
 
   return (
-    <div
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1rem',
-        background: 'rgba(0, 0, 0, 0.5)',
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="sla-config-title"
-        style={{ width: '100%', maxWidth: '560px', maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem', background: '#fff', borderRadius: '8px' }}
-      >
+    <main className="admin-main-content admin-sla-page">
+      <header className="sla-page-header">
+        <div>
+          <h1 className="admin-topbar-title">SLA Configuration</h1>
+          <p>Set response targets, school working hours, and holidays.</p>
+        </div>
+        <button className="admin-btn-secondary" onClick={() => navigate('/admin')}>
+          Back to dashboard
+        </button>
+      </header>
+      <section className="admin-section-card sla-configuration-card" aria-labelledby="sla-config-title">
         <h2 id="sla-config-title">Configure SLA Timers</h2>
-        <p>Set response targets, school working hours, and holidays.</p>
         <form onSubmit={saveConfiguration}>
           <fieldset className="sla-settings-group">
             <legend>Response targets</legend>
@@ -576,12 +476,12 @@ const SlaConfigModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
           </fieldset>
 
           {storageError && <p className="sla-field-error" role="alert">{storageError}</p>}
+          {saveMessage && <p className="sla-save-message" role="status">{saveMessage}</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.5rem' }}>
-            <button type="button" className="admin-btn-secondary" onClick={onClose}>Cancel</button>
             <button type="submit" className="admin-btn-dark">Save settings</button>
           </div>
         </form>
       </section>
-    </div>
+    </main>
   );
 };
