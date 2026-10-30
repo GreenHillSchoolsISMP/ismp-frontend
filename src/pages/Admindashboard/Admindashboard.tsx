@@ -135,7 +135,6 @@ export const Admindashboard: React.FC = () => {
             <MetricCard title="Cross-Campus Uptime" value="99.94%" />
             <MetricCard title="SLA Compliance Rate" value="94.2%" />
             <MetricCard title="Pending RCA Sign-offs" value="12" />
-            <MetricCard title="Active Procurement" value="Shs 700k" />
           </div>
         </section>
 
@@ -143,11 +142,10 @@ export const Admindashboard: React.FC = () => {
         <section className="admin-controls-card">
           <div className="admin-controls-info">
             <h4>Administrative Controls</h4>
-            <p>Tier 3 management and approval workflows</p>
+            <p>Tier 3 management controls</p>
           </div>
           <div className="admin-controls-actions">
             <button className="admin-btn-dark">Sign-off RCA</button>
-            <button className="admin-btn-primary">Approve Procurement</button>
             <button className="admin-btn-secondary"><SlidersHorizontal size={14} /> All Filters</button>
           </div>
         </section>
