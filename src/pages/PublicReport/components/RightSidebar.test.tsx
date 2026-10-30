@@ -181,14 +181,6 @@ describe('RightSidebar', () => {
     }
   });
 
-  it('links staff to the sign-in page', () => {
-    renderSidebar();
-    expect(screen.getByRole('link', { name: /School staff\?.*Sign in/s })).toHaveAttribute(
-      'href',
-      '/login'
-    );
-  });
-
   it('exposes a close button that reports the close action', async () => {
     const user = userEvent.setup();
     const props = renderSidebar({ open: true });

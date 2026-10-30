@@ -1,8 +1,5 @@
 import type { ReportDraft, ReportField } from './types';
 
-/** Where staff sign in. The public page never uses staff authentication. */
-export const STAFF_SIGN_IN_PATH = '/login';
-
 /** Screens the public page can show. */
 export type PublicScreen = 'start' | 'categories' | 'form' | 'track' | 'settings';
 
