@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -20,6 +20,76 @@ import {
 } from 'lucide-react';
 import ismpLogo from '../../assets/ISMPlog.jpeg';
 import './Admindashboard.css';
+
+const SLA_STORAGE_KEY = 'ismp.sla-configuration.v1';
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const ALL_DAYS = [...WEEKDAYS, 'Saturday', 'Sunday'];
+
+type Holiday = { date: string; name: string };
+type SlaConfiguration = {
+  timers: Record<'P1' | 'P2' | 'P3' | 'P4', string>;
+  workingDays: string[];
+  startTime: string;
+  endTime: string;
+  timeZone: string;
+  holidays: Holiday[];
+};
+
+const DEFAULT_SLA_CONFIGURATION: SlaConfiguration = {
+  timers: { P1: '1', P2: '4', P3: '8', P4: '24' },
+  workingDays: WEEKDAYS,
+  startTime: '08:00',
+  endTime: '17:00',
+  timeZone: 'Africa/Kampala',
+  holidays: [],
+};
+
+const isSlaConfiguration = (value: unknown): value is SlaConfiguration => {
+  if (!value || typeof value !== 'object') return false;
+  const config = value as Partial<SlaConfiguration>;
+  return Boolean(
+    config.timers &&
+      ['P1', 'P2', 'P3', 'P4'].every(
+        (priority) =>
+          typeof config.timers?.[priority as keyof SlaConfiguration['timers']] ===
+          'string'
+      ) &&
+      Array.isArray(config.workingDays) &&
+      config.workingDays.every(
+        (day) => typeof day === 'string' && ALL_DAYS.includes(day)
+      ) &&
+      typeof config.startTime === 'string' &&
+      typeof config.endTime === 'string' &&
+      config.timeZone === 'Africa/Kampala' &&
+      Array.isArray(config.holidays) &&
+      config.holidays.every(
+        (holiday) =>
+          holiday &&
+          typeof holiday.date === 'string' &&
+          typeof holiday.name === 'string'
+      )
+  );
+};
+
+const readSlaConfiguration = (): { configuration: SlaConfiguration; error: string } => {
+  try {
+    const saved = window.localStorage.getItem(SLA_STORAGE_KEY);
+    if (!saved) return { configuration: DEFAULT_SLA_CONFIGURATION, error: '' };
+    const parsed: unknown = JSON.parse(saved);
+    if (!isSlaConfiguration(parsed)) {
+      return {
+        configuration: DEFAULT_SLA_CONFIGURATION,
+        error: 'Saved SLA settings are invalid. Review and save the settings again.',
+      };
+    }
+    return { configuration: parsed, error: '' };
+  } catch {
+    return {
+      configuration: DEFAULT_SLA_CONFIGURATION,
+      error: 'Saved SLA settings could not be read. Review and save the settings again.',
+    };
+  }
+};
 
 export const Admindashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -291,9 +361,77 @@ const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: s
 export default Admindashboard;
 
 const SlaConfigModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
-  const [timers, setTimers] = useState({ P1: '1', P2: '4', P3: '8', P4: '24' });
+  const [configuration, setConfiguration] = useState(DEFAULT_SLA_CONFIGURATION);
+  const [storageError, setStorageError] = useState('');
+  const [holidayName, setHolidayName] = useState('');
+  const [holidayDate, setHolidayDate] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const savedState = readSlaConfiguration();
+    setConfiguration(savedState.configuration);
+    setStorageError(savedState.error);
+    setHolidayName('');
+    setHolidayDate('');
+  }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const updateTimer = (priority: keyof SlaConfiguration['timers'], value: string) => {
+    setConfiguration((current) => ({
+      ...current,
+      timers: { ...current.timers, [priority]: value },
+    }));
+  };
+
+  const toggleWorkingDay = (day: string) => {
+    setConfiguration((current) => ({
+      ...current,
+      workingDays: current.workingDays.includes(day)
+        ? current.workingDays.filter((workingDay) => workingDay !== day)
+        : ALL_DAYS.filter(
+            (workingDay) =>
+              workingDay === day || current.workingDays.includes(workingDay)
+          ),
+    }));
+  };
+
+  const addHoliday = () => {
+    const name = holidayName.trim();
+    if (!name || !holidayDate) return;
+    setConfiguration((current) => ({
+      ...current,
+      holidays: [...current.holidays, { date: holidayDate, name }].sort((a, b) =>
+        a.date.localeCompare(b.date)
+      ),
+    }));
+    setHolidayName('');
+    setHolidayDate('');
+  };
+
+  const saveConfiguration = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (configuration.workingDays.length === 0) {
+      setStorageError('Select at least one working day.');
+      return;
+    }
+    if (configuration.startTime >= configuration.endTime) {
+      setStorageError('End time must be later than start time.');
+      return;
+    }
+    try {
+      window.localStorage.setItem(SLA_STORAGE_KEY, JSON.stringify(configuration));
+      setStorageError('');
+      onClose();
+    } catch {
+      setStorageError('SLA settings could not be saved. Check browser storage and try again.');
+    }
+  };
+
+  const canAddHoliday =
+    holidayName.trim().length > 0 &&
+    holidayDate.length > 0 &&
+    !configuration.holidays.some((holiday) => holiday.date === holidayDate);
 
   return (
     <div
@@ -316,27 +454,131 @@ const SlaConfigModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
         role="dialog"
         aria-modal="true"
         aria-labelledby="sla-config-title"
-        style={{ width: '100%', maxWidth: '420px', padding: '1.5rem', background: '#fff', borderRadius: '8px' }}
+        style={{ width: '100%', maxWidth: '560px', maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem', background: '#fff', borderRadius: '8px' }}
       >
         <h2 id="sla-config-title">Configure SLA Timers</h2>
-        <p>Set response targets in hours for each priority.</p>
-        <form onSubmit={(event) => { event.preventDefault(); onClose(); }}>
+        <p>Set response targets, school working hours, and holidays.</p>
+        <form onSubmit={saveConfiguration}>
+          <fieldset className="sla-settings-group">
+            <legend>Response targets</legend>
           {(['P1', 'P2', 'P3', 'P4'] as const).map((priority) => (
-            <label key={priority} style={{ display: 'flex', justifyContent: 'space-between', margin: '0.75rem 0' }}>
-              {priority} response time (hours)
-              <input
-                type="number"
-                min="1"
-                required
-                value={timers[priority]}
-                onChange={(event) => setTimers({ ...timers, [priority]: event.target.value })}
-                style={{ width: '5rem' }}
-              />
-            </label>
+              <label className="sla-inline-field" key={priority}>
+                {priority} response time (hours)
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={configuration.timers[priority]}
+                  onChange={(event) => updateTimer(priority, event.target.value)}
+                />
+              </label>
           ))}
+          </fieldset>
+
+          <fieldset className="sla-settings-group">
+            <legend>School working hours</legend>
+            <p className="sla-field-help">SLA time is counted only on selected days and within these hours.</p>
+            <div className="sla-days-grid">
+              {ALL_DAYS.map((day) => (
+                <label key={day}>
+                  <input
+                    type="checkbox"
+                    checked={configuration.workingDays.includes(day)}
+                    onChange={() => toggleWorkingDay(day)}
+                  />
+                  {day}
+                </label>
+              ))}
+            </div>
+            <div className="sla-hours-grid">
+              <label>
+                Start time
+                <input
+                  type="time"
+                  required
+                  value={configuration.startTime}
+                  onChange={(event) =>
+                    setConfiguration({ ...configuration, startTime: event.target.value })
+                  }
+                />
+              </label>
+              <label>
+                End time
+                <input
+                  type="time"
+                  required
+                  value={configuration.endTime}
+                  onChange={(event) =>
+                    setConfiguration({ ...configuration, endTime: event.target.value })
+                  }
+                />
+              </label>
+            </div>
+            <p className="sla-timezone">
+              Time zone: {configuration.timeZone} (East Africa Time, UTC+03:00)
+            </p>
+          </fieldset>
+
+          <fieldset className="sla-settings-group">
+            <legend>Holidays</legend>
+            <p className="sla-field-help">Tickets are not measured against SLA targets on listed dates.</p>
+            <div className="sla-holiday-entry">
+              <label>
+                Holiday name
+                <input
+                  type="text"
+                  value={holidayName}
+                  onChange={(event) => setHolidayName(event.target.value)}
+                  placeholder="e.g. Independence Day"
+                />
+              </label>
+              <label>
+                Date
+                <input
+                  type="date"
+                  value={holidayDate}
+                  onChange={(event) => setHolidayDate(event.target.value)}
+                />
+              </label>
+              <button type="button" className="admin-btn-secondary" disabled={!canAddHoliday} onClick={addHoliday}>
+                Add holiday
+              </button>
+            </div>
+            {holidayDate && configuration.holidays.some((holiday) => holiday.date === holidayDate) && (
+              <p className="sla-field-error" role="alert">A holiday is already set for this date.</p>
+            )}
+            {configuration.holidays.length > 0 ? (
+              <ul className="sla-holiday-list">
+                {configuration.holidays.map((holiday) => (
+                  <li key={holiday.date}>
+                    <span>{holiday.name} — {holiday.date}</span>
+                    <button
+                      type="button"
+                      className="sla-remove-holiday"
+                      aria-label={`Remove ${holiday.name}`}
+                      onClick={() =>
+                        setConfiguration({
+                          ...configuration,
+                          holidays: configuration.holidays.filter(
+                            (item) => item.date !== holiday.date
+                          ),
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="sla-field-help">No holidays added.</p>
+            )}
+          </fieldset>
+
+          {storageError && <p className="sla-field-error" role="alert">{storageError}</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.5rem' }}>
-            <button type="button" onClick={onClose}>Cancel</button>
-            <button type="submit">Save</button>
+            <button type="button" className="admin-btn-secondary" onClick={onClose}>Cancel</button>
+            <button type="submit" className="admin-btn-dark">Save settings</button>
           </div>
         </form>
       </section>

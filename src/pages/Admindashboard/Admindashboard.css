@@ -276,6 +276,138 @@
   background: #dbeafe;
 }
 
+.admin-btn-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.sla-settings-group {
+  margin: 1.25rem 0 0;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.sla-settings-group legend {
+  padding: 0 0.35rem;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sla-inline-field,
+.sla-hours-grid label,
+.sla-holiday-entry label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.65rem 0;
+  color: #334155;
+  font-size: 13px;
+}
+
+.sla-inline-field input {
+  width: 5rem;
+}
+
+.sla-settings-group input:not([type="checkbox"]) {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #0f172a;
+  font: inherit;
+}
+
+.sla-field-help,
+.sla-timezone {
+  margin: 0.35rem 0 0.75rem;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.sla-days-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.sla-days-grid label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #334155;
+  font-size: 13px;
+}
+
+.sla-hours-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.9rem;
+}
+
+.sla-hours-grid input {
+  width: 8rem;
+}
+
+.sla-timezone {
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+  color: #334155;
+}
+
+.sla-holiday-entry {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.sla-holiday-entry label {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.sla-holiday-entry input {
+  width: 100%;
+}
+
+.sla-holiday-list {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sla-holiday-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid #f1f5f9;
+  color: #334155;
+  font-size: 13px;
+}
+
+.sla-remove-holiday {
+  border: 0;
+  background: transparent;
+  color: #b91c1c;
+  cursor: pointer;
+  font: inherit;
+}
+
+.sla-field-error {
+  margin: 0.75rem 0 0;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
 /* =========================================================
    METRICS GRID
    ========================================================= */
@@ -531,4 +663,18 @@
 
 .admin-table-footer a:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .sla-days-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sla-holiday-entry {
+    grid-template-columns: 1fr;
+  }
+
+  .sla-holiday-entry .admin-btn-secondary {
+    justify-content: center;
+  }
 }
