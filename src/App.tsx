@@ -34,6 +34,11 @@ const SupervisorDashboard = lazy(() =>
     default: m.SupervisorDashboard,
   }))
 );
+const CampusActionOfficer = lazy(() =>
+  import('./pages/CampusActionOfficer').then((m) => ({
+    default: m.CampusActionOfficer,
+  }))
+);
 const Incidents = lazy(() =>
   import('./pages/Incidents/Incidents').then((m) => ({ default: m.Incidents }))
 );
@@ -106,6 +111,8 @@ function StaffApp() {
             <Route path="/staff" element={<Home />} />
 
             <Route path="/dashboard" element={<SupervisorDashboard />} />
+            <Route path="/officer" element={<CampusActionOfficer />} />
+            <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
             <Route path="/admin" element={<Admindashboard />} />
             <Route path="/sla-configuration" element={<SlaConfigurationPage />} />
             <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />

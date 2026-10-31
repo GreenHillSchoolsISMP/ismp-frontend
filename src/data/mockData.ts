@@ -140,3 +140,58 @@ export const RECENT_TICKETS: RecentTicket[] = [
     reportedBy: 'Ruth A.',
   },
 ];
+
+/**
+ * The signed-in Campus Action Officer until the profile carries these. Maps to
+ * a technician so the supervisor screens show the same name.
+ */
+export const CURRENT_OFFICER = {
+  ...TECHNICIANS[0],
+  campus: DEFAULT_CAMPUS,
+  department: 'ICT',
+};
+
+/** Tickets routed to campus departments; each officer sees their own slice. */
+export const CAMPUS_QUEUE_TICKETS: RecentTicket[] = [
+  // Tickets already under way belong to someone; the rest await acceptance.
+  ...RECENT_TICKETS.map((ticket) =>
+    ticket.id === 'INC-1019'
+      ? { ...ticket, assigneeId: TECHNICIANS[1].id }
+      : ticket.id === 'INC-1022'
+        ? { ...ticket, assigneeId: TECHNICIANS[0].id }
+        : ticket
+  ),
+  {
+    id: 'INC-1030',
+    title: 'Printer in the staff room shows paper jam',
+    description: 'The staff room printer reports a paper jam but nothing is stuck in the tray.',
+    department: 'ICT',
+    priority: 'Medium',
+    status: 'Pending',
+    campus: DEFAULT_CAMPUS,
+    reportedOn: '40m ago',
+    reportedBy: 'Ms. Namatovu',
+  },
+  {
+    id: 'INC-1031',
+    title: 'New teacher needs a school email account',
+    description: 'A newly hired teacher starts Monday and needs an email account and timetable system login.',
+    department: 'ICT',
+    priority: 'Medium',
+    status: 'Pending',
+    campus: DEFAULT_CAMPUS,
+    reportedOn: '2h ago',
+    reportedBy: 'HR Office',
+  },
+  {
+    id: 'INC-1032',
+    title: 'Boundary gate camera offline',
+    description: 'The camera covering the boundary gate has no feed.',
+    department: 'Security',
+    priority: 'High',
+    status: 'Pending',
+    campus: DEFAULT_CAMPUS,
+    reportedOn: '3h ago',
+    reportedBy: 'Guard Post 1',
+  },
+];
