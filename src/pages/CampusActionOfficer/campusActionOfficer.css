@@ -1,0 +1,182 @@
+/* Only what the shared gh-* dashboard styles do not already cover. */
+.co-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.co-error {
+  margin: 0;
+  color: var(--red-text);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.co-field {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 12px;
+}
+
+.co-field label {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.co-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.co-tabs .gh-btn-outline.selected {
+  color: var(--navy);
+  border-color: var(--navy);
+  background: var(--blue-bg);
+}
+
+.gh-btn-primary svg,
+.gh-btn-outline svg {
+  vertical-align: -2px;
+}
+
+.co-resolution {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--green);
+  border-radius: 6px;
+  background: #ECFDF5;
+}
+
+.co-resolution h4 {
+  margin: 0 0 6px;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.co-resolution p {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.co-visibility {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* Internal work notes: tinted so they never read as part of the public thread. */
+.co-notes {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px dashed var(--orange);
+  border-radius: 6px;
+  background: #FFFBEB;
+}
+
+.co-notes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.co-notes-head h4 {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.co-internal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--orange-bg);
+  color: var(--orange-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.co-note-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.co-note-list li {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.co-note-list strong {
+  color: var(--text);
+  font-size: 11px;
+}
+
+.co-note-list p {
+  margin: 5px 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.co-note-list time {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.co-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 12px;
+  border: 1px solid var(--navy);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--navy);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+
+.co-back svg {
+  transition: transform 0.15s;
+}
+
+.co-back:hover {
+  background: var(--navy);
+  color: #fff;
+}
+
+.co-back:hover svg {
+  transform: translateX(-3px);
+}
+
+.co-back:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
