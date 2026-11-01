@@ -327,3 +327,15 @@
   .gh-dashboard:has(.co-page) .gh-user-text { display: none; }
   .co-back { padding: 7px 12px 7px 10px; }
 }
+
+/* Compact rail: run the full height of the page instead of ending after the icons. */
+@media (max-width: 900px) {
+  .gh-dashboard:has(.co-page) .gh-sidebar {
+    align-self: stretch;
+    position: relative;
+    top: auto;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
