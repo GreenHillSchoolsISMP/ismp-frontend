@@ -35,6 +35,16 @@ describe('Campus Action Officer queue', () => {
     expect(screen.queryByTestId('officer-row-INC-1032')).not.toBeInTheDocument();
   });
 
+  it('shows a workload-balanced resolver recommendation and its reason on the queue', async () => {
+    await renderAt('/officer');
+
+    const row = screen.getByTestId('officer-row-INC-1020');
+    expect(within(row).getByText('Sharon M.')).toBeInTheDocument();
+    expect(within(row).getByText('Suggested')).toBeInTheDocument();
+    expect(within(row).getByText(/Lowest active workload \(0 tickets\) in .* · ICT/))
+      .toBeInTheDocument();
+  });
+
   it('lets the officer assign an unassigned ticket to themselves', async () => {
     await renderAt('/officer');
 
@@ -133,6 +143,11 @@ describe('Status controls', () => {
   it('offers Assign to me, and no status buttons, on an unassigned ticket', async () => {
     await renderAt('/officer/tickets/INC-1020');
 
+    expect(screen.getByTestId('ticket-resolver-INC-1020')).toHaveTextContent('Sharon M.');
+    expect(screen.getByTestId('ticket-resolver-INC-1020')).toHaveTextContent('Suggested');
+    expect(screen.getByTestId('ticket-routing-reason-INC-1020')).toHaveTextContent(
+      /Lowest active workload \(0 tickets\) in .* · ICT\./
+    );
     expect(screen.getByTestId('assign-INC-1020')).toBeInTheDocument();
     expect(screen.queryByTestId('accept-INC-1020')).not.toBeInTheDocument();
     expect(screen.queryByTestId('status-INC-1020-resolved')).not.toBeInTheDocument();

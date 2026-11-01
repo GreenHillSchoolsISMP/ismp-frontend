@@ -21,6 +21,7 @@ import { CAMPUS_QUEUE_TICKETS, CURRENT_OFFICER, TECHNICIANS } from '../../data/m
 import type { Priority, RecentTicketStatus } from '../../types';
 import { addTicketCommunication, useTicketCommunications } from '../../utils/ticketCommunications';
 import { saveTicketProgress, useTicketProgress, withProgress, type OfficerTicket } from '../../utils/ticketProgress';
+import { routeCampusTickets } from '../../utils/ticketRouting';
 import { addWorkNote, useWorkNotes } from '../../utils/workNotes';
 import { DEFAULT_STATUS_MESSAGE, statusClass } from './officerStatus';
 import { TicketWorkPage } from './TicketWorkPage';
@@ -62,9 +63,14 @@ function reportedAt(ticket: OfficerTicket): number | null {
   return -amount * secondsPerUnit;
 }
 
-function compareTickets(a: OfficerTicket, b: OfficerTicket, key: SortKey): number {
-  const assigneeA = TECHNICIANS.find((technician) => technician.id === a.assigneeId)?.name ?? 'Unassigned';
-  const assigneeB = TECHNICIANS.find((technician) => technician.id === b.assigneeId)?.name ?? 'Unassigned';
+function compareTickets(
+  a: OfficerTicket,
+  b: OfficerTicket,
+  key: SortKey,
+  routing: ReturnType<typeof routeCampusTickets>
+): number {
+  const assigneeA = routing.get(a.id)?.resolverName ?? 'Unassigned';
+  const assigneeB = routing.get(b.id)?.resolverName ?? 'Unassigned';
   switch (key) {
     case 'id':
       return a.id.localeCompare(b.id);
@@ -145,6 +151,7 @@ export const CampusActionOfficer = () => {
       ).map((ticket) => withProgress(ticket, progress)),
     [progress]
   );
+  const routing = useMemo(() => routeCampusTickets(queue, TECHNICIANS), [queue]);
 
   const backToQueue = () => navigate('/officer');
 
@@ -154,7 +161,10 @@ export const CampusActionOfficer = () => {
       return;
     }
     try {
-      saveTicketProgress(ticket, { assigneeId: CURRENT_OFFICER.id });
+      saveTicketProgress(ticket, {
+        assigneeId: CURRENT_OFFICER.id,
+        routingReason: `Self-assigned by ${CURRENT_OFFICER.name} from the ${ticket.campus} · ${ticket.department} queue.`,
+      });
       addTicketCommunication({
         ticketId: ticket.id,
         author: 'Campus Action Officer',
@@ -222,6 +232,7 @@ export const CampusActionOfficer = () => {
     return (
       <TicketWorkPage
         ticket={queue.find((ticket) => ticket.id === ticketId) ?? null}
+        routing={routing.get(ticketId) ?? null}
         officerId={CURRENT_OFFICER.id}
         updates={communications.filter((entry) => entry.ticketId === ticketId)}
         notes={workNotes.filter((note) => note.ticketId === ticketId)}
@@ -252,7 +263,7 @@ export const CampusActionOfficer = () => {
           filters.assignee !== 'unassigned' &&
           ticket.assigneeId !== filters.assignee
         ) return false;
-        const assignee = TECHNICIANS.find((technician) => technician.id === ticket.assigneeId)?.name ?? 'Unassigned';
+        const resolver = routing.get(ticket.id)?.resolverName ?? 'Unassigned';
         const searchable = [
           ticket.id,
           ticket.title,
@@ -260,15 +271,15 @@ export const CampusActionOfficer = () => {
           ticket.reportedBy,
           ticket.status,
           ticket.priority,
-          assignee,
+          resolver,
         ].join(' ').toLowerCase();
         return words.every((word) => searchable.includes(word));
       })
       .sort((a, b) => {
-        const comparison = compareTickets(a, b, sort.key);
+        const comparison = compareTickets(a, b, sort.key, routing);
         return (sort.direction === 'asc' ? comparison : -comparison) || a.id.localeCompare(b.id);
       });
-  }, [filters, sort, visibleQueue]);
+  }, [filters, routing, sort, visibleQueue]);
   const openTicket = (id: string) => navigate(`/officer/tickets/${encodeURIComponent(id)}`);
   const canAccept = can('ticket:self-assign');
   const updateFilter = <K extends keyof QueueFilters>(key: K, value: QueueFilters[K]) => {
@@ -431,7 +442,7 @@ export const CampusActionOfficer = () => {
                 {sortHeader('status', 'Status')}
                 {sortHeader('reportedBy', 'Reported By')}
                 {sortHeader('reportedOn', 'Reported On')}
-                {sortHeader('assignee', 'Assignee')}
+                {sortHeader('assignee', 'Resolver')}
                 <th>Actions</th>
               </tr>
             </thead>
@@ -459,7 +470,12 @@ export const CampusActionOfficer = () => {
                   <td className="gh-reporter">{ticket.reportedBy}</td>
                   <td className="gh-muted">{ticket.reportedOn}</td>
                   <td className="gh-assignee">
-                    {TECHNICIANS.find((t) => t.id === ticket.assigneeId)?.name ?? 'Unassigned'}
+                    <strong>{routing.get(ticket.id)?.resolverName ?? 'No eligible resolver'}</strong>
+                    <span className="co-routing-state">
+                      {routing.get(ticket.id)?.state === 'Suggested' ? 'Suggested' :
+                        routing.get(ticket.id)?.state === 'Assigned' ? 'Assigned' : 'Unassigned'}
+                    </span>
+                    <small className="co-routing-reason">{routing.get(ticket.id)?.reason}</small>
                   </td>
                   <td className="gh-row-actions">
                     {canAccept && !ticket.assigneeId && (
