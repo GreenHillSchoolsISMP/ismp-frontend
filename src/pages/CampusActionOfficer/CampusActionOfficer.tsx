@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { CircleCheck, Hand, Inbox, Pause, Play, type LucideIcon } from 'lucide-react';
+import {
+  CircleCheck,
+  Hand,
+  Inbox,
+  Pause,
+  Play,
+  UserRoundPlus,
+  type LucideIcon,
+} from 'lucide-react';
 import './campusActionOfficer.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
@@ -18,8 +26,8 @@ type QueueView = 'all' | 'unassigned' | 'mine' | 'resolved';
 
 const VIEWS: { key: QueueView; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'unassigned', label: 'Awaiting acceptance' },
-  { key: 'mine', label: 'My tickets' },
+  { key: 'unassigned', label: 'Unassigned' },
+  { key: 'mine', label: 'My Tickets' },
   { key: 'resolved', label: 'Resolved' },
 ];
 
@@ -54,8 +62,8 @@ const StatTile = ({ title, value, icon: Icon, tone }: StatTileProps) => (
 
 /**
  * Level 2 workspace: the Campus Action Officer's department queue for their
- * campus, where they accept tickets, move them between In Progress, Pending
- * and Resolved, and keep internal work notes.
+ * campus, where they assign and accept tickets, move them between In Progress,
+ * Pending and Resolved, and keep internal work notes.
  */
 export const CampusActionOfficer = () => {
   const can = useCan();
@@ -79,9 +87,33 @@ export const CampusActionOfficer = () => {
 
   const backToQueue = () => navigate('/officer');
 
+  const assignToMe = (ticket: OfficerTicket) => {
+    if (ticket.assigneeId) {
+      pushToast('This ticket is already assigned.', 'error');
+      return;
+    }
+    try {
+      saveTicketProgress(ticket, { assigneeId: CURRENT_OFFICER.id });
+      addTicketCommunication({
+        ticketId: ticket.id,
+        author: 'Campus Action Officer',
+        type: 'action',
+        action: 'Ticket assigned',
+        message: `${CURRENT_OFFICER.name} assigned this ticket to themselves.`,
+      });
+      pushToast(`${ticket.id} assigned to you`, 'success');
+    } catch (error) {
+      pushToast(errorMessage(error, 'Could not assign this ticket.'), 'error');
+    }
+  };
+
   const accept = (ticket: OfficerTicket) => {
     try {
-      saveTicketProgress(ticket, { assigneeId: CURRENT_OFFICER.id, status: 'In Progress' });
+      if (ticket.assigneeId !== CURRENT_OFFICER.id || ticket.status !== 'Pending') {
+        pushToast('Only tickets assigned to you and awaiting acceptance can be accepted.', 'error');
+        return;
+      }
+      saveTicketProgress(ticket, { status: 'In Progress' });
       addTicketCommunication({
         ticketId: ticket.id,
         author: 'Campus Action Officer',
@@ -137,6 +169,7 @@ export const CampusActionOfficer = () => {
         canUpdateStatus={can('ticket:update-status')}
         canAddNotes={can('ticket:work-notes')}
         onBack={backToQueue}
+        onAssignToMe={assignToMe}
         onAccept={accept}
         onUpdate={updateStatus}
         onAddNote={addNote}
@@ -159,7 +192,7 @@ export const CampusActionOfficer = () => {
       </div>
 
       <div className="gh-metrics">
-        <StatTile title="Awaiting acceptance" value={count('unassigned')} icon={Inbox} tone="rose" />
+        <StatTile title="Unassigned" value={count('unassigned')} icon={Inbox} tone="rose" />
         <StatTile
           title="In progress"
           value={queue.filter((t) => t.assigneeId === CURRENT_OFFICER.id && t.status === 'In Progress').length}
@@ -237,13 +270,26 @@ export const CampusActionOfficer = () => {
                       <button
                         type="button"
                         className="gh-btn-primary"
-                        data-testid={`queue-accept-${ticket.id}`}
-                        aria-label={`Accept ticket ${ticket.id}`}
-                        onClick={() => accept(ticket)}
+                        data-testid={`queue-assign-${ticket.id}`}
+                        aria-label={`Assign ticket ${ticket.id} to me`}
+                        onClick={() => assignToMe(ticket)}
                       >
-                        <Hand size={13} aria-hidden="true" /> Accept
+                        <UserRoundPlus size={13} aria-hidden="true" /> Assign to me
                       </button>
                     )}
+                    {canAccept &&
+                      ticket.assigneeId === CURRENT_OFFICER.id &&
+                      ticket.status === 'Pending' && (
+                        <button
+                          type="button"
+                          className="gh-btn-primary"
+                          data-testid={`queue-accept-${ticket.id}`}
+                          aria-label={`Accept ticket ${ticket.id}`}
+                          onClick={() => accept(ticket)}
+                        >
+                          <Hand size={13} aria-hidden="true" /> Accept
+                        </button>
+                      )}
                     <button
                       type="button"
                       className="gh-btn-outline"

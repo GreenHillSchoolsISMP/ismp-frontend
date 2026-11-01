@@ -20,6 +20,7 @@ interface TicketWorkPageProps {
   canUpdateStatus: boolean;
   canAddNotes: boolean;
   onBack: () => void;
+  onAssignToMe: (ticket: OfficerTicket) => void;
   onAccept: (ticket: OfficerTicket) => void;
   onUpdate: (ticket: OfficerTicket, status: RecentTicketStatus, message: string) => void;
   onAddNote: (ticket: OfficerTicket, body: string) => boolean;
@@ -35,6 +36,7 @@ export const TicketWorkPage = ({
   canUpdateStatus,
   canAddNotes,
   onBack,
+  onAssignToMe,
   onAccept,
   onUpdate,
   onAddNote,
@@ -112,6 +114,7 @@ export const TicketWorkPage = ({
           heldByMe={ticket.assigneeId === officerId}
           canAccept={canAccept}
           canUpdateStatus={canUpdateStatus}
+          onAssignToMe={() => onAssignToMe(ticket)}
           onAccept={() => onAccept(ticket)}
           onUpdate={(status, message) => onUpdate(ticket, status, message)}
         />

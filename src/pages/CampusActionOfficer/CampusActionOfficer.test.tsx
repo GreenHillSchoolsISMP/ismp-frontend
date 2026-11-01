@@ -35,14 +35,27 @@ describe('Campus Action Officer queue', () => {
     expect(screen.queryByTestId('officer-row-INC-1032')).not.toBeInTheDocument();
   });
 
-  it('lets the officer accept a ticket from the queue', async () => {
+  it('lets the officer assign an unassigned ticket to themselves', async () => {
     await renderAt('/officer');
 
     expect(screen.getByTestId('officer-status-INC-1020')).toHaveTextContent('Pending');
-    fireEvent.click(screen.getByTestId('queue-accept-INC-1020'));
+    fireEvent.click(screen.getByTestId('queue-assign-INC-1020'));
 
-    expect(screen.getByTestId('officer-status-INC-1020')).toHaveTextContent('In Progress');
-    expect(screen.queryByTestId('queue-accept-INC-1020')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('queue-view-mine'));
+    expect(screen.getByTestId('officer-row-INC-1020')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-row-INC-1030')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-status-INC-1020')).toHaveTextContent('Pending');
+    expect(screen.queryByTestId('queue-assign-INC-1020')).not.toBeInTheDocument();
+  });
+
+  it('lets the officer accept a ticket already assigned to them', async () => {
+    await renderAt('/officer');
+
+    expect(screen.getByTestId('officer-status-INC-1030')).toHaveTextContent('Pending');
+    fireEvent.click(screen.getByTestId('queue-accept-INC-1030'));
+
+    expect(screen.getByTestId('officer-status-INC-1030')).toHaveTextContent('In Progress');
+    expect(screen.queryByTestId('queue-accept-INC-1030')).not.toBeInTheDocument();
   });
 
   it('filters to tickets awaiting acceptance', async () => {
@@ -56,16 +69,26 @@ describe('Campus Action Officer queue', () => {
 });
 
 describe('Status controls', () => {
-  it('offers Accept, and no status buttons, on an unassigned ticket', async () => {
+  it('offers Assign to me, and no status buttons, on an unassigned ticket', async () => {
     await renderAt('/officer/tickets/INC-1020');
 
-    expect(screen.getByTestId('accept-INC-1020')).toBeInTheDocument();
+    expect(screen.getByTestId('assign-INC-1020')).toBeInTheDocument();
+    expect(screen.queryByTestId('accept-INC-1020')).not.toBeInTheDocument();
     expect(screen.queryByTestId('status-INC-1020-resolved')).not.toBeInTheDocument();
   });
 
-  it('shows only the permitted statuses other than the current one', async () => {
+  it('offers Accept after the officer assigns the ticket to themselves', async () => {
     await renderAt('/officer/tickets/INC-1020');
+    fireEvent.click(screen.getByTestId('assign-INC-1020'));
+
+    expect(screen.getByTestId('ticket-status')).toHaveTextContent('Pending');
     fireEvent.click(screen.getByTestId('accept-INC-1020'));
+    expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress');
+  });
+
+  it('shows only the permitted statuses other than the current one after acceptance', async () => {
+    await renderAt('/officer/tickets/INC-1030');
+    fireEvent.click(screen.getByTestId('accept-INC-1030'));
 
     const group = screen.getByRole('group', { name: 'Set status' });
     expect(within(group).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
@@ -82,18 +105,18 @@ describe('Status controls', () => {
   });
 
   it('requires a resolution summary before resolving', async () => {
-    await renderAt('/officer/tickets/INC-1020');
-    fireEvent.click(screen.getByTestId('accept-INC-1020'));
-    fireEvent.click(screen.getByTestId('status-INC-1020-resolved'));
-    fireEvent.click(screen.getByTestId('status-submit-INC-1020'));
+    await renderAt('/officer/tickets/INC-1030');
+    fireEvent.click(screen.getByTestId('accept-INC-1030'));
+    fireEvent.click(screen.getByTestId('status-INC-1030-resolved'));
+    fireEvent.click(screen.getByTestId('status-submit-INC-1030'));
 
     expect(screen.getByRole('alert')).toHaveTextContent(/at least 10 characters/i);
     expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress');
 
-    fireEvent.change(screen.getByTestId('status-message-INC-1020'), {
+    fireEvent.change(screen.getByTestId('status-message-INC-1030'), {
       target: { value: 'Re-seated the network cable and rebooted the PC.' },
     });
-    fireEvent.click(screen.getByTestId('status-submit-INC-1020'));
+    fireEvent.click(screen.getByTestId('status-submit-INC-1030'));
 
     expect(screen.getByTestId('ticket-status')).toHaveTextContent('Resolved');
     expect(screen.getByTestId('resolution-summary')).toHaveTextContent(
@@ -102,8 +125,8 @@ describe('Status controls', () => {
   });
 
   it('publishes progress to the requester-visible updates', async () => {
-    await renderAt('/officer/tickets/INC-1020');
-    fireEvent.click(screen.getByTestId('accept-INC-1020'));
+    await renderAt('/officer/tickets/INC-1030');
+    fireEvent.click(screen.getByTestId('accept-INC-1030'));
 
     const updates = screen.getByRole('region', { name: 'Progress updates' });
     expect(updates).toHaveTextContent('Ticket accepted');
@@ -117,6 +140,7 @@ describe('Work notes', () => {
 
     const panel = screen.getByTestId('work-notes');
     expect(within(panel).getByText('Internal')).toBeInTheDocument();
+    expect(screen.getByTestId('work-note-input-INC-1020')).not.toHaveAttribute('placeholder');
 
     fireEvent.change(screen.getByTestId('work-note-input-INC-1020'), {
       target: { value: 'Switch port 14 flapping, replaced patch lead.' },

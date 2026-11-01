@@ -171,6 +171,7 @@ export const CAMPUS_QUEUE_TICKETS: RecentTicket[] = [
     campus: DEFAULT_CAMPUS,
     reportedOn: '40m ago',
     reportedBy: 'Ms. Namatovu',
+    assigneeId: TECHNICIANS[0].id,
   },
   {
     id: 'INC-1031',
