@@ -307,31 +307,6 @@
   margin: 2px 0 0;
 }
 
-.pr-staff {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 12px 14px 16px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 13px;
-  text-decoration: none;
-}
-
-.pr-staff b {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #fff;
-}
-
-.pr-staff:hover {
-  background: rgba(255, 255, 255, 0.11);
-}
-
 .pr-scrim {
   position: fixed;
   inset: 0;
