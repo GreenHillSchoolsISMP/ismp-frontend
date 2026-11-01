@@ -47,6 +47,7 @@ export const TicketWorkPage = ({
   if (!ticket) {
     return (
       <DashboardLayout title="Ticket not found" subtitle="Campus Action Officer | Action queue">
+        <div className="co-page" />
         <div className="gh-card">
           <p className="gh-empty">This ticket is not in your campus department queue.</p>
           <button type="button" className="co-back" onClick={onBack}>
@@ -63,6 +64,7 @@ export const TicketWorkPage = ({
 
   return (
     <DashboardLayout title="Ticket details" subtitle="Campus Action Officer | Ticket view">
+      <div className="co-page" />
       <div className="gh-section-head">
         <h2>Ticket details</h2>
         <button type="button" className="co-back" onClick={onBack}>

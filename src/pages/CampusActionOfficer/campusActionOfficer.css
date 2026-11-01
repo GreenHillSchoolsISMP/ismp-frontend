@@ -246,3 +246,96 @@
   outline: 2px solid var(--navy);
   outline-offset: 2px;
 }
+
+/* ============================== RESPONSIVE ==============================
+   Desktop (above 1024px) is untouched. Everything below is scoped to pages
+   that render .co-page, so the other dashboards sharing gh-* are unaffected. */
+.co-page { display: none; }
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .gh-dashboard:has(.co-page) .gh-content { padding: 24px; }
+  .gh-dashboard:has(.co-page) .gh-topbar { padding: 14px 24px; gap: 12px; flex-wrap: wrap; }
+}
+
+/* Large phone / small tablet */
+@media (max-width: 768px) {
+  .gh-dashboard:has(.co-page) .gh-content { padding: 16px; }
+  .gh-dashboard:has(.co-page) .gh-topbar { padding: 12px 16px; }
+  .gh-dashboard:has(.co-page) .gh-topbar-actions { width: 100%; flex-wrap: wrap; gap: 10px; }
+  .gh-dashboard:has(.co-page) .gh-search { flex: 1 1 140px; width: auto; min-width: 0; }
+
+  .gh-dashboard:has(.co-page) .gh-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .gh-dashboard:has(.co-page) .gh-metric { padding: 14px; }
+
+  .gh-dashboard:has(.co-page) .gh-card { padding: 16px; }
+  .co-queue-filters { margin: 0 -16px 14px; }
+  .gh-dashboard:has(.co-page) .gh-toolbar-row > .gh-select { flex: 1 1 130px; min-width: 0; }
+
+  .gh-dashboard:has(.co-page) .gh-section-head,
+  .gh-dashboard:has(.co-page) .gh-table-head { flex-wrap: wrap; gap: 8px; }
+
+  /* A 900px-wide table is unusable on a phone; stack each ticket as a card. */
+  .gh-dashboard:has(.co-page) .gh-table { min-width: 0; display: block; }
+  .gh-dashboard:has(.co-page) .gh-table thead { display: none; }
+  .gh-dashboard:has(.co-page) .gh-table tbody { display: grid; gap: 12px; }
+  .gh-dashboard:has(.co-page) .gh-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .gh-dashboard:has(.co-page) .gh-table tbody td,
+  .gh-dashboard:has(.co-page) .gh-table tbody td:first-child,
+  .gh-dashboard:has(.co-page) .gh-table tbody td:last-child {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .gh-dashboard:has(.co-page) .gh-table tbody td:nth-child(2) { grid-column: 1 / -1; min-width: 0; }
+  .gh-dashboard:has(.co-page) .gh-table tbody td:nth-child(7) { grid-column: 1 / -1; }
+  .gh-dashboard:has(.co-page) .gh-table tbody td.gh-row-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .co-routing-reason { max-width: none; }
+
+  .gh-dashboard:has(.co-page) .gh-modal-grid { grid-template-columns: 1fr; }
+}
+
+/* Phone: the icon rail shrinks so the content gets the width. */
+@media (max-width: 520px) {
+  .gh-dashboard:has(.co-page) .gh-sidebar {
+    width: 56px;
+    flex: 0 0 56px;
+    margin: 4px 0 4px 4px;
+    padding: 12px 4px 8px;
+  }
+  .gh-dashboard:has(.co-page) .gh-sidebar-logo { width: 36px; height: 36px; }
+  .gh-dashboard:has(.co-page) .gh-sidebar-item { padding: 10px 4px; }
+  .gh-dashboard:has(.co-page) .gh-content { padding: 12px; }
+  .gh-dashboard:has(.co-page) .gh-card { padding: 12px; }
+  .co-queue-filters { margin: 0 -12px 14px; }
+  .gh-dashboard:has(.co-page) .gh-metrics { gap: 8px; }
+  .gh-dashboard:has(.co-page) .gh-table tbody tr { grid-template-columns: 1fr; }
+  .gh-dashboard:has(.co-page) .gh-user-text { display: none; }
+  .co-back { padding: 7px 12px 7px 10px; }
+}
+
+/* Compact rail: run the full height of the page instead of ending after the icons. */
+@media (max-width: 900px) {
+  .gh-dashboard:has(.co-page) .gh-sidebar {
+    align-self: stretch;
+    position: relative;
+    top: auto;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+  }
+}

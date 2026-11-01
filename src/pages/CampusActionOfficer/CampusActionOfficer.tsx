@@ -322,6 +322,7 @@ export const CampusActionOfficer = () => {
       title="Action Queue"
       subtitle={`Campus Action Officer | ${CURRENT_OFFICER.campus} · ${CURRENT_OFFICER.department}`}
     >
+      <div className="co-page" />
       <div className="gh-section-head">
         <h2>Your campus department queue</h2>
       </div>
