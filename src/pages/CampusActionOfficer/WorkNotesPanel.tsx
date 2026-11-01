@@ -41,7 +41,6 @@ export const WorkNotesPanel = ({ ticketId, notes, canAdd, onAdd }: WorkNotesPane
             data-testid={`work-note-input-${ticketId}`}
             rows={3}
             value={body}
-            placeholder="Error codes, devices checked, commands run, parts needed..."
             onChange={(event) => setBody(event.currentTarget.value)}
           />
           <button

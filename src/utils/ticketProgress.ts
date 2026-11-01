@@ -10,6 +10,7 @@ export interface TicketProgress {
   ticketId: string;
   status: RecentTicketStatus;
   assigneeId?: string;
+  routingReason?: string;
   /** Shown to the requester once the ticket is resolved. */
   resolutionSummary?: string;
   updatedAt: string;
@@ -22,6 +23,7 @@ const isProgress = (value: unknown): value is TicketProgress =>
   typeof value.ticketId === 'string' &&
   STATUSES.includes(value.status as RecentTicketStatus) &&
   (value.assigneeId === undefined || typeof value.assigneeId === 'string') &&
+  (value.routingReason === undefined || typeof value.routingReason === 'string') &&
   (value.resolutionSummary === undefined ||
     typeof value.resolutionSummary === 'string') &&
   typeof value.updatedAt === 'string';
@@ -47,7 +49,10 @@ export function saveTicketProgress(
   store.save([...all.filter((entry) => entry.ticketId !== ticket.id), next]);
 }
 
-export type OfficerTicket = RecentTicket & { resolutionSummary?: string };
+export type OfficerTicket = RecentTicket & {
+  resolutionSummary?: string;
+  routingReason?: string;
+};
 
 /** Layers the officer's changes over a ticket. */
 export function withProgress(
@@ -60,6 +65,7 @@ export function withProgress(
     ...ticket,
     status: entry.status,
     assigneeId: entry.assigneeId,
+    routingReason: entry.routingReason,
     resolutionSummary: entry.resolutionSummary,
   };
 }

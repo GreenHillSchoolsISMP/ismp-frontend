@@ -4,6 +4,7 @@ import { ToastStack } from '../../components/ToastStack';
 import { TECHNICIANS } from '../../data/mockData';
 import type { RecentTicketStatus, Toast } from '../../types';
 import type { OfficerTicket } from '../../utils/ticketProgress';
+import type { TicketRoutingSummary } from '../../utils/ticketRouting';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 import type { WorkNote } from '../../utils/workNotes';
 import { statusClass } from './officerStatus';
@@ -12,6 +13,7 @@ import { WorkNotesPanel } from './WorkNotesPanel';
 
 interface TicketWorkPageProps {
   ticket: OfficerTicket | null;
+  routing: TicketRoutingSummary | null;
   officerId: string;
   updates: TicketCommunication[];
   notes: WorkNote[];
@@ -20,6 +22,7 @@ interface TicketWorkPageProps {
   canUpdateStatus: boolean;
   canAddNotes: boolean;
   onBack: () => void;
+  onAssignToMe: (ticket: OfficerTicket) => void;
   onAccept: (ticket: OfficerTicket) => void;
   onUpdate: (ticket: OfficerTicket, status: RecentTicketStatus, message: string) => void;
   onAddNote: (ticket: OfficerTicket, body: string) => boolean;
@@ -27,6 +30,7 @@ interface TicketWorkPageProps {
 
 export const TicketWorkPage = ({
   ticket,
+  routing,
   officerId,
   updates,
   notes,
@@ -35,6 +39,7 @@ export const TicketWorkPage = ({
   canUpdateStatus,
   canAddNotes,
   onBack,
+  onAssignToMe,
   onAccept,
   onUpdate,
   onAddNote,
@@ -89,7 +94,19 @@ export const TicketWorkPage = ({
           </div>
           <div><dt>Reported By</dt><dd>{ticket.reportedBy}</dd></div>
           <div><dt>Reported On</dt><dd>{ticket.reportedOn}</dd></div>
-          <div><dt>Assignee</dt><dd>{assigneeName ?? 'Unassigned'}</dd></div>
+          <div>
+            <dt>Assigned or suggested resolver</dt>
+            <dd data-testid={`ticket-resolver-${ticket.id}`}>
+              {routing?.resolverName ?? assigneeName ?? 'No eligible resolver'}
+              {routing && <span className={`co-routing-state ${routing.state.toLowerCase()}`}>{routing.state}</span>}
+            </dd>
+          </div>
+          <div className="co-routing-reason-field">
+            <dt>Routing reason</dt>
+            <dd data-testid={`ticket-routing-reason-${ticket.id}`}>
+              {routing?.reason ?? 'No eligible resolver is available for this ticket.'}
+            </dd>
+          </div>
         </dl>
 
         <section className="gh-ticket-description" aria-label="Ticket description">
@@ -112,6 +129,7 @@ export const TicketWorkPage = ({
           heldByMe={ticket.assigneeId === officerId}
           canAccept={canAccept}
           canUpdateStatus={canUpdateStatus}
+          onAssignToMe={() => onAssignToMe(ticket)}
           onAccept={() => onAccept(ticket)}
           onUpdate={(status, message) => onUpdate(ticket, status, message)}
         />

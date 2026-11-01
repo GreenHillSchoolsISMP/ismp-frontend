@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -8,81 +8,32 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import './Admindashboard.css';
-
-const SLA_STORAGE_KEY = 'ismp.sla-configuration.v1';
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-const ALL_DAYS = [...WEEKDAYS, 'Saturday', 'Sunday'];
-
-type Holiday = { date: string; name: string };
-type SlaConfiguration = {
-  timers: Record<'P1' | 'P2' | 'P3' | 'P4', string>;
-  workingDays: string[];
-  startTime: string;
-  endTime: string;
-  timeZone: string;
-  holidays: Holiday[];
-};
-
-const DEFAULT_SLA_CONFIGURATION: SlaConfiguration = {
-  timers: { P1: '1', P2: '4', P3: '8', P4: '24' },
-  workingDays: WEEKDAYS,
-  startTime: '08:00',
-  endTime: '17:00',
-  timeZone: 'Africa/Kampala',
-  holidays: [],
-};
-
-const isSlaConfiguration = (value: unknown): value is SlaConfiguration => {
-  if (!value || typeof value !== 'object') return false;
-  const config = value as Partial<SlaConfiguration>;
-  return Boolean(
-    config.timers &&
-      ['P1', 'P2', 'P3', 'P4'].every(
-        (priority) =>
-          typeof config.timers?.[priority as keyof SlaConfiguration['timers']] ===
-          'string'
-      ) &&
-      Array.isArray(config.workingDays) &&
-      config.workingDays.every(
-        (day) => typeof day === 'string' && ALL_DAYS.includes(day)
-      ) &&
-      typeof config.startTime === 'string' &&
-      typeof config.endTime === 'string' &&
-      config.timeZone === 'Africa/Kampala' &&
-      Array.isArray(config.holidays) &&
-      config.holidays.every(
-        (holiday) =>
-          holiday &&
-          typeof holiday.date === 'string' &&
-          typeof holiday.name === 'string'
-      )
-  );
-};
-
-const readSlaConfiguration = (): { configuration: SlaConfiguration; error: string } => {
-  try {
-    const saved = window.localStorage.getItem(SLA_STORAGE_KEY);
-    if (!saved) return { configuration: DEFAULT_SLA_CONFIGURATION, error: '' };
-    const parsed: unknown = JSON.parse(saved);
-    if (!isSlaConfiguration(parsed)) {
-      return {
-        configuration: DEFAULT_SLA_CONFIGURATION,
-        error: 'Saved SLA settings are invalid. Review and save the settings again.',
-      };
-    }
-    return { configuration: parsed, error: '' };
-  } catch {
-    return {
-      configuration: DEFAULT_SLA_CONFIGURATION,
-      error: 'Saved SLA settings could not be read. Review and save the settings again.',
-    };
-  }
-};
+import { CAMPUS_QUEUE_TICKETS, TECHNICIANS } from '../../data/mockData';
+import { escalationForTicket, useTicketEscalations } from '../../utils/ticketEscalations';
+import { useTicketProgress, withProgress } from '../../utils/ticketProgress';
+import {
+  ALL_DAYS,
+  readSlaConfiguration,
+  saveSlaConfiguration,
+  type SlaConfiguration,
+} from '../../utils/slaConfiguration';
 
 export const Admindashboard: React.FC = () => {
   const navigate = useNavigate();
   const [incidentFilter, setIncidentFilter] = useState('All');
   const [serviceFilter, setServiceFilter] = useState('All');
+  const progress = useTicketProgress();
+  const tickets = useMemo(
+    () => CAMPUS_QUEUE_TICKETS.map((ticket) => withProgress(ticket, progress)),
+    [progress]
+  );
+  const { escalations, error: escalationError } = useTicketEscalations(tickets);
+  const activeEscalations = escalationError
+    ? []
+    : tickets.filter((ticket) => {
+        const escalation = escalationForTicket(ticket.id, escalations);
+        return ticket.status !== 'Resolved' && (escalation?.currentTier ?? 0) > 0;
+      });
 
   return (
     <div className="admin-dashboard-wrapper">
@@ -127,6 +78,79 @@ export const Admindashboard: React.FC = () => {
             <MetricCard title="SLA Compliance Rate" value="94.2%" />
             <MetricCard title="Pending RCA Sign-offs" value="12" />
           </div>
+        </section>
+
+        <section className="admin-table-card" aria-labelledby="automatic-escalations-title">
+          <div className="admin-table-header">
+            <div>
+              <h3 id="automatic-escalations-title">Active automatic escalations</h3>
+              <p className="admin-escalation-policy">
+                Unresolved tickets advance at 1×, 2× and 3× their configured SLA target during school working hours.
+              </p>
+            </div>
+            <span className="admin-escalation-count" data-testid="admin-escalation-count">
+              {activeEscalations.length} active
+            </span>
+          </div>
+
+          {escalationError && <p className="sla-field-error" role="alert">{escalationError}</p>}
+
+          {activeEscalations.length > 0 ? (
+            <div className="admin-table-responsive">
+              <table className="admin-data-table">
+                <thead>
+                  <tr>
+                    <th>Ticket</th>
+                    <th>Department</th>
+                    <th>Campus</th>
+                    <th>Owner</th>
+                    <th>Current tier</th>
+                    <th>Escalation history</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeEscalations.map((ticket) => {
+                    const escalation = escalationForTicket(ticket.id, escalations);
+                    if (!escalation) return null;
+                    const latest = escalation.history.at(-1);
+                    const owner = TECHNICIANS.find((technician) => technician.id === ticket.assigneeId)?.name
+                      ?? 'Unassigned';
+                    return (
+                      <tr key={ticket.id} data-testid={`admin-escalation-row-${ticket.id}`}>
+                        <td>
+                          <button
+                            type="button"
+                            className="admin-escalation-ticket"
+                            data-testid={`admin-escalation-open-${ticket.id}`}
+                            onClick={() => navigate(`/dashboard/tickets/${encodeURIComponent(ticket.id)}`, {
+                              state: { tickets },
+                            })}
+                          >
+                            <strong>{ticket.id}</strong>
+                            <span>{ticket.title}</span>
+                          </button>
+                        </td>
+                        <td>{ticket.department}</td>
+                        <td>{ticket.campus}</td>
+                        <td>{owner}</td>
+                        <td><span className={`admin-tier-badge tier-${escalation.currentTier}`}>Tier {escalation.currentTier}</span></td>
+                        <td>
+                          {escalation.history.length} {escalation.history.length === 1 ? 'event' : 'events'}
+                          {latest && <small>{new Date(latest.occurredAt).toLocaleString()}</small>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="admin-escalation-empty">
+              {escalationError
+                ? 'Escalations are unavailable until the SLA settings issue is resolved.'
+                : 'No unresolved tickets have passed their SLA target.'}
+            </p>
+          )}
         </section>
 
         {/* ADMINISTRATIVE CONTROLS */}
@@ -331,7 +355,7 @@ export const SlaConfigurationPage: React.FC = () => {
       return;
     }
     try {
-      window.localStorage.setItem(SLA_STORAGE_KEY, JSON.stringify(configuration));
+      saveSlaConfiguration(configuration);
       setStorageError('');
       setSaveMessage('SLA settings saved.');
     } catch {

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, CircleCheck, Hand, Pause, Play } from 'lucide-react';
+import { Check, CircleCheck, Hand, Pause, Play, UserRoundPlus } from 'lucide-react';
 import type { RecentTicketStatus } from '../../types';
 import { MIN_RESOLUTION_SUMMARY, OFFICER_STATUSES } from './officerStatus';
 
@@ -13,14 +13,13 @@ interface StatusControlsProps {
   heldByMe: boolean;
   canAccept: boolean;
   canUpdateStatus: boolean;
+  onAssignToMe: () => void;
   onAccept: () => void;
   onUpdate: (status: RecentTicketStatus, message: string) => void;
 }
 
 /**
- * Offers only what the officer may do right now: accept an unassigned ticket,
- * then move it between In Progress, Pending and Resolved. Resolving needs a
- * summary, which the requester reads.
+ * Offers the next ownership or status action available to this officer.
  */
 export const StatusControls = ({
   ticketId,
@@ -29,6 +28,7 @@ export const StatusControls = ({
   heldByMe,
   canAccept,
   canUpdateStatus,
+  onAssignToMe,
   onAccept,
   onUpdate,
 }: StatusControlsProps) => {
@@ -56,7 +56,25 @@ export const StatusControls = ({
   if (!assigneeName) {
     body = canAccept ? (
       <>
-        <p className="co-hint">Nobody is working on this ticket yet.</p>
+        <p className="co-hint">Nobody is assigned to this ticket yet.</p>
+        <button
+          type="button"
+          className="gh-btn-primary"
+          data-testid={`assign-${ticketId}`}
+          onClick={onAssignToMe}
+        >
+          <UserRoundPlus size={14} aria-hidden="true" /> Assign to me
+        </button>
+      </>
+    ) : (
+      <p className="co-hint">This ticket is waiting to be assigned.</p>
+    );
+  } else if (!heldByMe) {
+    body = <p className="co-hint">{assigneeName} is working on this ticket.</p>;
+  } else if (status === 'Pending') {
+    body = canAccept ? (
+      <>
+        <p className="co-hint">This ticket is assigned to you and is waiting to be accepted.</p>
         <button
           type="button"
           className="gh-btn-primary"
@@ -69,8 +87,6 @@ export const StatusControls = ({
     ) : (
       <p className="co-hint">This ticket is waiting to be accepted.</p>
     );
-  } else if (!heldByMe) {
-    body = <p className="co-hint">{assigneeName} is working on this ticket.</p>;
   } else if (!canUpdateStatus) {
     body = <p className="co-hint">You do not have permission to change the status.</p>;
   } else {
