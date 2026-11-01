@@ -33,6 +33,7 @@ export interface RecentTicket {
   status: RecentTicketStatus;
   reportedBy: string;
   reportedOn: string;
+  createdAt?: string;
   assigneeId?: string;
   escalated?: boolean;
 }

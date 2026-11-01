@@ -116,6 +116,85 @@
   margin-bottom: 20px;
 }
 
+.admin-escalation-policy {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.admin-escalation-count {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-escalation-ticket {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-escalation-ticket strong {
+  color: #0f172a;
+}
+
+.admin-escalation-ticket:hover strong,
+.admin-escalation-ticket:focus-visible strong {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.admin-escalation-ticket:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.admin-tier-badge {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-tier-badge.tier-1 {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.admin-tier-badge.tier-2 {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.admin-tier-badge.tier-3 {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.admin-table-card .admin-data-table td small {
+  display: block;
+  margin-top: 4px;
+  color: #64748b;
+}
+
+.admin-escalation-empty {
+  margin: 0;
+  padding: 18px 0 4px;
+  color: #64748b;
+  font-size: 13px;
+}
+
 .admin-section-header h3,
 .admin-table-header h3 {
   font-size: 16px;

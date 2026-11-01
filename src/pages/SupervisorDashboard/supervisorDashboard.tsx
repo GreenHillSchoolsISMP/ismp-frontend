@@ -17,6 +17,12 @@ import {
   addTicketCommunication,
   useTicketCommunications,
 } from '../../utils/ticketCommunications';
+import {
+  escalateTicketToTier3,
+  escalationForTicket,
+  useTicketEscalations,
+} from '../../utils/ticketEscalations';
+import { useTicketProgress, withProgress } from '../../utils/ticketProgress';
 import type { Incident, Priority, RecentTicket, TransferRequest } from '../../types';
 import {
   DEFAULT_CAMPUS,
@@ -38,6 +44,12 @@ export const SupervisorDashboard: React.FC = () => {
   const [tickets, setTickets] = useState<RecentTicket[]>(
     () => routeState?.tickets ?? RECENT_TICKETS
   );
+  const ticketProgress = useTicketProgress();
+  const currentTickets = React.useMemo(
+    () => tickets.map((ticket) => withProgress(ticket, ticketProgress)),
+    [ticketProgress, tickets]
+  );
+  const { escalations, error: escalationError } = useTicketEscalations(currentTickets);
   const { toasts, pushToast } = useToasts();
   const ticketCommunications = useTicketCommunications();
   const ticketMovements = useTicketMovements();
@@ -46,7 +58,7 @@ export const SupervisorDashboard: React.FC = () => {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedTechnicians, setSelectedTechnicians] = useState<Record<string, string>>({});
   const viewing = incidents.find((i) => i.id === incidentId) ?? null;
-  const viewingTicket = tickets.find((ticket) => ticket.id === ticketId) ?? null;
+  const viewingTicket = currentTickets.find((ticket) => ticket.id === ticketId) ?? null;
   const unassignedIncidents = incidents.filter((incident) => !incident.assigneeId);
 
   const openIncident = (id: string) => {
@@ -190,6 +202,17 @@ export const SupervisorDashboard: React.FC = () => {
   };
 
   const handleTicketEscalate = (id: string) => {
+    const ticket = tickets.find((item) => item.id === id);
+    if (!ticket) return;
+    try {
+      escalateTicketToTier3(ticket, 'Manually escalated by a supervisor.');
+    } catch (error) {
+      pushToast(
+        error instanceof Error ? error.message : 'Could not escalate this ticket.',
+        'error'
+      );
+      return;
+    }
     setTickets((prev) =>
       prev.map((t) => (t.id === id ? { ...t, escalated: true } : t))
     );
@@ -281,6 +304,8 @@ export const SupervisorDashboard: React.FC = () => {
     return (
       <RecentTicketDetailsPage
         ticket={viewingTicket}
+        escalation={escalationForTicket(ticketId, escalations)}
+        escalationError={escalationError}
         comments={ticketCommunications.filter((entry) => entry.ticketId === ticketId)}
         comment={ticketActionComment}
         setComment={setTicketActionComment}
@@ -338,7 +363,7 @@ export const SupervisorDashboard: React.FC = () => {
           />
 
           <RecentTicketsTable
-            tickets={tickets}
+            tickets={currentTickets}
             onView={openRecentTicket}
           />
 
