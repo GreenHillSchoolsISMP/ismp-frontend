@@ -40,6 +40,34 @@
   background: var(--blue-bg);
 }
 
+.co-queue-filters {
+  margin: 0 -20px 14px;
+}
+
+.co-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.co-sort:hover,
+.co-sort:focus-visible {
+  color: var(--navy);
+}
+
+.co-sort:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
+}
+
 .gh-btn-primary svg,
 .gh-btn-outline svg {
   vertical-align: -2px;

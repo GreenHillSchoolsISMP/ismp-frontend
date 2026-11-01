@@ -66,6 +66,67 @@ describe('Campus Action Officer queue', () => {
     expect(screen.getByTestId('officer-row-INC-1020')).toBeInTheDocument();
     expect(screen.queryByTestId('officer-row-INC-1019')).not.toBeInTheDocument();
   });
+
+  it('filters the queue by search, status, priority, and assignee', async () => {
+    await renderAt('/officer');
+
+    fireEvent.change(screen.getByTestId('queue-filter-search'), {
+      target: { value: 'printer' },
+    });
+    expect(screen.getByTestId('officer-row-INC-1030')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-INC-1020')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('queue-filter-clear'));
+    fireEvent.change(screen.getByTestId('queue-filter-status'), {
+      target: { value: 'Pending' },
+    });
+    fireEvent.change(screen.getByTestId('queue-filter-priority'), {
+      target: { value: 'High' },
+    });
+    expect(screen.getByTestId('officer-row-INC-1020')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-INC-1030')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('queue-filter-clear'));
+    fireEvent.change(screen.getByTestId('queue-filter-assignee'), {
+      target: { value: 'unassigned' },
+    });
+    expect(screen.getByTestId('officer-row-INC-1020')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-row-INC-1031')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-INC-1030')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('queue-filter-assignee'), {
+      target: { value: 't1' },
+    });
+    expect(screen.getByTestId('officer-row-INC-1022')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-row-INC-1030')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-INC-1020')).not.toBeInTheDocument();
+  });
+
+  it('sorts tickets by a selected column in either direction', async () => {
+    await renderAt('/officer');
+
+    const idHeader = screen.getByTestId('queue-sort-id').closest('th');
+    expect(idHeader).toHaveAttribute('aria-sort', 'ascending');
+    fireEvent.click(screen.getByTestId('queue-sort-id'));
+    expect(idHeader).toHaveAttribute('aria-sort', 'descending');
+
+    const ids = screen.getAllByTestId(/^officer-row-/).map((row) =>
+      within(row).getByText(/^INC-/).textContent
+    );
+    expect(ids[0]).toBe('INC-1031');
+    expect(ids.at(-1)).toBe('INC-1019');
+  });
+
+  it('sorts relative report times chronologically', async () => {
+    await renderAt('/officer');
+    fireEvent.click(screen.getByTestId('queue-sort-reportedOn'));
+
+    const ids = screen.getAllByTestId(/^officer-row-/).map((row) =>
+      within(row).getByText(/^INC-/).textContent
+    );
+    expect(ids[0]).toBe('INC-1022');
+    expect(ids.at(-1)).toBe('INC-1030');
+  });
 });
 
 describe('Status controls', () => {
