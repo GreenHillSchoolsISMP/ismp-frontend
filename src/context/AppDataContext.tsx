@@ -23,7 +23,11 @@ import type { BinTicketDto, NotificationDto } from '../api/types';
 /* -------------------------------------------------------------------------- */
 
 export type TicketKind = 'incident' | 'service';
-export type TicketStatus = 'Received' | 'In Progress' | 'Resolved';
+export type TicketStatus =
+  | 'Received'
+  | 'In Progress'
+  | 'On Hold'
+  | 'Resolved';
 
 /** Metadata for a file that was attached to the submitted form. */
 export interface TicketAttachment {
@@ -181,15 +185,24 @@ const BIN_KEY = 'ismp.bin';
 
 /**
  * The backend uses its own status vocabulary (`OPEN`, `IN_PROGRESS`,
- * `PENDING`, `RESOLVED`, `CLOSED`); the UI renders three friendlier stages.
+ * `PENDING`, `RESOLVED`, `CLOSED`); the UI renders four friendlier stages.
+ * A pending ticket is waiting on someone, so it shows as on hold.
  */
 export function mapTicketStatus(raw: string): TicketStatus {
-  switch (raw) {
+  switch (raw.trim().toUpperCase().replace(/[\s-]+/g, '_')) {
     case 'RESOLVED':
     case 'CLOSED':
+    case 'COMPLETED':
       return 'Resolved';
-    case 'IN_PROGRESS':
     case 'PENDING':
+    case 'ON_HOLD':
+    case 'HOLD':
+    case 'AWAITING_INFO':
+    case 'PENDING_PARTS':
+      return 'On Hold';
+    case 'IN_PROGRESS':
+    case 'ASSIGNED':
+    case 'IN_REVIEW':
       return 'In Progress';
     default:
       return 'Received';
