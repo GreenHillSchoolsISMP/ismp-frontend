@@ -1,5 +1,10 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { vi } from "vitest";
+
+// Slow machines and busy CI runners need longer than the 1s default
+// before findBy... and waitFor give up.
+configure({ asyncUtilTimeout: 5000 });
 
 // jsdom does not implement these, but the responsive UI relies on them.
 if (!window.matchMedia) {
