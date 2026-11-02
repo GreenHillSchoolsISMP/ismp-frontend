@@ -474,36 +474,40 @@ export function TicketTracker({
               </section>
             ) : null}
 
-            <section className="tt-card">
-              <h3 className="tt-card-title">Assigned to</h3>
-              {assignee ? (
-                <div className="tt-person">
-                  {isStaff ? <PersonAvatar person={assignee} /> : null}
-                  <div className="tt-person-body">
-                    <p className="tt-person-name">
-                      {isStaff ? assignee.name : firstName(assignee.name)}
-                    </p>
-                    {assignee.role ? (
-                      <p className="tt-person-meta">{assignee.role}</p>
-                    ) : null}
-                    {isStaff && assignee.department ? (
-                      <p className="tt-person-meta">{assignee.department}</p>
+            {/* The public data has no assignee at all, so the card is left out
+                rather than claiming nobody is working on the ticket. */}
+            {isStaff || assignee ? (
+              <section className="tt-card">
+                <h3 className="tt-card-title">Assigned to</h3>
+                {assignee ? (
+                  <div className="tt-person">
+                    {isStaff ? <PersonAvatar person={assignee} /> : null}
+                    <div className="tt-person-body">
+                      <p className="tt-person-name">
+                        {isStaff ? assignee.name : firstName(assignee.name)}
+                      </p>
+                      {assignee.role ? (
+                        <p className="tt-person-meta">{assignee.role}</p>
+                      ) : null}
+                      {isStaff && assignee.department ? (
+                        <p className="tt-person-meta">{assignee.department}</p>
+                      ) : null}
+                    </div>
+                    {isStaff && onMessageAssignee ? (
+                      <button
+                        type="button"
+                        className="tt-btn tt-btn--quiet"
+                        onClick={() => onMessageAssignee(assignee)}
+                      >
+                        Message
+                      </button>
                     ) : null}
                   </div>
-                  {isStaff && onMessageAssignee ? (
-                    <button
-                      type="button"
-                      className="tt-btn tt-btn--quiet"
-                      onClick={() => onMessageAssignee(assignee)}
-                    >
-                      Message
-                    </button>
-                  ) : null}
-                </div>
-              ) : (
-                <p className="tt-empty">Not yet assigned</p>
-              )}
-            </section>
+                ) : (
+                  <p className="tt-empty">Not yet assigned</p>
+                )}
+              </section>
+            ) : null}
 
             {isStaff && ticket.reportedBy ? (
               <section className="tt-card">

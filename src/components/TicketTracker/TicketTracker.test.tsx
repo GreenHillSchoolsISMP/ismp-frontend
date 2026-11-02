@@ -338,9 +338,11 @@ describe('TicketTracker public variant', () => {
     expect(screen.queryByText('Facilities team')).toBeNull();
   });
 
-  it('says when nobody is assigned yet', () => {
+  it('leaves the assignee card out when the public data has no assignee', () => {
     render(<TicketTracker variant="public" ticket={view()} />);
-    expect(screen.getByText('Not yet assigned')).toBeInTheDocument();
+
+    expect(screen.queryByText('Assigned to')).toBeNull();
+    expect(screen.queryByText('Not yet assigned')).toBeNull();
   });
 
   it('offers updates but never an attachments tab', () => {
