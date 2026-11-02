@@ -15,6 +15,7 @@ import { apiClient } from '../../api/client';
 import type { ServiceCategoryDto } from '../../api/types';
 import { toRequestError } from './apiErrors';
 import {
+  initialsOf,
   mapPriority as mapPrioritySafe,
   mapStatus as mapStatusSafe,
   normalizeTicket,
@@ -147,6 +148,10 @@ interface RawTrackedIncident {
   category_name?: string | null;
   campus_name?: string | null;
   last_updated: string;
+  /** Public flag: false while no officer has accepted the ticket. */
+  is_assigned?: boolean | null;
+  /** First name of the officer, only sent to the requester or queue staff. */
+  assigned_to_name?: string | null;
 }
 
 /**
@@ -157,7 +162,8 @@ interface RawTrackedIncident {
 function normalizeTrackedIncident(raw: RawTrackedIncident): Ticket {
   const status = mapStatusSafe(raw.status);
   const updatedAt = raw.last_updated;
-  const team = raw.department_name?.trim() || 'Service desk';
+  const department = raw.department_name?.trim();
+  const officer = raw.assigned_to_name?.trim();
 
   return {
     id: raw.ticket_number,
@@ -169,11 +175,11 @@ function normalizeTrackedIncident(raw: RawTrackedIncident): Ticket {
     priority: mapPrioritySafe(raw.priority ?? raw.sla),
     requestedAt: updatedAt,
     lastUpdatedAt: updatedAt,
-    assignee: {
-      name: team,
-      initials: 'SD',
-      team,
-    },
+    assignee: officer
+      ? { name: officer, initials: initialsOf(officer), team: department }
+      : undefined,
+    isAssigned:
+      typeof raw.is_assigned === 'boolean' ? raw.is_assigned : undefined,
     requester: {
       name: 'You',
       email: '',
@@ -189,6 +195,7 @@ function normalizeTrackedIncident(raw: RawTrackedIncident): Ticket {
         note: raw.progress_message,
       },
     ],
+    // Tracking reports no attachment count, so the count stays unknown.
     attachments: [],
   };
 }
