@@ -1,4 +1,5 @@
 // import React from 'react';
+import Callback from './pages/Callback';
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -87,6 +88,7 @@ export default function App() {
 
       {/* Sign in lives in the auth front end, so /login leaves the same way. */}
       <Route path="/login" element={<SignInRedirect />} />
+      <Route path="/callback" element={<Callback />} />
 
       <Route path="*" element={<StaffApp />} />
     </Routes>

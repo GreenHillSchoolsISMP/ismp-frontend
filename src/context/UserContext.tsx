@@ -8,6 +8,12 @@ import React, {
   useState,
 } from 'react';
 import {
+  AUTH_LOGIN_URL,
+  ISMP_SYSTEM_NAME,
+  fetchAuthStatus,
+  type AuthUser,
+} from '../api/auth';
+import {
   changePassword as changePasswordRequest,
   fetchProfile,
   fetchProfileSessions,
@@ -23,9 +29,6 @@ import type {
 } from '../api/types';
 import { permissionsFor, type Permission } from '../utils/permissions';
 
-const STORAGE_KEY = 'ismp.user';
-const SESSION_KEY = 'ismp.session';
-
 export interface UserProfile {
   fullName: string;
   username: string;
@@ -38,17 +41,28 @@ export interface UserProfile {
   avatar: string;
 }
 
+/** Empty on purpose: the signed-in user always comes from central auth. */
 const DEFAULT_PROFILE: UserProfile = {
-  fullName: 'Okello John',
-  username: 'okello.john',
-  email: 'okello.john@greenhill.edu',
-  phone: '+256 72 000 0000',
+  fullName: '',
+  username: '',
+  email: '',
+  phone: '',
   campus: '',
   department: '',
-  role: 'Staff',
-  bio: 'Front office coordinator at GreenHill Schools.',
+  role: '',
+  bio: '',
   avatar: '',
 };
+
+/** What central auth is the authority on: who the person is and their role. */
+function identityFromAuth(user: AuthUser): Partial<UserProfile> {
+  return {
+    fullName: user.name,
+    email: user.email,
+    username: user.email.split('@')[0],
+    role: user.role,
+  };
+}
 
 /**
  * The profile stores campus and department by **name** everywhere in the UI,
@@ -74,11 +88,10 @@ interface UserContextValue {
   isSaving: boolean;
   /** Set when the last backend call failed; the local data stays usable. */
   syncError: string | null;
-  /**
-   * Whether a user is currently signed in. Profile data survives a sign out —
-   * this flag only controls whether the identity is rendered.
-   */
+  /** Whether central auth says a user is currently signed in. */
   isLoggedIn: boolean;
+  /** True until auth has answered "who is signed in?". */
+  isAuthChecking: boolean;
   updateProfile: (patch: Partial<UserProfile>) => void;
   replaceProfile: (next: UserProfile) => void;
   resetProfile: () => void;
@@ -100,18 +113,6 @@ interface UserContextValue {
 }
 
 const UserContext = createContext<UserContextValue | undefined>(undefined);
-
-function readStoredProfile(): UserProfile {
-  if (typeof window === 'undefined') return DEFAULT_PROFILE;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PROFILE;
-    const parsed = JSON.parse(raw) as Partial<UserProfile>;
-    return { ...DEFAULT_PROFILE, ...parsed };
-  } catch {
-    return DEFAULT_PROFILE;
-  }
-}
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -159,49 +160,59 @@ function messageFor(error: unknown, fallback: string): string {
   return typeof detail === 'string' ? detail : fallback;
 }
 
-function readStoredSession(): boolean {
-  if (typeof window === 'undefined') return true;
-  try {
-    return window.localStorage.getItem(SESSION_KEY) !== 'signed-out';
-  } catch {
-    return true;
-  }
-}
-
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [profile, setProfile] = useState<UserProfile>(readStoredProfile);
+  const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [dto, setDto] = useState<ProfileDto | null>(null);
   const [sessions, setSessions] = useState<UserSessionDto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(readStoredSession);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
   /**
    * Local edits (campus/department defaults, a freshly picked avatar) must not
    * be clobbered by the next backend read, so they are remembered here.
    */
   const localEdits = useRef<Partial<UserProfile>>({});
+  /** Name, email and role given by central auth. Always wins over the ISMP backend. */
+  const authIdentity = useRef<Partial<UserProfile>>({});
 
+  // Ask central auth who is signed in. No one signed in → go to sign-in.
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-    } catch {
-      /* ignore storage failures */
-    }
-  }, [profile]);
+    let cancelled = false;
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        SESSION_KEY,
-        isLoggedIn ? 'signed-in' : 'signed-out'
-      );
-    } catch {
-      /* ignore storage failures */
+    async function checkAuth() {
+      const status = await fetchAuthStatus();
+      if (cancelled) return;
+
+      if (status.state === 'signed-out') {
+        window.location.replace(AUTH_LOGIN_URL);
+        return;
+      }
+      if (status.state === 'unreachable') {
+        setIsLoggedIn(false);
+        setSyncError('Could not reach the sign-in service. Please try again.');
+        setIsAuthChecking(false);
+        return;
+      }
+      if (!status.user.authorized_systems.includes(ISMP_SYSTEM_NAME)) {
+        window.location.replace(`${AUTH_LOGIN_URL}/workspaces`);
+        return;
+      }
+
+      authIdentity.current = identityFromAuth(status.user);
+      setProfile((prev) => ({ ...prev, ...authIdentity.current }));
+      setIsLoggedIn(true);
+      setIsAuthChecking(false);
     }
-  }, [isLoggedIn]);
+
+    void checkAuth();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
@@ -212,10 +223,13 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       ]);
       setDto(nextDto);
       setSessions(nextSessions);
-      setProfile({ ...dtoToProfile(nextDto), ...localEdits.current });
+      setProfile({
+        ...dtoToProfile(nextDto),
+        ...authIdentity.current,
+        ...localEdits.current,
+      });
       setSyncError(null);
     } catch (error) {
-      // Offline / backend down: keep using the local copy.
       setSyncError(
         messageFor(error, 'Could not reach the server. Showing saved data.')
       );
@@ -240,7 +254,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const resetProfile = useCallback(() => {
     localEdits.current = {};
-    setProfile(DEFAULT_PROFILE);
+    setProfile({ ...DEFAULT_PROFILE, ...authIdentity.current });
   }, []);
 
   const saveProfile = useCallback(
@@ -251,7 +265,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         const nextDto = await updateProfileRequest(profileToPatch(patch, ids));
         setDto(nextDto);
-        setProfile({ ...dtoToProfile(nextDto), ...localEdits.current });
+        setProfile({
+          ...dtoToProfile(nextDto),
+          ...authIdentity.current,
+          ...localEdits.current,
+        });
         setSyncError(null);
         return true;
       } catch (error) {
@@ -313,6 +331,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       isSaving,
       syncError,
       isLoggedIn,
+      isAuthChecking,
       updateProfile,
       replaceProfile,
       resetProfile,
@@ -334,6 +353,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       isSaving,
       syncError,
       isLoggedIn,
+      isAuthChecking,
       updateProfile,
       replaceProfile,
       resetProfile,
