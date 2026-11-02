@@ -2,11 +2,17 @@ import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { TICKET_STAGES } from './types';
 import type { TicketPerson, TicketStage, TicketView } from './types';
+import '../../styles/brand.css';
 import './TicketTracker.css';
 
 export interface TicketTrackerProps {
   ticket: TicketView;
   variant: 'public' | 'staff';
+  /**
+   * The tracker draws the only heading on the ticket, so a page whose title is
+   * the ticket title passes 1; everywhere else it stays a section heading.
+   */
+  titleLevel?: 1 | 2;
   /** Staff only, and only when the page already supports the action. */
   onMessageAssignee?: (assignee: TicketPerson) => void;
   onAddAttachment?: () => void;
@@ -71,6 +77,15 @@ function formatSize(bytes: number | undefined): string | undefined {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** "180 KB · image/jpeg", or whichever half the data actually provides. */
+function fileMeta(
+  size: number | undefined,
+  type: string | undefined
+): string | undefined {
+  const parts = [formatSize(size), type?.trim()].filter(Boolean);
+  return parts.length ? parts.join(' · ') : undefined;
 }
 
 type StepState = 'done' | 'current' | 'todo';
@@ -220,6 +235,7 @@ function PersonAvatar({ person }: { person: TicketPerson }) {
 export function TicketTracker({
   ticket,
   variant,
+  titleLevel = 2,
   onMessageAssignee,
   onAddAttachment,
   onViewAttachments,
@@ -232,6 +248,7 @@ export function TicketTracker({
   const [sendError, setSendError] = useState<string>();
 
   const isStaff = variant === 'staff';
+  const TitleTag = titleLevel === 1 ? 'h1' : 'h2';
   const currentIndex = Math.max(
     0,
     TICKET_STAGES.findIndex((stage) => stage === ticket.status)
@@ -296,6 +313,7 @@ export function TicketTracker({
     addDetail('Priority', ticket.priority?.trim());
     addDetail('Subcategory', subcategory);
     addDetail('Submitted', formatDateTime(ticket.submittedAt));
+    addDetail('Required by', formatDateTime(ticket.requiredBy));
   }
 
   const allTabs: { key: TabKey; label: string; available: boolean }[] = [
@@ -345,9 +363,9 @@ export function TicketTracker({
             {ticket.status}
           </span>
         </div>
-        <h2 className="tt-title" id={`${baseId}-title`}>
+        <TitleTag className="tt-title" id={`${baseId}-title`}>
           {ticket.title}
-        </h2>
+        </TitleTag>
       </header>
 
       {facts.length ? (
@@ -529,11 +547,11 @@ export function TicketTracker({
                 {ticket.attachments.length && !onViewAttachments ? (
                   <ul className="tt-files">
                     {ticket.attachments.map((file) => {
-                      const size = formatSize(file.size);
+                      const meta = fileMeta(file.size, file.type);
                       return (
                         <li className="tt-file" key={file.name}>
                           <span className="tt-file-name">{file.name}</span>
-                          {size ? <span className="tt-file-size">{size}</span> : null}
+                          {meta ? <span className="tt-file-meta">{meta}</span> : null}
                         </li>
                       );
                     })}
@@ -572,11 +590,11 @@ export function TicketTracker({
             <h3 className="tt-card-title">Attachments</h3>
             <ul className="tt-files">
               {ticket.attachments.map((file) => {
-                const size = formatSize(file.size);
+                const meta = fileMeta(file.size, file.type);
                 return (
                   <li className="tt-file" key={file.name}>
                     <span className="tt-file-name">{file.name}</span>
-                    {size ? <span className="tt-file-size">{size}</span> : null}
+                    {meta ? <span className="tt-file-meta">{meta}</span> : null}
                   </li>
                 );
               })}

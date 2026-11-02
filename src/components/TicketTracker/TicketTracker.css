@@ -531,7 +531,7 @@
   overflow-wrap: anywhere;
 }
 
-.tt-file-size {
+.tt-file-meta {
   flex: none;
   font-size: 0.76rem;
   color: var(--ink-3);

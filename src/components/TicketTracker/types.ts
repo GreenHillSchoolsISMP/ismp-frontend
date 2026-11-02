@@ -36,6 +36,7 @@ export interface TicketUpdate {
 export interface TicketAttachment {
   name: string;
   size?: number;
+  type?: string;
 }
 
 export interface TicketView {
@@ -56,6 +57,8 @@ export interface TicketView {
   priority?: string;
   lastUpdated?: string;
   submittedAt?: string;
+  /** Staff only: the date the requester needs the work finished by. */
+  requiredBy?: string;
   description?: string;
 
   assignee?: TicketPerson;

@@ -135,7 +135,9 @@ describe('fromStaffTicket', () => {
       role: 'Facilities officer',
       department: 'ICT / Technology',
     });
-    expect(view.attachments).toEqual([{ name: 'photo.jpg', size: 2048 }]);
+    expect(view.attachments).toEqual([
+      { name: 'photo.jpg', size: 2048, type: 'image/jpeg' },
+    ]);
     expect(view.attachmentCount).toBe(1);
     expect(view.stageDates?.Reported).toBe(STAFF_TICKET.createdAt);
   });

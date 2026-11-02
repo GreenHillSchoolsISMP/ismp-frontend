@@ -173,6 +173,7 @@ function toAttachments(ticket: Ticket): TicketAttachment[] {
     attachments.push({
       name,
       size: file.size,
+      type: cleanText(file.type),
     });
   }
   return attachments;
@@ -213,6 +214,7 @@ export function fromStaffTicket(
     priority: cleanText(extras.priority),
     lastUpdated: validIso(extras.lastUpdated) ?? updates[0]?.at,
     submittedAt,
+    requiredBy: validIso(ticket.requiredBy),
     description: cleanText(ticket.description),
     assignee,
     reportedBy: toReporter(extras.reportedBy),
