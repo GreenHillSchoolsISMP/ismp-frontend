@@ -28,6 +28,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { useNotifications, useTickets } from '../../context/AppDataContext';
 import { useAppInfo } from '../../hooks/useCatalogue';
 import { formatRelative } from '../../utils/format';
+import { isSsoEnabled, revokeAndLogout } from '../../api/sso';
 import './Settings.css';
 
 /** `2026-07-12T09:30:00Z` → `12 Jul 2026, 09:30`. */
@@ -131,6 +132,7 @@ export const Settings: React.FC = () => {
   const [logoutStage, setLogoutStage] = useState<'confirm' | 'done' | null>(
     null
   );
+  const [logoutError, setLogoutError] = useState('');
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -203,18 +205,35 @@ export const Settings: React.FC = () => {
   };
 
   const handleLogout = async () => {
-  resetProfile();
-  clearAll();
-  try {
-    await fetch(`${import.meta.env.VITE_AUTH_API_URL}/auth/logout/`, {
-      method: 'POST',
-      credentials: 'include',
-    });
-  } catch {
-    /* even if auth cannot be reached, still leave ISMP */
-  }
-  window.location.href = import.meta.env.VITE_AUTH_LOGIN_URL;
-};
+    setLogoutError('');
+    if (isSsoEnabled()) {
+      try {
+        const destination = await revokeAndLogout();
+        resetProfile();
+        clearAll();
+        window.location.replace(destination);
+      } catch (error) {
+        setLogoutError(
+          error instanceof Error
+            ? error.message
+            : 'Could not end the GreenHill sign-in session. Please try again.'
+        );
+      }
+      return;
+    }
+
+    resetProfile();
+    clearAll();
+    try {
+      await fetch(`${import.meta.env.VITE_AUTH_API_URL}/auth/logout/`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch {
+      // The legacy sign-out still leaves ISMP if the auth service is offline.
+    }
+    window.location.href = import.meta.env.VITE_AUTH_LOGIN_URL;
+  };
 
   const handleRestoreDefaults = () => {
     resetSettings();
@@ -718,7 +737,10 @@ export const Settings: React.FC = () => {
           <button
             type="button"
             className="btn btn-danger settings-inline-action"
-            onClick={() => setLogoutStage('confirm')}
+            onClick={() => {
+              setLogoutError('');
+              setLogoutStage('confirm');
+            }}
           >
             <LogOut size={15} aria-hidden="true" />
             Log out
@@ -867,6 +889,7 @@ export const Settings: React.FC = () => {
           </>
         }
       >
+        {logoutError && <p role="alert">{logoutError}</p>}
         <p className="settings-dialog-text">
           You will be signed out on this device. Your profile details go back to
           the defaults and your notification feed is cleared.

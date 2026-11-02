@@ -1,6 +1,7 @@
 // import React from 'react';
 import Callback from './pages/Callback';
 import { lazy, Suspense } from 'react';
+import type { ReactNode } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './api/queryClient';
@@ -8,6 +9,8 @@ import { AppProviders } from './context/AppProviders';
 import PublicReport from './pages/PublicReport/PublicReport';
 import SignInRedirect from './pages/SignInRedirect/SignInRedirect';
 import { SideNavProvider } from './components/SideNav';
+import { useUser } from './context/UserContext';
+import { isSsoEnabled } from './api/sso';
 
 /*
  * Staff pages are loaded on demand so the first screen only downloads the code
@@ -106,10 +109,11 @@ function PublicReportRoute() {
 function StaffApp() {
   return (
     <AppProviders>
-      <SideNavProvider>
-        <div className="app-container">
-          <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
-          <Routes>
+      <StaffAuthGate>
+        <SideNavProvider>
+          <div className="app-container">
+            <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
+            <Routes>
             <Route path="/staff" element={<Home />} />
 
             <Route path="/dashboard" element={<SupervisorDashboard />} />
@@ -164,10 +168,35 @@ function StaffApp() {
               they leave for the auth front end like "/" does.
             */}
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          </Suspense>
-        </div>
-      </SideNavProvider>
+            </Routes>
+            </Suspense>
+          </div>
+        </SideNavProvider>
+      </StaffAuthGate>
     </AppProviders>
   );
+}
+
+function StaffAuthGate({ children }: { children: ReactNode }) {
+  const { accessDenied, isAuthChecking, isLoading, isLoggedIn, syncError } =
+    useUser();
+  if (!isSsoEnabled()) return <>{children}</>;
+  if (accessDenied) {
+    return (
+      <main role="alert" className="page-loading">
+        {syncError || "You don't have access to ISMP. Contact your administrator."}
+      </main>
+    );
+  }
+  if (isAuthChecking || isLoading) {
+    return <div className="page-loading" role="status">Signing you in…</div>;
+  }
+  if (!isLoggedIn) {
+    return (
+      <main role={syncError ? "alert" : "status"} className="page-loading">
+        {syncError || "Taking you to sign in…"}
+      </main>
+    );
+  }
+  return <>{children}</>;
 }

@@ -14,6 +14,12 @@ import {
   type AuthUser,
 } from '../api/auth';
 import {
+  clearAccessToken,
+  getAccessToken,
+  isSsoEnabled,
+  startSignIn,
+} from '../api/sso';
+import {
   changePassword as changePasswordRequest,
   fetchProfile,
   fetchProfileSessions,
@@ -92,6 +98,7 @@ interface UserContextValue {
   isLoggedIn: boolean;
   /** True until auth has answered "who is signed in?". */
   isAuthChecking: boolean;
+  accessDenied: boolean;
   updateProfile: (patch: Partial<UserProfile>) => void;
   replaceProfile: (next: UserProfile) => void;
   resetProfile: () => void;
@@ -171,6 +178,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
+  const [accessDenied, setAccessDenied] = useState(false);
   /**
    * Local edits (campus/department defaults, a freshly picked avatar) must not
    * be clobbered by the next backend read, so they are remembered here.
@@ -184,6 +192,20 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     let cancelled = false;
 
     async function checkAuth() {
+      if (isSsoEnabled()) {
+        if (!getAccessToken()) {
+          void startSignIn().catch((error: Error) => {
+            if (cancelled) return;
+            setSyncError(error.message);
+            setIsAuthChecking(false);
+          });
+          return;
+        }
+        setIsLoggedIn(true);
+        setIsAuthChecking(false);
+        return;
+      }
+
       const status = await fetchAuthStatus();
       if (cancelled) return;
 
@@ -230,6 +252,16 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       });
       setSyncError(null);
     } catch (error) {
+      const responseStatus = (
+        error as { response?: { status?: number } }
+      )?.response?.status;
+      if (responseStatus === 403 && isSsoEnabled()) {
+        clearAccessToken();
+        setAccessDenied(true);
+        setIsLoggedIn(false);
+        setSyncError("You don't have access to ISMP. Contact your administrator.");
+        return;
+      }
       setSyncError(
         messageFor(error, 'Could not reach the server. Showing saved data.')
       );
@@ -239,7 +271,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   useEffect(() => {
-    void refresh();
+    if (!isSsoEnabled() || getAccessToken()) void refresh();
   }, [refresh]);
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
@@ -332,6 +364,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       syncError,
       isLoggedIn,
       isAuthChecking,
+      accessDenied,
       updateProfile,
       replaceProfile,
       resetProfile,
@@ -354,6 +387,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       syncError,
       isLoggedIn,
       isAuthChecking,
+      accessDenied,
       updateProfile,
       replaceProfile,
       resetProfile,
