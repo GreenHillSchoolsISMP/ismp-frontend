@@ -171,61 +171,99 @@
 
 /* --- Progress timeline -------------------------------------------------- */
 
+/*
+ * Mirrors the public tracker (see PublicReport.css `.pr-tracker`): four equal
+ * columns, a rail between the circles, brand navy/blue/gold. The rail layer
+ * under `::after` is the filled (navy → blue) part; `::before` is the light
+ * grey remainder.
+ */
+
+.ticket-progress {
+  --rail-thickness: 3px;
+  --marker-size: 32px;
+  --rail-top: calc(var(--marker-size) / 2 - var(--rail-thickness) / 2);
+}
+
 .ticket-timeline {
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .ticket-step {
   position: relative;
   display: flex;
-  gap: 12px;
-  padding-bottom: 20px;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  min-width: 0;
+  text-align: center;
 }
 
-.ticket-step:last-child {
-  padding-bottom: 0;
-}
-
-/* Continuous vertical rail connecting the markers */
-.ticket-step:not(:last-child)::before {
+/* Rail sits behind the markers and spans neighbour-centre to centre. */
+.ticket-step:not(:first-child)::before,
+.ticket-step--rail-filled::after {
   content: '';
   position: absolute;
-  left: 6px;
-  top: 19px;
-  bottom: 1px;
-  width: 0;
-  border-left: 2px dashed var(--border);
+  top: var(--rail-top);
+  left: -50%;
+  right: 50%;
+  height: var(--rail-thickness);
+  border-radius: 999px;
 }
 
-.ticket-step--complete:not(:last-child)::before {
-  border-left-style: solid;
-  border-left-color: var(--success);
+.ticket-step:not(:first-child)::before {
+  background: var(--line);
+}
+
+.ticket-step--rail-filled::after {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--blue-500) var(--rail-from, 0%), var(--navy-900)),
+    color-mix(in srgb, var(--blue-500) var(--rail-to, 100%), var(--navy-900))
+  );
+  transform-origin: left center;
+  animation: ticket-rail-fill 0.6s ease-out both;
+}
+
+@keyframes ticket-rail-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .ticket-step__marker {
   position: relative;
   z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  margin-top: 2px;
+  width: var(--marker-size);
+  height: var(--marker-size);
   border-radius: 50%;
-  background: var(--surface-alt);
-  border: 2px solid var(--border);
+  background: var(--surface);
+  border: 3px solid var(--line);
+  color: var(--ink-3);
 }
 
 .ticket-step--complete .ticket-step__marker {
-  background: var(--success);
-  border-color: var(--success);
+  background: var(--blue-500);
+  border-color: var(--blue-500);
+  color: #fff;
 }
 
 .ticket-step--current .ticket-step__marker {
-  background: var(--warning);
-  border-color: var(--warning);
-  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--navy-900);
+  box-shadow: 0 0 0 5px rgba(245, 197, 24, 0.25);
 }
 
 .ticket-step__text {
@@ -236,18 +274,118 @@
 }
 
 .ticket-step__label {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+.ticket-step--current .ticket-step__label {
+  font-weight: 700;
+  color: var(--navy-900);
 }
 
 .ticket-step--upcoming .ticket-step__label {
-  color: var(--text-faint);
+  color: var(--ink-3);
+  font-weight: 500;
 }
 
 .ticket-step__hint {
-  font-size: 12.5px;
-  color: var(--text-3);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.ticket-step--current .ticket-step__hint {
+  color: var(--ink-2);
+}
+
+@media (max-width: 639px) {
+  .ticket-timeline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-step {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 0 0 20px;
+    text-align: left;
+  }
+
+  .ticket-step:last-child {
+    padding-bottom: 0;
+  }
+
+  /* Vertical rail from the previous marker centre to this marker centre. */
+  .ticket-step:not(:first-child)::before,
+  .ticket-step--rail-filled::after {
+    top: calc(-20px - var(--marker-size) / 2);
+    left: var(--rail-top);
+    right: auto;
+    width: var(--rail-thickness);
+    height: calc(20px + var(--marker-size));
+  }
+
+  .ticket-step--rail-filled::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--blue-500) var(--rail-from, 0%), var(--navy-900)),
+      color-mix(in srgb, var(--blue-500) var(--rail-to, 100%), var(--navy-900))
+    );
+    transform-origin: center top;
+  }
+
+  @keyframes ticket-rail-fill {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket-step--rail-filled::after {
+    animation: none;
+  }
+}
+
+/* --- Status pill -------------------------------------------------------- */
+
+.status-pill.ticket-status-pill {
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  line-height: 1.4;
+}
+
+.status-pill.ticket-status-pill--in-progress {
+  background: #e3ebff;
+  border-color: #c9d8ff;
+  color: #1e3fb0;
+}
+
+.status-pill.ticket-status-pill--on-hold {
+  background: var(--gold-soft);
+  border-color: #f0d98d;
+  color: #7a5a00;
+}
+
+.status-pill.ticket-status-pill--reported {
+  background: var(--surface-3);
+  border-color: var(--line);
+  color: var(--navy-900);
+}
+
+.status-pill.ticket-status-pill--resolved {
+  background: #e3ebff;
+  border-color: #c9d8ff;
+  color: #1e3fb0;
 }
 
 /* --- Assigned officer --------------------------------------------------- */

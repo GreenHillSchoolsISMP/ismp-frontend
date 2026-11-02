@@ -2,9 +2,11 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppProviders } from '../context/AppProviders';
+import type { Ticket } from '../context/AppDataContext';
 import {
   seedTickets,
   SUBMITTED_SERVICE_TICKET,
+  SUBMITTED_TICKET,
 } from '../test/ticketFixtures';
 import { addTicketCommunication } from '../utils/ticketCommunications';
 import TicketDetailPage from './incidentreportticket';
@@ -49,6 +51,57 @@ describe('TicketDetailPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('In progress')).toBeInTheDocument();
     expect(screen.getByText('Resolved')).toBeInTheDocument();
+  });
+
+  test('renders the four public tracking stages and announces the current one', () => {
+    renderTicket();
+
+    expect(screen.getByText('Reported')).toBeInTheDocument();
+    expect(screen.getByText('In progress')).toBeInTheDocument();
+    expect(screen.getByText('On hold')).toBeInTheDocument();
+    expect(screen.getByText('Resolved')).toBeInTheDocument();
+    expect(screen.getByText('Current stage: In progress')).toBeInTheDocument();
+    expect(
+      screen.getByText('In progress').closest('li')
+    ).toHaveAttribute('aria-current', 'step');
+  });
+
+  test('styles the in-progress status pill with the brand blue', () => {
+    renderTicket();
+
+    expect(
+      screen.getByText('In Progress', { selector: '.ticket-status-pill' })
+    ).toHaveClass('ticket-status-pill--in-progress');
+  });
+
+  test('shows an on-hold ticket as gold with a pause marker', () => {
+    const onHoldTicket: Ticket = { ...SUBMITTED_TICKET, status: 'On Hold' };
+    seedTickets([onHoldTicket]);
+
+    renderTicket(onHoldTicket.id);
+
+    const pill = screen.getByText('On hold', {
+      selector: '.ticket-status-pill',
+    });
+    expect(pill).toHaveClass('ticket-status-pill--on-hold');
+    expect(screen.getByText('Current stage: On hold')).toBeInTheDocument();
+    expect(
+      screen.getByText('On hold', { selector: '.ticket-step__label' }).closest('li')
+    ).toHaveAttribute('aria-current', 'step');
+  });
+
+  test('styles a resolved ticket pill with a check mark', () => {
+    const resolvedTicket: Ticket = { ...SUBMITTED_TICKET, status: 'Resolved' };
+    seedTickets([resolvedTicket]);
+
+    renderTicket(resolvedTicket.id);
+
+    const pill = screen.getByText('Resolved', {
+      selector: '.ticket-status-pill',
+    });
+    expect(pill).toHaveClass('ticket-status-pill--resolved');
+    expect(pill.querySelector('svg')).not.toBeNull();
+    expect(screen.getByText('Current stage: Resolved')).toBeInTheDocument();
   });
 
   test('shows every detail that was submitted on the form', () => {

@@ -1,13 +1,21 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import {
+  useMemo,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Building2,
   CalendarClock,
+  Check,
   ChevronRight,
+  Clock,
   FileText,
   MapPin,
   Paperclip,
+  Pause,
   Tag,
   Ticket as TicketIcon,
   Wrench,
@@ -21,16 +29,36 @@ import {
   addTicketCommunication,
   useTicketCommunications,
 } from '../utils/ticketCommunications';
+import '../styles/brand.css';
 import './incidentreportticket.css';
 
 const STEPS: { key: TicketStatus; label: string; hint: string }[] = [
-  { key: 'Received', label: 'Submitted', hint: 'Ticket logged' },
+  { key: 'Received', label: 'Reported', hint: 'Ticket logged' },
   { key: 'In Progress', label: 'In progress', hint: 'Team working on it' },
+  { key: 'On Hold', label: 'On hold', hint: 'Waiting to continue' },
   { key: 'Resolved', label: 'Resolved', hint: 'Work completed' },
 ];
 
 function statusModifier(status: TicketStatus): string {
-  return status.toLowerCase().replace(/\s+/g, '-');
+  switch (status) {
+    case 'Received':
+      return 'reported';
+    case 'On Hold':
+      return 'on-hold';
+    default:
+      return status.toLowerCase().replace(/\s+/g, '-');
+  }
+}
+
+function statusLabel(status: TicketStatus): string {
+  switch (status) {
+    case 'Received':
+      return 'Reported';
+    case 'On Hold':
+      return 'On hold';
+    default:
+      return status;
+  }
 }
 
 function formatSubmitted(iso: string): string {
@@ -129,6 +157,13 @@ export default function TicketDetailPage() {
     0,
     STEPS.findIndex((step) => step.key === ticket.status)
   );
+  const currentStage = STEPS[currentStep];
+  const CurrentStepIcon =
+    ticket.status === 'On Hold'
+      ? Pause
+      : ticket.status === 'Resolved'
+        ? Check
+        : Clock;
 
   // Older tickets were stored before routing existed — fall back to the
   // category owner so every ticket still shows who is responsible.
@@ -169,9 +204,14 @@ export default function TicketDetailPage() {
             {ticket.kind === 'incident' ? 'Incident report' : 'Service request'}
           </span>
           <span
-            className={`status-pill status-pill--${statusModifier(ticket.status)}`}
+            className={`status-pill gh-brand ticket-status-pill ticket-status-pill--${statusModifier(
+              ticket.status
+            )}`}
           >
-            {ticket.status}
+            {ticket.status === 'Resolved' && (
+              <Check size={12} strokeWidth={3} aria-hidden="true" />
+            )}
+            {statusLabel(ticket.status)}
           </span>
         </div>
 
@@ -185,8 +225,12 @@ export default function TicketDetailPage() {
         </p>
       </header>
 
-      <section className="ticket-card" aria-label="Ticket progress">
+      <section
+        className="ticket-card ticket-progress gh-brand"
+        aria-label="Ticket progress"
+      >
         <h2 className="ticket-card__title">Progress</h2>
+        <p className="sr-only">Current stage: {currentStage.label}</p>
         <ol className="ticket-timeline">
           {STEPS.map((step, index) => {
             const state =
@@ -195,18 +239,43 @@ export default function TicketDetailPage() {
                 : index === currentStep
                   ? 'current'
                   : 'upcoming';
+            const hint =
+              index === 0
+                ? formatSubmitted(ticket.createdAt)
+                : index < currentStep
+                  ? 'Completed'
+                  : index === currentStep
+                    ? step.hint
+                    : 'Pending';
+            const railFilled = index > 0 && index <= currentStep;
+
             return (
-              <li key={step.key} className={`ticket-step ticket-step--${state}`}>
-                <span className="ticket-step__marker" aria-hidden="true" />
+              <li
+                key={step.key}
+                className={`ticket-step ticket-step--${state}${
+                  railFilled ? ' ticket-step--rail-filled' : ''
+                }`}
+                aria-current={state === 'current' ? 'step' : undefined}
+                style={
+                  railFilled
+                    ? ({
+                        '--rail-from': `${((index - 1) / currentStep) * 100}%`,
+                        '--rail-to': `${(index / currentStep) * 100}%`,
+                      } as CSSProperties)
+                    : undefined
+                }
+              >
+                <span className="ticket-step__marker" aria-hidden="true">
+                  {state === 'complete' && (
+                    <Check size={15} strokeWidth={3} />
+                  )}
+                  {state === 'current' && (
+                    <CurrentStepIcon size={15} strokeWidth={3} />
+                  )}
+                </span>
                 <span className="ticket-step__text">
                   <span className="ticket-step__label">{step.label}</span>
-                  <span className="ticket-step__hint">
-                    {index === 0
-                      ? formatSubmitted(ticket.createdAt)
-                      : index === currentStep
-                        ? step.hint
-                        : 'Pending'}
-                  </span>
+                  <span className="ticket-step__hint">{hint}</span>
                 </span>
               </li>
             );
