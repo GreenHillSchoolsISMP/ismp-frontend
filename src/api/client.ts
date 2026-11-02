@@ -1,5 +1,5 @@
 import axios, { AxiosError } from "axios";
-import { getAccessToken } from "./sso";
+import { getAccessToken, isSsoEnabled, startSignIn } from "./sso";
 
 export type HealthResponse = {
   status: string;
@@ -22,12 +22,28 @@ export const apiClient = axios.create({
 
 /** Attach the sign-in token to every request, when there is one. */
 apiClient.interceptors.request.use((config) => {
-  const token = getAccessToken();
+  const isPublicReport = window.location.pathname === "/report";
+  const token = isPublicReport ? null : getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (
+      isSsoEnabled() &&
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      window.location.pathname !== "/report"
+    ) {
+      void startSignIn().catch(() => undefined);
+    }
+    return Promise.reject(error);
+  }
+);
 
 /** Normalised error shape the UI can rely on. */
 export interface ApiError {
