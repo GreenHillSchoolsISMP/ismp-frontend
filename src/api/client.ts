@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+import { getAccessToken } from "./sso";
 
 export type HealthResponse = {
   status: string;
@@ -17,6 +18,15 @@ export const apiClient = axios.create({
   headers: {
     Accept: "application/json",
   },
+});
+
+/** Attach the sign-in token to every request, when there is one. */
+apiClient.interceptors.request.use((config) => {
+  const token = getAccessToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 /** Normalised error shape the UI can rely on. */
@@ -92,9 +102,9 @@ export async function getHealth(): Promise<HealthResponse> {
   return response.data;
 }
 
-// 2. ADDED THIS FUNCTION: Fetches the data array from your server
+// Fetches the data array from your server
 export async function getDepartments(): Promise<PaymentResponse[]> {
   // If your endpoint is something like "/categories/" or "/incident-types/", replace "/categories/" below with that path string
-  const response = await apiClient.get<PaymentResponse[]>("/categories/"); 
+  const response = await apiClient.get<PaymentResponse[]>("/categories/");
   return response.data;
 }

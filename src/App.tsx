@@ -1,4 +1,5 @@
 // import React from 'react';
+import Callback from './pages/Callback';
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -76,7 +77,7 @@ export default function App() {
 
       {/* A real login page lands here later; until then staff go straight in. */}
       <Route path="/login" element={<Navigate to="/staff" replace />} />
-
+      <Route path="/callback" element={<Callback />} />
       <Route path="*" element={<StaffApp />} />
     </Routes>
   );
