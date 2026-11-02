@@ -384,12 +384,46 @@ function notFound(message: string) {
   });
 }
 
+function httpFailure(status: number, message: string) {
+  return Object.assign(new Error(message), {
+    isAxiosError: true,
+    response: { status, data: { detail: message } },
+  });
+}
+
+/**
+ * Payloads a single test may swap in without touching the shared fixtures.
+ * Values are returned to the caller unchanged, so a test can describe a payload
+ * field the shared fixture does not carry yet.
+ */
+export interface ApiMockOptions {
+  incidentHistory?: unknown;
+  serviceHistory?: unknown;
+  serviceDetail?: unknown;
+  /** Replaces `GET /tickets/track/<ticketNumber>/` payloads, keyed by number. */
+  track?: Record<string, unknown>;
+  /** Fails these exact GET urls with the given HTTP status. */
+  failWith?: Record<string, number>;
+}
+
+function historyRows(payload: unknown): { ticket_number?: string }[] {
+  const results = (payload as { results?: { ticket_number?: string }[] } | null)
+    ?.results;
+  return Array.isArray(results) ? results : [];
+}
+
 /**
  * Replaces every network call the app makes with fixture data.
  * Call `vi.restoreAllMocks()` in `afterEach` to undo it.
  */
-export function installApiMock() {
+export function installApiMock(options: ApiMockOptions = {}) {
+  const incidentHistory = options.incidentHistory ?? FIXTURES.incidentHistory;
+  const serviceHistory = options.serviceHistory ?? FIXTURES.serviceHistory;
+  const serviceDetail = options.serviceDetail ?? FIXTURES.serviceDetail;
+
   vi.spyOn(apiClient, "get").mockImplementation((async (url: string) => {
+    const failure = options.failWith?.[url];
+    if (failure) throw httpFailure(failure, `GET ${url} failed with ${failure}`);
     if (url === "/departments/") return { data: FIXTURES.departments };
     if (url === "/departments/popular/")
       return { data: FIXTURES.popularDepartments };
@@ -408,12 +442,12 @@ export function installApiMock() {
       return { data: FIXTURES.serviceCategories };
 
     // The "My Requests" page reads both history endpoints.
-    if (url === "/incidents/history/") return { data: FIXTURES.incidentHistory };
-    if (url === "/service-requests/") return { data: FIXTURES.serviceHistory };
+    if (url === "/incidents/history/") return { data: incidentHistory };
+    if (url === "/service-requests/") return { data: serviceHistory };
 
     if (url.startsWith("/incidents/") && url !== "/incidents/history/") {
       const number = decodeURIComponent(url.split("/")[2]);
-      const incident = FIXTURES.incidentHistory.results.find(
+      const incident = historyRows(incidentHistory).find(
         (row) => row.ticket_number === number
       );
       if (!incident) throw notFound("Incident not found");
@@ -424,7 +458,7 @@ export function installApiMock() {
       const number = decodeURIComponent(url.split("/")[2]);
       if (number !== FIXTURES.serviceDetail.ticketNumber)
         throw notFound("Service request not found.");
-      return { data: FIXTURES.serviceDetail };
+      return { data: serviceDetail };
     }
 
     // Flattened department subcategories: /departments/<id>/subcategories/
@@ -449,7 +483,7 @@ export function installApiMock() {
 
     if (url.startsWith("/tickets/track/")) {
       const number = decodeURIComponent(url.split("/")[3]);
-      const ticket = FIXTURES.tickets[number];
+      const ticket = options.track?.[number] ?? FIXTURES.tickets[number];
       if (!ticket) throw notFound("Ticket not found");
       return { data: ticket };
     }

@@ -88,12 +88,18 @@ export function TicketTable({ tickets, onSelect }: TicketTableProps) {
                 </td>
                 <td className="col-assignee">
                   <span className="assignee">
-                    <span className="assignee__avatar" aria-hidden="true">
-                      {ticket.assignee.initials}
-                    </span>
-                    <span className="assignee__name">
-                      {ticket.assignee.name}
-                    </span>
+                    {ticket.assignee ? (
+                      <>
+                        <span className="assignee__avatar" aria-hidden="true">
+                          {ticket.assignee.initials}
+                        </span>
+                        <span className="assignee__name">
+                          {ticket.assignee.name}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="assignee__name">—</span>
+                    )}
                   </span>
                 </td>
                 <td className="ticket-table__chevron">

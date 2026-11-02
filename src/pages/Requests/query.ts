@@ -51,7 +51,7 @@ export function matchesTicket(
     ticket.title,
     ticket.category,
     ticket.location,
-    ticket.assignee.name,
+    ticket.assignee?.name ?? '',
     ticket.requester.name,
   ].some((value) => value.toLowerCase().includes(needle));
 }
