@@ -1,0 +1,161 @@
+import { useState, type FormEvent } from 'react';
+import { Check, CircleCheck, Hand, Pause, Play, UserRoundPlus } from 'lucide-react';
+import type { RecentTicketStatus } from '../../types';
+import { MIN_RESOLUTION_SUMMARY, OFFICER_STATUSES } from './officerStatus';
+
+const STATUS_ICON = { 'In Progress': Play, Pending: Pause, Resolved: CircleCheck } as const;
+
+interface StatusControlsProps {
+  ticketId: string;
+  status: RecentTicketStatus;
+  /** Name of whoever holds the ticket, or undefined while it is unassigned. */
+  assigneeName?: string;
+  heldByMe: boolean;
+  canAccept: boolean;
+  canUpdateStatus: boolean;
+  onAssignToMe: () => void;
+  onAccept: () => void;
+  onUpdate: (status: RecentTicketStatus, message: string) => void;
+}
+
+/**
+ * Offers the next ownership or status action available to this officer.
+ */
+export const StatusControls = ({
+  ticketId,
+  status,
+  assigneeName,
+  heldByMe,
+  canAccept,
+  canUpdateStatus,
+  onAssignToMe,
+  onAccept,
+  onUpdate,
+}: StatusControlsProps) => {
+  const [next, setNext] = useState<RecentTicketStatus | null>(null);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const resolving = next === 'Resolved';
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!next) return;
+    const text = message.trim();
+    if (resolving && text.length < MIN_RESOLUTION_SUMMARY) {
+      setError(`Describe how it was resolved (at least ${MIN_RESOLUTION_SUMMARY} characters).`);
+      return;
+    }
+    onUpdate(next, text);
+    setNext(null);
+    setMessage('');
+    setError('');
+  };
+
+  let body;
+  if (!assigneeName) {
+    body = canAccept ? (
+      <>
+        <p className="co-hint">Nobody is assigned to this ticket yet.</p>
+        <button
+          type="button"
+          className="gh-btn-primary"
+          data-testid={`assign-${ticketId}`}
+          onClick={onAssignToMe}
+        >
+          <UserRoundPlus size={14} aria-hidden="true" /> Assign to me
+        </button>
+      </>
+    ) : (
+      <p className="co-hint">This ticket is waiting to be assigned.</p>
+    );
+  } else if (!heldByMe) {
+    body = <p className="co-hint">{assigneeName} is working on this ticket.</p>;
+  } else if (status === 'Pending') {
+    body = canAccept ? (
+      <>
+        <p className="co-hint">This ticket is assigned to you and is waiting to be accepted.</p>
+        <button
+          type="button"
+          className="gh-btn-primary"
+          data-testid={`accept-${ticketId}`}
+          onClick={onAccept}
+        >
+          <Hand size={14} aria-hidden="true" /> Accept ticket
+        </button>
+      </>
+    ) : (
+      <p className="co-hint">This ticket is waiting to be accepted.</p>
+    );
+  } else if (!canUpdateStatus) {
+    body = <p className="co-hint">You do not have permission to change the status.</p>;
+  } else {
+    body = (
+      <form onSubmit={submit} noValidate>
+        <div className="gh-detail-action-buttons" role="group" aria-label="Set status">
+          {OFFICER_STATUSES.filter((option) => option !== status).map((option) => {
+            const Icon = STATUS_ICON[option];
+            return (
+              <button
+                type="button"
+                key={option}
+                className={`gh-btn-outline ${next === option ? 'selected' : ''}`}
+                data-testid={`status-${ticketId}-${option.toLowerCase().replace(' ', '-')}`}
+                aria-pressed={next === option}
+                onClick={() => {
+                  setNext(option);
+                  setError('');
+                }}
+              >
+                <Icon size={14} aria-hidden="true" /> {option}
+              </button>
+            );
+          })}
+        </div>
+
+        {next && (
+          <div className="co-field">
+            <label htmlFor={`status-message-${ticketId}`}>
+              {resolving ? 'Resolution summary (required)' : 'Note for the requester (optional)'}
+            </label>
+            <textarea
+              id={`status-message-${ticketId}`}
+              className="gh-action-comment"
+              data-testid={`status-message-${ticketId}`}
+              rows={4}
+              value={message}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `status-error-${ticketId}` : undefined}
+              placeholder={
+                resolving
+                  ? 'What was wrong and what did you do to fix it?'
+                  : 'Anything the requester should know...'
+              }
+              onChange={(event) => setMessage(event.currentTarget.value)}
+            />
+            <p className="co-hint">Shown to the requester and supervisors.</p>
+            {error && (
+              <p className="co-error" id={`status-error-${ticketId}`} role="alert">
+                {error}
+              </p>
+            )}
+            <button
+              type="submit"
+              className="gh-btn-primary"
+              data-testid={`status-submit-${ticketId}`}
+            >
+              <Check size={14} aria-hidden="true" /> {resolving ? 'Resolve ticket' : `Mark as ${next}`}
+            </button>
+          </div>
+        )}
+      </form>
+    );
+  }
+
+  return (
+    <section className="gh-detail-actions" aria-label="Status controls">
+      <h4>Status</h4>
+      {body}
+    </section>
+  );
+};

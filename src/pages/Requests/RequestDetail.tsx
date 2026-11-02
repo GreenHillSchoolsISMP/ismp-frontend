@@ -124,6 +124,22 @@ function stepTimestamp(ticket: Ticket, step: DetailStep): string | null {
 }
 
 /**
+ * The API reports how many files were attached but never lists them, so the
+ * card states the number it was given instead of showing invented rows.
+ */
+function attachmentNote(
+  count: number | undefined,
+  emptyLabel: string
+): string {
+  if (typeof count !== 'number') {
+    return 'The file details for this request are not available.';
+  }
+  if (count <= 0) return emptyLabel;
+  const files = count === 1 ? '1 file is attached' : `${count} files are attached`;
+  return `${files} to this request. The file details are not available here.`;
+}
+
+/**
  * The full record for one incident or service request: lifecycle progress,
  * the assigned team, the approval decision, the description, attachments,
  * the update history and a composer for new messages.
@@ -217,6 +233,11 @@ export function RequestDetail() {
       </div>
     );
   }
+
+  const attachmentTotal =
+    record.attachments.length > 0
+      ? record.attachments.length
+      : (record.attachmentCount ?? 0);
 
   return (
     <div className="page-shell ticket-detail-page">
@@ -372,7 +393,7 @@ export function RequestDetail() {
             onClick={() => setTab('attachments')}
           >
             Attachments
-            <span className="detail-tab__count">{record.attachments.length}</span>
+            <span className="detail-tab__count">{attachmentTotal}</span>
           </button>
         </div>
 
@@ -423,10 +444,15 @@ export function RequestDetail() {
                 <div className="detail-approval__body">
                   <strong>
                     {APPROVAL_LABELS[record.approval.state]}
-                    <span className="detail-approval__who">
-                      {' '}
-                      · {record.approval.approver}, {record.approval.role}
-                    </span>
+                    {(record.approval.approver || record.approval.role) && (
+                      <span className="detail-approval__who">
+                        {' '}
+                        ·{' '}
+                        {[record.approval.approver, record.approval.role]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </span>
+                    )}
                   </strong>
                   {record.approval.decidedAt && (
                     <time dateTime={record.approval.decidedAt}>
@@ -464,19 +490,29 @@ export function RequestDetail() {
             <div className="detail-grid">
               <section className="detail-card detail-card--assignee">
                 <h2 className="detail-card__title">Assigned to</h2>
-                <div className="detail-person">
-                  <span className="detail-person__avatar" aria-hidden="true">
-                    {record.assignee.initials}
-                  </span>
-                  <span className="detail-person__body">
-                    <strong>{record.assignee.name}</strong>
-                    <small>{record.assignee.team}</small>
-                  </span>
-                  <button type="button" className="detail-person__action">
-                    <MessageSquare size={14} aria-hidden="true" />
-                    Message
-                  </button>
-                </div>
+                {record.assignee ? (
+                  <div className="detail-person">
+                    <span className="detail-person__avatar" aria-hidden="true">
+                      {record.assignee.initials}
+                    </span>
+                    <span className="detail-person__body">
+                      <strong>{record.assignee.name}</strong>
+                      {record.assignee.team && (
+                        <small>{record.assignee.team}</small>
+                      )}
+                    </span>
+                    <button type="button" className="detail-person__action">
+                      <MessageSquare size={14} aria-hidden="true" />
+                      Message
+                    </button>
+                  </div>
+                ) : (
+                  <p className="detail-muted">
+                    {record.isAssigned === false
+                      ? 'Not assigned yet.'
+                      : 'No assignee details are available.'}
+                  </p>
+                )}
               </section>
 
               <section className="detail-card">
@@ -542,7 +578,7 @@ export function RequestDetail() {
               <div className="detail-card__head">
                 <h2 className="detail-card__title">
                   Attachments{' '}
-                  <span className="detail-badge">{record.attachments.length}</span>
+                  <span className="detail-badge">{attachmentTotal}</span>
                 </h2>
                 {record.attachments.length > 0 && (
                   <button
@@ -556,7 +592,12 @@ export function RequestDetail() {
               </div>
 
               {record.attachments.length === 0 ? (
-                <p className="detail-muted">No files were attached.</p>
+                <p className="detail-muted">
+                  {attachmentNote(
+                    record.attachmentCount,
+                    'No files were attached.'
+                  )}
+                </p>
               ) : (
                 <ul className="detail-files detail-files--preview">
                   {record.attachments.slice(0, 3).map((attachment) => (
@@ -619,7 +660,7 @@ export function RequestDetail() {
               <div className="detail-card__head">
                 <h2 className="detail-card__title">
                   Attachments{' '}
-                  <span className="detail-badge">{record.attachments.length}</span>
+                  <span className="detail-badge">{attachmentTotal}</span>
                 </h2>
                 <button type="button" className="detail-link">
                   <Paperclip size={13} aria-hidden="true" />
@@ -629,7 +670,10 @@ export function RequestDetail() {
 
               {record.attachments.length === 0 ? (
                 <p className="detail-muted">
-                  No files were attached to this request.
+                  {attachmentNote(
+                    record.attachmentCount,
+                    'No files were attached to this request.'
+                  )}
                 </p>
               ) : (
                 <ul className="detail-files">

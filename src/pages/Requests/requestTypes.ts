@@ -18,10 +18,15 @@ export type TicketStatus =
 
 export type TicketPriority = 'P1' | 'P2' | 'P3' | 'P4';
 
+/**
+ * The officer handling the ticket. Only built from fields the backend really
+ * returns (the tracking payload for the requester or queue staff), so it stays
+ * absent while the history and detail payloads omit the assignment.
+ */
 export interface TicketAssignee {
   name: string;
   initials: string;
-  team: string;
+  team?: string;
 }
 
 export interface TicketRequester {
@@ -55,8 +60,10 @@ export type ApprovalState = 'pending' | 'approved' | 'rejected';
 /** The approval gate a service request passes through. */
 export interface TicketApproval {
   state: ApprovalState;
-  approver: string;
-  role: string;
+  /** Name of the approver, when the backend sends one. */
+  approver?: string;
+  /** The approver's role, when the backend sends one. */
+  role?: string;
   decidedAt?: string;
   comment?: string;
 }
@@ -75,14 +82,23 @@ export interface Ticket {
   lastUpdatedAt: string;
   /** Date the requester asked for the work to be finished. */
   requiredBy?: string;
-  assignee: TicketAssignee;
+  /** Omitted until the payload names the officer handling the ticket. */
+  assignee?: TicketAssignee;
+  /** `false` only when the backend states the ticket has no assignee yet. */
+  isAssigned?: boolean;
   requester: TicketRequester;
   description: string;
   approval?: TicketApproval;
   /** Set when the request was completed, cancelled or rejected with a reason. */
   resolution?: string;
   actionRequired?: ActionRequired;
+  /**
+   * Files actually returned by the backend. The API exposes a count only, so
+   * this is empty while `attachmentCount` can still be greater than zero.
+   */
   attachments: TicketAttachment[];
+  /** Number of files the backend reports, even when they cannot be listed. */
+  attachmentCount?: number;
   timeline: TicketUpdate[];
 }
 

@@ -6,6 +6,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './api/queryClient';
 import { AppProviders } from './context/AppProviders';
 import PublicReport from './pages/PublicReport/PublicReport';
+import SignInRedirect from './pages/SignInRedirect/SignInRedirect';
 import { SideNavProvider } from './components/SideNav';
 
 /*
@@ -32,6 +33,11 @@ const FaqDetail = lazy(() =>
 const SupervisorDashboard = lazy(() =>
   import('./pages/SupervisorDashboard').then((m) => ({
     default: m.SupervisorDashboard,
+  }))
+);
+const CampusActionOfficer = lazy(() =>
+  import('./pages/CampusActionOfficer').then((m) => ({
+    default: m.CampusActionOfficer,
   }))
 );
 const Incidents = lazy(() =>
@@ -63,21 +69,27 @@ const Admindashboard = lazy(() =>
     default: m.Admindashboard,
   }))
 );
+const SlaConfigurationPage = lazy(() =>
+  import('./pages/Admindashboard/Admindashboard').then((m) => ({
+    default: m.SlaConfigurationPage,
+  }))
+);
 
 export default function App() {
   return (
     <Routes>
       {/*
-        Public reporting sits outside the staff shell: it must not mount the
-        side navigation, the session providers or any staff data query. It is
-        the first page people see, and /report keeps working for old links.
+        The root path belongs to the auth front end: it is configured per
+        deployment through VITE_AUTH_LOGIN_URL. Public reporting is still served
+        at /report, which keeps old links working.
       */}
-      <Route path="/" element={<PublicReportRoute />} />
+      <Route path="/" element={<SignInRedirect />} />
       <Route path="/report" element={<PublicReportRoute />} />
 
-      {/* A real login page lands here later; until then staff go straight in. */}
-      <Route path="/login" element={<Navigate to="/staff" replace />} />
+      {/* Sign in lives in the auth front end, so /login leaves the same way. */}
+      <Route path="/login" element={<SignInRedirect />} />
       <Route path="/callback" element={<Callback />} />
+
       <Route path="*" element={<StaffApp />} />
     </Routes>
   );
@@ -101,7 +113,10 @@ function StaffApp() {
             <Route path="/staff" element={<Home />} />
 
             <Route path="/dashboard" element={<SupervisorDashboard />} />
+            <Route path="/officer" element={<CampusActionOfficer />} />
+            <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
             <Route path="/admin" element={<Admindashboard />} />
+            <Route path="/sla-configuration" element={<SlaConfigurationPage />} />
             <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
             <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
             <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />
@@ -144,6 +159,10 @@ function StaffApp() {
             <Route path="/faqs" element={<FaqsIndex />} />
             <Route path="/faqs/:departmentId" element={<FaqDetail />} />
 
+            {/*
+              Unknown paths are not staff pages: send them back to the root so
+              they leave for the auth front end like "/" does.
+            */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </Suspense>

@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FileText,
   House,
+  Inbox,
   LayoutDashboard,
   ListFilter,
   Settings,
@@ -34,7 +35,8 @@ export interface SidebarItem {
 export const SIDEBAR_ITEMS: SidebarItem[] = [
   { key: 'home',             label: 'HOME',                   icon: House,           path: '/staff' },
   { key: 'dashboard',        label: 'Dashboard',              icon: LayoutDashboard, path: '/dashboard' },
-  { key: 'change-priority',  label: 'Change ticket priority', icon: ListFilter,      path: '/change-ticket-priority' },
+  { key: 'action-queue',     label: 'Action Queue',           icon: Inbox,           path: '/officer' },
+  { key: 'change-priority', label: 'Change ticket priority', icon: ListFilter,      path: '/change-ticket-priority' },
   { key: 'incidents',        label: 'Incidents',              icon: TriangleAlert,   path: '/incidents' },
   { key: 'service-requests', label: 'Service Request',        icon: Wrench,          path: '/request-service' },
   { key: 'my-requests',      label: 'My Requests',            icon: ClipboardList,   path: '/requests' },

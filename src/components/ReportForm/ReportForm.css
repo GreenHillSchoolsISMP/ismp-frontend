@@ -823,12 +823,39 @@
 /* ----------------------------------------------------- success popup */
 
 .form-success {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 8px;
   padding: 6px 2px 2px;
+}
+
+.form-success__close {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-alt);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.form-success__close:hover {
+  background: var(--surface-hover);
+}
+
+.form-success__close:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .form-success__icon {
@@ -877,13 +904,13 @@
 
 .form-success__actions {
   display: flex;
-  gap: 10px;
+  justify-content: center;
   width: 100%;
   margin-top: 14px;
 }
 
 .form-success__actions .btn {
-  flex: 1;
+  min-width: 120px;
 }
 
 /* --------------------------------------------------------- responsive */

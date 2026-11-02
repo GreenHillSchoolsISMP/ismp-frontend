@@ -2,7 +2,6 @@ import type {
   ApprovalState,
   Ticket,
   TicketApproval,
-  TicketAttachment,
   TicketKind,
   TicketPriority,
   TicketStatus,
@@ -120,19 +119,6 @@ function initialsOf(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-/** The API only returns a count, so synthesise placeholder attachments. */
-function attachmentsFromCount(
-  count: number | undefined,
-  prefix: string
-): TicketAttachment[] {
-  if (!count || count <= 0) return [];
-  return Array.from({ length: count }, (_, index) => ({
-    id: `${prefix}-att-${index + 1}`,
-    name: `attachment-${index + 1}`,
-    sizeKb: 0,
-  }));
-}
-
 function mapTimeline(
   entries: RawTimelineEntry[] | undefined,
   fallback: TicketUpdate[]
@@ -148,13 +134,11 @@ function mapTimeline(
 
 function approvalFrom(
   state: ApprovalState | undefined,
-  approver: string,
-  role: string,
   comment?: string,
   decidedAt?: string
 ): TicketApproval | undefined {
   if (!state) return undefined;
-  return { state, approver, role, comment, decidedAt };
+  return { state, comment, decidedAt };
 }
 
 export function normalizeIncident(raw: RawIncident): Ticket {
@@ -175,11 +159,6 @@ export function normalizeIncident(raw: RawIncident): Ticket {
     requestedAt: createdAt,
     lastUpdatedAt: updatedAt,
     requiredBy: raw.required_by ?? undefined,
-    assignee: {
-      name: 'Facilities desk',
-      initials: 'FD',
-      team: raw.category_name ?? 'Facilities Management',
-    },
     requester: {
       name: reporter,
       email: raw.reporter_email ?? '',
@@ -188,7 +167,9 @@ export function normalizeIncident(raw: RawIncident): Ticket {
     description:
       raw.description ?? 'No description was provided with this report.',
     resolution: raw.resolution ?? undefined,
-    attachments: attachmentsFromCount(raw.attachment_count, raw.ticket_number),
+    // The history payload lists a count only, so no file rows are invented.
+    attachments: [],
+    attachmentCount: raw.attachment_count ?? 0,
     timeline: mapTimeline(raw.timeline, [
       {
         at: createdAt,
@@ -253,11 +234,6 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
     requestedAt: createdAt,
     lastUpdatedAt: updatedAt,
     requiredBy: raw.required_by ?? undefined,
-    assignee: {
-      name: 'Service desk',
-      initials: 'SD',
-      team: raw.service_name ?? 'Administration',
-    },
     requester: {
       name: reporter,
       email: '',
@@ -267,12 +243,11 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
       raw.description ??
       raw.business_justification ??
       'No description was provided with this request.',
-    approval: approvalFrom(approvalState, 'Approver', 'Department head'),
+    approval: approvalFrom(approvalState),
     resolution: raw.resolution ?? undefined,
-    attachments: attachmentsFromCount(
-      raw.attachment_count,
-      raw.ticketNumber
-    ),
+    // The history payload lists a count only, so no file rows are invented.
+    attachments: [],
+    attachmentCount: raw.attachment_count ?? 0,
     timeline: mapTimeline(raw.timeline, [
       {
         at: createdAt,

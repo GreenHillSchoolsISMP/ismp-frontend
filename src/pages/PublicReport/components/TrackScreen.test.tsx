@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { trackPublicReport } from '../../../api/publicReport';
@@ -78,7 +78,7 @@ describe('TrackScreen', () => {
 
     expect(await screen.findByText(TICKET_MISMATCH_MESSAGE)).toBeInTheDocument();
     expect(props.onAttemptFailed).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('heading', { name: 'Latest update' })).toBeNull();
+    expect(screen.queryByText('A guard was posted at the gate.')).toBeNull();
   });
 
   it('does not count a failure that never reached the backend', async () => {
@@ -230,5 +230,121 @@ describe('TrackScreen with the identity check connected', () => {
     expect(
       screen.queryByRole('button', { name: 'Not you? Start again' })
     ).toBeNull();
+  });
+});
+
+/** Tracks one ticket and waits for the shared tracker to draw it. */
+async function trackTicket(ticket: unknown) {
+  const user = userEvent.setup();
+  track.mockResolvedValue(ticket as typeof TICKET);
+  open();
+
+  await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
+  await user.click(screen.getByRole('button', { name: /Track/ }));
+
+  return user;
+}
+
+describe('TrackScreen result', () => {
+  it('draws the matched report with the shared tracker', async () => {
+    await trackTicket(TICKET);
+
+    expect(await screen.findByText('Ticket #')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Theft at Block B' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('INC-20261028-0016')).toBeInTheDocument();
+    expect(screen.getByText('In progress', { selector: '.tt-pill' })).toHaveClass(
+      'tt-pill--progress'
+    );
+    expect(screen.getByText('Current stage: In progress')).toBeInTheDocument();
+    expect(document.querySelectorAll('.tt-step')).toHaveLength(4);
+  });
+
+  it('shows a report waiting on information as on hold', async () => {
+    await trackTicket({ ...TICKET, status: 'Awaiting Info' });
+
+    expect(await screen.findByText('On hold', { selector: '.tt-pill' })).toHaveClass(
+      'tt-pill--hold'
+    );
+    expect(screen.getByText('Current stage: On hold')).toBeInTheDocument();
+    expect(document.querySelector('.tt-dot--current path')).toHaveAttribute(
+      'd',
+      'M9 6v12M15 6v12'
+    );
+  });
+
+  it('shows a resolved report with a tick', async () => {
+    await trackTicket({ ...TICKET, status: 'Resolved' });
+
+    const pill = await screen.findByText('Resolved', { selector: '.tt-pill' });
+    expect(pill.querySelector('svg')).not.toBeNull();
+    expect(screen.getByText('Current stage: Resolved')).toBeInTheDocument();
+  });
+
+  it('shows the category by name', async () => {
+    await trackTicket(TICKET);
+
+    const card = (await screen.findByRole('heading', { name: 'Ticket details' })).closest(
+      'section'
+    ) as HTMLElement;
+    expect(within(card).getByText('Category')).toBeInTheDocument();
+    expect(within(card).getByText('Theft')).toBeInTheDocument();
+  });
+
+  it('hides a category that is only an id', async () => {
+    await trackTicket({ ...TICKET, category: '42' });
+
+    const card = (await screen.findByRole('heading', { name: 'Ticket details' })).closest(
+      'section'
+    ) as HTMLElement;
+    expect(within(card).queryByText('Category')).toBeNull();
+    expect(screen.queryByText('42')).toBeNull();
+  });
+
+  it('leaves the latest update and its tab out when the team wrote none', async () => {
+    await trackTicket({ ...TICKET, progressMessage: '' });
+
+    await screen.findByRole('heading', { name: 'Ticket details' });
+    expect(screen.queryByText('Latest update')).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Updates' })).toBeNull();
+  });
+
+  it('never shows what the public side may not see', async () => {
+    await trackTicket({
+      ...TICKET,
+      priority: 'P2',
+      sla: '4-8 hours',
+      description: 'A guard was posted at the gate.',
+      assignee: 'Ivan Mensah',
+      reportedBy: 'Mary Nakimuli',
+      phone: '+256772123456',
+      email: 'mary@example.com',
+      attachments: [{ name: 'photo.jpg' }],
+      updates: [{ message: 'Internal note: escort the guard.' }],
+    });
+
+    await screen.findByRole('heading', { name: 'Ticket details' });
+
+    for (const hidden of [
+      'P2',
+      '4-8 hours',
+      'Ivan Mensah',
+      'Mary Nakimuli',
+      '+256772123456',
+      'mary@example.com',
+      'photo.jpg',
+      'Internal note: escort the guard.',
+      'Priority',
+      'Reported by',
+      'Description',
+    ]) {
+      expect(screen.queryByText(hidden)).toBeNull();
+    }
+
+    expect(screen.queryByRole('tab', { name: 'Attachments' })).toBeNull();
+    expect(screen.queryByPlaceholderText(/Add an update or message/)).toBeNull();
+    expect(screen.queryByText('Assigned to')).toBeNull();
+    expect(screen.queryByText('Not yet assigned')).toBeNull();
   });
 });
