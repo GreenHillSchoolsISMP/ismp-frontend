@@ -15,6 +15,7 @@ import {
   TriangleAlert,
   Users,
   Wrench,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import './sidebar.css';
@@ -23,6 +24,10 @@ import { StaffLogo } from './StaffLogo';
 interface SidebarProps {
   activeItem?: string;
   onNavigate?: (item: string) => void;
+  /** Phones only: whether the off-canvas drawer is showing. */
+  open?: boolean;
+  /** Phones only: closes the drawer. */
+  onClose?: () => void;
 }
 
 export interface SidebarItem {
@@ -49,31 +54,50 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { key: 'settings',         label: 'Settings',               icon: Settings,        path: '/settings' },
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeItem, onNavigate }) => (
-  <aside className="gh-sidebar">
-    <div className="gh-sidebar-brand">
-      <StaffLogo alt="ISMP logo" className="gh-sidebar-logo" />
-      <span className="gh-sidebar-brand-name">ISMP</span>
-    </div>
+export const Sidebar: React.FC<SidebarProps> = ({ activeItem, onNavigate, open = false, onClose }) => (
+  <>
+    <div
+      className={`gh-sidebar-backdrop${open ? ' is-open' : ''}`}
+      onClick={onClose}
+      aria-hidden="true"
+    />
+    <aside id="gh-sidebar" className={`gh-sidebar${open ? ' is-open' : ''}`} aria-label="Main navigation">
+      <button
+        type="button"
+        className="gh-sidebar-close"
+        aria-label="Close navigation"
+        onClick={onClose}
+      >
+        <X size={18} strokeWidth={2.2} aria-hidden="true" />
+      </button>
 
-    <nav className="gh-sidebar-nav">
-      {SIDEBAR_ITEMS.map(({ key, label, icon: Icon, path }) => (
-        <Link
-          key={key}
-          to={path}
-          data-testid={`nav-${key}`}
-          title={label}
-          aria-label={label}
-          aria-current={activeItem === key ? 'page' : undefined}
-          className={`gh-sidebar-item ${activeItem === key ? 'active' : ''}`}
-          onClick={() => onNavigate?.(key)}
-        >
-          <span className="gh-sidebar-icon">
-            <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          <span className="gh-sidebar-label">{label}</span>
-        </Link>
-      ))}
-    </nav>
-  </aside>
+      <div className="gh-sidebar-brand">
+        <StaffLogo alt="ISMP logo" className="gh-sidebar-logo" />
+        <span className="gh-sidebar-brand-name">ISMP</span>
+      </div>
+
+      <nav className="gh-sidebar-nav">
+        {SIDEBAR_ITEMS.map(({ key, label, icon: Icon, path }) => (
+          <Link
+            key={key}
+            to={path}
+            data-testid={`nav-${key}`}
+            title={label}
+            aria-label={label}
+            aria-current={activeItem === key ? 'page' : undefined}
+            className={`gh-sidebar-item ${activeItem === key ? 'active' : ''}`}
+            onClick={() => {
+              onNavigate?.(key);
+              onClose?.();
+            }}
+          >
+            <span className="gh-sidebar-icon">
+              <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <span className="gh-sidebar-label">{label}</span>
+          </Link>
+        ))}
+      </nav>
+    </aside>
+  </>
 );

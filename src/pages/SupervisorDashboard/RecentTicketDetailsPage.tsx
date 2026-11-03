@@ -6,11 +6,13 @@ import { TransferTicketDialog } from '../../components/TransferTicketDialog';
 import { TECHNICIANS } from '../../data/mockData';
 import type { TicketMovement } from '../../utils/ticketMovements';
 import type { TicketEscalation } from '../../utils/ticketEscalations';
-import type { Priority, RecentTicket, Toast, TransferRequest } from '../../types';
+import type { Priority, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
+import type { OfficerTicket } from '../../utils/ticketProgress';
+import { statusLabel } from '../CampusActionOfficer/officerStatus';
 
 interface RecentTicketDetailsPageProps {
-  ticket: RecentTicket | null;
+  ticket: OfficerTicket | null;
   escalation: TicketEscalation | null;
   escalationError: string | null;
   comments: TicketCommunication[];
@@ -95,7 +97,7 @@ export const RecentTicketDetailsPage = ({
             <dt>Priority</dt>
             <dd><span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span></dd>
           </div>
-          <div><dt>Status</dt><dd>{ticket.status}</dd></div>
+          <div><dt>Status</dt><dd>{statusLabel(ticket.status)}</dd></div>
           <div>
             <dt>Escalation</dt>
             <dd>{escalation?.currentTier ? `Tier ${escalation.currentTier}` : 'Not escalated'}</dd>
@@ -141,6 +143,13 @@ export const RecentTicketDetailsPage = ({
             )}
           </section>
         </section>
+
+        {ticket.status === 'Resolved' && ticket.resolutionSummary && (
+          <section className="co-resolution" aria-label="Resolution">
+            <h4>How this was resolved</h4>
+            <p data-testid="resolution-summary">{ticket.resolutionSummary}</p>
+          </section>
+        )}
 
         <TransferNotice movements={movements} />
 

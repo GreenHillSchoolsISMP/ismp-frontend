@@ -15,7 +15,7 @@ const PUBLIC_TICKET: PublicReportTicket = {
 };
 
 const STAFF_TICKET: Ticket = {
-  id: 'INC-1001',
+  id: 'INC-20261102-0004',
   kind: 'incident',
   categoryId: '42',
   categoryName: 'Access Control',
@@ -119,7 +119,7 @@ describe('fromStaffTicket', () => {
     const view = fromStaffTicket(STAFF_TICKET);
 
     expect(view).toMatchObject({
-      ticketNumber: 'INC-1001',
+      ticketNumber: 'INC-20261102-0004',
       title: 'Broken door lock',
       status: 'In progress',
       kind: 'incident',
@@ -158,11 +158,11 @@ describe('fromStaffTicket', () => {
   it('maps a REQ ticket as a service request', () => {
     const view = fromStaffTicket({
       ...STAFF_TICKET,
-      id: 'REQ-1001',
+      id: 'REQ-20261104-0020',
       kind: 'service',
     });
     expect(view.kind).toBe('service');
-    expect(view.ticketNumber).toBe('REQ-1001');
+    expect(view.ticketNumber).toBe('REQ-20261104-0020');
   });
 
   it('leaves out values the data does not provide', () => {

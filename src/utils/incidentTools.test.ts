@@ -20,33 +20,33 @@ describe('filterIncidents', () => {
   });
 
   it('finds tickets by id, ignoring case', () => {
-    expect(run({ search: 'inc-1026' })).toEqual(['INC-1026']);
+    expect(run({ search: 'inc-20261103-0010' })).toEqual(['INC-20261103-0010']);
   });
 
   it('finds tickets by words in the title, description and assignee name', () => {
-    expect(run({ search: 'projector' })).toEqual(['INC-1024', 'INC-1027']);
-    expect(run({ search: 'national examinations' })).toEqual(['INC-1025']);
-    expect(run({ search: 'sharon' })).toEqual(['INC-1026']);
+    expect(run({ search: 'projector' })).toEqual(['INC-20261104-0017', 'INC-20261101-0003']);
+    expect(run({ search: 'national examinations' })).toEqual(['INC-20261104-0012']);
+    expect(run({ search: 'sharon' })).toEqual(['INC-20261103-0010']);
   });
 
   it('needs every word to match', () => {
-    expect(run({ search: 'projector lecture' })).toEqual(['INC-1024']);
+    expect(run({ search: 'projector lecture' })).toEqual(['INC-20261104-0017']);
     expect(run({ search: 'projector zebra' })).toEqual([]);
   });
 
   it('ignores extra spaces in the search', () => {
-    expect(run({ search: '   wi-fi   ' })).toEqual(['INC-1026']);
+    expect(run({ search: '   wi-fi   ' })).toEqual(['INC-20261103-0010']);
   });
 
   it('filters by priority, sla and escalation', () => {
-    expect(run({ priority: 'Critical' })).toEqual(['INC-1024', 'INC-1028']);
-    expect(run({ sla: 'Breached' })).toEqual(['INC-1025']);
-    expect(run({ escalatedOnly: true })).toEqual(['INC-1025']);
+    expect(run({ priority: 'Critical' })).toEqual(['INC-20261104-0017', 'INC-20261104-0013']);
+    expect(run({ sla: 'Breached' })).toEqual(['INC-20261104-0012']);
+    expect(run({ escalatedOnly: true })).toEqual(['INC-20261104-0012']);
   });
 
   it('filters by assignee, including unassigned', () => {
-    expect(run({ assignee: 't2' })).toEqual(['INC-1025', 'INC-1028']);
-    expect(run({ assignee: UNASSIGNED })).toEqual(['INC-1027']);
+    expect(run({ assignee: 't2' })).toEqual(['INC-20261104-0012', 'INC-20261104-0013']);
+    expect(run({ assignee: UNASSIGNED })).toEqual(['INC-20261101-0003']);
   });
 
   it('filters by department', () => {
@@ -55,7 +55,7 @@ describe('filterIncidents', () => {
   });
 
   it('combines filters with AND', () => {
-    expect(run({ priority: 'Critical', assignee: 't2' })).toEqual(['INC-1028']);
+    expect(run({ priority: 'Critical', assignee: 't2' })).toEqual(['INC-20261104-0013']);
     expect(run({ priority: 'Critical', sla: 'Breached' })).toEqual([]);
   });
 
@@ -99,7 +99,7 @@ describe('incidentsToCsv', () => {
     const lines = parse(incidentsToCsv([INITIAL_INCIDENTS[1]], TECHNICIANS));
     expect(lines[1]).toBe(
       [
-        'INC-1025',
+        'INC-20261104-0012',
         'Campus internet down during national/e-exams',
         'Campus internet is unavailable during national examinations.',
         'ICT',
@@ -123,7 +123,7 @@ describe('incidentsToCsv', () => {
   it('keeps only the filtered tickets, in order', () => {
     const rows = filterIncidents(INITIAL_INCIDENTS, { ...DEFAULT_FILTERS, priority: 'Critical' }, TECHNICIANS);
     const lines = parse(incidentsToCsv(rows, TECHNICIANS));
-    expect(lines.slice(1).map((line) => line.split(',')[0])).toEqual(['INC-1024', 'INC-1028']);
+    expect(lines.slice(1).map((line) => line.split(',')[0])).toEqual(['INC-20261104-0017', 'INC-20261104-0013']);
   });
 
   it('exports only the header when nothing matches', () => {

@@ -309,16 +309,8 @@
   .gh-dashboard:has(.co-page) .gh-modal-grid { grid-template-columns: 1fr; }
 }
 
-/* Phone: the icon rail shrinks so the content gets the width. */
+/* Small phone */
 @media (max-width: 520px) {
-  .gh-dashboard:has(.co-page) .gh-sidebar {
-    width: 56px;
-    flex: 0 0 56px;
-    margin: 4px 0 4px 4px;
-    padding: 12px 4px 8px;
-  }
-  .gh-dashboard:has(.co-page) .gh-sidebar-logo { width: 36px; height: 36px; }
-  .gh-dashboard:has(.co-page) .gh-sidebar-item { padding: 10px 4px; }
   .gh-dashboard:has(.co-page) .gh-content { padding: 12px; }
   .gh-dashboard:has(.co-page) .gh-card { padding: 12px; }
   .co-queue-filters { margin: 0 -12px 14px; }
@@ -328,8 +320,9 @@
   .co-back { padding: 7px 12px 7px 10px; }
 }
 
-/* Compact rail: run the full height of the page instead of ending after the icons. */
-@media (max-width: 900px) {
+/* Tablet icon rail: run the full height of the page instead of ending after the icons.
+   Phones use the off-canvas drawer instead. */
+@media (min-width: 769px) and (max-width: 900px) {
   .gh-dashboard:has(.co-page) .gh-sidebar {
     align-self: stretch;
     position: relative;

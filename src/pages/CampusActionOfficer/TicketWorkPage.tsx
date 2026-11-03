@@ -7,7 +7,7 @@ import type { OfficerTicket } from '../../utils/ticketProgress';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 import type { WorkNote } from '../../utils/workNotes';
-import { statusClass } from './officerStatus';
+import { statusClass, statusLabel } from './officerStatus';
 import { StatusControls } from './StatusControls';
 import { WorkNotesPanel } from './WorkNotesPanel';
 
@@ -24,7 +24,11 @@ interface TicketWorkPageProps {
   onBack: () => void;
   onAssignToMe: (ticket: OfficerTicket) => void;
   onAccept: (ticket: OfficerTicket) => void;
-  onUpdate: (ticket: OfficerTicket, status: RecentTicketStatus, message: string) => void;
+  onUpdate: (
+    ticket: OfficerTicket,
+    status: RecentTicketStatus,
+    message: string
+  ) => Promise<string | null>;
   onAddNote: (ticket: OfficerTicket, body: string) => boolean;
 }
 
@@ -92,7 +96,7 @@ export const TicketWorkPage = ({
           </div>
           <div>
             <dt>Status</dt>
-            <dd><span className={statusClass(ticket.status)} data-testid="ticket-status">{ticket.status}</span></dd>
+            <dd><span className={statusClass(ticket.status)} data-testid="ticket-status">{statusLabel(ticket.status)}</span></dd>
           </div>
           <div><dt>Reported By</dt><dd>{ticket.reportedBy}</dd></div>
           <div><dt>Reported On</dt><dd>{ticket.reportedOn}</dd></div>
@@ -118,7 +122,7 @@ export const TicketWorkPage = ({
 
         {ticket.status === 'Resolved' && ticket.resolutionSummary && (
           <section className="co-resolution" aria-label="Resolution summary">
-            <h4>Resolution summary</h4>
+            <h4>How this was resolved</h4>
             <p data-testid="resolution-summary">{ticket.resolutionSummary}</p>
           </section>
         )}
