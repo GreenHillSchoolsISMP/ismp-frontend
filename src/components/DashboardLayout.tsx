@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Sidebar, SIDEBAR_ITEMS } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -31,12 +31,40 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   children,
 }) => {
   const { pathname } = useLocation();
+  const [navOpen, setNavOpen] = useState(false);
+
+  // Phone drawer: leave it behind on navigation, close on Escape, and keep the page still while it is open.
+  useEffect(() => setNavOpen(false), [pathname]);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNavOpen(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [navOpen]);
 
   return (
     <div className="gh-dashboard">
-      <Sidebar activeItem={activeKeyForPath(pathname)} />
+      <Sidebar
+        activeItem={activeKeyForPath(pathname)}
+        open={navOpen}
+        onClose={() => setNavOpen(false)}
+      />
       <main className="gh-main">
-        <TopBar title={title} subtitle={subtitle} onSearch={onSearch} onOpenNotifications={onOpenNotifications} />
+        <TopBar
+          title={title}
+          subtitle={subtitle}
+          onSearch={onSearch}
+          onOpenNotifications={onOpenNotifications}
+          onOpenMenu={() => setNavOpen(true)}
+          menuOpen={navOpen}
+        />
         <div className="gh-content">{children}</div>
       </main>
     </div>
