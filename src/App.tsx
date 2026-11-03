@@ -18,6 +18,9 @@ import { isSsoEnabled } from './api/sso';
  */
 const Home = lazy(() => import('./pages/Home/Home'));
 const ReportFlow = lazy(() => import('./pages/ReportFlow'));
+const ReporterFeedback = lazy(
+  () => import('./pages/ReporterFeedback/ReporterFeedback')
+);
 const IncidentCategories = lazy(
   () => import('./pages/IncidentCategories/IncidentCategories')
 );
@@ -160,6 +163,10 @@ function StaffApp() {
             {/* Account */}
             <Route path="/requests" element={<Requests />} />
             <Route path="/requests/:ticketId" element={<RequestDetail />} />
+            <Route
+              path="/reporter-feedback/:ticketId"
+              element={<ReporterFeedback />}
+            />
             <Route path="/tickets/:ticketId" element={<TicketDetail />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/profile" element={<Profile />} />
