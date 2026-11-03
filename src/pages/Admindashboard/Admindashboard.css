@@ -790,3 +790,69 @@
     padding-bottom: calc(120px + var(--safe-bottom));
   }
 }
+/* =========================================================
+   PHONE LAYOUT
+   ========================================================= */
+.sla-settings-group {
+  /* Fieldsets default to min-content width, which pushes the page wider. */
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .admin-topbar {
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .admin-topbar-right {
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .admin-section-card,
+  .admin-controls-card,
+  .admin-table-card {
+    padding: 16px;
+  }
+
+  .admin-section-header,
+  .admin-table-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .admin-overview-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .admin-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-controls-card {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .admin-controls-actions,
+  .admin-filter-pills {
+    flex-wrap: wrap;
+  }
+
+  .sla-hours-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sla-inline-field,
+  .sla-hours-grid label,
+  .sla-holiday-entry label {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .sla-hours-grid input {
+    width: 100%;
+  }
+}
