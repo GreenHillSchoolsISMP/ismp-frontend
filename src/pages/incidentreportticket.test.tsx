@@ -18,7 +18,7 @@ import {
 import { addTicketCommunication } from '../utils/ticketCommunications';
 import TicketDetailPage from './incidentreportticket';
 
-function renderTicket(ticketId = 'INC-1001') {
+function renderTicket(ticketId = 'INC-20261102-0004') {
   return render(
     <AppProviders>
       <MemoryRouter initialEntries={[`/tickets/${ticketId}`]}>
@@ -59,7 +59,7 @@ describe('TicketDetailPage', () => {
       })
     ).toBeInTheDocument();
     expect(screen.getByText('Ticket #')).toBeInTheDocument();
-    expect(screen.getByText('INC-1001')).toBeInTheDocument();
+    expect(screen.getByText('INC-20261102-0004')).toBeInTheDocument();
     expect(
       screen.getByText('In progress', { selector: '.tt-pill' })
     ).toHaveClass('tt-pill--progress');
@@ -213,7 +213,7 @@ describe('TicketDetailPage', () => {
 
   test('shows supervisor action reasons and lets the submitter send feedback', async () => {
     addTicketCommunication({
-      ticketId: 'INC-1001',
+      ticketId: 'INC-20261102-0004',
       author: 'Supervisor',
       type: 'action',
       action: 'Escalated',

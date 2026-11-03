@@ -192,11 +192,11 @@ export const Admindashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                <IncidentRow id="INC-4821" title="Gate malfunction at main entrance" type="Maintenance" campus="Kibuli Campus" severity="P1" status="Investigating" opened="2h ago" owner="John M." />
-                <IncidentRow id="INC-4820" title="Classroom projector not working" type="IT / Systems" campus="Bwaise Campus" severity="P2" status="In Progress" opened="3h ago" owner="Brian S." />
-                <IncidentRow id="INC-4819" title="Email delivery issue (external)" type="IT / Systems" campus="Int'l Campus" severity="P2" status="Investigating" opened="5h ago" owner="Sharon M." />
-                <IncidentRow id="INC-4818" title="Water leak in Block B" type="Facilities" campus="Kibuli Campus" severity="P3" status="Needs Review" opened="6h ago" owner="Belise R." />
-                <IncidentRow id="INC-4817" title="Access card not working" type="Security" campus="Bwaise Campus" severity="P3" status="Needs Review" opened="8h ago" owner="Rock T." />
+                <IncidentRow id="INC-20261104-0026" title="Gate malfunction at main entrance" type="Maintenance" campus="Kibuli Campus" severity="P1" status="Investigating" opened="2h ago" owner="John M." />
+                <IncidentRow id="INC-20261104-0025" title="Classroom projector not working" type="IT / Systems" campus="Bwaise Campus" severity="P2" status="In Progress" opened="3h ago" owner="Brian S." />
+                <IncidentRow id="INC-20261104-0024" title="Email delivery issue (external)" type="IT / Systems" campus="Int'l Campus" severity="P2" status="Investigating" opened="5h ago" owner="Sharon M." />
+                <IncidentRow id="INC-20261104-0023" title="Water leak in Block B" type="Facilities" campus="Kibuli Campus" severity="P3" status="Needs Review" opened="6h ago" owner="Belise R." />
+                <IncidentRow id="INC-20261104-0022" title="Access card not working" type="Security" campus="Bwaise Campus" severity="P3" status="Needs Review" opened="8h ago" owner="Rock T." />
               </tbody>
             </table>
           </div>

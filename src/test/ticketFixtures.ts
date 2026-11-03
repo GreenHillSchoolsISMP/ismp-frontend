@@ -7,7 +7,7 @@ const DAY = 86_400_000;
  * into `localStorage` because the ticket list is normally owned by the API.
  */
 export const SUBMITTED_TICKET: Ticket = {
-  id: 'INC-1001',
+  id: 'INC-20261102-0004',
   kind: 'incident',
   categoryId: 'ict',
   categoryName: 'ICT / Technology',
@@ -25,7 +25,7 @@ export const SUBMITTED_TICKET: Ticket = {
 };
 
 export const SUBMITTED_SERVICE_TICKET: Ticket = {
-  id: 'REQ-1001',
+  id: 'REQ-20261104-0020',
   kind: 'service',
   categoryId: '35',
   categoryName: 'Access Control',

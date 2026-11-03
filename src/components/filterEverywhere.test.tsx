@@ -22,16 +22,16 @@ const run = (changes: Partial<TicketFilters>) =>
 
 describe('filterTickets', () => {
   it('searches id, title, reporter and campus', () => {
-    expect(run({ search: 'inc-1021' })).toEqual(['INC-1021']);
-    expect(run({ search: 'kariuki' })).toEqual(['INC-1020']);
-    expect(run({ search: 'power failure' })).toEqual(['INC-1023']);
-    expect(run({ search: BUWAATE.toLowerCase() })).toEqual(['INC-1023']);
+    expect(run({ search: 'inc-20261104-0011' })).toEqual(['INC-20261104-0011']);
+    expect(run({ search: 'kariuki' })).toEqual(['INC-20261104-0014']);
+    expect(run({ search: 'power failure' })).toEqual(['INC-20261102-0005']);
+    expect(run({ search: BUWAATE.toLowerCase() })).toEqual(['INC-20261102-0005']);
   });
 
   it('filters by status, priority and campus together', () => {
-    expect(run({ status: 'Resolved' })).toEqual(['INC-1022', 'INC-1023']);
-    expect(run({ status: 'Resolved', priority: 'Critical' })).toEqual(['INC-1023']);
-    expect(run({ campus: KIBULI })).toEqual(['INC-1019', 'INC-1020', 'INC-1022']);
+    expect(run({ status: 'Resolved' })).toEqual(['INC-20261103-0006', 'INC-20261102-0005']);
+    expect(run({ status: 'Resolved', priority: 'Critical' })).toEqual(['INC-20261102-0005']);
+    expect(run({ campus: KIBULI })).toEqual(['INC-20261104-0019', 'INC-20261104-0014', 'INC-20261103-0006']);
     expect(run({ assignee: 'unassigned' })).toHaveLength(RECENT_TICKETS.length);
     expect(run({ escalatedOnly: true })).toEqual([]);
   });
@@ -41,7 +41,7 @@ describe('filterTickets', () => {
     const lines = ticketsToCsv(rows, TECHNICIANS).split('\r\n');
     expect(lines[0]).toBe(TICKET_EXPORT_HEADERS.join(','));
     expect(lines).toHaveLength(2);
-    expect(lines[1].split(',').slice(0, 1)).toEqual(['INC-1020']);
+    expect(lines[1].split(',').slice(0, 1)).toEqual(['INC-20261104-0014']);
     expect(lines[1]).toContain(`,ICT,${KIBULI},High,Pending,Mr. Kariuki,3h ago,Unassigned,No`);
   });
 
@@ -95,15 +95,15 @@ describe('filters on every list', () => {
 
     type('incident-search', 'projector');
     expect(screen.getByTestId('active-incident-count')).toHaveTextContent('2 of 5');
-    expect(screen.getByTestId('incident-row-INC-1024')).toBeInTheDocument();
-    expect(screen.queryByTestId('incident-row-INC-1025')).not.toBeInTheDocument();
+    expect(screen.getByTestId('incident-row-INC-20261104-0017')).toBeInTheDocument();
+    expect(screen.queryByTestId('incident-row-INC-20261104-0012')).not.toBeInTheDocument();
     // The tickets table is untouched by the incident search.
     expect(screen.getByTestId('recent-ticket-count')).toHaveTextContent('5 of 5');
 
     type('ticket-search', 'kariuki');
     expect(screen.getByTestId('recent-ticket-count')).toHaveTextContent('1 of 5');
-    expect(screen.getByTestId('recent-row-INC-1020')).toBeInTheDocument();
-    expect(screen.queryByTestId('recent-row-INC-1019')).not.toBeInTheDocument();
+    expect(screen.getByTestId('recent-row-INC-20261104-0014')).toBeInTheDocument();
+    expect(screen.queryByTestId('recent-row-INC-20261104-0019')).not.toBeInTheDocument();
 
     type('ticket-filter-status', 'Resolved');
     expect(screen.getByText('No tickets match these filters.')).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe('filters on every list', () => {
 
     expect(clicked[0]).toMatch(/^tickets-\d{4}-\d{2}-\d{2}\.csv$/);
     const lines = (await readBlob(blobs[0])).replace('﻿', '').split('\r\n');
-    expect(lines.slice(1).map((line) => line.split(',')[0])).toEqual(['INC-1022', 'INC-1023']);
+    expect(lines.slice(1).map((line) => line.split(',')[0])).toEqual(['INC-20261103-0006', 'INC-20261102-0005']);
   });
 
   it('filters the SLA escalation queue and tells empty from filtered', () => {
@@ -131,7 +131,7 @@ describe('filters on every list', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('escalation-row-INC-1025')).toBeInTheDocument();
+    expect(screen.getByTestId('escalation-row-INC-20261104-0012')).toBeInTheDocument();
     type('incident-search', 'zebra');
     expect(screen.getByText('No escalated incidents match these filters.')).toBeInTheDocument();
   });
@@ -144,8 +144,8 @@ describe('filters on every list', () => {
     );
 
     type('incident-search', 'projector');
-    expect(screen.getByTestId('priority-row-INC-1024')).toBeInTheDocument();
-    expect(screen.getByTestId('priority-row-INC-1027')).toBeInTheDocument();
-    expect(screen.queryByTestId('priority-row-INC-1025')).not.toBeInTheDocument();
+    expect(screen.getByTestId('priority-row-INC-20261104-0017')).toBeInTheDocument();
+    expect(screen.getByTestId('priority-row-INC-20261101-0003')).toBeInTheDocument();
+    expect(screen.queryByTestId('priority-row-INC-20261104-0012')).not.toBeInTheDocument();
   });
 });

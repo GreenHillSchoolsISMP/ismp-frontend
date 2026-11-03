@@ -13,7 +13,7 @@ describe('admin automatic escalation view', () => {
     window.localStorage.setItem(
       'ismp.ticket-escalations.v1',
       JSON.stringify([{
-        ticketId: 'INC-1020',
+        ticketId: 'INC-20261104-0014',
         startedAt: now,
         currentTier: 1,
         history: [{
@@ -38,14 +38,14 @@ describe('admin automatic escalation view', () => {
       </MemoryRouter>
     );
 
-    const row = await screen.findByTestId('admin-escalation-row-INC-1020');
+    const row = await screen.findByTestId('admin-escalation-row-INC-20261104-0014');
     expect(row).toHaveTextContent('Tier 1');
-    fireEvent.click(screen.getByTestId('admin-escalation-open-INC-1020'));
+    fireEvent.click(screen.getByTestId('admin-escalation-open-INC-20261104-0014'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('ticket-escalation-tier-INC-1020')).toHaveTextContent('Tier 1');
+      expect(screen.getByTestId('ticket-escalation-tier-INC-20261104-0014')).toHaveTextContent('Tier 1');
     });
-    expect(screen.getByTestId('ticket-escalation-history-INC-1020')).toHaveTextContent(
+    expect(screen.getByTestId('ticket-escalation-history-INC-20261104-0014')).toHaveTextContent(
       'Unresolved past 1× the 4h SLA target.'
     );
   });

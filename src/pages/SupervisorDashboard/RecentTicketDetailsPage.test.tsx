@@ -7,7 +7,7 @@ import { RecentTicketDetailsPage } from './RecentTicketDetailsPage';
 afterEach(cleanup);
 
 const ticket = (overrides: Partial<OfficerTicket> = {}): OfficerTicket => ({
-  id: 'INC-1030',
+  id: 'INC-20261104-0021',
   title: 'Printer in the staff room shows paper jam',
   description: 'The staff room printer reports a paper jam.',
   department: 'ICT',
