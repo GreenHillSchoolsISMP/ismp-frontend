@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Smartphone,
   Sun,
+  Tags,
   Trash2,
   Undo2,
   UserRound,
@@ -129,6 +130,9 @@ export const Settings: React.FC = () => {
 
   const [notice, setNotice] = useState('');
   const [dialog, setDialog] = useState<'password' | 'feedback' | null>(null);
+  // Catalogue maintenance is an administrator-only surface; the backend still
+  // enforces its own permissions on the write endpoints.
+  const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
   const [logoutStage, setLogoutStage] = useState<'confirm' | 'done' | null>(
     null
   );
@@ -703,6 +707,54 @@ export const Settings: React.FC = () => {
             </p>
           )}
         </SettingsCard>
+
+        {/* ---------------------------------------------------------- */}
+        {/* Catalogue (administrators only)                            */}
+        {/* ---------------------------------------------------------- */}
+        {isAdministrator && (
+          <SettingsCard
+            id="settings-catalogue"
+            icon={<Tags size={18} />}
+            title="Catalogue"
+            subtitle="Categories and subcategories staff choose from."
+          >
+            <div className="settings-row">
+              <span className="settings-row__text">
+                <span className="settings-row__label">
+                  Incident categories
+                </span>
+                <span className="settings-row__desc">
+                  Add or edit categories and the subcategories under them.
+                </span>
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost settings-row__btn"
+                onClick={() => navigate('/admin/catalogue')}
+              >
+                <Tags size={15} aria-hidden="true" />
+                Manage
+              </button>
+            </div>
+
+            <div className="settings-row">
+              <span className="settings-row__text">
+                <span className="settings-row__label">Service categories</span>
+                <span className="settings-row__desc">
+                  Add or edit service categories and the services they offer.
+                </span>
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost settings-row__btn"
+                onClick={() => navigate('/admin/catalogue')}
+              >
+                <Tags size={15} aria-hidden="true" />
+                Manage
+              </button>
+            </div>
+          </SettingsCard>
+        )}
 
         {/* ---------------------------------------------------------- */}
         {/* Account                                                    */}

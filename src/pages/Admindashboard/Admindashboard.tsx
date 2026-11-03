@@ -6,6 +6,7 @@ import {
   Download,
   Search,
   SlidersHorizontal,
+  Tags,
 } from 'lucide-react';
 import './Admindashboard.css';
 import { CAMPUS_QUEUE_TICKETS, TECHNICIANS } from '../../data/mockData';
@@ -66,6 +67,9 @@ export const Admindashboard: React.FC = () => {
               </div>
               <button className="admin-btn-secondary" onClick={() => navigate('/sla-configuration')}>
                 <SlidersHorizontal size={14} /> Configure SLA Timers
+              </button>
+              <button className="admin-btn-secondary" onClick={() => navigate('/admin/catalogue')}>
+                <Tags size={14} /> Manage Categories
               </button>
               <button className="admin-btn-secondary">
                 <Download size={14} /> Export Report

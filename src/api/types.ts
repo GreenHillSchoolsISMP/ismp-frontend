@@ -61,6 +61,47 @@ export interface ServiceDto {
   requires_purchase: boolean;
 }
 
+/**
+ * Bodies accepted by the admin catalogue endpoints. `POST` creates a row,
+ * `PATCH` edits one; every field except the ones marked required is optional
+ * so an edit can send only what changed.
+ */
+
+/** `POST`/`PATCH /api/v1/categories/` — incident category. */
+export interface CategoryPayload {
+  name: string;
+  description?: string;
+  department: number | null;
+}
+
+/** `POST`/`PATCH /api/v1/subcategories/` — child of an incident category. */
+export interface SubcategoryPayload {
+  name: string;
+  category: number;
+  priority: string;
+  sla?: string;
+  description?: string;
+}
+
+/** `POST`/`PATCH /api/v1/service-categories/`. */
+export interface ServiceCategoryPayload {
+  name: string;
+  description?: string;
+}
+
+/** `POST`/`PATCH /api/v1/services/` — child of a service category. */
+export interface ServicePayload {
+  name: string;
+  description?: string;
+  category: number;
+  department: number;
+  approval_person?: string;
+  fulfilment_target?: string;
+  requirements?: string;
+  eligibility?: string;
+  requires_purchase?: boolean;
+}
+
 export type IncidentStatus =
   | "OPEN"
   | "IN_PROGRESS"

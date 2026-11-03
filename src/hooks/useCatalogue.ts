@@ -281,7 +281,12 @@ export function useCampuses(catalogueOptions: CatalogueOptions = {}) {
   };
 }
 
-export function useCategories(departmentId?: string | number) {
+export function useCategories(
+  departmentId?: string | number,
+  catalogueOptions: CatalogueOptions = {}
+) {
+  const { allowFallback = true } = catalogueOptions;
+
   const query = useQuery({
     queryKey: queryKeys.categories(departmentId),
     queryFn: () => fetchCategories(departmentId),
@@ -298,7 +303,12 @@ export function useCategories(departmentId?: string | number) {
     [departmentId]
   );
 
-  const categories = remoteOrFallback(query.data, query.isLoading, fallback);
+  const categories = remoteOrFallback(
+    query.data,
+    query.isLoading,
+    fallback,
+    allowFallback
+  );
 
   return {
     categories,
@@ -307,11 +317,17 @@ export function useCategories(departmentId?: string | number) {
       [categories]
     ),
     isLoading: query.isLoading,
+    isError: query.isError && categories.length === 0,
     enabled: departmentId !== undefined,
   };
 }
 
-export function useSubcategories(categoryId?: string | number) {
+export function useSubcategories(
+  categoryId?: string | number,
+  catalogueOptions: CatalogueOptions = {}
+) {
+  const { allowFallback = true } = catalogueOptions;
+
   const query = useQuery({
     queryKey: queryKeys.subcategories(categoryId ?? "none"),
     queryFn: () => fetchSubcategories(categoryId as string | number),
@@ -326,7 +342,12 @@ export function useSubcategories(categoryId?: string | number) {
     [categoryId]
   );
 
-  const subcategories = remoteOrFallback(query.data, query.isLoading, fallback);
+  const subcategories = remoteOrFallback(
+    query.data,
+    query.isLoading,
+    fallback,
+    allowFallback
+  );
 
   return {
     subcategories,
@@ -339,6 +360,7 @@ export function useSubcategories(categoryId?: string | number) {
       [subcategories]
     ),
     isLoading: query.isLoading,
+    isError: query.isError && subcategories.length === 0,
     enabled: categoryId !== undefined && categoryId !== "",
   };
 }
@@ -527,7 +549,12 @@ export function useAllHelpContent() {
 }
 
 /** The service catalogue categories (`GET /api/v1/service-categories/`). */
-export function useServiceCategories(search?: string) {
+export function useServiceCategories(
+  search?: string,
+  catalogueOptions: CatalogueOptions = {}
+) {
+  const { allowFallback = true } = catalogueOptions;
+
   const query = useQuery({
     queryKey: queryKeys.serviceCategories(search),
     queryFn: () => fetchServiceCategories(search),
@@ -548,7 +575,8 @@ export function useServiceCategories(search?: string) {
   const serviceCategories = remoteOrFallback(
     query.data,
     query.isLoading,
-    fallback
+    fallback,
+    allowFallback
   );
 
   return {
@@ -560,6 +588,7 @@ export function useServiceCategories(search?: string) {
         .map((category) => ({ value: String(category.id), label: category.name }));
     }, [serviceCategories, search]),
     isLoading: query.isLoading,
+    isError: query.isError && serviceCategories.length === 0,
   };
 }
 

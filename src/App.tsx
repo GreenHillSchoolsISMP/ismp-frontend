@@ -77,6 +77,11 @@ const SlaConfigurationPage = lazy(() =>
     default: m.SlaConfigurationPage,
   }))
 );
+const AdminCatalogue = lazy(() =>
+  import('./pages/AdminCatalogue/AdminCatalogue').then((m) => ({
+    default: m.AdminCatalogue,
+  }))
+);
 
 export default function App() {
   return (
@@ -120,6 +125,7 @@ function StaffApp() {
             <Route path="/officer" element={<CampusActionOfficer />} />
             <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
             <Route path="/admin" element={<Admindashboard />} />
+            <Route path="/admin/catalogue" element={<AdminCatalogue />} />
             <Route path="/sla-configuration" element={<SlaConfigurationPage />} />
             <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
             <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
