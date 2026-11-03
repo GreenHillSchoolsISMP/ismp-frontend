@@ -13,7 +13,7 @@ export type HealthResponse = {
  * The frontend never reads catalogue data from local constants.
  */
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8001/api/v1",
   timeout: 15_000,
   headers: {
     Accept: "application/json",
@@ -118,9 +118,8 @@ export async function getHealth(): Promise<HealthResponse> {
   return response.data;
 }
 
-// Fetches the data array from your server
-export async function getDepartments(): Promise<PaymentResponse[]> {
-  // If your endpoint is something like "/categories/" or "/incident-types/", replace "/categories/" below with that path string
-  const response = await apiClient.get<PaymentResponse[]>("/categories/");
+// Fetches the list of categories from the server.
+export async function getDepartments(): Promise<unknown[]> {
+  const response = await apiClient.get<unknown[]>("/categories/");
   return response.data;
 }
