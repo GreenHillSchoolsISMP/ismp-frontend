@@ -17,6 +17,7 @@ import type {
   PasswordChange,
   PasswordChangeResult,
   PopularDepartmentDto,
+  ResolveTicketResultDto,
   ProfileDto,
   ProfileUpdate,
   ServiceCategoryDto,
@@ -420,6 +421,25 @@ export async function setTicketBinState(
 ): Promise<BinActionResultDto> {
   const { data } = await apiClient.post<BinActionResultDto>(
     `/tickets/${encodeURIComponent(ticketNumber)}/${action}/`
+  );
+  return data;
+}
+
+/**
+ * Record how a ticket was resolved (`POST /tickets/<n>/resolve/`).
+ *
+ * PLACEHOLDER: the path and the `resolution` body field are assumed and must
+ * be confirmed against the backend. Validation errors come back as field
+ * errors, e.g. `{ resolution: ["This field may not be blank."] }`; use
+ * `toApiError` to read them.
+ */
+export async function resolveTicket(
+  ticketNumber: string,
+  resolution: string
+): Promise<ResolveTicketResultDto> {
+  const { data } = await apiClient.post<ResolveTicketResultDto>(
+    `/tickets/${encodeURIComponent(ticketNumber)}/resolve/`,
+    { resolution }
   );
   return data;
 }

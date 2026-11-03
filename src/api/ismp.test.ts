@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "./client";
-import { submitServiceRequest } from "./ismp";
+import { resolveTicket, submitServiceRequest } from "./ismp";
 import type { TicketDto } from "./types";
 
 describe("submitServiceRequest", () => {
@@ -73,5 +73,47 @@ describe("submitServiceRequest", () => {
 
     const body = vi.mocked(apiClient.post).mock.calls[0][1] as FormData;
     expect(body.has("required_by")).toBe(false);
+  });
+});
+
+describe("resolveTicket", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("posts the resolution explanation to the ticket's resolve endpoint", async () => {
+    const result = {
+      ticket_number: "INC-1030",
+      status: "RESOLVED",
+      resolution: "Replaced the faulty cable.",
+    };
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: result } as never);
+
+    await expect(
+      resolveTicket("INC-1030", "Replaced the faulty cable.")
+    ).resolves.toEqual(result);
+
+    expect(post).toHaveBeenCalledWith("/tickets/INC-1030/resolve/", {
+      resolution: "Replaced the faulty cable.",
+    });
+  });
+
+  it("encodes the ticket number in the path", async () => {
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: {} } as never);
+
+    await resolveTicket("INC 10/30", "Fixed.");
+
+    expect(post.mock.calls[0][0]).toBe("/tickets/INC%2010%2F30/resolve/");
+  });
+
+  it("lets backend validation errors reach the caller", async () => {
+    const failure = new Error("Request failed with status code 400");
+    vi.spyOn(apiClient, "post").mockRejectedValue(failure);
+
+    await expect(resolveTicket("INC-1030", "")).rejects.toBe(failure);
   });
 });

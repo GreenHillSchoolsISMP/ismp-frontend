@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { permissionsFor } from '../../utils/permissions';
@@ -7,6 +7,11 @@ import { permissionsFor } from '../../utils/permissions';
  * The progress and note stores cache in memory, so each test loads a fresh
  * copy of the page along with empty storage.
  */
+const resolveTicket = vi.fn();
+vi.mock('../../api/ismp', () => ({
+  resolveTicket: (...args: unknown[]) => resolveTicket(...args),
+}));
+
 const renderAt = async (path: string) => {
   const { CampusActionOfficer } = await import('./CampusActionOfficer');
   return render(
@@ -22,6 +27,8 @@ const renderAt = async (path: string) => {
 beforeEach(() => {
   window.localStorage.clear();
   vi.resetModules();
+  resolveTicket.mockReset();
+  resolveTicket.mockResolvedValue({});
 });
 afterEach(cleanup);
 
@@ -180,7 +187,7 @@ describe('Status controls', () => {
     expect(screen.queryByRole('group', { name: 'Set status' })).not.toBeInTheDocument();
   });
 
-  it('requires a resolution summary before resolving', async () => {
+  it('requires a resolution explanation before resolving', async () => {
     await renderAt('/officer/tickets/INC-1030');
     fireEvent.click(screen.getByTestId('accept-INC-1030'));
     fireEvent.click(screen.getByTestId('status-INC-1030-resolved'));
@@ -194,10 +201,103 @@ describe('Status controls', () => {
     });
     fireEvent.click(screen.getByTestId('status-submit-INC-1030'));
 
-    expect(screen.getByTestId('ticket-status')).toHaveTextContent('Resolved');
+    await waitFor(() =>
+      expect(screen.getByTestId('ticket-status')).toHaveTextContent(
+        'Resolved – Awaiting Confirmation'
+      )
+    );
+    expect(resolveTicket).toHaveBeenCalledWith(
+      'INC-1030',
+      'Re-seated the network cable and rebooted the PC.'
+    );
     expect(screen.getByTestId('resolution-summary')).toHaveTextContent(
       'Re-seated the network cable and rebooted the PC.'
     );
+  });
+
+  it('shows backend validation errors and keeps the ticket unresolved', async () => {
+    resolveTicket.mockRejectedValue(
+      Object.assign(new Error('Request failed'), {
+        isAxiosError: true,
+        response: { status: 400, data: { resolution: ['Explain what was done in more detail.'] } },
+      })
+    );
+    await renderAt('/officer/tickets/INC-1030');
+    fireEvent.click(screen.getByTestId('accept-INC-1030'));
+    fireEvent.click(screen.getByTestId('status-INC-1030-resolved'));
+    fireEvent.change(screen.getByTestId('status-message-INC-1030'), {
+      target: { value: 'Replaced the faulty cable.' },
+    });
+    fireEvent.click(screen.getByTestId('status-submit-INC-1030'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Explain what was done in more detail.'
+    );
+    expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress');
+    expect(screen.queryByTestId('resolution-summary')).not.toBeInTheDocument();
+  });
+
+  it('shows a general message when the server cannot be reached', async () => {
+    resolveTicket.mockRejectedValue(
+      Object.assign(new Error('Network Error'), { isAxiosError: true })
+    );
+    await renderAt('/officer/tickets/INC-1030');
+    fireEvent.click(screen.getByTestId('accept-INC-1030'));
+    fireEvent.click(screen.getByTestId('status-INC-1030-resolved'));
+    fireEvent.change(screen.getByTestId('status-message-INC-1030'), {
+      target: { value: 'Replaced the faulty cable.' },
+    });
+    fireEvent.click(screen.getByTestId('status-submit-INC-1030'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not reach the server/i);
+    expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress');
+  });
+
+  it('resolves after a rejected attempt is corrected and logs it for the requester', async () => {
+    resolveTicket
+      .mockRejectedValueOnce(
+        Object.assign(new Error('Request failed'), {
+          isAxiosError: true,
+          response: { status: 400, data: { resolution: ['Too vague.'] } },
+        })
+      )
+      .mockResolvedValueOnce({});
+    await renderAt('/officer/tickets/INC-1030');
+    fireEvent.click(screen.getByTestId('accept-INC-1030'));
+    fireEvent.click(screen.getByTestId('status-INC-1030-resolved'));
+    fireEvent.change(screen.getByTestId('status-message-INC-1030'), {
+      target: { value: 'Fixed it somehow.' },
+    });
+    fireEvent.click(screen.getByTestId('status-submit-INC-1030'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too vague.');
+
+    fireEvent.change(screen.getByTestId('status-message-INC-1030'), {
+      target: { value: 'Replaced the jammed paper roller.' },
+    });
+    fireEvent.click(screen.getByTestId('status-submit-INC-1030'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('ticket-status')).toHaveTextContent(
+        'Resolved – Awaiting Confirmation'
+      )
+    );
+    expect(resolveTicket).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('resolution-summary')).toHaveTextContent(
+      'Replaced the jammed paper roller.'
+    );
+    expect(screen.getByRole('region', { name: 'Progress updates' })).toHaveTextContent(
+      'Replaced the jammed paper roller.'
+    );
+  });
+
+  it('does not call the backend for statuses other than Resolved', async () => {
+    await renderAt('/officer/tickets/INC-1030');
+    fireEvent.click(screen.getByTestId('accept-INC-1030'));
+    fireEvent.click(screen.getByTestId('status-INC-1030-pending'));
+    fireEvent.click(screen.getByTestId('status-submit-INC-1030'));
+
+    await waitFor(() => expect(screen.getByTestId('ticket-status')).toHaveTextContent('Pending'));
+    expect(resolveTicket).not.toHaveBeenCalled();
   });
 
   it('publishes progress to the requester-visible updates', async () => {

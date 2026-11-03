@@ -17,13 +17,15 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
 import { useCan } from '../../context/UserContext';
+import { resolveTicket } from '../../api/ismp';
+import { toApiError } from '../../api/client';
 import { CAMPUS_QUEUE_TICKETS, CURRENT_OFFICER, TECHNICIANS } from '../../data/mockData';
 import type { Priority, RecentTicketStatus } from '../../types';
 import { addTicketCommunication, useTicketCommunications } from '../../utils/ticketCommunications';
 import { saveTicketProgress, useTicketProgress, withProgress, type OfficerTicket } from '../../utils/ticketProgress';
 import { routeCampusTickets } from '../../utils/ticketRouting';
 import { addWorkNote, useWorkNotes } from '../../utils/workNotes';
-import { DEFAULT_STATUS_MESSAGE, statusClass } from './officerStatus';
+import { DEFAULT_STATUS_MESSAGE, statusClass, statusLabel } from './officerStatus';
 import { TicketWorkPage } from './TicketWorkPage';
 
 type QueueView = 'all' | 'unassigned' | 'mine' | 'resolved';
@@ -198,8 +200,29 @@ export const CampusActionOfficer = () => {
     }
   };
 
-  const updateStatus = (ticket: OfficerTicket, status: RecentTicketStatus, message: string) => {
+  /** Backend validation errors for the resolution text, else the general message. */
+  const resolutionError = (error: unknown) => {
+    const apiError = toApiError(error);
+    const fieldErrors = apiError.fields?.resolution;
+    return Array.isArray(fieldErrors) && fieldErrors.length > 0
+      ? fieldErrors.join(' ')
+      : apiError.message;
+  };
+
+  /** Resolves with an error message to show beside the form, or null on success. */
+  const updateStatus = async (
+    ticket: OfficerTicket,
+    status: RecentTicketStatus,
+    message: string
+  ): Promise<string | null> => {
     try {
+      if (status === 'Resolved') {
+        try {
+          await resolveTicket(ticket.id, message);
+        } catch (error) {
+          return resolutionError(error);
+        }
+      }
       saveTicketProgress(ticket, {
         status,
         resolutionSummary: status === 'Resolved' ? message : undefined,
@@ -211,9 +234,10 @@ export const CampusActionOfficer = () => {
         action: status === 'Resolved' ? 'Resolved' : `Status changed to ${status}`,
         message: message || DEFAULT_STATUS_MESSAGE[status],
       });
-      pushToast(`${ticket.id} marked ${status}`, 'success');
+      pushToast(`${ticket.id} marked ${statusLabel(status)}`, 'success');
+      return null;
     } catch (error) {
-      pushToast(errorMessage(error, 'Could not update the status.'), 'error');
+      return errorMessage(error, 'Could not update the status.');
     }
   };
 
@@ -465,7 +489,7 @@ export const CampusActionOfficer = () => {
                   </td>
                   <td>
                     <span className={statusClass(ticket.status)} data-testid={`officer-status-${ticket.id}`}>
-                      {ticket.status}
+                      {statusLabel(ticket.status)}
                     </span>
                   </td>
                   <td className="gh-reporter">{ticket.reportedBy}</td>

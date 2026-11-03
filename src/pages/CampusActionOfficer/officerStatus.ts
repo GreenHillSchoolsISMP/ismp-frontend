@@ -14,3 +14,7 @@ export const DEFAULT_STATUS_MESSAGE: Record<RecentTicketStatus, string> = {
 
 export const statusClass = (status: string) =>
   `gh-status ${status.toLowerCase().replace(' ', '')}`;
+
+/** What people read for a status. Resolved waits for the requester to confirm. */
+export const statusLabel = (status: string) =>
+  status === 'Resolved' ? 'Resolved – Awaiting Confirmation' : status;

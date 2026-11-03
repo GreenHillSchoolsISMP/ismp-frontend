@@ -15,7 +15,8 @@ interface StatusControlsProps {
   canUpdateStatus: boolean;
   onAssignToMe: () => void;
   onAccept: () => void;
-  onUpdate: (status: RecentTicketStatus, message: string) => void;
+  /** Resolves with an error message when the update was refused, else null. */
+  onUpdate: (status: RecentTicketStatus, message: string) => Promise<string | null>;
 }
 
 /**
@@ -35,21 +36,28 @@ export const StatusControls = ({
   const [next, setNext] = useState<RecentTicketStatus | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const resolving = next === 'Resolved';
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!next) return;
+    if (!next || submitting) return;
     const text = message.trim();
     if (resolving && text.length < MIN_RESOLUTION_SUMMARY) {
       setError(`Describe how it was resolved (at least ${MIN_RESOLUTION_SUMMARY} characters).`);
       return;
     }
-    onUpdate(next, text);
+    setSubmitting(true);
+    setError('');
+    const failure = await onUpdate(next, text);
+    setSubmitting(false);
+    if (failure) {
+      setError(failure);
+      return;
+    }
     setNext(null);
     setMessage('');
-    setError('');
   };
 
   let body;
@@ -116,7 +124,7 @@ export const StatusControls = ({
         {next && (
           <div className="co-field">
             <label htmlFor={`status-message-${ticketId}`}>
-              {resolving ? 'Resolution summary (required)' : 'Note for the requester (optional)'}
+              {resolving ? 'How was this resolved? (required)' : 'Note for the requester (optional)'}
             </label>
             <textarea
               id={`status-message-${ticketId}`}
@@ -133,7 +141,11 @@ export const StatusControls = ({
               }
               onChange={(event) => setMessage(event.currentTarget.value)}
             />
-            <p className="co-hint">Shown to the requester and supervisors.</p>
+            <p className="co-hint">
+              {resolving
+                ? 'The requester will see this and be asked to confirm.'
+                : 'Shown to the requester and supervisors.'}
+            </p>
             {error && (
               <p className="co-error" id={`status-error-${ticketId}`} role="alert">
                 {error}
@@ -143,8 +155,9 @@ export const StatusControls = ({
               type="submit"
               className="gh-btn-primary"
               data-testid={`status-submit-${ticketId}`}
+              disabled={submitting}
             >
-              <Check size={14} aria-hidden="true" /> {resolving ? 'Resolve ticket' : `Mark as ${next}`}
+              <Check size={14} aria-hidden="true" /> {submitting ? 'Saving...' : resolving ? 'Submit resolution' : `Mark as ${next}`}
             </button>
           </div>
         )}

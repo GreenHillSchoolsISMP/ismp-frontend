@@ -380,6 +380,16 @@ export interface BinActionResultDto {
   restored: boolean;
 }
 
+/**
+ * Body returned after resolving a ticket.
+ * PLACEHOLDER CONTRACT: confirm against the backend resolve endpoint.
+ */
+export interface ResolveTicketResultDto {
+  ticket_number: string;
+  status: IncidentStatus | string;
+  resolution: string;
+}
+
 /** Any error body the bin endpoints can return. */
 export interface DetailDto {
   detail: string;
