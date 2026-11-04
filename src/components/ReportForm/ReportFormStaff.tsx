@@ -140,7 +140,7 @@ const COPY: Record<FormMode, FormCopy> = {
     heading: "Request Service",
     subtitle:
       "Tell us what you need and we will schedule it with the department.",
-    titleLabel: "Service Type or Title",
+    titleLabel: "Service Title",
     titlePlaceholder: "e.g. Extra chairs for assembly, new ID badge...",
     categoryLabel: "Service",
     categoryPlaceholder: "Select a service",
