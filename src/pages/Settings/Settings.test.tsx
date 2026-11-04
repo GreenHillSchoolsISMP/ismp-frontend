@@ -74,6 +74,19 @@ describe('Settings — Account card', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('no longer shows the legal links anywhere on the page', async () => {
+    renderSettings();
+
+    // Wait for the page to settle on real data, then check the whole page.
+    expect(await screen.findByText('Okello John')).toBeInTheDocument();
+    expect(screen.queryByText('Terms of use')).not.toBeInTheDocument();
+    expect(screen.queryByText('Privacy notice')).not.toBeInTheDocument();
+    expect(screen.queryByText('Open-source licences')).not.toBeInTheDocument();
+    expect(
+      document.querySelector('.settings-links, .settings-link')
+    ).toBeNull();
+  });
+
   it('hides the fields the backend does not provide', async () => {
     vi.restoreAllMocks();
     installApiMock({

@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   Bell,
   BookOpen,
-  ExternalLink,
   Info,
   KeyRound,
   LifeBuoy,
@@ -629,23 +628,6 @@ export const Settings: React.FC = () => {
               <dd>{dto?.campus_name || profile.campus}</dd>
             </div>
           </dl>
-
-          <div className="settings-links">
-            {appInfo.links.map((link) => (
-              <a
-                key={link.label}
-                className="settings-link"
-                href={link.url || '/faqs'}
-              >
-                <BookOpen size={15} aria-hidden="true" />
-                <span>
-                  {link.label}
-                  <em>{link.description}</em>
-                </span>
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>
-            ))}
-          </div>
         </SettingsCard>
 
         {/* ---------------------------------------------------------- */}
