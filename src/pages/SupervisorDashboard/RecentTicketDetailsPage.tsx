@@ -73,6 +73,7 @@ export const RecentTicketDetailsPage = ({
 
   return (
     <DashboardLayout title="Ticket details" subtitle="Supervisor | Recent ticket overview">
+      <div className="sd-page" />
       <div className="gh-section-head">
         <h2>Ticket details</h2>
         <button type="button" className="gh-btn-outline" onClick={onBack}>

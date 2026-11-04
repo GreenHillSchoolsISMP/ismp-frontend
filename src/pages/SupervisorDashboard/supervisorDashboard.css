@@ -1322,3 +1322,109 @@
 @media (max-width: 768px) {
   .gh-menu-btn { display: inline-flex; }
 }
+
+/* ============================== SUPERVISOR POLISH ==============================
+   Supervisor-only pieces of the visual polish. The shared header band, stat tiles,
+   cards, badges and tables come from components/dashboardPolish.css, switched on
+   by the .sd-page marker the supervisor views render. */
+.sd-page {
+  display: none;
+}
+
+/* The escalation panel's helper text uses .co-hint, which only the officer
+   stylesheet defines, so without this it rendered at full body size. */
+.co-escalation-panel .co-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.gh-dashboard:has(.sd-page) .gh-banner {
+  border: 1px solid rgba(30, 52, 104, 0.08);
+  border-left: 4px solid #2647c8;
+  border-radius: 20px;
+  background: linear-gradient(90deg, rgba(38, 71, 200, 0.07), rgba(255, 255, 255, 0) 55%), #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(30, 52, 104, 0.06);
+  animation: gh-rise 0.5s ease both;
+}
+
+.gh-dashboard:has(.sd-page) .gh-banner h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.gh-dashboard:has(.sd-page) .gh-banner p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.gh-dashboard:has(.sd-page) .gh-sla {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gh-dashboard:has(.sd-page) .gh-view-all {
+  width: fit-content;
+  margin: 16px auto 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: #1e3468;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.gh-dashboard:has(.sd-page) .gh-view-all:hover {
+  background: #eef2fa;
+  text-decoration: none;
+}
+
+.gh-dashboard:has(.sd-page) .gh-toolbar-check {
+  accent-color: #1e3468;
+}
+
+/* ---- Ticket and incident pages ---- */
+.gh-dashboard:has(.sd-page) .gh-detail-action-group h5 {
+  color: #5b6784;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gh-dashboard:has(.sd-page) .co-tier-badge {
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+.gh-dashboard:has(.sd-page) .co-escalation-history li {
+  padding: 12px 14px;
+  border-left: 3px solid #f59e0b;
+  border-radius: 12px;
+}
+
+.gh-dashboard:has(.sd-page) .gh-transfer-notice {
+  border-radius: 14px;
+}
+
+/* ---- Dialogs ---- */
+.gh-dashboard:has(.sd-page) .gh-modal-overlay {
+  backdrop-filter: blur(3px);
+}
+
+.gh-dashboard:has(.sd-page) .gh-modal {
+  border-radius: 20px;
+  box-shadow: 0 30px 70px rgba(14, 31, 77, 0.35);
+}
+
+.gh-dashboard:has(.sd-page) .gh-assign-list li {
+  padding: 12px 14px;
+  border: 1px solid #e8edf7;
+  border-radius: 14px;
+  background: #fbfcfe;
+}

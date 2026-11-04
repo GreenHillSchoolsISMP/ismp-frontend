@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Sidebar, SIDEBAR_ITEMS } from './Sidebar';
 import { TopBar } from './TopBar';
 import '../pages/SupervisorDashboard/supervisorDashboard.css';
+import './dashboardPolish.css';
 
 interface DashboardLayoutProps {
   title?: string;
