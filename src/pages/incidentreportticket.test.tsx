@@ -65,10 +65,16 @@ describe('TicketDetailPage', () => {
     ).toHaveClass('tt-pill--progress');
   });
 
-  test('renders the four tracking stages and announces the current one', () => {
+  test('renders the five tracking stages and announces the current one', () => {
     renderTicket();
 
-    for (const label of ['Reported', 'In progress', 'On hold', 'Resolved']) {
+    for (const label of [
+      'Opened',
+      'In progress',
+      'On hold',
+      'Resolved',
+      'Closed',
+    ]) {
       expect(
         screen.getByText(label, { selector: '.tt-step-label' })
       ).toBeInTheDocument();
@@ -84,15 +90,16 @@ describe('TicketDetailPage', () => {
     renderTicket();
 
     const steps = document.querySelectorAll('.tt-step');
-    expect(steps).toHaveLength(4);
+    expect(steps).toHaveLength(5);
     expect(steps[0]).toHaveClass('tt-step--done');
     expect(steps[1]).toHaveClass('tt-step--current');
     expect(steps[1].querySelector('.tt-dot')).toHaveClass('tt-dot--current');
     expect(steps[2]).toHaveClass('tt-step--todo');
     expect(steps[3]).toHaveClass('tt-step--todo');
+    expect(steps[4]).toHaveClass('tt-step--todo');
 
     const fill = document.querySelector<HTMLElement>('.tt-rail-fill');
-    expect(Number.parseFloat(fill?.style.width ?? '')).toBeCloseTo(33.33, 1);
+    expect(Number.parseFloat(fill?.style.width ?? '')).toBeCloseTo(25, 1);
   });
 
   test('shows an on-hold ticket as held with a pause marker', () => {
@@ -119,6 +126,23 @@ describe('TicketDetailPage', () => {
     const pill = screen.getByText('Resolved', { selector: '.tt-pill' });
     expect(pill.querySelector('svg')).not.toBeNull();
     expect(document.querySelectorAll('.tt-dot--done')).toHaveLength(3);
+  });
+
+  test('shows a closed ticket with every step complete', () => {
+    const closedTicket: Ticket = {
+      ...SUBMITTED_TICKET,
+      status: 'Resolved',
+      rawStatus: 'CLOSED',
+    };
+    seedTickets([closedTicket]);
+
+    renderTicket(closedTicket.id);
+
+    expect(screen.getByText('Current stage: Closed')).toBeInTheDocument();
+    expect(screen.getByText('Closed', { selector: '.tt-pill' })).toHaveClass(
+      'tt-pill--progress'
+    );
+    expect(document.querySelectorAll('.tt-dot--done')).toHaveLength(4);
   });
 
   test('shows every detail that was submitted on the form', () => {

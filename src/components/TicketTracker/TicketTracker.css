@@ -152,7 +152,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Four-step tracker ------------------------------------------------------- */
+/* Step tracker ------------------------------------------------------------ */
 
 .tt-tracker {
   --tt-dot: 2.25rem;
@@ -254,6 +254,7 @@
   left: 12.5%;
   right: 12.5%;
   height: 3px;
+  /* The rail stops on the first and last dots: 100% / (2 x steps). */
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--line);
@@ -274,6 +275,27 @@
   }
   to {
     transform: scaleX(1);
+  }
+}
+
+/* The staff tracker has a fifth step, so the rail spans 100% / 10. */
+.tt--staff .tt-rail {
+  left: 10%;
+  right: 10%;
+}
+
+/* Five steps still fit a 320px phone; tighten the type rather than clip it. */
+@media (max-width: 359px) {
+  .tt--staff .tt-tracker {
+    --tt-dot: 2rem;
+  }
+
+  .tt--staff .tt-step-label {
+    font-size: 0.68rem;
+  }
+
+  .tt--staff .tt-step-date {
+    font-size: 0.6rem;
   }
 }
 

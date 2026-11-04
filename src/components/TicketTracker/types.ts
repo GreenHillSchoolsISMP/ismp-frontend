@@ -3,13 +3,16 @@
  * allowed to put in here; the component only shows what it is given.
  */
 
-/** The four steps every report passes through, in order. */
-export const TICKET_STAGES = [
+/** The four steps the public tracker draws, in order. */
+export const PUBLIC_TICKET_STAGES = [
   'Reported',
   'In progress',
   'On hold',
   'Resolved',
 ] as const;
+
+/** Staff also see the ticket close after it is resolved. */
+export const TICKET_STAGES = [...PUBLIC_TICKET_STAGES, 'Closed'] as const;
 
 export type TicketStage = (typeof TICKET_STAGES)[number];
 

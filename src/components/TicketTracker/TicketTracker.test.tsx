@@ -28,21 +28,22 @@ function steps(container: HTMLElement): HTMLElement[] {
 
 describe('TicketTracker steps', () => {
   const cases = [
-    { status: 'Reported', index: 0, pill: 'reported' },
-    { status: 'In progress', index: 1, pill: 'progress' },
-    { status: 'On hold', index: 2, pill: 'hold' },
-    { status: 'Resolved', index: 3, pill: 'progress' },
+    { status: 'Reported', index: 0, pill: 'reported', label: 'Opened' },
+    { status: 'In progress', index: 1, pill: 'progress', label: 'In progress' },
+    { status: 'On hold', index: 2, pill: 'hold', label: 'On hold' },
+    { status: 'Resolved', index: 3, pill: 'progress', label: 'Resolved' },
+    { status: 'Closed', index: 4, pill: 'progress', label: 'Closed' },
   ] as const;
 
   it.each(cases)(
     'highlights the right step for $status',
-    ({ status, index, pill }) => {
+    ({ status, index, pill, label }) => {
       const { container } = render(
         <TicketTracker variant="staff" ticket={view({ status })} />
       );
       const items = steps(container);
 
-      expect(items).toHaveLength(4);
+      expect(items).toHaveLength(5);
       items.forEach((step, position) => {
         expect(step).toHaveClass(
           position < index
@@ -65,15 +66,64 @@ describe('TicketTracker steps', () => {
       const railWidth = Number.parseFloat(
         container.querySelector<HTMLElement>('.tt-rail-fill')?.style.width ?? ''
       );
-      expect(railWidth).toBeCloseTo((index / 3) * 100, 4);
+      expect(railWidth).toBeCloseTo((index / 4) * 100, 4);
       expect(container.querySelector('.tt-pill')).toHaveClass(
         `tt-pill--${pill}`
       );
       expect(
-        screen.getByText(`Current stage: ${status}`)
+        screen.getByText(`Current stage: ${label}`)
       ).toBeInTheDocument();
     }
   );
+
+  it('puts Closed after Resolved as the fifth step', () => {
+    const { container } = render(
+      <TicketTracker variant="staff" ticket={view({ status: 'Closed' })} />
+    );
+    const items = steps(container);
+    const labels = items.map(
+      (step) => step.querySelector('.tt-step-label')?.textContent
+    );
+
+    expect(labels).toEqual([
+      'Opened',
+      'In progress',
+      'On hold',
+      'Resolved',
+      'Closed',
+    ]);
+    expect(container.querySelectorAll('.tt-dot--done')).toHaveLength(4);
+    expect(container.querySelector('.tt-pill')).toHaveTextContent('Closed');
+  });
+
+  it('fits all five steps on a 320px phone', () => {
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 320,
+    });
+
+    try {
+      const { container } = render(
+        <TicketTracker variant="staff" ticket={view({ status: 'Closed' })} />
+      );
+      const items = steps(container);
+      const labels = items.map(
+        (step) => step.querySelector('.tt-step-label')?.textContent
+      );
+
+      expect(items).toHaveLength(5);
+      expect(labels.every((label) => Boolean(label))).toBe(true);
+      expect(container.querySelector('.tt-steps')).toHaveClass(
+        'tt-steps--five'
+      );
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: originalWidth,
+      });
+    }
+  });
 
   it('marks every completed step with a tick', () => {
     const { container } = render(
@@ -107,6 +157,7 @@ describe('TicketTracker steps', () => {
             'In progress': '2026-11-02T10:00:00.000Z',
             'On hold': '2026-11-02T11:00:00.000Z',
             Resolved: '2026-11-02T12:00:00.000Z',
+            Closed: '2026-11-02T13:00:00.000Z',
           },
         })}
       />
@@ -119,6 +170,83 @@ describe('TicketTracker steps', () => {
     expect(dates[1]).not.toBe('\u00a0');
     expect(dates[2]).toBe('\u00a0');
     expect(dates[3]).toBe('\u00a0');
+    expect(dates[4]).toBe('\u00a0');
+  });
+
+  it('shows the closing date under Closed when the data has it', () => {
+    const { container } = render(
+      <TicketTracker
+        variant="staff"
+        ticket={view({
+          status: 'Closed',
+          stageDates: { Closed: '2026-11-02T13:00:00.000Z' },
+        })}
+      />
+    );
+    const dates = Array.from(
+      container.querySelectorAll<HTMLElement>('.tt-step-date')
+    ).map((cell) => cell.textContent);
+
+    expect(dates[4]).not.toBe('\u00a0');
+    expect(dates[4]).toContain('Nov');
+  });
+});
+
+describe('TicketTracker staff first step', () => {
+  it('calls the first step Opened for an incident', () => {
+    const { container } = render(
+      <TicketTracker
+        variant="staff"
+        ticket={view({
+          status: 'Reported',
+          kind: 'incident',
+          ticketNumber: 'INC-20261102-0008',
+        })}
+      />
+    );
+
+    expect(steps(container)[0]?.querySelector('.tt-step-label')).toHaveTextContent(
+      'Opened'
+    );
+    expect(container.querySelector('.tt-pill')).toHaveTextContent('Opened');
+    expect(screen.getByText('Current stage: Opened')).toBeInTheDocument();
+  });
+
+  it('calls the first step Submitted for a service request', () => {
+    const { container } = render(
+      <TicketTracker
+        variant="staff"
+        ticket={view({
+          status: 'Reported',
+          kind: 'service',
+          ticketNumber: 'REQ-20261030-0002',
+        })}
+      />
+    );
+
+    expect(steps(container)[0]?.querySelector('.tt-step-label')).toHaveTextContent(
+      'Submitted'
+    );
+    expect(container.querySelector('.tt-pill')).toHaveTextContent('Submitted');
+    expect(screen.getByText('Current stage: Submitted')).toBeInTheDocument();
+  });
+
+  it('trusts the kind field over the number prefix', () => {
+    const { container } = render(
+      <TicketTracker
+        variant="staff"
+        ticket={view({
+          status: 'Reported',
+          kind: 'service',
+          ticketNumber: 'INC-20261102-0008',
+        })}
+      />
+    );
+
+    expect(steps(container)[0]?.querySelector('.tt-step-label')).toHaveTextContent(
+      'Submitted'
+    );
+    expect(screen.queryByText('Opened')).toBeNull();
   });
 });
 
@@ -267,6 +395,51 @@ describe('TicketTracker staff variant', () => {
 });
 
 describe('TicketTracker public variant', () => {
+  it('keeps exactly four steps and never shows Closed', () => {
+    const { container } = render(
+      <TicketTracker variant="public" ticket={view({ status: 'Resolved' })} />
+    );
+    const items = steps(container);
+    const labels = items.map(
+      (step) => step.querySelector('.tt-step-label')?.textContent
+    );
+
+    expect(items).toHaveLength(4);
+    expect(labels).toEqual([
+      'Reported',
+      'In progress',
+      'On hold',
+      'Resolved',
+    ]);
+    expect(screen.queryByText('Closed')).toBeNull();
+  });
+
+  it('keeps Reported as the first step, never Opened or Submitted', () => {
+    const { container, rerender } = render(
+      <TicketTracker variant="public" ticket={view({ kind: 'incident' })} />
+    );
+
+    expect(steps(container)[0]?.querySelector('.tt-step-label')).toHaveTextContent(
+      'Reported'
+    );
+    expect(screen.queryByText('Opened')).toBeNull();
+
+    rerender(
+      <TicketTracker
+        variant="public"
+        ticket={view({
+          kind: 'service',
+          ticketNumber: 'REQ-20261030-0002',
+        })}
+      />
+    );
+
+    expect(steps(container)[0]?.querySelector('.tt-step-label')).toHaveTextContent(
+      'Reported'
+    );
+    expect(screen.queryByText('Submitted')).toBeNull();
+  });
+
   it('never shows staff-only fields, even when the data carries them', () => {
     const onMessageAssignee = vi.fn();
     const onAddAttachment = vi.fn();
