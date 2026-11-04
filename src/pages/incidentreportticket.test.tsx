@@ -262,6 +262,32 @@ describe('TicketDetailPage', () => {
     ).toBeGreaterThan(0);
   });
 
+  test('renders the feedback button with the navy brand style', () => {
+    renderTicket();
+
+    const button = screen.getByRole('button', { name: 'Send feedback' });
+
+    expect(button).toHaveClass('ticket-feedback__submit');
+    expect(button).not.toHaveClass('btn-primary');
+    expect(button).toHaveClass('btn');
+  });
+
+  test('disables the feedback button until a message is typed', () => {
+    renderTicket();
+
+    const button = screen.getByTestId('ticket-feedback-submit');
+    const field = screen.getByTestId('ticket-feedback-message');
+
+    expect(button).toBeDisabled();
+    expect(field).toHaveValue('');
+
+    fireEvent.change(field, { target: { value: 'Any update?' } });
+    expect(button).toBeEnabled();
+
+    fireEvent.change(field, { target: { value: '   ' } });
+    expect(button).toBeDisabled();
+  });
+
   test('uses the shared GreenHill branded header', () => {
     renderTicket();
 
