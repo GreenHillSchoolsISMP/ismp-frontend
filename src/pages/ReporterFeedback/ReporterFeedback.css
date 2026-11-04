@@ -8,7 +8,7 @@
 .reporter-feedback-page .app-header {
   width: 100%;
   max-width: none;
-  margin: 0 0 8px;
+  margin: 0 0 24px;
   flex: 0 0 auto;
 }
 
@@ -20,7 +20,7 @@
   width: 100%;
   max-width: none;
   min-height: 0;
-  margin: 0;
+  margin: 0 auto;
   display: flex;
   justify-content: center;
   align-items: stretch;
@@ -29,12 +29,12 @@
 
 .reporter-feedback__content {
   width: 100%;
-  max-width: none;
+  max-width: 680px;
   min-height: 100%;
-  margin: 0;
-  padding: 30px 32px 32px;
+  margin: 12px auto 28px;
+  padding: 34px 40px 40px;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: 22px;
   background: var(--surface);
   box-shadow: var(--shadow-2);
   text-align: center;
@@ -219,7 +219,7 @@
 
 @media (min-width: 768px) {
   .reporter-feedback-page .app-header {
-    margin-bottom: 8px;
+    margin-bottom: 28px;
   }
 
   .reporter-feedback__content {
@@ -235,6 +235,8 @@
 
 @media (max-width: 480px) {
   .reporter-feedback__content {
-    padding: 26px 20px 28px;
+    margin: 8px auto 24px;
+    padding: 26px 20px 30px;
+    border-radius: 18px;
   }
 }

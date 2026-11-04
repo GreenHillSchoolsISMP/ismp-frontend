@@ -58,13 +58,13 @@ export default function ReporterFeedback() {
 
   return (
     <div className="page-shell reporter-feedback-page">
-      <AppHeader
-        showBack
-        onBack={() => navigate(`/requests/${encodeURIComponent(ticketId)}`)}
-      />
-
       <main className="reporter-feedback">
         <section className="reporter-feedback__content" aria-labelledby="feedback-title">
+          <AppHeader
+            showBack
+            onBack={() => navigate(`/requests/${encodeURIComponent(ticketId)}`)}
+          />
+
           <h1 id="feedback-title" className="reporter-feedback__title">
             Feedback
           </h1>

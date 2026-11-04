@@ -6,13 +6,13 @@ import { queryClient } from '../../api/queryClient';
 import { installApiMock } from '../../test/apiMock';
 import ReporterFeedback from './ReporterFeedback';
 
-function renderFeedbackPage(initialEntry = '/reporter-feedback/INC-101') {
+function renderFeedbackPage(initialEntry = '/reporterFeedback/INC-101') {
   return render(
     <AppProviders>
       <MemoryRouter initialEntries={[initialEntry]}>
         <Routes>
           <Route
-            path="/reporter-feedback/:ticketId"
+            path="/reporterFeedback/:ticketId"
             element={<ReporterFeedback />}
           />
           <Route

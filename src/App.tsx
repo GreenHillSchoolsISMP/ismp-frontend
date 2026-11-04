@@ -164,7 +164,7 @@ function StaffApp() {
             <Route path="/requests" element={<Requests />} />
             <Route path="/requests/:ticketId" element={<RequestDetail />} />
             <Route
-              path="/reporter-feedback/:ticketId"
+              path="/reporterFeedback/:ticketId"
               element={<ReporterFeedback />}
             />
             <Route path="/tickets/:ticketId" element={<TicketDetail />} />
