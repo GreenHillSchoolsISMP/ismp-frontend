@@ -327,6 +327,7 @@ export const SupervisorDashboard: React.FC = () => {
       onSearch={(v: string) => v && pushToast(`Searching: ${v}`, 'info')}
       onOpenNotifications={() => pushToast('3 new escalations', 'warning')}
     >
+          <div className="sd-page" />
           <div className="gh-section-head">
             <h2>Executive Overview</h2>
             <div style={{ display: 'flex', gap: 8 }}>
