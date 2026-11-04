@@ -117,6 +117,8 @@ export const Settings: React.FC = () => {
     profile,
     dto,
     sessions,
+    isLoading: isUserLoading,
+    refresh: refreshUser,
     resetProfile,
     changePassword,
     revokeSession,
@@ -157,6 +159,25 @@ export const Settings: React.FC = () => {
     () => sessions.find((session) => session.is_current) ?? sessions[0],
     [sessions]
   );
+
+  /**
+   * The Account card reads the signed-in user from the user context, which is
+   * filled from `GET /api/v1/profile/`. Fields the backend leaves empty are
+   * dropped rather than shown blank.
+   */
+  const accountFacts = useMemo(() => {
+    const facts: { label: string; value: string }[] = [];
+    if (profile.fullName) facts.push({ label: 'Name', value: profile.fullName });
+    if (profile.email) facts.push({ label: 'Email', value: profile.email });
+    if (profile.username)
+      facts.push({ label: 'Username', value: `@${profile.username}` });
+    if (profile.role) facts.push({ label: 'Role', value: profile.role });
+    if (profile.department)
+      facts.push({ label: 'Department', value: profile.department });
+    return facts;
+  }, [profile]);
+
+  const showAccountError = !isUserLoading && accountFacts.length === 0;
 
   const handleSavePassword = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -751,15 +772,38 @@ export const Settings: React.FC = () => {
           title="Account"
           subtitle="Your account details and session."
         >
+          {isUserLoading && accountFacts.length === 0 ? (
+            <p className="settings-account-status" role="status">
+              Loading your account…
+            </p>
+          ) : showAccountError ? (
+            <div className="settings-account-status" role="alert">
+              <strong>Could not load your account.</strong>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => void refreshUser()}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                Try again
+              </button>
+            </div>
+          ) : (
+            <dl className="settings-facts">
+              {accountFacts.map((fact) => (
+                <div key={fact.label}>
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
           <div className="settings-row">
             <span className="settings-row__text">
-              <span className="settings-row__label">
-                {dto?.email || profile.email}
-              </span>
+              <span className="settings-row__label">Profile details</span>
               <span className="settings-row__desc">
-                @{dto?.username || profile.username} ·{' '}
-                {dto?.role || profile.role}
-                {dto?.department_name ? ` · ${dto.department_name}` : ''}
+                Photo, phone number and bio.
               </span>
             </span>
             <button

@@ -1,0 +1,92 @@
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  within,
+} from '@testing-library/react';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { AppProviders } from '../../context/AppProviders';
+import { FIXTURES, installApiMock } from '../../test/apiMock';
+import { Settings } from './Settings';
+
+function renderSettings() {
+  return render(
+    <MemoryRouter>
+      <AppProviders>
+        <Settings />
+      </AppProviders>
+    </MemoryRouter>
+  );
+}
+
+/** The Account card, so assertions never match the same text elsewhere on the page. */
+function accountCard(): HTMLElement {
+  return screen.getByRole('region', { name: 'Account' });
+}
+
+describe('Settings — Account card', () => {
+  beforeEach(() => {
+    installApiMock();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it('shows the signed-in user from the backend profile', async () => {
+    renderSettings();
+
+    const card = within(accountCard());
+    expect(await card.findByText('Okello John')).toBeInTheDocument();
+    expect(card.getByText('Email')).toBeInTheDocument();
+    expect(card.getByText('okello.john@greenhill.edu')).toBeInTheDocument();
+    expect(card.getByText('@okello.john')).toBeInTheDocument();
+    expect(card.getByText('Staff')).toBeInTheDocument();
+    expect(card.getByText('Administration')).toBeInTheDocument();
+  });
+
+  it('shows a loading state while the user is being loaded', () => {
+    renderSettings();
+
+    expect(screen.getByText('Loading your account…')).toBeInTheDocument();
+  });
+
+  it('shows an error with Try again when the profile fails, and retries', async () => {
+    installApiMock({ failWith: { '/profile/': 500 } });
+    renderSettings();
+
+    expect(
+      await screen.findByText('Could not load your account.')
+    ).toBeInTheDocument();
+
+    // The backend comes back, then the user retries.
+    vi.restoreAllMocks();
+    installApiMock();
+    fireEvent.click(screen.getByRole('button', { name: /Try again/i }));
+
+    expect(await screen.findByText('Okello John')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Could not load your account.')
+    ).not.toBeInTheDocument();
+  });
+
+  it('hides the fields the backend does not provide', async () => {
+    vi.restoreAllMocks();
+    installApiMock({
+      profile: { ...FIXTURES.profile, email: '', department_name: '' },
+    });
+
+    renderSettings();
+
+    const card = within(accountCard());
+    expect(await card.findByText('Okello John')).toBeInTheDocument();
+    expect(card.queryByText('Email')).not.toBeInTheDocument();
+    expect(card.queryByText('Department')).not.toBeInTheDocument();
+    expect(card.getByText('Role')).toBeInTheDocument();
+    expect(card.getByText('Username')).toBeInTheDocument();
+  });
+});
