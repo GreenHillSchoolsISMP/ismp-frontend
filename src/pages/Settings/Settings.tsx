@@ -375,20 +375,6 @@ export const Settings: React.FC = () => {
             />
           </div>
 
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Weekly email digest</span>
-              <span className="settings-row__desc">
-                A Monday summary of everything you tracked.
-              </span>
-            </span>
-            <Toggle
-              label="Weekly email digest"
-              checked={settings.notifyEmailDigest}
-              onChange={(next) => updateSettings({ notifyEmailDigest: next })}
-            />
-          </div>
-
           <button
             type="button"
             className="btn btn-ghost settings-inline-action"
