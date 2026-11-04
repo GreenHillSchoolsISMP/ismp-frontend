@@ -1,14 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Activity,
   Bell,
   ChevronDown,
+  ClipboardCheck,
   Download,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Tags,
+  type LucideIcon,
 } from 'lucide-react';
 import './Admindashboard.css';
+import { NavMenuButton } from '../../components/NavMenuButton';
 import { CAMPUS_QUEUE_TICKETS, TECHNICIANS } from '../../data/mockData';
 import { escalationForTicket, useTicketEscalations } from '../../utils/ticketEscalations';
 import { useTicketProgress, withProgress } from '../../utils/ticketProgress';
@@ -44,7 +49,13 @@ export const Admindashboard: React.FC = () => {
         
         {/* TOP BAR */}
         <header className="admin-topbar">
-          <h1 className="admin-topbar-title">ISMP Admin Dashboard</h1>
+          <div className="nav-lead">
+            <NavMenuButton />
+            <div className="admin-topbar-heading">
+              <h1 className="admin-topbar-title">ISMP Admin Dashboard</h1>
+              <p className="admin-topbar-sub">Tier 3 oversight across every campus</p>
+            </div>
+          </div>
           <div className="admin-topbar-right">
             <Bell size={18} className="admin-topbar-bell" onClick={() => navigate('/notifications')} />
             <div className="admin-user-pill">
@@ -78,9 +89,9 @@ export const Admindashboard: React.FC = () => {
           </div>
 
           <div className="admin-metrics-grid">
-            <MetricCard title="Cross-Campus Uptime" value="99.94%" />
-            <MetricCard title="SLA Compliance Rate" value="94.2%" />
-            <MetricCard title="Pending RCA Sign-offs" value="12" />
+            <MetricCard title="Cross-Campus Uptime" value="99.94%" icon={Activity} tone="green" />
+            <MetricCard title="SLA Compliance Rate" value="94.2%" icon={ShieldCheck} tone="blue" />
+            <MetricCard title="Pending RCA Sign-offs" value="12" icon={ClipboardCheck} tone="amber" />
           </div>
         </section>
 
@@ -248,15 +259,21 @@ export const Admindashboard: React.FC = () => {
 
 /* REUSABLE SUB-COMPONENTS */
 
-const MetricCard: React.FC<{ title: string; value: string }> = ({ title, value }) => (
-  <div className="admin-metric-card">
-    <div className="admin-metric-top">
+const MetricCard: React.FC<{
+  title: string;
+  value: string;
+  icon: LucideIcon;
+  tone: 'green' | 'blue' | 'amber';
+}> = ({ title, value, icon: Icon, tone }) => (
+  <div className={`admin-metric-card tone-${tone}`}>
+    <span className="admin-metric-icon" aria-hidden="true">
+      <Icon size={20} strokeWidth={1.9} />
+    </span>
+    <div className="admin-metric-body">
       <span className="admin-metric-title">{title}</span>
-      <span className="admin-metric-arrow">›</span>
-    </div>
-    <div className="admin-metric-value-row">
       <h2 className="admin-metric-value">{value}</h2>
     </div>
+    <span className="admin-metric-arrow">›</span>
   </div>
 );
 
@@ -376,9 +393,12 @@ export const SlaConfigurationPage: React.FC = () => {
   return (
     <main className="admin-main-content admin-sla-page">
       <header className="sla-page-header">
-        <div>
-          <h1 className="admin-topbar-title">SLA Configuration</h1>
-          <p>Set response targets, school working hours, and holidays.</p>
+        <div className="nav-lead">
+          <NavMenuButton />
+          <div>
+            <h1 className="admin-topbar-title">SLA Configuration</h1>
+            <p>Set response targets, school working hours, and holidays.</p>
+          </div>
         </div>
         <button className="admin-btn-secondary" onClick={() => navigate('/admin')}>
           Back to dashboard

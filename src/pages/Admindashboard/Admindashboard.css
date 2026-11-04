@@ -791,6 +791,481 @@
   }
 }
 /* =========================================================
+   VISUAL POLISH
+   Brand navy and blue on a soft background, layered cards,
+   iconed metrics and calmer tables. Layout and behaviour are
+   untouched; the phone rules below still take precedence.
+   ========================================================= */
+.admin-dashboard-wrapper,
+.admin-sla-page {
+  background:
+    radial-gradient(900px 380px at 100% -80px, rgba(44, 91, 224, 0.1), transparent 70%),
+    radial-gradient(700px 320px at 0% 0%, rgba(30, 155, 215, 0.08), transparent 65%),
+    #f5f7fc;
+}
+
+/* ---- Header band ---- */
+.admin-topbar {
+  position: relative;
+  overflow: hidden;
+  gap: 16px;
+  margin-bottom: 28px;
+  padding: 24px 28px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
+  box-shadow: 0 18px 40px rgba(14, 31, 77, 0.22);
+  color: #ffffff;
+}
+
+.admin-topbar::before,
+.admin-topbar::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.admin-topbar::before {
+  top: -110px;
+  right: -50px;
+  width: 280px;
+  height: 280px;
+  background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
+}
+
+.admin-topbar::after {
+  bottom: -130px;
+  left: 28%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(30, 155, 215, 0.28), transparent 65%);
+}
+
+.admin-topbar > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* White only inside the header band; the SLA page reuses the class on a light page. */
+.admin-topbar .admin-topbar-title {
+  color: #ffffff;
+  font-size: clamp(22px, 2.6vw, 28px);
+  letter-spacing: -0.02em;
+}
+
+.sla-page-header .admin-topbar-title {
+  color: #14295e;
+}
+
+.admin-topbar-sub {
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+}
+
+.admin-topbar .nav-menu-btn {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.admin-topbar .nav-menu-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.admin-topbar .nav-menu-btn:focus-visible {
+  outline-color: #ffffff;
+}
+
+.admin-topbar-bell {
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  transition: background 0.2s;
+}
+
+.admin-topbar-bell:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.admin-user-pill {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 20px rgba(8, 18, 48, 0.28);
+}
+
+.admin-user-avatar {
+  background: linear-gradient(135deg, #2647c8, #1e9bd7);
+}
+
+/* ---- Cards ---- */
+.admin-section-card,
+.admin-controls-card,
+.admin-table-card {
+  border: 1px solid rgba(30, 52, 104, 0.08);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(30, 52, 104, 0.06);
+  animation: admin-rise 0.5s ease both;
+}
+
+.admin-main-content > :nth-child(3) { animation-delay: 0.05s; }
+.admin-main-content > :nth-child(4) { animation-delay: 0.1s; }
+.admin-main-content > :nth-child(5) { animation-delay: 0.15s; }
+.admin-main-content > :nth-child(6) { animation-delay: 0.2s; }
+
+@keyframes admin-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.admin-section-header h3,
+.admin-table-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.admin-section-header h3::before,
+.admin-table-header h3::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 4px;
+  height: 18px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #2647c8, #1e9bd7);
+}
+
+.admin-controls-card {
+  border-left: 4px solid #2647c8;
+  background: linear-gradient(90deg, rgba(38, 71, 200, 0.07), rgba(255, 255, 255, 0) 55%), #ffffff;
+}
+
+/* ---- Metric cards ---- */
+.admin-metric-card {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 18px 18px 18px 22px;
+  overflow: hidden;
+  border: 1px solid rgba(30, 52, 104, 0.08);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff, #fafbff);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--tone);
+}
+
+.admin-metric-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--tone);
+  box-shadow: 0 14px 30px rgba(30, 52, 104, 0.12);
+}
+
+.admin-metric-card.tone-green { --tone: #10b981; --tone-soft: #e3f6ee; --tone-ink: #047857; }
+.admin-metric-card.tone-blue { --tone: #2c5be0; --tone-soft: #e6edfd; --tone-ink: #1e3fa8; }
+.admin-metric-card.tone-amber { --tone: #f59e0b; --tone-soft: #fff3d6; --tone-ink: #9a6400; }
+
+.admin-metric-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+
+.admin-metric-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-metric-title {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.admin-metric-value {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.admin-metric-arrow {
+  align-self: flex-start;
+  color: #94a3b8;
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.admin-metric-card:hover .admin-metric-arrow {
+  transform: translateX(3px);
+  color: var(--tone-ink);
+}
+
+/* ---- Search, buttons and filters ---- */
+.admin-search-box {
+  border-color: #d5dcea;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.admin-search-box:focus-within {
+  border-color: #2647c8;
+  box-shadow: 0 0 0 3px rgba(38, 71, 200, 0.14);
+}
+
+.admin-btn-secondary,
+.admin-btn-dark,
+.admin-btn-primary {
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+
+.admin-btn-secondary {
+  border-color: #d5dcea;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.admin-btn-secondary:hover:not(:disabled) {
+  border-color: #2647c8;
+  background: #f4f7ff;
+  color: #1e3468;
+  transform: translateY(-1px);
+}
+
+.admin-btn-dark {
+  border-color: transparent;
+  background: linear-gradient(135deg, #14295e, #1e3468);
+  box-shadow: 0 8px 18px rgba(14, 31, 77, 0.28);
+}
+
+.admin-btn-dark:hover {
+  background: linear-gradient(135deg, #1e3468, #2647c8);
+  box-shadow: 0 10px 22px rgba(14, 31, 77, 0.34);
+  transform: translateY(-1px);
+}
+
+.admin-btn-secondary:focus-visible,
+.admin-btn-dark:focus-visible,
+.admin-btn-primary:focus-visible,
+.admin-pill-btn:focus-visible {
+  outline: 2px solid #2647c8;
+  outline-offset: 2px;
+}
+
+.admin-filter-pills {
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #eef2fa;
+}
+
+.admin-pill-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  font-weight: 600;
+  transition: background 0.2s, color 0.2s;
+}
+
+.admin-pill-btn:hover {
+  background: rgba(30, 52, 104, 0.08);
+}
+
+.admin-pill-btn.active {
+  background: #1e3468;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(30, 52, 104, 0.3);
+}
+
+.dropdown-pill {
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* ---- Tables ---- */
+.admin-table-responsive {
+  border: 1px solid #e8edf7;
+  border-radius: 14px;
+}
+
+.admin-data-table thead th {
+  background: #f5f7fc;
+  color: #5b6784;
+  white-space: nowrap;
+}
+
+.admin-data-table tbody tr {
+  transition: background 0.15s;
+}
+
+.admin-data-table tbody tr:nth-child(even) {
+  background: #fbfcfe;
+}
+
+.admin-data-table tbody tr:hover {
+  background: #f0f4ff;
+}
+
+.admin-data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-data-table thead th,
+.admin-data-table td {
+  padding-right: 8px;
+  padding-left: 8px;
+}
+
+.cell-id {
+  color: #1e3468;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cell-title {
+  min-width: 140px;
+}
+
+/* A flex cell stops being a table cell, which breaks the row dividers. */
+.cell-owner {
+  display: table-cell;
+  white-space: nowrap;
+}
+
+.owner-avatar-sm {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: linear-gradient(135deg, #e6edfd, #cfdcfb);
+  color: #1e3468;
+}
+
+@media (max-width: 1100px) {
+  .admin-section-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .admin-overview-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.cell-action {
+  transition: color 0.15s;
+}
+
+.cell-action:hover {
+  color: #1e3468;
+}
+
+.severity-badge,
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.severity-badge {
+  padding: 3px 10px;
+}
+
+.severity-badge::before,
+.status-pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-pill {
+  font-weight: 600;
+}
+
+.admin-table-footer a {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 10px;
+  color: #1e3468;
+  transition: background 0.15s;
+}
+
+.admin-table-footer a:hover {
+  background: #eef2fa;
+  text-decoration: none;
+}
+
+.admin-escalation-count {
+  background: #fff1f2;
+  box-shadow: inset 0 0 0 1px rgba(190, 18, 60, 0.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-section-card,
+  .admin-controls-card,
+  .admin-table-card {
+    animation: none;
+  }
+
+  .admin-metric-card,
+  .admin-metric-arrow,
+  .admin-btn-secondary,
+  .admin-btn-dark {
+    transition: none;
+  }
+
+  .admin-metric-card:hover,
+  .admin-btn-secondary:hover:not(:disabled),
+  .admin-btn-dark:hover {
+    transform: none;
+  }
+}
+
+/* =========================================================
    PHONE LAYOUT
    ========================================================= */
 .sla-settings-group {
@@ -803,6 +1278,12 @@
     flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 20px;
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+
+  .admin-metric-value {
+    font-size: 24px;
   }
 
   .admin-topbar-right {

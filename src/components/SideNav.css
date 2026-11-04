@@ -312,6 +312,52 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   Menu button for pages without an AppHeader (the admin pages)
+   -------------------------------------------------------------------------- */
+
+.nav-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+/* The permanent rail replaces the button on desktop. */
+@media (min-width: 1024px) {
+  .nav-menu-btn {
+    display: none;
+  }
+}
+
+.nav-menu-btn:hover {
+  background: #f1f5f9;
+}
+
+.nav-menu-btn:focus-visible {
+  outline: 2px solid #0f172a;
+  outline-offset: 2px;
+}
+
+/* The menu button sits to the left of a page heading. */
+.nav-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nav-lead > .nav-menu-btn {
+  margin-top: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .side-nav,
   .side-nav__backdrop {
