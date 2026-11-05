@@ -699,13 +699,17 @@ describe("Incident Report Form", () => {
       );
 
       expect(screen.getByTestId("file-upload-list")).toBeInTheDocument();
+      // A success message confirms the evidence is attached.
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "1 file attached successfully"
+      );
 
       await user.click(
         screen.getByRole("button", { name: /remove photo\.png/i })
       );
 
       expect(screen.queryByTestId("file-upload-list")).not.toBeInTheDocument();
-      expect(screen.queryByText(/file\(s\) selected/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/attached successfully/i)).not.toBeInTheDocument();
     });
 
     it("does not submit the form when a remove button is clicked", async () => {
