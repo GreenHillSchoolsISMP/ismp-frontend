@@ -11,9 +11,6 @@ import {
 } from '../settings';
 import { ChoiceGroup, type ChoiceOption } from './ChoiceGroup';
 
-/** The menu sections the About links open, by the id RightSidebar gives them. */
-export type SettingsInfoSheet = 'privacy' | 'faq';
-
 const APPEARANCE_OPTIONS: readonly ChoiceOption<PublicAppearance>[] = [
   { value: 'light', label: 'Light' },
   { value: 'navy', label: 'Navy' },
@@ -28,8 +25,6 @@ interface SettingsScreenProps {
   settings: PublicSettings;
   /** Applies the change straight away and remembers it on this device. */
   onChange: (patch: Partial<PublicSettings>) => void;
-  /** Opens "Your privacy" or "Questions" in the menu. */
-  onOpenInfo: (sheet: SettingsInfoSheet) => void;
   onHome: () => void;
 }
 
@@ -38,12 +33,7 @@ interface SettingsScreenProps {
  * remembers. Every choice is kept on the device alone and applies the moment
  * it is made.
  */
-export function SettingsScreen({
-  settings,
-  onChange,
-  onOpenInfo,
-  onHome,
-}: SettingsScreenProps) {
+export function SettingsScreen({ settings, onChange, onHome }: SettingsScreenProps) {
   const [forgotten, setForgotten] = useState(false);
 
   const forgetTicket = () => {
@@ -87,22 +77,6 @@ export function SettingsScreen({
               <b>{PUBLIC_APP_NAME}</b>
               <span>Version {PUBLIC_APP_VERSION}</span>
             </p>
-            <div className="pr-set-actions pr-set-links">
-              <button
-                type="button"
-                className="pr-btn pr-btn-line"
-                onClick={() => onOpenInfo('privacy')}
-              >
-                Your privacy
-              </button>
-              <button
-                type="button"
-                className="pr-btn pr-btn-line"
-                onClick={() => onOpenInfo('faq')}
-              >
-                Questions
-              </button>
-            </div>
           </div>
 
           <div className="pr-set-group">

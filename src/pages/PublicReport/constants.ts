@@ -1,32 +1,6 @@
 /** Screens the public page can show. */
 export type PublicScreen = 'start' | 'categories' | 'form' | 'track' | 'settings';
 
-/** Sidebar navigation targets. */
-export type PublicNavKey = 'report' | 'track' | 'settings';
-
-export interface PublicNavItem {
-  key: PublicNavKey;
-  label: string;
-}
-
-export const PUBLIC_NAV_ITEMS: readonly PublicNavItem[] = [
-  { key: 'report', label: 'Report an incident' },
-  { key: 'track', label: 'Track your report' },
-  { key: 'settings', label: 'Settings' },
-];
-
-/**
- * The sidebar mirrors the current screen onto one of its three items: every
- * step of the reporting flow belongs to "Report an incident".
- */
-export function navKeyForScreen(screen: PublicScreen): PublicNavKey {
-  if (screen === 'track' || screen === 'settings') return screen;
-  return 'report';
-}
-
-/** The two menu sections the "About" links in Settings open. */
-export type InfoSheet = 'privacy' | 'faq';
-
 /** The two halves of the report form. Part 1 opens first. */
 export type ReportPart = 1 | 2;
 

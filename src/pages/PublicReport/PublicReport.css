@@ -1,14 +1,13 @@
 /**
  * One-screen shell for the public reporting page: a single full-height column
- * layout that never scrolls the document. The secondary column is reserved for
- * the sidebar that will sit beside the main panel.
+ * layout that never scrolls the document.
  */
 
 .pr-app {
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   padding-top: env(safe-area-inset-top, 0px);
@@ -83,135 +82,7 @@
   display: flex;
 }
 
-/* ---------- Top bar (narrow screens only) ---------- */
-.pr-topbar {
-  display: none;
-}
-
-/* ---------- Sidebar ---------- */
-.pr-side {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: linear-gradient(180deg, var(--navy-800) 0%, var(--navy-950) 100%);
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-  color: #fff;
-}
-
-/* Campus photograph, barely visible behind the panel. */
-.pr-side::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url('../../assets/greenhill-pupils-reading.jpg') center / cover no-repeat;
-  opacity: 0.07;
-}
-
-.pr-side > * {
-  position: relative;
-}
-
-.pr-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 22px 22px 16px;
-}
-
-.pr-brand img {
-  width: 46px;
-  height: auto;
-}
-
-.pr-brand b {
-  display: block;
-  font-weight: 800;
-  font-size: 16px;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-}
-
-.pr-brand small {
-  display: block;
-  margin-top: 3px;
-  color: var(--gold);
-  font-weight: 600;
-  font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.pr-side .pr-close {
-  display: none;
-  place-items: center;
-  margin-left: auto;
-  width: 38px;
-  height: 38px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  cursor: pointer;
-}
-
-.pr-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px 14px 10px;
-}
-
-.pr-nav button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 11px 12px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.82);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.pr-nav button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-}
-
-.pr-nav button[aria-current='page'] {
-  background: rgba(245, 197, 24, 0.14);
-  color: #fff;
-  box-shadow: inset 3px 0 0 var(--gold);
-}
-
-.pr-nav-ni {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--gold);
-}
-
-.pr-nav-ni .pr-ico {
-  width: 17px;
-  height: 17px;
-}
-
-.pr-info {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 6px 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
+/* ---------- Information accordions ---------- */
 .pr-acc {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -307,13 +178,6 @@
   margin: 2px 0 0;
 }
 
-.pr-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 39;
-  background: rgba(6, 12, 32, 0.55);
-}
-
 .pr-ico {
   flex-shrink: 0;
   width: 20px;
@@ -325,6 +189,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 32px;
+  /* The shell has no sidebar column now, so cap the row to keep the earlier balance. */
+  width: 100%;
+  max-width: 1520px;
+  margin-inline: auto;
 }
 
 .pr-start-copy {
@@ -1049,71 +917,6 @@
 }
 
 @media (max-width: 900px) {
-  .pr-app {
-    grid-template-columns: 1fr;
-  }
-
-  .pr-topbar {
-    position: relative;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 16px 0;
-  }
-
-  .pr-topbar img {
-    width: 34px;
-    height: auto;
-  }
-
-  .pr-topbar b {
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    line-height: 1.1;
-  }
-
-  .pr-topbar button {
-    display: grid;
-    place-items: center;
-    margin-left: auto;
-    width: 44px;
-    height: 44px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-    cursor: pointer;
-  }
-
-  .pr-side {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 40;
-    width: min(340px, 88vw);
-    transform: translateX(100%);
-    /* Hidden while closed so its links leave the tab order and the a11y tree;
-       the delay lets the slide-out finish first. */
-    visibility: hidden;
-    transition: transform 0.22s ease, visibility 0s linear 0.22s;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    box-shadow: var(--shadow);
-  }
-
-  .pr-side.open {
-    transform: none;
-    visibility: visible;
-    transition: transform 0.22s ease, visibility 0s;
-  }
-
-  .pr-side .pr-close {
-    display: grid;
-  }
-
   .pr-stage {
     padding: 16px;
   }
@@ -1124,63 +927,10 @@
   }
 }
 
-/* ---------- Sidebar: phone drawer ----------
-   Phones only. Below tablet width the panel narrows and its type tightens, so
-   more of the page stays visible behind it. Tablets keep the sizes above. */
+/* ---------- Information accordions: phone sizes ----------
+   Phones only. Below tablet width the type tightens so more of the page stays
+   visible. Tablets keep the sizes above. */
 @media (max-width: 767.98px) {
-  .pr-side {
-    width: min(280px, 78vw);
-  }
-
-  /* Touch targets stay at least 44px tall. */
-  .pr-side .pr-close {
-    width: 44px;
-    height: 44px;
-  }
-
-  .pr-brand {
-    gap: 10px;
-    padding: 18px 18px 13px;
-  }
-
-  .pr-brand img {
-    width: 40px;
-  }
-
-  .pr-brand b {
-    font-size: 14px;
-  }
-
-  .pr-brand small {
-    font-size: 10.5px;
-  }
-
-  .pr-nav {
-    padding: 3px 11px 8px;
-  }
-
-  .pr-nav button {
-    gap: 10px;
-    min-height: 44px;
-    padding: 9px 10px;
-    font-size: 12.5px;
-  }
-
-  .pr-nav-ni {
-    width: 28px;
-    height: 28px;
-    border-radius: 9px;
-  }
-
-  .pr-nav-ni .pr-ico {
-    width: 15px;
-    height: 15px;
-  }
-
-  .pr-info {
-    padding: 5px 11px;
-  }
-
   .pr-acc > button {
     gap: 9px;
     min-height: 44px;
