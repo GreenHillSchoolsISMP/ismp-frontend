@@ -53,7 +53,6 @@ import { FieldError, invalidProps } from './parts/fieldState';
 import { ProgressBar } from './parts/ProgressBar';
 import { moveDelay } from './partMove';
 import { progressFor, type ProgressField } from './progress';
-import { groupSubcategories } from './subcategoryGroups';
 import {
   incidentTypesForDepartment,
   sameIncidentSubcategory,
@@ -156,25 +155,14 @@ export function ReportFormPublic({
   );
   const allFilled = filled === total;
 
-  /**
-   * The same subcategories the staff form shows, grouped under their parent
-   * category and in the order the API returned them.
-   */
-  const subcategoryGroups = useMemo(
-    () => groupSubcategories(subcategories.subcategories),
-    [subcategories.subcategories]
-  );
   const incidentTypes = incidentTypesForDepartment(
     activeDepartment.shortName || activeDepartment.name
   );
-  const incidentSubcategories = incidentTypes.filter((type) =>
-    subcategoryGroups.some((group) =>
-      sameIncidentSubcategory(group.label, type.subcategory)
-    )
-  );
-  const selectedIncidentSubcategory = subcategoryGroups.find((group) =>
-    group.items.some((item) => item.value === draft.subcategory)
-  )?.label;
+  // The backend's subcategories of the department (e.g. "Campus Outage"), each
+  // with its own id; the bundled incident types are matched to them by name.
+  const selectedIncidentSubcategory = subcategories.subcategories.find(
+    (row) => String(row.id) === draft.subcategory
+  )?.name;
   const selectedIncidentType = incidentTypes.find((type) =>
     selectedIncidentSubcategory
       ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
@@ -294,22 +282,12 @@ export function ReportFormPublic({
   );
 
   const chooseIncidentSubcategory = useCallback(
-    (subcategoryName: string) => {
-      const selectedGroup = subcategoryGroups.find((group) =>
-        sameIncidentSubcategory(group.label, subcategoryName)
-      );
-      const selectedRow = subcategories.subcategories.find((row) =>
-        selectedGroup
-          ? sameIncidentSubcategory(
-              row.category_name ?? '',
-              selectedGroup.label
-            )
-          : false
-      );
+    (subcategoryId: string) => {
       setDraft((current) => ({
         ...current,
-        title: '',
-        subcategory: selectedRow ? String(selectedRow.id) : '',
+        // The incident titles belong to the subcategory, so a new one clears it.
+        title: subcategoryId === current.subcategory ? current.title : '',
+        subcategory: subcategoryId,
       }));
       setConfirmedFields((current) => {
         if (!current.has('title')) return current;
@@ -322,7 +300,7 @@ export function ReportFormPublic({
       clearError('title');
       scheduleMove('dropdown');
     },
-    [scheduleMove, subcategories.subcategories, subcategoryGroups]
+    [scheduleMove]
   );
 
   const chooseIncidentTitle = useCallback(
@@ -672,7 +650,7 @@ export function ReportFormPublic({
                   <label htmlFor="pr-f-subcategory">Subcategory</label>
                   <SelectField
                     id="pr-f-subcategory"
-                    value={selectedIncidentSubcategory ?? ''}
+                    value={draft.subcategory}
                     onChange={(event) =>
                       chooseIncidentSubcategory(event.target.value)
                     }
@@ -683,9 +661,9 @@ export function ReportFormPublic({
                         ? 'Loading…'
                         : 'Select the closest subcategory'}
                     </option>
-                    {incidentSubcategories.map((type) => (
-                      <option key={type.subcategory} value={type.subcategory}>
-                        {type.subcategory}
+                    {subcategories.subcategories.map((row) => (
+                      <option key={row.id} value={String(row.id)}>
+                        {row.name}
                       </option>
                     ))}
                   </SelectField>

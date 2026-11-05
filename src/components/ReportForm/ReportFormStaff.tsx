@@ -51,7 +51,6 @@ import { SelectField } from "./parts/SelectField";
 import { invalidProps } from "./parts/fieldState";
 import { moveDelay } from "./partMove";
 import { progressFor, type ProgressField } from "./progress";
-import { groupSubcategories } from "./subcategoryGroups";
 import {
   incidentTypesForDepartment,
   sameIncidentSubcategory,
@@ -249,25 +248,17 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const optionsLoading =
     mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
 
-  /** Incident subcategories grouped under their parent category. */
-  const subcategoryGroups = useMemo(
-    () => groupSubcategories(subcategoriesQuery.subcategories),
-    [subcategoriesQuery.subcategories]
-  );
   const departmentName =
     activeDepartment?.shortName ||
     activeDepartment?.name ||
     subcategoriesQuery.subcategories[0]?.department_name ||
     "";
   const incidentTypes = incidentTypesForDepartment(departmentName);
-  const incidentSubcategories = incidentTypes.filter((type) =>
-    subcategoryGroups.some((group) =>
-      sameIncidentSubcategory(group.label, type.subcategory)
-    )
-  );
-  const selectedIncidentSubcategory = subcategoryGroups.find((group) =>
-    group.items.some((item) => item.value === formData.subcategory)
-  )?.label;
+  // The backend's subcategories of the department (e.g. "Campus Outage"), each
+  // with its own id; the bundled incident types are matched to them by name.
+  const selectedIncidentSubcategory = subcategoriesQuery.subcategories.find(
+    (row) => String(row.id) === formData.subcategory
+  )?.name;
   const selectedIncidentType = incidentTypes.find((type) =>
     selectedIncidentSubcategory
       ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
@@ -351,25 +342,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     const { name, value } = e.target;
 
     setFormData((prev) => {
-      if (mode === "incident" && name === "subcategory") {
-        const selectedGroup = subcategoryGroups.find((group) =>
-          sameIncidentSubcategory(group.label, value)
-        );
-        const chosen = subcategoriesQuery.subcategories.find((row) =>
-          selectedGroup
-            ? sameIncidentSubcategory(
-                row.category_name ?? "",
-                selectedGroup.label
-              )
-            : false
-        );
-        return {
-          ...prev,
-          title: "",
-          subcategory: chosen ? String(chosen.id) : "",
-          category: chosen?.category ? String(chosen.category) : "",
-        };
-      }
       // Choosing a subcategory also records the category it belongs to, which
       // is what the API needs alongside the subcategory id.
       if (name === "subcategory") {
@@ -378,6 +350,10 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         );
         return {
           ...prev,
+          // The incident titles belong to the subcategory, so a new one clears it.
+          ...(mode === "incident" && value !== prev.subcategory
+            ? { title: "" }
+            : {}),
           subcategory: value,
           category: chosen?.category ? String(chosen.category) : "",
         };
@@ -849,7 +825,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     id="subcategory"
                     name="subcategory"
                     icon={<Layers size={16} />}
-                    value={selectedIncidentSubcategory ?? ""}
+                    value={formData.subcategory}
                     onChange={handleChange}
                     disabled={subcategoriesQuery.isLoading}
                     {...invalidProps({
@@ -863,9 +839,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                         ? "Loading…"
                         : copy.subcategoryPlaceholder}
                     </option>
-                    {incidentSubcategories.map((type) => (
-                      <option key={type.subcategory} value={type.subcategory}>
-                        {type.subcategory}
+                    {subcategoriesQuery.subcategories.map((row) => (
+                      <option key={row.id} value={String(row.id)}>
+                        {row.name}
                       </option>
                     ))}
                   </SelectField>

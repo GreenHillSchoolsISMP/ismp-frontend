@@ -100,23 +100,23 @@ beforeEach(() => {
     subcategories: [
       {
         id: 1,
-        name: 'Theft',
+        name: SECURITY_SUBCATEGORY,
         priority: 'P2',
         sla: '24 hours',
         description: '',
         category: 12,
-        category_name: SECURITY_SUBCATEGORY,
+        category_name: 'Security',
         department: 7,
         department_name: 'Security',
       },
       {
         id: 2,
-        name: SECOND_SECURITY_TITLE,
+        name: SECOND_SECURITY_SUBCATEGORY,
         priority: 'P3',
         sla: '48 hours',
         description: '',
-        category: 13,
-        category_name: SECOND_SECURITY_SUBCATEGORY,
+        category: 12,
+        category_name: 'Security',
         department: 7,
         department_name: 'Security',
       },
@@ -251,7 +251,7 @@ describe('ReportForm', () => {
     renderForm();
 
     fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: SECURITY_SUBCATEGORY },
+      target: { value: '1' },
     });
 
     expect(useIncidentTitleOptions).toHaveBeenLastCalledWith(expect.any(String), {
@@ -424,7 +424,7 @@ describe("ReportForm part moves", () => {
   /** Fills part 1 without the timers user-event would need. */
   function fillPartOne() {
     fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: SECURITY_SUBCATEGORY },
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText("Incident Title"), {
       target: { value: SECURITY_TITLE },
@@ -473,7 +473,7 @@ describe("ReportForm part moves", () => {
     renderForm();
 
     fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: SECURITY_SUBCATEGORY },
+      target: { value: '1' },
     });
     tick(5);
 
@@ -488,7 +488,7 @@ describe("ReportForm part moves", () => {
     renderForm();
 
     fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: SECURITY_SUBCATEGORY },
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText("Incident Title"), {
       target: { value: SECURITY_TITLE },
@@ -514,7 +514,7 @@ describe("ReportForm part moves", () => {
     renderForm();
 
     fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: SECURITY_SUBCATEGORY },
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText("Campus"), {
       target: { value: "1" },
@@ -547,7 +547,7 @@ describe("ReportForm part moves", () => {
 
     fireEvent.click(prevPart());
     fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: SECOND_SECURITY_SUBCATEGORY },
+      target: { value: '2' },
     });
     fireEvent.change(screen.getByLabelText("Incident Title"), {
       target: { value: SECOND_SECURITY_TITLE },
@@ -607,7 +607,7 @@ describe('ReportForm part 2', () => {
     renderForm(department);
 
     fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: SECURITY_SUBCATEGORY },
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText('Incident Title'), {
       target: { value: SECURITY_TITLE },
@@ -739,7 +739,7 @@ describe('ReportForm part 2', () => {
     renderForm();
 
     fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: SECURITY_SUBCATEGORY },
+      target: { value: '1' },
     });
 
     expect(
@@ -982,7 +982,7 @@ describe('ReportForm sending', () => {
     renderForm(department, onDone, onTrack);
 
     fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: SECURITY_SUBCATEGORY },
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText('Incident Title'), {
       target: { value: SECURITY_TITLE },
@@ -1057,15 +1057,15 @@ describe('ReportForm sending', () => {
       subcategories: [
         {
           id: 1,
-          name: 'Theft',
-          category_name: SECURITY_SUBCATEGORY,
+          name: SECURITY_SUBCATEGORY,
+          category_name: 'Security',
           category: 4,
           priority: 'P2',
           sla: '24 hours',
           description: '',
         },
       ],
-      options: [{ value: '1', label: 'Theft' }],
+      options: [{ value: '1', label: SECURITY_SUBCATEGORY }],
       isLoading: false,
       isError: false,
       refetch: vi.fn(),
@@ -1308,7 +1308,7 @@ describe('ReportForm category chip', () => {
     renderForm();
 
     fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: SECURITY_SUBCATEGORY },
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText('Incident Title'), {
       target: { value: SECURITY_TITLE },
@@ -1360,9 +1360,9 @@ describe('ReportForm category chip', () => {
     const transportSubcategories = [
       {
         id: 9,
-        name: 'Bus breakdown',
+        name: 'Active Transit Breakdown',
         category: 14,
-        category_name: 'Active Transit Breakdown',
+        category_name: 'Transport',
         department: 9,
         department_name: 'Transport',
         priority: 'P1',
@@ -1383,7 +1383,7 @@ describe('ReportForm category chip', () => {
     pickDepartment('Transport');
 
     fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: 'Active Transit Breakdown' },
+      target: { value: '9' },
     });
     fireEvent.change(screen.getByLabelText('Incident Title'), {
       target: {

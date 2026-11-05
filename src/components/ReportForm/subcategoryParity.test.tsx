@@ -99,12 +99,10 @@ describe("Subcategory dropdown parity", () => {
 
     expect(publicOptions).toEqual(staffOptions);
     expect(publicOptions).toEqual([
-      { group: null, value: "Campus Outage", label: "Campus Outage" },
-      {
-        group: null,
-        value: "Classroom Tech Failure",
-        label: "Classroom Tech Failure",
-      },
+      // The option value is the backend subcategory id.
+      { group: null, value: "100", label: "Campus Outage" },
+      { group: null, value: "101", label: "Classroom Tech Failure" },
+      { group: null, value: "102", label: "Critical Utility Breakdown" },
     ]);
   });
 
