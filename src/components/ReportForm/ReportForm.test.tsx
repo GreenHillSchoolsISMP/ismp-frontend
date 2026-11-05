@@ -68,8 +68,8 @@ const descriptionInput = () =>
   screen.getByRole("textbox", { name: /^description/i });
 
 /**
- * Subcategories the API fixture exposes for the department, keyed by the
- * category id the form must derive from the chosen row.
+ * Subcategories the API fixture exposes for the department, keyed by their id.
+ * The parent category is the department; each row's own name is shown.
  */
 const INCIDENT_CATEGORIES: Record<string, string> = {
   "100": "Campus Outage",
@@ -97,10 +97,8 @@ async function chooseSubcategory(
       })
     ).toBeInTheDocument()
   );
-  await user.selectOptions(
-    subcategorySelect(),
-    INCIDENT_CATEGORIES[subcategoryId]
-  );
+  // The option's value is the backend subcategory id.
+  await user.selectOptions(subcategorySelect(), subcategoryId);
 }
 
 /** Selects a campus once the API-backed options have loaded. */
@@ -425,7 +423,7 @@ describe("Incident Report Form", () => {
           expect.objectContaining({
             title: INCIDENT_TITLES["101"],
             // Derived from the subcategory the user picked.
-            category: "11",
+            category: "10",
             subcategory: "101",
             campus: "1",
             location: "Hallway B",
@@ -1061,7 +1059,7 @@ describe("Incident Report Form", () => {
 
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
       expect(titleInput()).toHaveValue(INCIDENT_TITLES["101"]);
-      expect(subcategorySelect()).toHaveValue("Classroom Tech Failure");
+      expect(subcategorySelect()).toHaveValue("101");
     });
 
     it("refuses to leave part 1 once a required answer is removed", async () => {
@@ -1122,7 +1120,7 @@ describe("Incident Report Form", () => {
         ).toBeInTheDocument()
       );
       fireEvent.change(subcategorySelect(), {
-        target: { value: INCIDENT_CATEGORIES["101"] },
+        target: { value: "101" },
       });
       fireEvent.change(titleInput(), {
         target: { value: INCIDENT_TITLES["101"] },
@@ -1392,7 +1390,7 @@ describe("Incident Report Form", () => {
       await user.selectOptions(campusSelect(), "2");
       await setTitle(user, "Broken projector");
 
-      expect(subcategorySelect()).toHaveValue("Classroom Tech Failure");
+      expect(subcategorySelect()).toHaveValue("101");
       expect(
         screen.getByText(/3 of 5 fields complete/)
       ).toBeInTheDocument();

@@ -81,15 +81,28 @@ export const FIXTURES = {
    * department, flattened, with the parent category on each row.
    */
   departmentSubcategories: {
+    // The shape the live backend returns: the parent category is the department
+    // itself ("ICT"); each row's own name is the subcategory ("Campus Outage").
     1: [
       {
         id: 100,
-        name: "Network Outage",
+        name: "Campus Outage",
         priority: "P1",
         sla: "2-4 hours",
         description: "",
         category: 10,
-        category_name: "Campus Outage",
+        category_name: "ICT",
+        department: 1,
+        department_name: "ICT",
+      },
+      {
+        id: 101,
+        name: "Classroom Tech Failure",
+        priority: "P2",
+        sla: "4-8 hours",
+        description: "",
+        category: 10,
+        category_name: "ICT",
         department: 1,
         department_name: "ICT",
       },
@@ -99,19 +112,8 @@ export const FIXTURES = {
         priority: "P1",
         sla: "2-4 hours",
         description: "",
-        category: 12,
-        category_name: "Critical Utility Breakdown",
-        department: 4,
-        department_name: "Facilities Management",
-      },
-      {
-        id: 101,
-        name: "Projector Failure",
-        priority: "P2",
-        sla: "4-8 hours",
-        description: "",
-        category: 11,
-        category_name: "Classroom Tech Failure",
+        category: 10,
+        category_name: "ICT",
         department: 1,
         department_name: "ICT",
       },
