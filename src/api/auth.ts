@@ -1,3 +1,5 @@
+import { isRequestCancelled } from "./client";
+
 export interface AuthUser {
   email: string;
   name: string;
@@ -8,7 +10,9 @@ export interface AuthUser {
 export type AuthStatus =
   | { state: "signed-in"; user: AuthUser }
   | { state: "signed-out" }
-  | { state: "unreachable" };
+  | { state: "unreachable" }
+  /** The caller cancelled the check before auth answered. Nothing to do. */
+  | { state: "aborted" };
 
 const AUTH_API_URL = (
   import.meta.env.VITE_AUTH_API_URL || "http://localhost:8000"
@@ -20,11 +24,20 @@ export const AUTH_LOGIN_URL =
 /** The name auth uses for ISMP in each user's authorized_systems. */
 export const ISMP_SYSTEM_NAME = "Incident Service Management";
 
-/** Asks auth "who is signed in?" using the login cookie. */
-export async function fetchAuthStatus(): Promise<AuthStatus> {
+/**
+ * Asks auth "who is signed in?" using the login cookie.
+ *
+ * Pass an {@link AbortSignal} to cancel the check (for example when the screen
+ * that asked for it goes away); a cancelled check reports `aborted` rather than
+ * being mistaken for an unreachable auth service.
+ */
+export async function fetchAuthStatus(
+  signal?: AbortSignal
+): Promise<AuthStatus> {
   try {
     const response = await fetch(`${AUTH_API_URL}/auth/me/`, {
       credentials: "include",
+      signal,
     });
     if (response.status === 401 || response.status === 403) {
       return { state: "signed-out" };
@@ -33,7 +46,8 @@ export async function fetchAuthStatus(): Promise<AuthStatus> {
     const data = await response.json();
     if (!data.authenticated || !data.user) return { state: "signed-out" };
     return { state: "signed-in", user: data.user as AuthUser };
-  } catch {
+  } catch (error) {
+    if (isRequestCancelled(error, signal)) return { state: "aborted" };
     return { state: "unreachable" };
   }
 }

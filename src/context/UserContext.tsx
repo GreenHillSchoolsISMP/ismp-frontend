@@ -19,6 +19,7 @@ import {
   isSsoEnabled,
   startSignIn,
 } from '../api/sso';
+import { isRequestCancelled } from '../api/client';
 import {
   changePassword as changePasswordRequest,
   fetchProfile,
@@ -200,14 +201,38 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const localEdits = useRef<Partial<UserProfile>>({});
   /** Name, email and role given by central auth. Always wins over the ISMP backend. */
   const authIdentity = useRef<Partial<UserProfile>>({});
+  /** Requests still in flight, so leaving the page can cancel every one of them. */
+  const inFlight = useRef(new Set<AbortController>());
+  /** False once the provider is gone: nothing may touch state after that. */
+  const isMounted = useRef(true);
+
+  /** True while the given request is still allowed to update state. */
+  const isLive = useCallback(
+    (signal?: AbortSignal) => isMounted.current && !signal?.aborted,
+    []
+  );
+
+  const startRequest = useCallback(() => {
+    const controller = new AbortController();
+    inFlight.current.add(controller);
+    return controller;
+  }, []);
+
+  const finishRequest = useCallback((controller: AbortController) => {
+    inFlight.current.delete(controller);
+  }, []);
 
   const refresh = useCallback(async () => {
+    if (!isMounted.current) return;
+    const controller = startRequest();
+    const { signal } = controller;
     setIsLoading(true);
     try {
       const [nextDto, nextSessions] = await Promise.all([
-        fetchProfile(),
-        fetchProfileSessions().catch(() => [] as UserSessionDto[]),
+        fetchProfile(signal),
+        fetchProfileSessions(signal).catch(() => [] as UserSessionDto[]),
       ]);
+      if (!isLive(signal)) return;
       if (belongsToOtherAccount(nextDto, authIdentity.current)) {
         // The backend answered for another account (its shared demo user while
         // ISMP auth is not enforced): keep auth's identity, never blend both.
@@ -229,6 +254,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       setProfileMismatch(false);
       setSyncError(null);
     } catch (error) {
+      if (!isLive(signal) || isRequestCancelled(error, signal)) return;
       const responseStatus = (
         error as { response?: { status?: number } }
       )?.response?.status;
@@ -243,15 +269,17 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         messageFor(error, 'Could not reach the server. Showing saved data.')
       );
     } finally {
-      setIsLoading(false);
+      finishRequest(controller);
+      if (isLive(signal)) setIsLoading(false);
     }
-  }, []);
+  }, [finishRequest, isLive, startRequest]);
 
   /**
    * Asks central auth who is signed in (no one signed in → go to sign-in), then
    * re-reads the profile for that account so the two can be compared.
    */
   const refreshAuth = useCallback(async () => {
+    if (!isMounted.current) return;
     setIsAuthChecking(true);
     setAuthError(null);
 
@@ -260,6 +288,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         try {
           await startSignIn();
         } catch (error) {
+          if (!isMounted.current) return;
           setAuthError((error as Error).message);
           setSyncError((error as Error).message);
           setIsAuthChecking(false);
@@ -272,37 +301,53 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       return;
     }
 
-    const status = await fetchAuthStatus();
+    const controller = startRequest();
+    const { signal } = controller;
+    try {
+      const status = await fetchAuthStatus(signal);
+      // A cancelled check (page closed) says nothing about who is signed in.
+      if (status.state === 'aborted' || !isLive(signal)) return;
 
-    if (status.state === 'signed-out') {
-      window.location.replace(AUTH_LOGIN_URL);
-      return;
-    }
-    if (status.state === 'unreachable') {
-      setIsLoggedIn(false);
-      setAuthError(AUTH_UNREACHABLE);
-      setSyncError(AUTH_UNREACHABLE);
+      if (status.state === 'signed-out') {
+        window.location.replace(AUTH_LOGIN_URL);
+        return;
+      }
+      if (status.state === 'unreachable') {
+        setIsLoggedIn(false);
+        setAuthError(AUTH_UNREACHABLE);
+        setSyncError(AUTH_UNREACHABLE);
+        setIsAuthChecking(false);
+        // Show whatever the backend holds, so the rest of the app still works.
+        void refresh();
+        return;
+      }
+      if (!status.user.authorized_systems.includes(ISMP_SYSTEM_NAME)) {
+        window.location.replace(`${AUTH_LOGIN_URL}/workspaces`);
+        return;
+      }
+
+      authIdentity.current = identityFromAuth(status.user);
+      setProfile((prev) => ({ ...prev, ...authIdentity.current }));
+      setIsLoggedIn(true);
       setIsAuthChecking(false);
-      // Show whatever the backend holds, so the rest of the app still works.
+      // Read again now that the identity is known: the first read may have been
+      // answered before auth replied.
       void refresh();
-      return;
+    } finally {
+      finishRequest(controller);
     }
-    if (!status.user.authorized_systems.includes(ISMP_SYSTEM_NAME)) {
-      window.location.replace(`${AUTH_LOGIN_URL}/workspaces`);
-      return;
-    }
-
-    authIdentity.current = identityFromAuth(status.user);
-    setProfile((prev) => ({ ...prev, ...authIdentity.current }));
-    setIsLoggedIn(true);
-    setIsAuthChecking(false);
-    // Read again now that the identity is known: the first read may have been
-    // answered before auth replied.
-    void refresh();
-  }, [refresh]);
+  }, [finishRequest, isLive, refresh, startRequest]);
 
   useEffect(() => {
+    isMounted.current = true;
     void refreshAuth();
+    // Leaving the page cancels whatever auth or the profile is still doing, so
+    // nothing can try to update state after unmount.
+    return () => {
+      isMounted.current = false;
+      for (const controller of inFlight.current) controller.abort();
+      inFlight.current.clear();
+    };
   }, [refreshAuth]);
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {

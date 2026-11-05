@@ -310,8 +310,8 @@ export async function fetchPopularDepartments(): Promise<
 /* Profile                                                             */
 /* ------------------------------------------------------------------ */
 
-export async function fetchProfile(): Promise<ProfileDto> {
-  const { data } = await apiClient.get<ProfileDto>("/profile/");
+export async function fetchProfile(signal?: AbortSignal): Promise<ProfileDto> {
+  const { data } = await apiClient.get<ProfileDto>("/profile/", { signal });
   return data;
 }
 
@@ -348,8 +348,12 @@ export async function changePassword(
   return data;
 }
 
-export async function fetchProfileSessions(): Promise<UserSessionDto[]> {
-  const { data } = await apiClient.get<UserSessionDto[]>("/profile/sessions/");
+export async function fetchProfileSessions(
+  signal?: AbortSignal
+): Promise<UserSessionDto[]> {
+  const { data } = await apiClient.get<UserSessionDto[]>("/profile/sessions/", {
+    signal,
+  });
   return data;
 }
 
