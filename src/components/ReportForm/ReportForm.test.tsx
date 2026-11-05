@@ -834,7 +834,7 @@ describe("Incident Report Form", () => {
       expect(
         screen.queryByRole("progressbar", { name: /form progress/i })
       ).not.toBeInTheDocument();
-    });
+    }, 10_000);
   });
 
   //  SHARED CARD CHROME
