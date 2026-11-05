@@ -31,6 +31,7 @@ import {
   LOAD_ERROR_MESSAGE,
   useCampuses,
   useDepartmentSubcategories,
+  useIncidentTitleOptions,
   useServices,
 } from "../../hooks/useCatalogue";
 import { useAttachmentRules } from "../../hooks/useAttachmentRules";
@@ -199,6 +200,21 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   );
 
   const [formData, setFormData] = useState<IncidentFormData>(INITIAL_DATA);
+  // Incident titles the backend offers under the chosen subcategory
+  // (`GET /incident-title-options/?subcategory=<id>`). API only: the fallback
+  // ids do not exist on the server.
+  const incidentTitles = useIncidentTitleOptions(
+    mode === "incident" ? formData.subcategory : undefined,
+    { allowFallback: false }
+  );
+  // In incident mode the title is a dropdown of those options. Only when a
+  // subcategory has none (or they could not load) does it fall back to free
+  // text, so the report can still be sent.
+  const titleIsDropdown =
+    mode === "incident" &&
+    (!formData.subcategory ||
+      incidentTitles.isLoading ||
+      incidentTitles.titles.length > 0);
   const [errors, setErrors] = useState<IncidentFormErrors>({});
   const [charCount, setCharCount] = useState(0);
   const [createdTicket, setCreatedTicket] = useState<string | null>(null);
@@ -254,7 +270,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   // can start immediately; a validation error from the other part wins.
   useEffect(() => {
     const target =
-      focusAfterRender.current ?? (part === 1 ? "title" : "location");
+      focusAfterRender.current ??
+      (part === 1 ? (mode === "incident" ? "subcategory" : "title") : "location");
     focusAfterRender.current = null;
     document.getElementById(target)?.focus({ preventScroll: true });
   }, [part]);
@@ -317,6 +334,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         return {
           ...prev,
           subcategory: value,
+          title: value === prev.subcategory ? prev.title : "",
           category: chosen?.category ? String(chosen.category) : "",
         };
       }
@@ -358,7 +376,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
    */
   const handleDepartmentChange = (next: Department) => {
     setPickedDepartment(next);
-    setFormData((prev) => ({ ...prev, subcategory: "", category: "" }));
+    setFormData((prev) => ({
+      ...prev,
+      subcategory: "",
+      category: "",
+      title: "",
+    }));
     setErrors((prev) => ({ ...prev, subcategory: undefined }));
   };
 
@@ -523,6 +546,59 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     .filter(Boolean)
     .join(" · ");
 
+  /** The title: a dropdown of the subcategory's incident titles, else free text. */
+  const titleField = (
+    <div className="form-group">
+      <label htmlFor="title" className="form-label">
+        {copy.titleLabel} <span className="required-asterisk">*</span>
+      </label>
+      {titleIsDropdown ? (
+        <SelectField
+          id="title"
+          name="title"
+          icon={<FileText size={16} />}
+          value={formData.title}
+          onChange={handleChange}
+          {...invalidProps({ errors, field: "title", idPrefix: "staff-e" })}
+        >
+          <option value="">
+            {!formData.subcategory
+              ? "Select a subcategory first"
+              : incidentTitles.isLoading
+                ? "Loading…"
+                : "Select the incident title"}
+          </option>
+          {incidentTitles.titles.map((text) => (
+            <option key={text} value={text}>
+              {text}
+            </option>
+          ))}
+        </SelectField>
+      ) : (
+        <div className="input-wrapper">
+          <span className="input-icon">
+            <FileText size={18} />
+          </span>
+          <input
+            id="title"
+            name="title"
+            type="text"
+            value={formData.title}
+            onChange={handleChange}
+            placeholder={titlePlaceholder}
+            className={`form-input ${errors.title ? "has-error" : ""}`}
+            {...invalidProps({ errors, field: "title", idPrefix: "staff-e" })}
+          />
+        </div>
+      )}
+      {errors.title && (
+        <p className="error-message" id="staff-e-title">
+          {errors.title}
+        </p>
+      )}
+    </div>
+  );
+
   /* ------------------------------------------------------------------ render */
   return (
     <div className="form-page gh-brand">
@@ -650,32 +726,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
           {part === 1 && (
             <>
-              {/* Title */}
-              <div className="form-group">
-                <label htmlFor="title" className="form-label">
-                  {copy.titleLabel} <span className="required-asterisk">*</span>
-                </label>
-                <div className="input-wrapper">
-                  <span className="input-icon">
-                    <FileText size={18} />
-                  </span>
-                  <input
-                    id="title"
-                    name="title"
-                    type="text"
-                    value={formData.title}
-                    onChange={handleChange}
-                    placeholder={titlePlaceholder}
-                    className={`form-input ${errors.title ? "has-error" : ""}`}
-                    {...invalidProps({ errors, field: "title", idPrefix: "staff-e" })}
-                  />
-                </div>
-                {errors.title && (
-                  <p className="error-message" id="staff-e-title">
-                    {errors.title}
-                  </p>
-                )}
-              </div>
+              {mode === "service" && titleField}
 
               {/* Service (service mode only) */}
               {mode === "service" && (
@@ -756,6 +807,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   )}
                 </div>
               )}
+
+              {mode === "incident" && titleField}
 
               {/* Campus */}
               <div className="form-group">

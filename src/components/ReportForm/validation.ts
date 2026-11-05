@@ -63,14 +63,18 @@ export function collectErrors(
   return found;
 }
 
-/** The first bad field on a part, in the order the fields are read. */
+/**
+ * The first bad field on a part, in the order the fields are read. In incident
+ * mode the subcategory comes before the title, because the title is a dropdown
+ * of that subcategory's incident titles.
+ */
 export function firstErrorOn(
   found: IncidentFormErrors,
   which: 1 | 2
 ): keyof IncidentFormErrors | undefined {
   const order: (keyof IncidentFormErrors)[] =
     which === 1
-      ? ["title", "category", "subcategory", "campus"]
+      ? ["subcategory", "title", "category", "campus"]
       : ["required_by", "location", "description"];
   return order.find((field) => found[field]);
 }

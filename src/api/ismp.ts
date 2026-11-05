@@ -12,6 +12,7 @@ import type {
   HelpContentDto,
   IncidentDto,
   IncidentSubmission,
+  IncidentTitleOptionDto,
   MyTicketListDto,
   NotificationDto,
   PasswordChange,
@@ -107,6 +108,25 @@ export async function fetchDepartmentSubcategories(
     `/departments/${encodeURIComponent(String(departmentId))}/subcategories/`
   );
   return data;
+}
+
+/**
+ * `GET /api/v1/incident-title-options/?subcategory=<id>` — the incident titles
+ * offered under one subcategory. The API may answer with a plain array or a
+ * paginated `{ results: [...] }` envelope; both are returned as an array.
+ */
+export async function fetchIncidentTitleOptions(
+  subcategoryId: string | number
+): Promise<IncidentTitleOptionDto[]> {
+  const { data } = await apiClient.get<
+    IncidentTitleOptionDto[] | { results?: IncidentTitleOptionDto[] }
+  >("/incident-title-options/", { params: { subcategory: subcategoryId } });
+  return Array.isArray(data) ? data : (data.results ?? []);
+}
+
+/** The display text of an incident title option, whatever field carries it. */
+export function incidentTitleText(option: IncidentTitleOptionDto): string {
+  return (option.title ?? option.name ?? option.label ?? "").trim();
 }
 
 /* ------------------------------------------------------------------ */

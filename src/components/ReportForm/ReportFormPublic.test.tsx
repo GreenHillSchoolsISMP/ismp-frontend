@@ -15,6 +15,7 @@ import {
   useCampuses,
   useDepartmentSubcategories,
   useDepartments,
+  useIncidentTitleOptions,
 } from '../../hooks/useCatalogue';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
@@ -23,6 +24,7 @@ import { looksLikeTicket } from '../../pages/PublicReport/tracking';
 import { ReportForm } from './ReportForm';
 
 vi.mock('../../hooks/useCatalogue', () => ({
+  useIncidentTitleOptions: vi.fn(),
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
   useDepartments: vi.fn(),
@@ -78,6 +80,13 @@ beforeEach(() => {
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
+  });
+  vi.mocked(useIncidentTitleOptions).mockReturnValue({
+    options: [],
+    titles: [],
+    isLoading: false,
+    isError: false,
+    enabled: false,
   });
   vi.mocked(useDepartmentSubcategories).mockReturnValue({
     subcategories: [
@@ -139,6 +148,20 @@ type OnTrack = (
   ticketNumber: string
 ) => void;
 
+/**
+ * The title is a dropdown of the chosen subcategory's incident titles. The
+ * mocked hook offers none, so once a subcategory is chosen it is free text;
+ * this picks one when nothing is chosen yet and returns the text field.
+ */
+function titleField(): HTMLElement {
+  const field = screen.getByLabelText('Incident Title');
+  if (field.tagName !== 'SELECT') return field;
+  fireEvent.change(screen.getByLabelText('Subcategory'), {
+    target: { value: '1' },
+  });
+  return screen.getByLabelText('Incident Title');
+}
+
 function renderForm(
   department: Department = DEPARTMENT,
   onDone?: () => void,
@@ -189,6 +212,32 @@ describe('ReportForm', () => {
     expect(
       screen.getByRole('button', { name: 'Next part' })
     ).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('offers the backend incident titles in the title dropdown', () => {
+    vi.mocked(useIncidentTitleOptions).mockReturnValue({
+      options: [],
+      titles: ['Printer jam', 'Mouse/keyboard replacement'],
+      isLoading: false,
+      isError: false,
+      enabled: true,
+    });
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
+      target: { value: '1' },
+    });
+
+    const select = screen.getByRole('combobox', { name: 'Incident Title' });
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual([
+      'Select the incident title',
+      'Printer jam',
+      'Mouse/keyboard replacement',
+    ]);
   });
 
   it('reads subcategories for the chosen team and the campus list', () => {
@@ -245,13 +294,13 @@ describe('ReportForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText('Incident Title'), 'Socket sparking');
+    await user.selectOptions(screen.getByLabelText('Subcategory'), '2');
     expect(
       screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
     ).toBeInTheDocument();
     expect(screen.getByText('20%')).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Subcategory'), '2');
+    await user.type(titleField(), 'Socket sparking');
     await user.selectOptions(screen.getByLabelText('Campus'), '2');
 
     expect(screen.getByRole('progressbar')).toHaveAttribute(
@@ -286,14 +335,14 @@ describe('ReportForm', () => {
       screen.getByText('Please select a subcategory')
     ).toBeInTheDocument();
     expect(screen.getByText('Please select a campus')).toBeInTheDocument();
-    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
+    expect(screen.getByLabelText('Subcategory')).toHaveFocus();
   });
 
   it('treats a blank title as not yet answered', async () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText('Incident Title'), '   ');
+    await user.type(titleField(), '   ');
     await user.click(screen.getByRole('button', { name: 'Next part' }));
 
     expect(screen.getByText('Incident title is required')).toBeInTheDocument();
@@ -318,8 +367,8 @@ describe('ReportForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText('Incident Title'), 'Socket sparking');
     await user.selectOptions(screen.getByLabelText('Subcategory'), '2');
+    await user.type(titleField(), 'Socket sparking');
     await user.selectOptions(screen.getByLabelText('Campus'), '1');
     await user.click(screen.getByRole('button', { name: 'Next part' }));
 
@@ -334,7 +383,7 @@ describe('ReportForm', () => {
 describe("ReportForm part moves", () => {
   /** Fills part 1 without the timers user-event would need. */
   function fillPartOne() {
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
+    fireEvent.change(titleField(), {
       target: { value: "Socket sparking" },
     });
     fireEvent.change(screen.getByLabelText("Subcategory"), {
@@ -383,13 +432,14 @@ describe("ReportForm part moves", () => {
     vi.useFakeTimers();
     renderForm();
 
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
+    // The title needs a subcategory, so that is answered too; the campus is not.
+    fireEvent.change(titleField(), {
       target: { value: "1" },
     });
     tick(5);
 
     expect(
-      screen.getByText("Part 1 of 2 \u00b7 1 of 5 fields complete")
+      screen.getByText("Part 1 of 2 \u00b7 2 of 5 fields complete")
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("Location")).toBeNull();
   });
@@ -398,7 +448,7 @@ describe("ReportForm part moves", () => {
     vi.useFakeTimers();
     renderForm();
 
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
+    fireEvent.change(titleField(), {
       target: { value: "Socket sparking" },
     });
     fireEvent.change(screen.getByLabelText("Subcategory"), {
@@ -433,7 +483,7 @@ describe("ReportForm part moves", () => {
     tick(2);
     expect(screen.queryByLabelText("Location")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
+    fireEvent.change(titleField(), {
       target: { value: "Socket sparking" },
     });
 
@@ -457,7 +507,7 @@ describe("ReportForm part moves", () => {
     expect(screen.getByLabelText("Location")).toBeInTheDocument();
 
     fireEvent.click(prevPart());
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
+    fireEvent.change(titleField(), {
       target: { value: "Socket sparking again" },
     });
     tick(5);
@@ -516,7 +566,7 @@ describe('ReportForm part 2', () => {
     vi.useFakeTimers();
     renderForm(department);
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
+    fireEvent.change(titleField(), {
       target: { value: 'Socket sparking' },
     });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
@@ -570,7 +620,7 @@ describe('ReportForm part 2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous part' }));
 
-    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
+    expect(screen.getByLabelText('Subcategory')).toHaveFocus();
     expect(
       screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
     ).toBeInTheDocument();
@@ -829,7 +879,7 @@ describe('ReportForm sending', () => {
     vi.useFakeTimers();
     renderForm(department, onDone, onTrack);
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
+    fireEvent.change(titleField(), {
       target: { value: 'Socket sparking' },
     });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
@@ -1151,14 +1201,14 @@ describe('ReportForm category chip', () => {
     ).toHaveAttribute('aria-selected', 'false');
   });
 
-  it('reloads the subcategories and clears only the subcategory', () => {
+  it('reloads the subcategories and clears the subcategory and its title', () => {
     renderForm();
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: 'Socket sparking' },
-    });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
       target: { value: '1' },
+    });
+    fireEvent.change(titleField(), {
+      target: { value: 'Socket sparking' },
     });
     fireEvent.change(screen.getByLabelText('Campus'), {
       target: { value: '1' },
@@ -1173,12 +1223,11 @@ describe('ReportForm category chip', () => {
       allowFallback: false,
     });
     expect(screen.getByLabelText('Subcategory')).toHaveValue('');
-    expect(screen.getByLabelText('Incident Title')).toHaveValue(
-      'Socket sparking'
-    );
+    // The incident titles belong to the subcategory, so the title goes too.
+    expect(screen.getByLabelText('Incident Title')).toHaveValue('');
     expect(screen.getByLabelText('Campus')).toHaveValue('1');
     expect(
-      screen.getByText('Part 1 of 2 · 2 of 5 fields complete')
+      screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
     ).toBeInTheDocument();
     expect(chip()).toHaveTextContent('Facilities Management');
   });
@@ -1210,7 +1259,7 @@ describe('ReportForm category chip', () => {
 
     pickDepartment('Transport');
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
+    fireEvent.change(titleField(), {
       target: { value: 'Socket sparking' },
     });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
@@ -1257,12 +1306,15 @@ describe('ReportForm dropdowns', () => {
     return selects;
   }
 
-  it('draws its subcategory and campus with the shared select', () => {
+  it('draws its subcategory, title and campus with the shared select', () => {
     renderForm();
 
-    const [subcategory, campus] = expectSharedSelects(2);
+    const [subcategory, title, campus] = expectSharedSelects(3);
     expect(subcategory).toBe(
       screen.getByRole('combobox', { name: 'Subcategory' })
+    );
+    expect(title).toBe(
+      screen.getByRole('combobox', { name: 'Incident Title' })
     );
     expect(campus).toBe(screen.getByRole('combobox', { name: 'Campus' }));
   });

@@ -39,7 +39,7 @@ export type ReportPart = 1 | 2;
 export const REPORT_FIELD_COUNT = 5;
 
 /** Fields shown on part 1 of the form, in reading order. */
-export const PART_ONE_FIELDS = ['title', 'subcategory', 'campus'] as const;
+export const PART_ONE_FIELDS = ['subcategory', 'title', 'campus'] as const;
 
 /** Fields shown on part 2 of the form, in reading order. */
 export const PART_TWO_FIELDS = ['location', 'description'] as const;

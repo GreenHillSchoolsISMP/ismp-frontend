@@ -14,6 +14,7 @@ import {
   LOAD_ERROR_MESSAGE,
   useCampuses,
   useDepartmentSubcategories,
+  useIncidentTitleOptions,
 } from '../../hooks/useCatalogue';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import {
@@ -139,6 +140,18 @@ export function ReportFormPublic({
   const subcategories = useDepartmentSubcategories(activeDepartment.id, {
     allowFallback: false,
   });
+  // Incident titles the backend offers under the chosen subcategory. API only:
+  // fallback ids are not server ids.
+  const titleOptions = useIncidentTitleOptions(draft.subcategory, {
+    allowFallback: false,
+  });
+  // The title is a dropdown of those options. Only when a subcategory has none
+  // (or they could not load) does it fall back to free text, so the report can
+  // still be sent.
+  const titleIsDropdown =
+    !draft.subcategory ||
+    titleOptions.isLoading ||
+    titleOptions.titles.length > 0;
   const campuses = useCampuses({ allowFallback: false });
   const { state: locationState, request: requestLocation } = useGeolocation();
 
@@ -242,7 +255,11 @@ export function ReportFormPublic({
     (field: 'subcategory' | 'campus', value: string) => {
       setDraft((current) =>
         field === 'subcategory'
-          ? { ...current, subcategory: value }
+          ? {
+              ...current,
+              subcategory: value,
+              title: value === current.subcategory ? current.title : '',
+            }
           : { ...current, campus: value }
       );
       confirmField(field);
@@ -258,7 +275,7 @@ export function ReportFormPublic({
    */
   const changeDepartment = (next: Department) => {
     setPickedDepartment(next);
-    setDraft((current) => ({ ...current, subcategory: '' }));
+    setDraft((current) => ({ ...current, subcategory: '', title: '' }));
     setConfirmedFields((current) => {
       if (!current.has('subcategory')) return current;
       const next = new Set(current);
@@ -273,11 +290,11 @@ export function ReportFormPublic({
   };
 
   const updateTitle = useCallback(
-    (value: string) => {
+    (value: string, answered: 'typing' | 'dropdown' = 'typing') => {
       setDraft((current) => ({ ...current, title: value }));
       confirmField('title');
       clearError('title');
-      scheduleMove('typing');
+      scheduleMove(answered);
     },
     [scheduleMove]
   );
@@ -320,7 +337,7 @@ export function ReportFormPublic({
   // can start immediately; a validation error from the other part wins.
   useEffect(() => {
     const target =
-      focusAfterRender.current ?? (part === 1 ? 'title' : 'location');
+      focusAfterRender.current ?? (part === 1 ? 'subcategory' : 'location');
     focusAfterRender.current = null;
     document.getElementById(`pr-f-${target}`)?.focus();
   }, [part]);
@@ -565,22 +582,6 @@ export function ReportFormPublic({
           {part === 1 ? (
             <>
               <div className="pr-grid2">
-                <div className="pr-field pr-full">
-                  <label htmlFor="pr-f-title">Incident Title</label>
-                  <input
-                    className="pr-input"
-                    id="pr-f-title"
-                    type="text"
-                    placeholder={incidentTitlePlaceholder(
-                      activeDepartment.shortName || activeDepartment.name
-                    )}
-                    value={draft.title}
-                    onChange={(event) => updateTitle(event.target.value)}
-                    {...invalidProps({ errors, field: 'title' })}
-                  />
-                  <FieldError errors={errors} field="title" />
-                </div>
-
                 <div className="pr-field">
                   <label htmlFor="pr-f-subcategory">Subcategory</label>
                   <SelectField
@@ -607,6 +608,46 @@ export function ReportFormPublic({
                     ))}
                   </SelectField>
                   <FieldError errors={errors} field="subcategory" />
+                </div>
+
+                <div className="pr-field pr-full">
+                  <label htmlFor="pr-f-title">Incident Title</label>
+                  {titleIsDropdown ? (
+                    <SelectField
+                      id="pr-f-title"
+                      value={draft.title}
+                      onChange={(event) =>
+                        updateTitle(event.target.value, 'dropdown')
+                      }
+                      {...invalidProps({ errors, field: 'title' })}
+                    >
+                      <option value="">
+                        {!draft.subcategory
+                          ? 'Select a subcategory first'
+                          : titleOptions.isLoading
+                            ? 'Loading…'
+                            : 'Select the incident title'}
+                      </option>
+                      {titleOptions.titles.map((text) => (
+                        <option key={text} value={text}>
+                          {text}
+                        </option>
+                      ))}
+                    </SelectField>
+                  ) : (
+                    <input
+                      className="pr-input"
+                      id="pr-f-title"
+                      type="text"
+                      placeholder={incidentTitlePlaceholder(
+                        activeDepartment.shortName || activeDepartment.name
+                      )}
+                      value={draft.title}
+                      onChange={(event) => updateTitle(event.target.value)}
+                      {...invalidProps({ errors, field: 'title' })}
+                    />
+                  )}
+                  <FieldError errors={errors} field="title" />
                 </div>
 
                 <div className="pr-field">

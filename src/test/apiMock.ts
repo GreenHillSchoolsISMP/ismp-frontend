@@ -421,7 +421,10 @@ export function installApiMock(options: ApiMockOptions = {}) {
   const serviceHistory = options.serviceHistory ?? FIXTURES.serviceHistory;
   const serviceDetail = options.serviceDetail ?? FIXTURES.serviceDetail;
 
-  vi.spyOn(apiClient, "get").mockImplementation((async (url: string) => {
+  vi.spyOn(apiClient, "get").mockImplementation((async (
+    url: string,
+    config?: { params?: Record<string, unknown> }
+  ) => {
     const failure = options.failWith?.[url];
     if (failure) throw httpFailure(failure, `GET ${url} failed with ${failure}`);
     if (url === "/departments/") return { data: FIXTURES.departments };
@@ -465,6 +468,22 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url.startsWith("/departments/") && url.endsWith("/subcategories/")) {
       const id = Number(url.split("/")[2]);
       return { data: FIXTURES.departmentSubcategories[id] ?? [] };
+    }
+
+    // Incident title options: /incident-title-options/?subcategory=<id>.
+    // Only subcategory 100 offers titles; the others have none, so the form
+    // falls back to a free-text title there.
+    if (url === "/incident-title-options/") {
+      const id = Number(config?.params?.subcategory);
+      return {
+        data:
+          id === 100
+            ? [
+                { id: 1, title: "Entire campus internet down" },
+                { id: 2, title: "Core switch failure" },
+              ]
+            : [],
+      };
     }
 
     if (url.startsWith("/categories/") && url.endsWith("/subcategories/")) {

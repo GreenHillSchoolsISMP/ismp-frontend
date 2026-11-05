@@ -5,7 +5,7 @@ export type ProgressField = ReportField;
 
 /** The two halves of the form, as the progress bar groups their details. */
 export const PROGRESS_PARTS: readonly (readonly ReportField[])[] = [
-  ["title", "subcategory", "campus"],
+  ["subcategory", "title", "campus"],
   ["location", "description"],
 ];
 

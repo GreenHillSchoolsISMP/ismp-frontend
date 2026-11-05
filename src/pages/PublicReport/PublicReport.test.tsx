@@ -1,4 +1,4 @@
-import { render, screen, cleanup, within } from '@testing-library/react';
+import { render, screen, cleanup, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -373,13 +373,19 @@ describe('Public report form screen', () => {
     );
     await user.click(await within(stage).findByRole('button', { name: /ICT/ }));
 
-    await user.type(
-      within(stage).getByLabelText('Incident Title'),
-      'Projector dead'
-    );
     await user.selectOptions(
       within(stage).getByLabelText('Subcategory'),
       '100'
+    );
+    // The incident titles come from GET /incident-title-options/?subcategory=100.
+    await waitFor(() =>
+      expect(
+        within(stage).getByRole('option', { name: 'Core switch failure' })
+      ).toBeInTheDocument()
+    );
+    await user.selectOptions(
+      within(stage).getByLabelText('Incident Title'),
+      'Core switch failure'
     );
     await user.selectOptions(
       within(stage).getByLabelText('Campus'),
@@ -391,7 +397,7 @@ describe('Public report form screen', () => {
 
     expect(within(stage).getByLabelText('Location')).toBeInTheDocument();
     expect(within(stage).getByTestId('part-one-summary')).toHaveTextContent(
-      'Part 1: Projector dead'
+      'Part 1: Core switch failure'
     );
     expect(screen.queryByRole('dialog')).toBeNull();
   });
