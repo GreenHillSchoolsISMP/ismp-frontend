@@ -203,7 +203,7 @@ export const CampusActionOfficer = () => {
   /** Backend validation errors for the resolution text, else the general message. */
   const resolutionError = (error: unknown) => {
     const apiError = toApiError(error);
-    const fieldErrors = apiError.fields?.resolution;
+    const fieldErrors = apiError.fields?.resolution_summary;
     return Array.isArray(fieldErrors) && fieldErrors.length > 0
       ? fieldErrors.join(' ')
       : apiError.message;
