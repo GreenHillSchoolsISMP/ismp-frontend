@@ -32,7 +32,7 @@ export const FIELD_ERRORS: Record<
   { title: string; category: string; subcategory: string }
 > = {
   incident: {
-    title: "Incident title is required",
+    title: "Incident category is required",
     category: "Please select a category",
     subcategory: "Please select a subcategory",
   },
@@ -66,15 +66,17 @@ export function isRequiredFieldComplete(
 ): boolean {
   switch (field) {
     case "title":
-      return data.title.trim().length >= MIN_TITLE_LENGTH;
+      return mode === "incident"
+        ? data.title.trim().length > 0
+        : data.title.trim().length >= MIN_TITLE_LENGTH;
     case "description":
       return data.description.trim().length >= MIN_DESCRIPTION_LENGTH;
     case "location":
       return data.location.trim().length > 0;
     case "campus":
       return data.campus.length > 0;
-    // Incident mode has no separate category field: the subcategory answer
-    // fills this slot. Service mode asks for the service instead.
+    // Incident mode requires a subcategory alongside its selected title
+    // category; service mode uses the selected service instead.
     case "subcategory":
       return mode === "service"
         ? (data.category ?? "").length > 0
@@ -86,10 +88,19 @@ export function isRequiredFieldComplete(
  * The hint a field shows while it holds too little to count, or null when it is
  * empty (the required message covers that) or good enough.
  */
-export function shortFieldMessage(field: string, value: string): string | null {
+export function shortFieldMessage(
+  field: string,
+  value: string,
+  mode: FormMode = "service"
+): string | null {
   const typed = value.trim();
   if (!typed) return null;
-  if (field === "title" && typed.length < MIN_TITLE_LENGTH) return SHORT_TITLE;
+  if (
+    field === "title" &&
+    mode === "service" &&
+    typed.length < MIN_TITLE_LENGTH
+  )
+    return SHORT_TITLE;
   if (field === "description" && typed.length < MIN_DESCRIPTION_LENGTH)
     return SHORT_DESCRIPTION;
   return null;

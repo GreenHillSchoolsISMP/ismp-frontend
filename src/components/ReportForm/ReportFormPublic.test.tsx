@@ -199,7 +199,9 @@ describe('ReportForm', () => {
     });
     expect(useCampuses).toHaveBeenCalledWith({ allowFallback: false });
     expect(
-      screen.getByRole('option', { name: 'Trespassing' })
+      within(screen.getByLabelText('Subcategory')).getByRole('option', {
+        name: 'Trespassing',
+      })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('option', { name: 'GreenHill City — Accra' })
@@ -245,7 +247,7 @@ describe('ReportForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText('Incident Title'), 'Socket sparking');
+    await user.selectOptions(screen.getByLabelText('Incident Category'), '1');
     expect(
       screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
     ).toBeInTheDocument();
@@ -269,7 +271,7 @@ describe('ReportForm', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next part' }));
 
-    expect(screen.getByLabelText('Incident Title')).toHaveAttribute(
+    expect(screen.getByLabelText('Incident Category')).toHaveAttribute(
       'aria-invalid',
       'true'
     );
@@ -281,22 +283,22 @@ describe('ReportForm', () => {
       'aria-invalid',
       'true'
     );
-    expect(screen.getByText('Incident title is required')).toBeInTheDocument();
+    expect(screen.getByText('Incident category is required')).toBeInTheDocument();
     expect(
       screen.getByText('Please select a subcategory')
     ).toBeInTheDocument();
     expect(screen.getByText('Please select a campus')).toBeInTheDocument();
-    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
+    expect(screen.getByLabelText('Incident Category')).toHaveFocus();
   });
 
   it('treats a blank title as not yet answered', async () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText('Incident Title'), '   ');
+    expect(screen.getByLabelText('Incident Category')).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Next part' }));
 
-    expect(screen.getByText('Incident title is required')).toBeInTheDocument();
+    expect(screen.getByText('Incident category is required')).toBeInTheDocument();
   });
 
   it('clears an error as soon as the field is answered', async () => {
@@ -318,7 +320,7 @@ describe('ReportForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText('Incident Title'), 'Socket sparking');
+    await user.selectOptions(screen.getByLabelText('Incident Category'), '1');
     await user.selectOptions(screen.getByLabelText('Subcategory'), '2');
     await user.selectOptions(screen.getByLabelText('Campus'), '1');
     await user.click(screen.getByRole('button', { name: 'Next part' }));
@@ -334,8 +336,8 @@ describe('ReportForm', () => {
 describe("ReportForm part moves", () => {
   /** Fills part 1 without the timers user-event would need. */
   function fillPartOne() {
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: "Socket sparking" },
+    fireEvent.change(screen.getByLabelText("Incident Category"), {
+      target: { value: "1" },
     });
     fireEvent.change(screen.getByLabelText("Subcategory"), {
       target: { value: "1" },
@@ -383,14 +385,13 @@ describe("ReportForm part moves", () => {
     vi.useFakeTimers();
     renderForm();
 
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
+    fireEvent.change(screen.getByLabelText("Incident Category"), {
       target: { value: "1" },
     });
     tick(5);
 
-    // One character is not a title, so the bar has still not counted anything.
     expect(
-      screen.getByText("Part 1 of 2 \u00b7 0 of 5 fields complete")
+      screen.getByText("Part 1 of 2 \u00b7 1 of 5 fields complete")
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("Location")).toBeNull();
   });
@@ -399,8 +400,8 @@ describe("ReportForm part moves", () => {
     vi.useFakeTimers();
     renderForm();
 
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: "Socket sparking" },
+    fireEvent.change(screen.getByLabelText("Incident Category"), {
+      target: { value: "1" },
     });
     fireEvent.change(screen.getByLabelText("Subcategory"), {
       target: { value: "1" },
@@ -421,7 +422,7 @@ describe("ReportForm part moves", () => {
     expect(screen.getByLabelText("Location")).toBeInTheDocument();
   });
 
-  it("waits for a pause in typing when the title is answered last", () => {
+  it("moves after the incident category dropdown is answered last", () => {
     vi.useFakeTimers();
     renderForm();
 
@@ -434,12 +435,12 @@ describe("ReportForm part moves", () => {
     tick(2);
     expect(screen.queryByLabelText("Location")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: "Socket sparking" },
+    fireEvent.change(screen.getByLabelText("Incident Category"), {
+      target: { value: "1" },
     });
 
     act(() => {
-      vi.advanceTimersByTime(799);
+      vi.advanceTimersByTime(299);
     });
     expect(screen.queryByLabelText("Location")).toBeNull();
 
@@ -458,8 +459,8 @@ describe("ReportForm part moves", () => {
     expect(screen.getByLabelText("Location")).toBeInTheDocument();
 
     fireEvent.click(prevPart());
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: "Socket sparking again" },
+    fireEvent.change(screen.getByLabelText("Incident Category"), {
+      target: { value: "2" },
     });
     tick(5);
 
@@ -485,9 +486,7 @@ describe("ReportForm part moves", () => {
     expect(
       screen.getByText("Part 1 of 2 \u00b7 3 of 5 fields complete")
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Incident Title")).toHaveValue(
-      "Socket sparking"
-    );
+    expect(screen.getByLabelText("Incident Category")).toHaveValue("1");
   });
 
   it("keeps part 1 open when the arrow finds a gap", async () => {
@@ -499,7 +498,7 @@ describe("ReportForm part moves", () => {
     expect(
       screen.getByText("Part 1 of 2 \u00b7 0 of 5 fields complete")
     ).toBeInTheDocument();
-    expect(screen.getByText("Incident title is required")).toBeInTheDocument();
+    expect(screen.getByText("Incident category is required")).toBeInTheDocument();
   });
 });
 
@@ -517,8 +516,8 @@ describe('ReportForm part 2', () => {
     vi.useFakeTimers();
     renderForm(department);
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: 'Socket sparking' },
+    fireEvent.change(screen.getByLabelText('Incident Category'), {
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
       target: { value: '1' },
@@ -547,7 +546,7 @@ describe('ReportForm part 2', () => {
     openPartTwo();
 
     expect(screen.getByTestId('part-one-summary')).toHaveTextContent(
-      'Part 1: Socket sparking · Theft · GreenHill Main — Kasoa'
+      'Part 1: Theft · Theft · GreenHill Main — Kasoa'
     );
     expect(screen.getByLabelText('Location')).toHaveAttribute('type', 'text');
     expect(screen.getByLabelText('Description').tagName).toBe('TEXTAREA');
@@ -571,7 +570,7 @@ describe('ReportForm part 2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous part' }));
 
-    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
+    expect(screen.getByLabelText('Incident Category')).toHaveFocus();
     expect(
       screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
     ).toBeInTheDocument();
@@ -629,34 +628,33 @@ describe('ReportForm part 2', () => {
     ).toBeInTheDocument();
   });
 
-  it('does not count a title that is only one character', () => {
+  it('does not count an empty incident category', () => {
     vi.useFakeTimers();
     renderForm();
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: 'S' },
+    fireEvent.change(screen.getByLabelText('Incident Category'), {
+      target: { value: '' },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
 
     expect(
       screen.getByText('Part 1 of 2 · 0 of 5 fields complete')
     ).toBeInTheDocument();
     expect(screen.getByText('0%')).toBeInTheDocument();
-    // The field says why, in the same words the bar counts by.
-    expect(screen.getByText('At least 5 characters')).toBeInTheDocument();
+    expect(screen.getByText('Incident category is required')).toBeInTheDocument();
   });
 
-  it('counts the title once it is long enough', () => {
+  it('counts the chosen incident category', () => {
     vi.useFakeTimers();
     renderForm();
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: 'Socket' },
+    fireEvent.change(screen.getByLabelText('Incident Category'), {
+      target: { value: '1' },
     });
 
     expect(
       screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
     ).toBeInTheDocument();
-    expect(screen.queryByText('At least 5 characters')).toBeNull();
   });
 
   it('reaches 100% only once every required answer in both parts holds', () => {
@@ -893,8 +891,8 @@ describe('ReportForm sending', () => {
     vi.useFakeTimers();
     renderForm(department, onDone, onTrack);
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: 'Socket sparking' },
+    fireEvent.change(screen.getByLabelText('Incident Category'), {
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
       target: { value: '1' },
@@ -952,7 +950,7 @@ describe('ReportForm sending', () => {
       category: 12,
       subcategory: 1,
       campus: 1,
-      title: 'Socket sparking',
+      title: 'Theft',
       location: 'Block B',
       description: 'The socket in Block B sparked twice.',
       name: 'Mary Nakimuli',
@@ -1095,7 +1093,7 @@ describe('ReportForm sending', () => {
 
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Incident Title')).toHaveValue('');
+    expect(screen.getByLabelText('Incident Category')).toHaveValue('');
     expect(screen.getByLabelText('Subcategory')).toHaveValue('');
     expect(screen.queryByLabelText('Description')).toBeNull();
   });
@@ -1134,7 +1132,7 @@ describe('ReportForm sending', () => {
     // report never stops at the format message.
     expect(looksLikeTicket('INC-20261028-0016')).toBe(true);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Incident Title')).toHaveValue('');
+    expect(screen.getByLabelText('Incident Category')).toHaveValue('');
   });
 
   it('follows an anonymous report with nothing but its ticket number', async () => {
@@ -1215,11 +1213,11 @@ describe('ReportForm category chip', () => {
     ).toHaveAttribute('aria-selected', 'false');
   });
 
-  it('reloads the subcategories and clears only the subcategory', () => {
+  it('reloads the subcategories and clears department-specific choices', () => {
     renderForm();
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: 'Socket sparking' },
+    fireEvent.change(screen.getByLabelText('Incident Category'), {
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
       target: { value: '1' },
@@ -1237,12 +1235,10 @@ describe('ReportForm category chip', () => {
       allowFallback: false,
     });
     expect(screen.getByLabelText('Subcategory')).toHaveValue('');
-    expect(screen.getByLabelText('Incident Title')).toHaveValue(
-      'Socket sparking'
-    );
+    expect(screen.getByLabelText('Incident Category')).toHaveValue('');
     expect(screen.getByLabelText('Campus')).toHaveValue('1');
     expect(
-      screen.getByText('Part 1 of 2 · 2 of 5 fields complete')
+      screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
     ).toBeInTheDocument();
     expect(chip()).toHaveTextContent('Facilities Management');
   });
@@ -1274,8 +1270,8 @@ describe('ReportForm category chip', () => {
 
     pickDepartment('Transport');
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: 'Socket sparking' },
+    fireEvent.change(screen.getByLabelText('Incident Category'), {
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
       target: { value: '1' },
@@ -1321,10 +1317,13 @@ describe('ReportForm dropdowns', () => {
     return selects;
   }
 
-  it('draws its subcategory and campus with the shared select', () => {
+  it('draws incident category, subcategory and campus with the shared select', () => {
     renderForm();
 
-    const [subcategory, campus] = expectSharedSelects(2);
+    const [category, subcategory, campus] = expectSharedSelects(3);
+    expect(category).toBe(
+      screen.getByRole('combobox', { name: 'Incident Category' })
+    );
     expect(subcategory).toBe(
       screen.getByRole('combobox', { name: 'Subcategory' })
     );
