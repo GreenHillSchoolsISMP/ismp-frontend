@@ -334,7 +334,7 @@ describe('Public report form screen', () => {
       'aria-valuenow',
       '0'
     );
-    expect(within(stage).getByLabelText('Incident Category')).toBeInTheDocument();
+    expect(within(stage).getByLabelText('Incident Title')).toBeInTheDocument();
   });
 
   it('replaces the team picker once the form opens', async () => {
@@ -374,7 +374,7 @@ describe('Public report form screen', () => {
     await user.click(await within(stage).findByRole('button', { name: /ICT/ }));
 
     await user.selectOptions(
-      within(stage).getByLabelText('Incident Category'),
+      within(stage).getByLabelText('Incident Title'),
       '101'
     );
     await user.selectOptions(

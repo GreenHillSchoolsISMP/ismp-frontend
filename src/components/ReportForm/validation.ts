@@ -32,7 +32,7 @@ export const FIELD_ERRORS: Record<
   { title: string; category: string; subcategory: string }
 > = {
   incident: {
-    title: "Incident category is required",
+    title: "Incident title is required",
     category: "Please select a category",
     subcategory: "Please select a subcategory",
   },

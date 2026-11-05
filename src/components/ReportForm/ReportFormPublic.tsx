@@ -589,7 +589,7 @@ export function ReportFormPublic({
             <>
               <div className="pr-grid2">
                 <div className="pr-field pr-full">
-                  <label htmlFor="pr-f-title">Incident Category</label>
+                  <label htmlFor="pr-f-title">Incident Title</label>
                   <SelectField
                     id="pr-f-title"
                     value={
@@ -606,7 +606,7 @@ export function ReportFormPublic({
                     <option value="">
                       {subcategories.isLoading
                         ? 'Loading…'
-                        : 'Select an incident category'}
+                        : 'Select an incident title'}
                     </option>
                     {subcategoryGroups.map((group) => (
                       <optgroup key={group.label} label={group.label}>
