@@ -442,3 +442,23 @@ export async function resolveTicket(
   );
   return data;
 }
+export type OfficerApiStatus = "IN_PROGRESS" | "PENDING_PARTS" | "RESOLVED";
+
+export interface UpdateTicketStatusPayload {
+  status: OfficerApiStatus;
+  resolution_summary?: string;
+  hold_reason?: string;
+}
+
+/** `PATCH /api/v1/technician/tickets/<n>/status/` */
+export async function updateTicketStatus(
+  ticketNumber: string,
+  payload: UpdateTicketStatusPayload
+): Promise<ResolveTicketResultDto> {
+  const { data } = await apiClient.patch<ResolveTicketResultDto>(
+    `/technician/tickets/${encodeURIComponent(ticketNumber)}/status/`,
+    payload
+  );
+  return data;
+}
+
