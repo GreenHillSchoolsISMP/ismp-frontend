@@ -399,8 +399,12 @@ export interface BinActionResultDto {
  */
 export interface ResolveTicketResultDto {
   ticket_number: string;
+  kind: string;
   status: IncidentStatus | string;
-  resolution: string;
+  status_label: string;
+  resolution_summary: string;
+  resolved_at: string | null;
+  last_updated: string;
 }
 
 /** Any error body the bin endpoints can return. */

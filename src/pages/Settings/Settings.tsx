@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Bell,
   BookOpen,
-  ExternalLink,
+  ChevronDown,
   Info,
   KeyRound,
   LifeBuoy,
@@ -80,6 +80,8 @@ interface SettingsCardProps {
   icon: React.ReactNode;
   title: string;
   subtitle: string;
+  /** Renders the header as a disclosure button that shows the body when open. */
+  collapsible?: boolean;
   children: React.ReactNode;
 }
 
@@ -88,23 +90,70 @@ const SettingsCard: React.FC<SettingsCardProps> = ({
   icon,
   title,
   subtitle,
+  collapsible = false,
   children,
-}) => (
-  <section className="settings-card" aria-labelledby={id}>
-    <header className="settings-card__head">
-      <span className="settings-card__icon" aria-hidden="true">
-        {icon}
-      </span>
-      <span className="settings-card__text">
+}) => {
+  const [open, setOpen] = useState(false);
+
+  if (collapsible) {
+    const bodyId = `${id}-body`;
+    return (
+      <section
+        className="settings-card settings-card--collapsible"
+        aria-labelledby={id}
+      >
         <h2 className="settings-card__title" id={id}>
-          {title}
+          <button
+            type="button"
+            className="settings-card__toggle"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((prev) => !prev)}
+          >
+            <span className="settings-card__icon" aria-hidden="true">
+              {icon}
+            </span>
+            <span className="settings-card__text">
+              <span className="settings-card__title-text">{title}</span>
+              <span className="settings-card__subtitle">{subtitle}</span>
+            </span>
+            <ChevronDown
+              size={18}
+              aria-hidden="true"
+              className="settings-card__chevron"
+            />
+          </button>
         </h2>
-        <p className="settings-card__subtitle">{subtitle}</p>
-      </span>
-    </header>
-    <div className="settings-card__body">{children}</div>
-  </section>
-);
+        <div className="settings-card__collapse" data-open={open}>
+          <div
+            className="settings-card__body"
+            id={bodyId}
+            style={{ visibility: open ? 'visible' : 'hidden' }}
+          >
+            {children}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="settings-card" aria-labelledby={id}>
+      <header className="settings-card__head">
+        <span className="settings-card__icon" aria-hidden="true">
+          {icon}
+        </span>
+        <span className="settings-card__text">
+          <h2 className="settings-card__title" id={id}>
+            {title}
+          </h2>
+          <p className="settings-card__subtitle">{subtitle}</p>
+        </span>
+      </header>
+      <div className="settings-card__body">{children}</div>
+    </section>
+  );
+};
 
 /* -------------------------------------------------------------------------- */
 /* Page                                                                       */
@@ -117,6 +166,8 @@ export const Settings: React.FC = () => {
     profile,
     dto,
     sessions,
+    isLoading: isUserLoading,
+    refresh: refreshUser,
     resetProfile,
     changePassword,
     revokeSession,
@@ -157,6 +208,25 @@ export const Settings: React.FC = () => {
     () => sessions.find((session) => session.is_current) ?? sessions[0],
     [sessions]
   );
+
+  /**
+   * The Account card reads the signed-in user from the user context, which is
+   * filled from `GET /api/v1/profile/`. Fields the backend leaves empty are
+   * dropped rather than shown blank.
+   */
+  const accountFacts = useMemo(() => {
+    const facts: { label: string; value: string }[] = [];
+    if (profile.fullName) facts.push({ label: 'Name', value: profile.fullName });
+    if (profile.email) facts.push({ label: 'Email', value: profile.email });
+    if (profile.username)
+      facts.push({ label: 'Username', value: `@${profile.username}` });
+    if (profile.role) facts.push({ label: 'Role', value: profile.role });
+    if (profile.department)
+      facts.push({ label: 'Department', value: profile.department });
+    return facts;
+  }, [profile]);
+
+  const showAccountError = !isUserLoading && accountFacts.length === 0;
 
   const handleSavePassword = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -375,20 +445,6 @@ export const Settings: React.FC = () => {
             />
           </div>
 
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Weekly email digest</span>
-              <span className="settings-row__desc">
-                A Monday summary of everything you tracked.
-              </span>
-            </span>
-            <Toggle
-              label="Weekly email digest"
-              checked={settings.notifyEmailDigest}
-              onChange={(next) => updateSettings({ notifyEmailDigest: next })}
-            />
-          </div>
-
           <button
             type="button"
             className="btn btn-ghost settings-inline-action"
@@ -599,6 +655,7 @@ export const Settings: React.FC = () => {
           icon={<Info size={18} />}
           title="About the system"
           subtitle="Version details and legal information."
+          collapsible
         >
           <dl className="settings-facts">
             <div>
@@ -622,23 +679,6 @@ export const Settings: React.FC = () => {
               <dd>{dto?.campus_name || profile.campus}</dd>
             </div>
           </dl>
-
-          <div className="settings-links">
-            {appInfo.links.map((link) => (
-              <a
-                key={link.label}
-                className="settings-link"
-                href={link.url || '/faqs'}
-              >
-                <BookOpen size={15} aria-hidden="true" />
-                <span>
-                  {link.label}
-                  <em>{link.description}</em>
-                </span>
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>
-            ))}
-          </div>
         </SettingsCard>
 
         {/* ---------------------------------------------------------- */}
@@ -765,15 +805,38 @@ export const Settings: React.FC = () => {
           title="Account"
           subtitle="Your account details and session."
         >
+          {isUserLoading && accountFacts.length === 0 ? (
+            <p className="settings-account-status" role="status">
+              Loading your account…
+            </p>
+          ) : showAccountError ? (
+            <div className="settings-account-status" role="alert">
+              <strong>Could not load your account.</strong>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => void refreshUser()}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                Try again
+              </button>
+            </div>
+          ) : (
+            <dl className="settings-facts">
+              {accountFacts.map((fact) => (
+                <div key={fact.label}>
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
           <div className="settings-row">
             <span className="settings-row__text">
-              <span className="settings-row__label">
-                {dto?.email || profile.email}
-              </span>
+              <span className="settings-row__label">Profile details</span>
               <span className="settings-row__desc">
-                @{dto?.username || profile.username} ·{' '}
-                {dto?.role || profile.role}
-                {dto?.department_name ? ` · ${dto.department_name}` : ''}
+                Photo, phone number and bio.
               </span>
             </span>
             <button

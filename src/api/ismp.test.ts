@@ -80,44 +80,45 @@ describe("submitServiceRequest", () => {
     expect(body.has("required_by")).toBe(false);
   });
 });
-
 describe("resolveTicket", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+  afterEach(() => vi.restoreAllMocks());
 
-  it("posts the resolution explanation to the ticket's resolve endpoint", async () => {
+  it("sends RESOLVED with the resolution summary to the ticket's status endpoint", async () => {
     const result = {
       ticket_number: "INC-20261104-0021",
+      kind: "incident",
       status: "RESOLVED",
-      resolution: "Replaced the faulty cable.",
+      status_label: "Resolved",
+      resolution_summary: "Replaced the faulty cable.",
+      resolved_at: "2026-11-05T09:30:00Z",
+      last_updated: "2026-11-05T09:30:00Z",
     };
-    const post = vi
-      .spyOn(apiClient, "post")
-      .mockResolvedValue({ data: result } as never);
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({ data: result });
 
     await expect(
       resolveTicket("INC-20261104-0021", "Replaced the faulty cable.")
     ).resolves.toEqual(result);
 
-    expect(post).toHaveBeenCalledWith("/tickets/INC-20261104-0021/resolve/", {
-      resolution: "Replaced the faulty cable.",
-    });
+    expect(patch).toHaveBeenCalledWith(
+      "/technician/tickets/INC-20261104-0021/status/",
+      { status: "RESOLVED", resolution_summary: "Replaced the faulty cable." }
+    );
   });
 
   it("encodes the ticket number in the path", async () => {
-    const post = vi
-      .spyOn(apiClient, "post")
-      .mockResolvedValue({ data: {} } as never);
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({ data: {} });
 
-    await resolveTicket("INC 10/30", "Fixed.");
+    await resolveTicket("INC 1/2", "Done.");
 
-    expect(post.mock.calls[0][0]).toBe("/tickets/INC%2010%2F30/resolve/");
+    expect(patch).toHaveBeenCalledWith(
+      "/technician/tickets/INC%201%2F2/status/",
+      { status: "RESOLVED", resolution_summary: "Done." }
+    );
   });
 
   it("lets backend validation errors reach the caller", async () => {
     const failure = new Error("Request failed with status code 400");
-    vi.spyOn(apiClient, "post").mockRejectedValue(failure);
+    vi.spyOn(apiClient, "patch").mockRejectedValue(failure);
 
     await expect(resolveTicket("INC-20261104-0021", "")).rejects.toBe(failure);
   });

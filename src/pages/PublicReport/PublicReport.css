@@ -1124,6 +1124,81 @@
   }
 }
 
+/* ---------- Sidebar: phone drawer ----------
+   Phones only. Below tablet width the panel narrows and its type tightens, so
+   more of the page stays visible behind it. Tablets keep the sizes above. */
+@media (max-width: 767.98px) {
+  .pr-side {
+    width: min(280px, 78vw);
+  }
+
+  /* Touch targets stay at least 44px tall. */
+  .pr-side .pr-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pr-brand {
+    gap: 10px;
+    padding: 18px 18px 13px;
+  }
+
+  .pr-brand img {
+    width: 40px;
+  }
+
+  .pr-brand b {
+    font-size: 14px;
+  }
+
+  .pr-brand small {
+    font-size: 10.5px;
+  }
+
+  .pr-nav {
+    padding: 3px 11px 8px;
+  }
+
+  .pr-nav button {
+    gap: 10px;
+    min-height: 44px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+  }
+
+  .pr-nav-ni {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .pr-nav-ni .pr-ico {
+    width: 15px;
+    height: 15px;
+  }
+
+  .pr-info {
+    padding: 5px 11px;
+  }
+
+  .pr-acc > button {
+    gap: 9px;
+    min-height: 44px;
+    padding: 11px 6px;
+    font-size: 12.5px;
+  }
+
+  .pr-acc > button .pr-ico {
+    width: 15px;
+    height: 15px;
+  }
+
+  .pr-acc-body {
+    padding: 0 6px 12px;
+    font-size: 12px;
+  }
+}
+
 /* ---------- Category panel (responsive) ---------- */
 @media (max-width: 900px) {
   .pr-cats {

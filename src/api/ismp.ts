@@ -330,8 +330,8 @@ export async function fetchPopularDepartments(): Promise<
 /* Profile                                                             */
 /* ------------------------------------------------------------------ */
 
-export async function fetchProfile(): Promise<ProfileDto> {
-  const { data } = await apiClient.get<ProfileDto>("/profile/");
+export async function fetchProfile(signal?: AbortSignal): Promise<ProfileDto> {
+  const { data } = await apiClient.get<ProfileDto>("/profile/", { signal });
   return data;
 }
 
@@ -368,8 +368,12 @@ export async function changePassword(
   return data;
 }
 
-export async function fetchProfileSessions(): Promise<UserSessionDto[]> {
-  const { data } = await apiClient.get<UserSessionDto[]>("/profile/sessions/");
+export async function fetchProfileSessions(
+  signal?: AbortSignal
+): Promise<UserSessionDto[]> {
+  const { data } = await apiClient.get<UserSessionDto[]>("/profile/sessions/", {
+    signal,
+  });
   return data;
 }
 
@@ -444,22 +448,41 @@ export async function setTicketBinState(
   );
   return data;
 }
-
 /**
- * Record how a ticket was resolved (`POST /tickets/<n>/resolve/`).
+ * Resolve a ticket (`PATCH /api/v1/technician/tickets/<n>/status/`).
  *
- * PLACEHOLDER: the path and the `resolution` body field are assumed and must
- * be confirmed against the backend. Validation errors come back as field
- * errors, e.g. `{ resolution: ["This field may not be blank."] }`; use
- * `toApiError` to read them.
+ * The backend requires a resolution summary when the status is RESOLVED.
+ * Validation errors come back as field errors keyed by `resolution_summary`,
+ * e.g. `{ resolution_summary: ["Enter a resolution summary before resolving ..."] }`;
+ * use `toApiError` to read them.
  */
 export async function resolveTicket(
   ticketNumber: string,
-  resolution: string
+  resolutionSummary: string
 ): Promise<ResolveTicketResultDto> {
-  const { data } = await apiClient.post<ResolveTicketResultDto>(
-    `/tickets/${encodeURIComponent(ticketNumber)}/resolve/`,
-    { resolution }
+  const { data } = await apiClient.patch<ResolveTicketResultDto>(
+    `/technician/tickets/${encodeURIComponent(ticketNumber)}/status/`,
+    { status: "RESOLVED", resolution_summary: resolutionSummary }
   );
   return data;
 }
+export type OfficerApiStatus = "IN_PROGRESS" | "PENDING_PARTS" | "RESOLVED";
+
+export interface UpdateTicketStatusPayload {
+  status: OfficerApiStatus;
+  resolution_summary?: string;
+  hold_reason?: string;
+}
+
+/** `PATCH /api/v1/technician/tickets/<n>/status/` */
+export async function updateTicketStatus(
+  ticketNumber: string,
+  payload: UpdateTicketStatusPayload
+): Promise<ResolveTicketResultDto> {
+  const { data } = await apiClient.patch<ResolveTicketResultDto>(
+    `/technician/tickets/${encodeURIComponent(ticketNumber)}/status/`,
+    payload
+  );
+  return data;
+}
+

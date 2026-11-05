@@ -1,6 +1,5 @@
 import React, {
   ChangeEvent,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -11,10 +10,10 @@ import {
   Building2,
   Camera,
   CheckCircle2,
-  Laptop,
   LogIn,
   Mail,
   Phone,
+  RotateCcw,
   Save,
   UserRound,
   X,
@@ -24,33 +23,10 @@ import { BottomNav } from '../../components/BottomNav';
 import { useUser } from '../../context/UserContext';
 import { dtoToProfile } from '../../context/UserContext';
 import type { UserProfile } from '../../context/UserContext';
-import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
 import { useTickets } from '../../context/AppDataContext';
 import './Profile.css';
 
-const ROLE_OPTIONS = [
-  'Staff',
-  'Teacher',
-  'Student',
-  'Parent',
-  'Administrator',
-] as const;
-
 type FieldErrors = Partial<Record<keyof UserProfile, string>>;
-
-/** `2026-10-12T09:30:00Z` → `12 Oct 2026, 09:30`. */
-function formatMoment(value: string | null | undefined): string {
-  if (!value) return 'Not recorded yet';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return 'Not recorded yet';
-  return parsed.toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 function validate(profile: UserProfile): FieldErrors {
   const next: FieldErrors = {};
@@ -58,7 +34,6 @@ function validate(profile: UserProfile): FieldErrors {
   if (!profile.username.trim()) next.username = 'Username is required';
   if (!/^\S+@\S+\.\S+$/.test(profile.email.trim()))
     next.email = 'Enter a valid email address';
-  if (!profile.campus.trim()) next.campus = 'Please choose a campus';
   return next;
 }
 
@@ -66,36 +41,27 @@ export const Profile: React.FC = () => {
   const {
     profile,
     dto,
-    sessions,
     isLoading,
     isSaving,
     syncError,
     initials,
     isLoggedIn,
+    isAuthChecking,
+    authError,
+    profileMismatch,
+    refresh,
+    refreshAuth,
     updateProfile,
     replaceProfile,
     saveProfile,
     signIn,
-    revokeSession,
   } = useUser();
   const { tickets } = useTickets();
-  const { campuses } = useCampuses({ allowFallback: false });
-  const { departments } = useDepartments({ allowFallback: false });
-
-  const campusOptions = useMemo(
-    () => campuses.map((campus) => campus.name),
-    [campuses]
-  );
-  const departmentOptions = useMemo(
-    () => departments.map((department) => department.name),
-    [departments]
-  );
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<UserProfile>(profile);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saved, setSaved] = useState(false);
-  const [sessionError, setSessionError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   // Keep the editable draft in step with the backend-backed profile. The
@@ -105,26 +71,26 @@ export const Profile: React.FC = () => {
     setDraft(dtoToProfile(dto));
   }, [dto, editing]);
 
-  // Default the profile to real backend values the first time they load.
-  useEffect(() => {
-    if (dto) return;
-    if (campusOptions.length === 0 && departmentOptions.length === 0) return;
-    const patch: Partial<UserProfile> = {};
-    if (!profile.campus && campusOptions[0]) patch.campus = campusOptions[0];
-    if (!profile.department && departmentOptions[0]) {
-      patch.department = departmentOptions[0];
-    }
-    if (Object.keys(patch).length === 0) return;
-    updateProfile(patch);
-    setDraft((prev) => ({ ...prev, ...patch }));
-  }, [
-    campusOptions,
-    departmentOptions,
-    profile.campus,
-    profile.department,
-    updateProfile,
-    dto,
-  ]);
+  /** True while auth or the profile request is still in flight. */
+  const isBooting = isAuthChecking || (isLoggedIn && isLoading && !dto);
+  /** The profile request finished without data, so there is nothing to show. */
+  const loadFailed = !isAuthChecking && isLoggedIn && !isLoading && !dto;
+  /**
+   * Why the page cannot show a profile yet: auth could not confirm who is signed
+   * in, the backend answered for another account, or the profile request failed.
+   */
+  const blockedMessage = authError
+    ? 'Could not confirm who is signed in.'
+    : profileMismatch
+      ? 'This profile belongs to a different account.'
+      : loadFailed
+        ? 'Could not load your profile.'
+        : null;
+
+  const retry = () => {
+    if (authError || profileMismatch) void refreshAuth();
+    else void refresh();
+  };
 
   const stats = useMemo(
     () => ({
@@ -142,7 +108,7 @@ export const Profile: React.FC = () => {
   };
 
   const handleChange = (
-    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = event.target;
     setDraft((prev) => ({ ...prev, [name]: value }));
@@ -159,30 +125,14 @@ export const Profile: React.FC = () => {
     const trimmed = { ...draft, fullName: draft.fullName.trim() };
     replaceProfile(trimmed);
 
-    // The dropdowns hold names; the API needs the matching ids.
-    const campusId = campuses.find((c) => c.name === trimmed.campus)?.id;
-    const departmentId = departments.find(
-      (d) => d.name === trimmed.department
-    )?.id;
-
-    void saveProfile(trimmed, {
-      campusId: campusId ?? null,
-      departmentId: departmentId ? Number(departmentId) : null,
-    }).then((ok) => {
+    // Campus, department and role are set by an administrator, so they are not
+    // sent (and the API rejects them for queue roles).
+    void saveProfile(trimmed).then((ok) => {
       if (!ok) return;
       setEditing(false);
       setSaved(true);
     });
   };
-
-  const handleRevoke = useCallback(
-    async (id: number) => {
-      setSessionError(null);
-      const ok = await revokeSession(id);
-      if (!ok) setSessionError('Could not sign that device out.');
-    },
-    [revokeSession]
-  );
 
   const handleAvatar = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -211,6 +161,38 @@ export const Profile: React.FC = () => {
         .map((part) => part[0]?.toUpperCase() ?? '')
         .join('') || initials
     : initials;
+
+  if (isBooting && !blockedMessage) {
+    return (
+      <div className="page-shell profile-page">
+        <AppHeader />
+
+        <p className="profile-status" role="status">
+          Loading your profile…
+        </p>
+
+        <BottomNav />
+      </div>
+    );
+  }
+
+  if (blockedMessage) {
+    return (
+      <div className="page-shell profile-page">
+        <AppHeader />
+
+        <div className="profile-status profile-status--error" role="alert">
+          <span>{blockedMessage}</span>
+          <button type="button" className="btn btn-ghost" onClick={retry}>
+            <RotateCcw size={14} aria-hidden="true" />
+            Try again
+          </button>
+        </div>
+
+        <BottomNav />
+      </div>
+    );
+  }
 
   return (
     <div className="page-shell profile-page">
@@ -398,64 +380,46 @@ export const Profile: React.FC = () => {
             <div className="profile-row">
               <div className="profile-field">
                 <label htmlFor="campus">Campus</label>
-                <select
-                  id="campus"
-                  name="campus"
-                  value={draft.campus}
-                  onChange={handleChange}
-                  disabled={!editing}
-                  className={`profile-select ${errors.campus ? 'has-error' : ''}`}
-                >
-                  {(campusOptions.length > 0
-                    ? campusOptions
-                    : [draft.campus].filter(Boolean)
-                  ).map((campus) => (
-                    <option key={campus} value={campus}>
-                      {campus}
-                    </option>
-                  ))}
-                </select>
-                {errors.campus && <p className="error-message">{errors.campus}</p>}
+                {/* Set by an administrator, so it is shown read-only. */}
+                <div className="profile-input profile-input--locked">
+                  <input
+                    id="campus"
+                    name="campus"
+                    value={draft.campus}
+                    readOnly
+                    aria-readonly="true"
+                    placeholder="Not provided"
+                  />
+                </div>
               </div>
 
               <div className="profile-field">
                 <label htmlFor="department">Department</label>
-                <select
-                  id="department"
-                  name="department"
-                  value={draft.department}
-                  onChange={handleChange}
-                  disabled={!editing}
-                  className="profile-select"
-                >
-                  {(departmentOptions.length > 0
-                    ? departmentOptions
-                    : [draft.department].filter(Boolean)
-                  ).map((department) => (
-                    <option key={department} value={department}>
-                      {department}
-                    </option>
-                  ))}
-                </select>
+                <div className="profile-input profile-input--locked">
+                  <input
+                    id="department"
+                    name="department"
+                    value={draft.department}
+                    readOnly
+                    aria-readonly="true"
+                    placeholder="Not provided"
+                  />
+                </div>
               </div>
             </div>
 
             <div className="profile-field">
               <label htmlFor="role">Role</label>
-              <select
-                id="role"
-                name="role"
-                value={draft.role}
-                onChange={handleChange}
-                disabled={!editing}
-                className="profile-select"
-              >
-                {ROLE_OPTIONS.map((role) => (
-                  <option key={role} value={role}>
-                    {role}
-                  </option>
-                ))}
-              </select>
+              <div className="profile-input profile-input--locked">
+                <input
+                  id="role"
+                  name="role"
+                  value={draft.role}
+                  readOnly
+                  aria-readonly="true"
+                  placeholder="Not provided"
+                />
+              </div>
             </div>
 
             <div className="profile-field">
@@ -478,55 +442,6 @@ export const Profile: React.FC = () => {
               {syncError}
             </p>
           )}
-
-          {/* Devices the account is signed in on. */}
-          <section className="profile-form profile-sessions">
-            <div className="profile-form__head">
-              <h2>
-                <Laptop size={16} aria-hidden="true" /> Active devices
-              </h2>
-            </div>
-
-            {sessionError && (
-              <p className="error-message" role="alert">
-                {sessionError}
-              </p>
-            )}
-
-            <ul className="profile-devices" aria-busy={isLoading}>
-              {sessions.length === 0 && (
-                <li className="profile-device profile-device--empty">
-                  {isLoading
-                    ? 'Reading your signed-in devices…'
-                    : 'No other devices are signed in.'}
-                </li>
-              )}
-              {sessions.map((session) => (
-                <li key={session.id} className="profile-device">
-                  <span className="profile-device__icon" aria-hidden="true">
-                    <Laptop size={16} />
-                  </span>
-                  <span className="profile-device__meta">
-                    <span className="profile-device__name">{session.device}</span>
-                    <span className="profile-device__network">
-                      {session.network} · {formatMoment(session.last_active)}
-                    </span>
-                  </span>
-                  {session.is_current ? (
-                    <span className="profile-device__badge">This device</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-ghost profile-device__revoke"
-                      onClick={() => void handleRevoke(session.id)}
-                    >
-                      Sign out
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
         </>
       )}
 

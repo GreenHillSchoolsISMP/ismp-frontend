@@ -1,5 +1,3 @@
-import type { ReportDraft, ReportField } from './types';
-
 /** Screens the public page can show. */
 export type PublicScreen = 'start' | 'categories' | 'form' | 'track' | 'settings';
 
@@ -32,14 +30,8 @@ export type InfoSheet = 'privacy' | 'faq';
 /** The two halves of the report form. Part 1 opens first. */
 export type ReportPart = 1 | 2;
 
-/**
- * Every field the progress bar counts. The five required details span both
- * parts, so the bar keeps its meaning while the person moves between them.
- */
-export const REPORT_FIELD_COUNT = 5;
-
 /** Fields shown on part 1 of the form, in reading order. */
-export const PART_ONE_FIELDS = ['subcategory', 'title', 'campus'] as const;
+export const PART_ONE_FIELDS = ['title', 'subcategory', 'campus'] as const;
 
 /** Fields shown on part 2 of the form, in reading order. */
 export const PART_TWO_FIELDS = ['location', 'description'] as const;
@@ -63,12 +55,3 @@ export const CONTACT_FIELDS = [
   'role',
   'consent',
 ] as const;
-
-/** A field only counts as complete once it holds something usable. */
-export function isFieldFilled(field: ReportField, draft: ReportDraft): boolean {
-  if (field === 'title') return draft.title.trim().length > 0;
-  if (field === 'description') return draft.description.trim().length > 0;
-  if (field === 'location') return draft.location.trim().length > 0;
-  if (field === 'campus') return draft.campus.length > 0;
-  return draft.subcategory.length > 0;
-}

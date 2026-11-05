@@ -94,6 +94,17 @@ export const FIXTURES = {
         department_name: "ICT",
       },
       {
+        id: 102,
+        name: "Critical Utility Breakdown",
+        priority: "P1",
+        sla: "2-4 hours",
+        description: "",
+        category: 12,
+        category_name: "Critical Utility Breakdown",
+        department: 4,
+        department_name: "Facilities Management",
+      },
+      {
         id: 101,
         name: "Projector Failure",
         priority: "P2",
@@ -397,11 +408,15 @@ function httpFailure(status: number, message: string) {
  * field the shared fixture does not carry yet.
  */
 export interface ApiMockOptions {
+  /** Replaces the `GET /profile/` and `GET /profile/settings/` payloads. */
+  profile?: unknown;
   incidentHistory?: unknown;
   serviceHistory?: unknown;
   serviceDetail?: unknown;
   /** Replaces `GET /tickets/track/<ticketNumber>/` payloads, keyed by number. */
   track?: Record<string, unknown>;
+  /** `GET /incident-title-options/` rows, keyed by subcategory id. */
+  incidentTitleOptions?: Record<string, { id: number; title: string }[]>;
   /** Fails these exact GET urls with the given HTTP status. */
   failWith?: Record<string, number>;
 }
@@ -417,6 +432,8 @@ function historyRows(payload: unknown): { ticket_number?: string }[] {
  * Call `vi.restoreAllMocks()` in `afterEach` to undo it.
  */
 export function installApiMock(options: ApiMockOptions = {}) {
+  const profile = options.profile ?? FIXTURES.profile;
+  const incidentTitleOptions = options.incidentTitleOptions ?? {};
   const incidentHistory = options.incidentHistory ?? FIXTURES.incidentHistory;
   const serviceHistory = options.serviceHistory ?? FIXTURES.serviceHistory;
   const serviceDetail = options.serviceDetail ?? FIXTURES.serviceDetail;
@@ -434,8 +451,8 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url === "/faqs/") return { data: FIXTURES.faqs };
     if (url === "/faqs/popular/") return { data: FIXTURES.popularFaqs };
     if (url === "/app-info/") return { data: FIXTURES.appInfo };
-    if (url === "/profile/") return { data: FIXTURES.profile };
-    if (url === "/profile/settings/") return { data: FIXTURES.profile };
+    if (url === "/profile/") return { data: profile };
+    if (url === "/profile/settings/") return { data: profile };
     if (url === "/profile/sessions/") return { data: FIXTURES.profileSessions };
     if (url === "/notifications/") return { data: FIXTURES.notifications };
     if (url === "/tickets/bin/") return { data: FIXTURES.bin };
@@ -470,20 +487,12 @@ export function installApiMock(options: ApiMockOptions = {}) {
       return { data: FIXTURES.departmentSubcategories[id] ?? [] };
     }
 
-    // Incident title options: /incident-title-options/?subcategory=<id>.
-    // Only subcategory 100 offers titles; the others have none, so the form
-    // falls back to a free-text title there.
+    // Incident title options: /incident-title-options/?subcategory=<id>. A test
+    // supplies them with `incidentTitleOptions`; by default the backend offers
+    // none, so the form falls back to its bundled title.
     if (url === "/incident-title-options/") {
-      const id = Number(config?.params?.subcategory);
-      return {
-        data:
-          id === 100
-            ? [
-                { id: 1, title: "Entire campus internet down" },
-                { id: 2, title: "Core switch failure" },
-              ]
-            : [],
-      };
+      const id = String(config?.params?.subcategory);
+      return { data: incidentTitleOptions[id] ?? [] };
     }
 
     if (url.startsWith("/categories/") && url.endsWith("/subcategories/")) {

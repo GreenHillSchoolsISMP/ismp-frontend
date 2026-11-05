@@ -225,6 +225,23 @@
   .gh-sidebar-label { display: block; }
 }
 
+@media (max-width: 767.98px) {
+  /* Phones only: a narrower panel and 44px touch targets. Tablets keep the
+     drawer sizes above, where 78vw still exceeds the 280px ceiling anyway. */
+  .gh-sidebar {
+    width: min(280px, 78vw);
+  }
+
+  .gh-sidebar-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .gh-sidebar-item {
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gh-sidebar,
   .gh-sidebar-backdrop { transition: none; }

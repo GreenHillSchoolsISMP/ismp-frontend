@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicReportTicket } from '../../api/publicReport';
 import type { Ticket } from '../../context/AppDataContext';
-import { fromPublicTrack, fromStaffTicket, toTicketStage } from './adapters';
+import {
+  fromPublicTrack,
+  fromStaffTicket,
+  toStaffTicketStage,
+  toTicketStage,
+} from './adapters';
 
 const PUBLIC_TICKET: PublicReportTicket = {
   ticketNumber: 'INC-20261102-0008',
@@ -52,6 +57,20 @@ describe('toTicketStage', () => {
 
   it('falls back to reported for wording it does not know', () => {
     expect(toTicketStage('Something new')).toBe('Reported');
+  });
+});
+
+describe('toStaffTicketStage', () => {
+  it('keeps a closed ticket on the fifth step', () => {
+    expect(toStaffTicketStage('CLOSED')).toBe('Closed');
+    expect(toStaffTicketStage('closed')).toBe('Closed');
+  });
+
+  it('maps the other backend spellings exactly like the public tracker', () => {
+    expect(toStaffTicketStage('RESOLVED')).toBe('Resolved');
+    expect(toStaffTicketStage('IN_PROGRESS')).toBe('In progress');
+    expect(toStaffTicketStage('PENDING')).toBe('On hold');
+    expect(toStaffTicketStage('OPEN')).toBe('Reported');
   });
 });
 
@@ -111,6 +130,11 @@ describe('fromPublicTrack', () => {
       ticketNumber: 'REQ-20261030-0002',
     });
     expect(view.kind).toBe('service');
+  });
+
+  it('still folds a closed ticket onto Resolved', () => {
+    const view = fromPublicTrack({ ...PUBLIC_TICKET, status: 'CLOSED' });
+    expect(view.status).toBe('Resolved');
   });
 });
 
@@ -224,5 +248,15 @@ describe('fromStaffTicket', () => {
     });
     expect(view.lastUpdated).toBeUndefined();
     expect(view.stageDates?.['In progress']).toBeUndefined();
+  });
+
+  it('uses the backend status so a closed ticket stays closed', () => {
+    const view = fromStaffTicket({
+      ...STAFF_TICKET,
+      status: 'Resolved',
+      rawStatus: 'CLOSED',
+    });
+
+    expect(view.status).toBe('Closed');
   });
 });

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { TICKET_STAGES } from './types';
+import { PUBLIC_TICKET_STAGES, TICKET_STAGES } from './types';
 import type { TicketPerson, TicketStage, TicketView } from './types';
 import '../../styles/brand.css';
 import './TicketTracker.css';
@@ -91,9 +91,32 @@ function fileMeta(
 type StepState = 'done' | 'current' | 'todo';
 
 function pillFor(status: TicketStage): string {
-  if (status === 'In progress' || status === 'Resolved') return 'progress';
+  if (status === 'In progress' || status === 'Resolved' || status === 'Closed') {
+    return 'progress';
+  }
   if (status === 'On hold') return 'hold';
   return 'reported';
+}
+
+/**
+ * Staff call the first stage by the ticket type: an incident is opened, a
+ * service request is submitted. The public tracker keeps "Reported".
+ */
+function firstStageLabel(ticket: TicketView): string {
+  if (ticket.kind === 'incident') return 'Opened';
+  if (ticket.kind === 'service') return 'Submitted';
+  if (/^INC-/i.test(ticket.ticketNumber)) return 'Opened';
+  if (/^REQ-/i.test(ticket.ticketNumber)) return 'Submitted';
+  return 'Reported';
+}
+
+function stageLabel(
+  stage: TicketStage,
+  ticket: TicketView,
+  isStaff: boolean
+): string {
+  if (isStaff && stage === 'Reported') return firstStageLabel(ticket);
+  return stage;
 }
 
 function CheckIcon() {
@@ -195,7 +218,7 @@ function SendIcon() {
 }
 
 function currentIcon(status: TicketStage): ReactNode {
-  if (status === 'Resolved') return <CheckIcon />;
+  if (status === 'Resolved' || status === 'Closed') return <CheckIcon />;
   if (status === 'On hold') return <PauseIcon />;
   return <ClockIcon />;
 }
@@ -249,10 +272,12 @@ export function TicketTracker({
 
   const isStaff = variant === 'staff';
   const TitleTag = titleLevel === 1 ? 'h1' : 'h2';
+  const stages = isStaff ? TICKET_STAGES : PUBLIC_TICKET_STAGES;
   const currentIndex = Math.max(
     0,
-    TICKET_STAGES.findIndex((stage) => stage === ticket.status)
+    stages.findIndex((stage) => stage === ticket.status)
   );
+  const currentLabel = stageLabel(ticket.status, ticket, isStaff);
 
   const visibleUpdates = isStaff
     ? ticket.updates
@@ -359,8 +384,10 @@ export function TicketTracker({
             <span className="tt-number-value">{ticket.ticketNumber}</span>
           </p>
           <span className={`tt-pill tt-pill--${pillFor(ticket.status)}`}>
-            {ticket.status === 'Resolved' ? <CheckIcon /> : null}
-            {ticket.status}
+            {ticket.status === 'Resolved' || ticket.status === 'Closed' ? (
+              <CheckIcon />
+            ) : null}
+            {currentLabel}
           </span>
         </div>
         <TitleTag className="tt-title" id={`${baseId}-title`}>
@@ -383,18 +410,18 @@ export function TicketTracker({
       ) : null}
 
       <section className="tt-tracker" aria-label="Ticket progress">
-        <p className="sr-only">Current stage: {ticket.status}</p>
+        <p className="sr-only">Current stage: {currentLabel}</p>
         <div className="tt-track">
           <span className="tt-rail" aria-hidden="true">
             <span
               className="tt-rail-fill"
               style={{
-                width: `${(currentIndex / (TICKET_STAGES.length - 1)) * 100}%`,
+                width: `${(currentIndex / (stages.length - 1)) * 100}%`,
               }}
             />
           </span>
-          <ol className="tt-steps">
-            {TICKET_STAGES.map((stage, index) => {
+          <ol className={`tt-steps${isStaff ? ' tt-steps--five' : ''}`}>
+            {stages.map((stage, index) => {
               const state: StepState =
                 index < currentIndex ? 'done' : index === currentIndex ? 'current' : 'todo';
               const reached = index <= currentIndex;
@@ -410,7 +437,9 @@ export function TicketTracker({
                     {state === 'done' ? <CheckIcon /> : null}
                     {state === 'current' ? currentIcon(ticket.status) : null}
                   </span>
-                  <span className="tt-step-label">{stage}</span>
+                  <span className="tt-step-label">
+                    {stageLabel(stage, ticket, isStaff)}
+                  </span>
                   <span className="tt-step-date">{stepDate ?? '\u00a0'}</span>
                 </li>
               );

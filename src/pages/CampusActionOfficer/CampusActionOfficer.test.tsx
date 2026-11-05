@@ -219,7 +219,7 @@ describe('Status controls', () => {
     resolveTicket.mockRejectedValue(
       Object.assign(new Error('Request failed'), {
         isAxiosError: true,
-        response: { status: 400, data: { resolution: ['Explain what was done in more detail.'] } },
+        response: { status: 400, data: { resolution_summary: ['Explain what was done in more detail.'] } },
       })
     );
     await renderAt('/officer/tickets/INC-20261104-0021');
@@ -258,7 +258,7 @@ describe('Status controls', () => {
       .mockRejectedValueOnce(
         Object.assign(new Error('Request failed'), {
           isAxiosError: true,
-          response: { status: 400, data: { resolution: ['Too vague.'] } },
+          response: { status: 400, data: { resolution_summary: ['Too vague.'] } },
         })
       )
       .mockResolvedValueOnce({});
