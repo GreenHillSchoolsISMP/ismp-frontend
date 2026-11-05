@@ -1643,24 +1643,6 @@
   margin-top: 12px;
 }
 
-.pr-set-about {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 10px;
-  font-size: 14px;
-}
-
-.pr-set-about b {
-  font-size: 15px;
-}
-
-.pr-set-about span {
-  color: var(--ink-3);
-  font-size: 13px;
-}
-
 @media (max-width: 540px) {
   .pr-set-actions .pr-btn {
     flex: 1 1 100%;

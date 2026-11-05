@@ -5,8 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_PUBLIC_SETTINGS,
   LAST_TICKET_KEY,
-  PUBLIC_APP_NAME,
-  PUBLIC_APP_VERSION,
   readStoredValue,
   type PublicSettings,
 } from '../settings';
@@ -42,13 +40,11 @@ afterEach(() => {
 });
 
 describe('SettingsPanel', () => {
-  it('holds the sections in order', () => {
+  it('holds the choices in order, without the "About" section', () => {
     renderPanel();
 
-    const headings = screen
-      .getAllByRole('heading', { level: 3 })
-      .map((heading) => heading.textContent);
-    expect(headings).toEqual(['About']);
+    expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+    expect(screen.queryByText('About')).toBeNull();
     expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Text size' })).toBeInTheDocument();
   });
@@ -112,12 +108,5 @@ describe('SettingsPanel', () => {
 
     expect(readStoredValue(LAST_TICKET_KEY)).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent('Last ticket number forgotten.');
-  });
-
-  it('names the app and its version', () => {
-    renderPanel();
-
-    expect(screen.getByText(PUBLIC_APP_NAME)).toBeInTheDocument();
-    expect(screen.getByText(`Version ${PUBLIC_APP_VERSION}`)).toBeInTheDocument();
   });
 });

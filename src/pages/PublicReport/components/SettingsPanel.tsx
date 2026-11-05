@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import {
   LAST_TICKET_KEY,
-  PUBLIC_APP_NAME,
-  PUBLIC_APP_VERSION,
   clearStoredValue,
   type PublicAppearance,
   type PublicSettings,
@@ -56,14 +54,6 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
         options={TEXT_SIZE_OPTIONS}
         onChange={(textSize) => onChange({ textSize })}
       />
-
-      <div className="pr-set-group">
-        <h3 className="pr-set-h">About</h3>
-        <p className="pr-set-about">
-          <b>{PUBLIC_APP_NAME}</b>
-          <span>Version {PUBLIC_APP_VERSION}</span>
-        </p>
-      </div>
 
       <div className="pr-set-group">
         <div className="pr-set-actions">
