@@ -18,7 +18,7 @@ export const RecentTicketsTable: React.FC<Props> = ({
   return (
   <div className="gh-card">
     <div className="gh-table-head">
-      <h2 style={{ textTransform: 'uppercase', fontSize: 11, color: '#6B7280' }}>Recent Tickets</h2>
+      <h2>Recent Tickets</h2>
       <span className="gh-muted" data-testid="recent-ticket-count">
         {list.rows.length} of {tickets.length}
       </span>

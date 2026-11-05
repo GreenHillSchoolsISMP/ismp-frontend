@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Link } from 'react-router-dom';
 import {
   ChevronDown,
   Flag,
   HelpCircle,
   List,
-  LogIn,
   Search,
   Settings,
   Shield,
@@ -16,7 +14,6 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { CREST_IMAGE } from '../publicAssets';
 import {
   PUBLIC_NAV_ITEMS,
-  STAFF_SIGN_IN_PATH,
   type InfoSheet,
   type PublicNavKey,
 } from '../constants';
@@ -218,13 +215,6 @@ export function RightSidebar({
           </p>
         </Accordion>
       </div>
-
-      <Link className="pr-staff" to={STAFF_SIGN_IN_PATH}>
-        <span>School staff?</span>
-        <b>
-          Sign in <LogIn className="pr-ico" aria-hidden="true" />
-        </b>
-      </Link>
     </aside>
   );
 }

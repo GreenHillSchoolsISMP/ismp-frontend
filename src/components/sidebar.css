@@ -114,7 +114,7 @@
 .gh-sidebar-item.active .gh-sidebar-icon { background: rgba(255, 255, 255, 0.18); }
 
 /* ============================== COMPACT ============================== */
-@media (max-width: 900px) {
+@media (min-width: 769px) and (max-width: 900px) {
   .gh-sidebar {
     width: 76px;
     flex: 0 0 76px;
@@ -141,4 +141,108 @@
   }
 
   .gh-sidebar-label { display: none; }
+}
+
+/* ============================== PHONE DRAWER ============================== */
+/* The drawer controls only exist on phones. */
+.gh-sidebar-close,
+.gh-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .gh-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(10, 20, 40, 0.5);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+  }
+
+  .gh-sidebar-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.2s ease;
+  }
+
+  /* Off-canvas panel with the full labelled menu, as on desktop. */
+  .gh-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 70;
+    width: min(280px, 85vw);
+    flex: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 20px 14px 18px;
+    align-items: stretch;
+    border-radius: 0 16px 16px 0;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+
+  .gh-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.25s ease;
+  }
+
+  .gh-sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 4px;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .gh-sidebar-close:hover { background: rgba(255, 255, 255, 0.18); }
+  .gh-sidebar-close:focus-visible { outline: 2px solid #8FC0F0; outline-offset: 2px; }
+
+  .gh-sidebar-brand { padding-bottom: 16px; }
+  .gh-sidebar-logo { width: 72px; height: 72px; }
+  .gh-sidebar-brand-name { display: block; }
+
+  .gh-sidebar-item {
+    justify-content: flex-start;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .gh-sidebar-label { display: block; }
+}
+
+@media (max-width: 767.98px) {
+  /* Phones only: a narrower panel and 44px touch targets. Tablets keep the
+     drawer sizes above, where 78vw still exceeds the 280px ceiling anyway. */
+  .gh-sidebar {
+    width: min(280px, 78vw);
+  }
+
+  .gh-sidebar-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .gh-sidebar-item {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-sidebar,
+  .gh-sidebar-backdrop { transition: none; }
 }

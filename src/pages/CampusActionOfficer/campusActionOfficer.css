@@ -1,0 +1,431 @@
+/* Only what the shared gh-* dashboard styles do not already cover. */
+.co-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.co-error {
+  margin: 0;
+  color: var(--red-text);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.co-field {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 12px;
+}
+
+.co-field label {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.co-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.co-tabs .gh-btn-outline.selected {
+  color: var(--navy);
+  border-color: var(--navy);
+  background: var(--blue-bg);
+}
+
+.co-queue-filters {
+  margin: 0 -20px 14px;
+}
+
+.co-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.co-sort:hover,
+.co-sort:focus-visible {
+  color: var(--navy);
+}
+
+.co-sort:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
+}
+
+.co-routing-state {
+  display: inline-flex;
+  width: fit-content;
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--blue-bg);
+  color: var(--blue-text);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.co-routing-state.suggested {
+  background: var(--orange-bg);
+  color: var(--orange-text);
+}
+
+.co-routing-state.unassigned {
+  background: var(--gray-bg);
+  color: var(--text-muted);
+}
+
+.co-routing-reason {
+  display: block;
+  max-width: 230px;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.co-routing-reason-field {
+  grid-column: 1 / -1;
+}
+
+.gh-btn-primary svg,
+.gh-btn-outline svg {
+  vertical-align: -2px;
+}
+
+.co-resolution {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--green);
+  border-radius: 6px;
+  background: #ECFDF5;
+}
+
+.co-resolution h4 {
+  margin: 0 0 6px;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.co-resolution p {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.co-visibility {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* Internal work notes: tinted so they never read as part of the public thread. */
+.co-notes {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px dashed var(--orange);
+  border-radius: 6px;
+  background: #FFFBEB;
+}
+
+.co-notes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.co-notes-head h4 {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.co-internal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--orange-bg);
+  color: var(--orange-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.co-note-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.co-note-list li {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.co-note-list strong {
+  color: var(--text);
+  font-size: 11px;
+}
+
+.co-note-list p {
+  margin: 5px 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.co-note-list time {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.co-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 12px;
+  border: 1px solid var(--navy);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--navy);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+
+.co-back svg {
+  transition: transform 0.15s;
+}
+
+.co-back:hover {
+  background: var(--navy);
+  color: #fff;
+}
+
+.co-back:hover svg {
+  transform: translateX(-3px);
+}
+
+.co-back:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+/* ============================== RESPONSIVE ==============================
+   Desktop (above 1024px) is untouched. Everything below is scoped to pages
+   that render .co-page, so the other dashboards sharing gh-* are unaffected. */
+.co-page { display: none; }
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .gh-dashboard:has(.co-page) .gh-content { padding: 24px; }
+  .gh-dashboard:has(.co-page) .gh-topbar { padding: 14px 24px; gap: 12px; flex-wrap: wrap; }
+}
+
+/* Large phone / small tablet */
+@media (max-width: 768px) {
+  .gh-dashboard:has(.co-page) .gh-content { padding: 16px; }
+  .gh-dashboard:has(.co-page) .gh-topbar { padding: 12px 16px; }
+  .gh-dashboard:has(.co-page) .gh-topbar-actions { width: 100%; flex-wrap: wrap; gap: 10px; }
+  .gh-dashboard:has(.co-page) .gh-search { flex: 1 1 140px; width: auto; min-width: 0; }
+
+  .gh-dashboard:has(.co-page) .gh-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .gh-dashboard:has(.co-page) .gh-metric { padding: 14px; }
+
+  .gh-dashboard:has(.co-page) .gh-card { padding: 16px; }
+  .co-queue-filters { margin: 0 -16px 14px; }
+  .gh-dashboard:has(.co-page) .gh-toolbar-row > .gh-select { flex: 1 1 130px; min-width: 0; }
+
+  .gh-dashboard:has(.co-page) .gh-section-head,
+  .gh-dashboard:has(.co-page) .gh-table-head { flex-wrap: wrap; gap: 8px; }
+
+  /* A 900px-wide table is unusable on a phone; stack each ticket as a card. */
+  .gh-dashboard:has(.co-page) .gh-table { min-width: 0; display: block; }
+  .gh-dashboard:has(.co-page) .gh-table thead { display: none; }
+  .gh-dashboard:has(.co-page) .gh-table tbody { display: grid; gap: 12px; }
+  .gh-dashboard:has(.co-page) .gh-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .gh-dashboard:has(.co-page) .gh-table tbody td,
+  .gh-dashboard:has(.co-page) .gh-table tbody td:first-child,
+  .gh-dashboard:has(.co-page) .gh-table tbody td:last-child {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .gh-dashboard:has(.co-page) .gh-table tbody td:nth-child(2) { grid-column: 1 / -1; min-width: 0; }
+  .gh-dashboard:has(.co-page) .gh-table tbody td:nth-child(7) { grid-column: 1 / -1; }
+  .gh-dashboard:has(.co-page) .gh-table tbody td.gh-row-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .co-routing-reason { max-width: none; }
+
+  .gh-dashboard:has(.co-page) .gh-modal-grid { grid-template-columns: 1fr; }
+}
+
+/* Small phone */
+@media (max-width: 520px) {
+  .gh-dashboard:has(.co-page) .gh-content { padding: 12px; }
+  .gh-dashboard:has(.co-page) .gh-card { padding: 12px; }
+  .co-queue-filters { margin: 0 -12px 14px; }
+  .gh-dashboard:has(.co-page) .gh-metrics { gap: 8px; }
+  .gh-dashboard:has(.co-page) .gh-table tbody tr { grid-template-columns: 1fr; }
+  .gh-dashboard:has(.co-page) .gh-user-text { display: none; }
+  .co-back { padding: 7px 12px 7px 10px; }
+}
+
+/* Tablet icon rail: run the full height of the page instead of ending after the icons.
+   Phones use the off-canvas drawer instead. */
+@media (min-width: 769px) and (max-width: 900px) {
+  .gh-dashboard:has(.co-page) .gh-sidebar {
+    align-self: stretch;
+    position: relative;
+    top: auto;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+/* ============================== OFFICER VISUAL POLISH ==============================
+   Officer-only pieces of the polish: the queue tabs, routing labels, resolution
+   panel, work notes and the back button. The shared gh-* polish (header band, stat
+   tiles, cards, badges, tables) lives in components/dashboardPolish.css. */
+.gh-dashboard:has(.co-page) .co-tabs {
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #eef2fa;
+}
+
+.gh-dashboard:has(.co-page) .co-tabs .gh-btn-outline {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 12px;
+  box-shadow: none;
+  transform: none;
+}
+
+.gh-dashboard:has(.co-page) .co-tabs .gh-btn-outline:hover:not(:disabled) {
+  background: rgba(30, 52, 104, 0.08);
+  color: var(--text);
+}
+
+.gh-dashboard:has(.co-page) .co-tabs .gh-btn-outline.selected {
+  background: #1e3468;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(30, 52, 104, 0.3);
+}
+
+/* The long "Resolved – Awaiting Confirmation" label wraps inside its pill in the queue.
+   The extra .gh-table keeps this ahead of the shared one-line pill whatever the CSS load order. */
+.gh-dashboard:has(.co-page) .gh-table .gh-status {
+  max-width: 120px;
+  border-radius: 12px;
+  white-space: normal;
+}
+
+.gh-dashboard:has(.co-page) .gh-modal-grid .gh-status {
+  max-width: none;
+  white-space: nowrap;
+}
+
+.gh-dashboard:has(.co-page) .co-routing-reason {
+  max-width: 140px;
+}
+
+.gh-dashboard:has(.co-page) .co-routing-state {
+  padding: 2px 8px;
+}
+
+.gh-dashboard:has(.co-page) .co-resolution {
+  padding: 16px 18px;
+  border: 1px solid #b7e6cd;
+  border-left: 4px solid #1fa855;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ecfdf5, #f6fffa);
+}
+
+.gh-dashboard:has(.co-page) .co-resolution h4 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gh-dashboard:has(.co-page) .co-notes {
+  border-radius: 16px;
+}
+
+.gh-dashboard:has(.co-page) .co-note-list li {
+  border-radius: 12px;
+}
+
+.gh-dashboard:has(.co-page) .co-back {
+  border-color: #d5dcea;
+}
+
+.gh-dashboard:has(.co-page) .co-back:hover {
+  border-color: #1e3468;
+  background: #1e3468;
+}
+
+/* Phones: the queue table stacks into roomier ticket cards. */
+@media (max-width: 768px) {
+  .gh-dashboard:has(.co-page) .gh-table tbody tr {
+    border-color: rgba(30, 52, 104, 0.1);
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 6px 16px rgba(30, 52, 104, 0.07);
+  }
+}

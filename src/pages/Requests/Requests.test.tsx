@@ -1,8 +1,8 @@
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
-import { installApiMock } from '../../test/apiMock';
+import { FIXTURES, installApiMock } from '../../test/apiMock';
 import Requests from './Requests';
 import RequestDetail from './RequestDetail';
 
@@ -99,5 +99,145 @@ describe('Requests list', () => {
       ).not.toBeInTheDocument()
     );
     expect(screen.getByText(/no requests match/i)).toBeInTheDocument();
+  });
+});
+
+describe('Requests data mapping', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  test('never shows an invented assignee or invented attachment rows', async () => {
+    installApiMock();
+    renderRequests();
+
+    const incidentRow = await screen.findByLabelText(
+      'Open INC-TEST-1 Projector will not power on'
+    );
+    expect(within(incidentRow).getByText('—')).toBeInTheDocument();
+
+    fireEvent.click(within(incidentRow).getByText('Projector will not power on'));
+
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
+
+    expect(screen.queryByText('Facilities desk')).not.toBeInTheDocument();
+    expect(screen.queryByText('FD')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^attachment-\d+$/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText('No assignee details are available.')
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('No files were attached.').length).toBeGreaterThan(0);
+  });
+
+  test('hides the invented service desk assignee and approver', async () => {
+    installApiMock();
+    renderRequests();
+
+    fireEvent.click((await screen.findAllByText('New ID Badge'))[0]);
+
+    await screen.findByRole('heading', { level: 1, name: 'New ID Badge' });
+
+    expect(screen.queryByText('Service desk')).not.toBeInTheDocument();
+    expect(screen.queryByText('SD')).not.toBeInTheDocument();
+    expect(screen.queryByText(/department head/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText('No assignee details are available.')
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /attachments/i }));
+
+    expect(
+      await screen.findByText('No files were attached to this request.')
+    ).toBeInTheDocument();
+  });
+
+  test('reports the attachment count the API returns', async () => {
+    installApiMock({
+      serviceDetail: {
+        ...FIXTURES.serviceDetail,
+        attachment_count: 2,
+      },
+    });
+    renderRequests();
+
+    fireEvent.click((await screen.findAllByText('New ID Badge'))[0]);
+
+    await screen.findByRole('heading', { level: 1, name: 'New ID Badge' });
+
+    expect(
+      await screen.findByText(
+        '2 files are attached to this request. The file details are not available here.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^attachment-\d+$/)).not.toBeInTheDocument();
+  });
+
+  test('shows the officer named by the tracking payload', async () => {
+    installApiMock({
+      failWith: { '/incidents/INC-TEST-1/': 403 },
+      track: {
+        'INC-TEST-1': {
+          ...FIXTURES.tickets['INC-TEST-1'],
+          is_assigned: true,
+          assigned_to_name: 'Grace K.',
+        },
+      },
+    });
+    renderRequests();
+
+    fireEvent.click(await screen.findByText('Projector will not power on'));
+
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
+
+    expect(await screen.findByText('Grace K.')).toBeInTheDocument();
+    expect(screen.getByText('GK')).toBeInTheDocument();
+    expect(screen.getByText('ICT')).toBeInTheDocument();
+  });
+
+  test('says the ticket is unassigned when tracking reports no assignee', async () => {
+    installApiMock({
+      failWith: { '/incidents/INC-TEST-1/': 403 },
+      track: {
+        'INC-TEST-1': {
+          ...FIXTURES.tickets['INC-TEST-1'],
+          is_assigned: false,
+          assigned_to_name: null,
+        },
+      },
+    });
+    renderRequests();
+
+    fireEvent.click(await screen.findByText('Projector will not power on'));
+
+    expect(await screen.findByText('Not assigned yet.')).toBeInTheDocument();
+  });
+
+  test('shows the empty state when the account has no requests', async () => {
+    const empty = { count: 0, next: null, previous: null, results: [] };
+    installApiMock({ incidentHistory: empty, serviceHistory: empty });
+    renderRequests();
+
+    expect(
+      await screen.findByText('You have not submitted any requests yet')
+    ).toBeInTheDocument();
+  });
+
+  test('shows an error state when the history cannot be loaded', async () => {
+    installApiMock({
+      failWith: {
+        '/incidents/history/': 500,
+        '/service-requests/': 500,
+      },
+    });
+    renderRequests();
+
+    expect(
+      await screen.findByText('We could not load your requests')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /try again/i })
+    ).toBeInTheDocument();
   });
 });

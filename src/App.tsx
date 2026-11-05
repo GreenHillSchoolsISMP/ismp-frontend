@@ -1,11 +1,16 @@
 // import React from 'react';
+import Callback from './pages/Callback';
 import { lazy, Suspense } from 'react';
+import type { ReactNode } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './api/queryClient';
 import { AppProviders } from './context/AppProviders';
 import PublicReport from './pages/PublicReport/PublicReport';
+import SignInRedirect from './pages/SignInRedirect/SignInRedirect';
 import { SideNavProvider } from './components/SideNav';
+import { useUser } from './context/UserContext';
+import { isSsoEnabled } from './api/sso';
 
 /*
  * Staff pages are loaded on demand so the first screen only downloads the code
@@ -13,6 +18,9 @@ import { SideNavProvider } from './components/SideNav';
  */
 const Home = lazy(() => import('./pages/Home/Home'));
 const ReportFlow = lazy(() => import('./pages/ReportFlow'));
+const ReporterFeedback = lazy(
+  () => import('./pages/ReporterFeedback/ReporterFeedback')
+);
 const IncidentCategories = lazy(
   () => import('./pages/IncidentCategories/IncidentCategories')
 );
@@ -31,6 +39,11 @@ const FaqDetail = lazy(() =>
 const SupervisorDashboard = lazy(() =>
   import('./pages/SupervisorDashboard').then((m) => ({
     default: m.SupervisorDashboard,
+  }))
+);
+const CampusActionOfficer = lazy(() =>
+  import('./pages/CampusActionOfficer').then((m) => ({
+    default: m.CampusActionOfficer,
   }))
 );
 const Incidents = lazy(() =>
@@ -62,20 +75,31 @@ const Admindashboard = lazy(() =>
     default: m.Admindashboard,
   }))
 );
+const SlaConfigurationPage = lazy(() =>
+  import('./pages/Admindashboard/Admindashboard').then((m) => ({
+    default: m.SlaConfigurationPage,
+  }))
+);
+const AdminCatalogue = lazy(() =>
+  import('./pages/AdminCatalogue/AdminCatalogue').then((m) => ({
+    default: m.AdminCatalogue,
+  }))
+);
 
 export default function App() {
   return (
     <Routes>
       {/*
-        Public reporting sits outside the staff shell: it must not mount the
-        side navigation, the session providers or any staff data query. It is
-        the first page people see, and /report keeps working for old links.
+        The root path belongs to the auth front end: it is configured per
+        deployment through VITE_AUTH_LOGIN_URL. Public reporting is still served
+        at /report, which keeps old links working.
       */}
-      <Route path="/" element={<PublicReportRoute />} />
+      <Route path="/" element={<SignInRedirect />} />
       <Route path="/report" element={<PublicReportRoute />} />
 
-      {/* A real login page lands here later; until then staff go straight in. */}
-      <Route path="/login" element={<Navigate to="/staff" replace />} />
+      {/* Sign in lives in the auth front end, so /login leaves the same way. */}
+      <Route path="/login" element={<SignInRedirect />} />
+      <Route path="/callback" element={<Callback />} />
 
       <Route path="*" element={<StaffApp />} />
     </Routes>
@@ -93,14 +117,19 @@ function PublicReportRoute() {
 function StaffApp() {
   return (
     <AppProviders>
-      <SideNavProvider>
-        <div className="app-container">
-          <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
-          <Routes>
+      <StaffAuthGate>
+        <SideNavProvider>
+          <div className="app-container">
+            <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
+            <Routes>
             <Route path="/staff" element={<Home />} />
 
             <Route path="/dashboard" element={<SupervisorDashboard />} />
+            <Route path="/officer" element={<CampusActionOfficer />} />
+            <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
             <Route path="/admin" element={<Admindashboard />} />
+            <Route path="/admin/catalogue" element={<AdminCatalogue />} />
+            <Route path="/sla-configuration" element={<SlaConfigurationPage />} />
             <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
             <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
             <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />
@@ -134,6 +163,10 @@ function StaffApp() {
             {/* Account */}
             <Route path="/requests" element={<Requests />} />
             <Route path="/requests/:ticketId" element={<RequestDetail />} />
+            <Route
+              path="/reporterFeedback/:ticketId"
+              element={<ReporterFeedback />}
+            />
             <Route path="/tickets/:ticketId" element={<TicketDetail />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/profile" element={<Profile />} />
@@ -143,11 +176,40 @@ function StaffApp() {
             <Route path="/faqs" element={<FaqsIndex />} />
             <Route path="/faqs/:departmentId" element={<FaqDetail />} />
 
+            {/*
+              Unknown paths are not staff pages: send them back to the root so
+              they leave for the auth front end like "/" does.
+            */}
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          </Suspense>
-        </div>
-      </SideNavProvider>
+            </Routes>
+            </Suspense>
+          </div>
+        </SideNavProvider>
+      </StaffAuthGate>
     </AppProviders>
   );
+}
+
+function StaffAuthGate({ children }: { children: ReactNode }) {
+  const { accessDenied, isAuthChecking, isLoading, isLoggedIn, syncError } =
+    useUser();
+  if (!isSsoEnabled()) return <>{children}</>;
+  if (accessDenied) {
+    return (
+      <main role="alert" className="page-loading">
+        {syncError || "You don't have access to ISMP. Contact your administrator."}
+      </main>
+    );
+  }
+  if (isAuthChecking || isLoading) {
+    return <div className="page-loading" role="status">Signing you in…</div>;
+  }
+  if (!isLoggedIn) {
+    return (
+      <main role={syncError ? "alert" : "status"} className="page-loading">
+        {syncError || "Taking you to sign in…"}
+      </main>
+    );
+  }
+  return <>{children}</>;
 }

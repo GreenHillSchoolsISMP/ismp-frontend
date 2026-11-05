@@ -50,18 +50,18 @@ describe('Incident search and filters', () => {
     renderPage();
     fireEvent.change(screen.getByTestId('incident-search'), { target: { value: 'projector' } });
 
-    expect(shownIds()).toEqual(['INC-1024', 'INC-1027']);
+    expect(shownIds()).toEqual(['INC-20261104-0017', 'INC-20261101-0003']);
     expect(screen.getByTestId('incident-count')).toHaveTextContent('2 of 5 incidents');
   });
 
   it('combines the toolbar filters with the SLA buttons', () => {
     renderPage();
     fireEvent.change(screen.getByTestId('incident-filter-priority'), { target: { value: 'Critical' } });
-    expect(shownIds()).toEqual(['INC-1024', 'INC-1028']);
+    expect(shownIds()).toEqual(['INC-20261104-0017', 'INC-20261104-0013']);
 
     fireEvent.click(screen.getByTestId('incident-filter-at-risk'));
     fireEvent.change(screen.getByTestId('incident-filter-assignee'), { target: { value: 't2' } });
-    expect(shownIds()).toEqual(['INC-1028']);
+    expect(shownIds()).toEqual(['INC-20261104-0013']);
   });
 
   it('shows a message and disables export when nothing matches', () => {
@@ -98,7 +98,7 @@ describe('Saved filters', () => {
     expect(shownIds()).toHaveLength(5);
 
     fireEvent.change(screen.getByTestId('incident-saved'), { target: { value: 'Needs an owner' } });
-    expect(shownIds()).toEqual(['INC-1027']);
+    expect(shownIds()).toEqual(['INC-20261101-0003']);
   });
 
   it('keeps saved filters after the page is opened again', () => {

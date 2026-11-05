@@ -241,7 +241,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     });
     fireEvent.click(screen.getByTestId(`detail-escalate-ticket-${ticketId}`));
 
-    expect(within(screen.getByTestId('recent-ticket-page')).getByText('Escalated')).toBeInTheDocument();
+    expect(within(screen.getByTestId('recent-ticket-page')).getByTestId(`ticket-escalation-tier-${ticketId}`))
+      .toHaveTextContent('Tier 3');
     expect(screen.getByText(`${ticketId} escalated to Tier 3`, { exact: false })).toBeInTheDocument();
     expect(within(screen.getByTestId('recent-ticket-page')).getByText('Escalating because the outage is ongoing.')).toBeInTheDocument();
   });

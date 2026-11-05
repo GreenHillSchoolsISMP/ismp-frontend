@@ -73,6 +73,7 @@ export const IncidentDetailsPage = ({
       title="Incident details"
       subtitle="Supervisor | Incident overview and actions"
     >
+      <div className="sd-page" />
       <div className="gh-section-head">
         <h2>Incident details</h2>
         <button type="button" className="gh-btn-outline" onClick={onBack}>

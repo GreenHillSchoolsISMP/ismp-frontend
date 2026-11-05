@@ -1,7 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
+import { TicketTracker } from '../../../components/TicketTracker/TicketTracker';
+import { fromPublicTrack } from '../../../components/TicketTracker/adapters';
 import type { TrackIdentity } from '../tracking';
 import { TicketSearch } from './TicketSearch';
-import { TrackResultCard } from './TrackResultCard';
 
 interface TrackScreenProps {
   /** Who proved the report is theirs; null until "Confirm it's you" is done. */
@@ -67,7 +68,11 @@ export function TrackScreen({
             onAttemptMatched={onAttemptMatched}
             onUnlock={onUnlock}
           >
-            {(ticket) => <TrackResultCard ticket={ticket} />}
+            {(ticket) => (
+              <div className="pr-result-slot">
+                <TicketTracker variant="public" ticket={fromPublicTrack(ticket)} />
+              </div>
+            )}
           </TicketSearch>
         </div>
       </div>

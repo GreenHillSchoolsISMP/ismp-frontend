@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
-export type TicketCommunicationAuthor = 'Supervisor' | 'Ticket submitter';
+export type TicketCommunicationAuthor =
+  | 'Supervisor'
+  | 'Campus Action Officer'
+  | 'Ticket submitter';
 export type TicketCommunicationType = 'action' | 'feedback';
 
 export interface TicketCommunication {
@@ -33,7 +36,9 @@ function loadCommunications(): TicketCommunication[] {
         'ticketId' in item &&
         typeof item.ticketId === 'string' &&
         'author' in item &&
-        (item.author === 'Supervisor' || item.author === 'Ticket submitter') &&
+        (item.author === 'Supervisor' ||
+          item.author === 'Campus Action Officer' ||
+          item.author === 'Ticket submitter') &&
         'type' in item &&
         (item.type === 'action' || item.type === 'feedback') &&
         'action' in item &&

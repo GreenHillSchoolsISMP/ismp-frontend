@@ -8,6 +8,18 @@ import React, {
   useState,
 } from 'react';
 import {
+  AUTH_LOGIN_URL,
+  ISMP_SYSTEM_NAME,
+  fetchAuthStatus,
+  type AuthUser,
+} from '../api/auth';
+import {
+  clearAccessToken,
+  getAccessToken,
+  isSsoEnabled,
+  startSignIn,
+} from '../api/sso';
+import {
   changePassword as changePasswordRequest,
   fetchProfile,
   fetchProfileSessions,
@@ -23,9 +35,6 @@ import type {
 } from '../api/types';
 import { permissionsFor, type Permission } from '../utils/permissions';
 
-const STORAGE_KEY = 'ismp.user';
-const SESSION_KEY = 'ismp.session';
-
 export interface UserProfile {
   fullName: string;
   username: string;
@@ -38,26 +47,27 @@ export interface UserProfile {
   avatar: string;
 }
 
+/** Empty on purpose: the signed-in user always comes from central auth. */
 const DEFAULT_PROFILE: UserProfile = {
-  fullName: 'Okello John',
-  username: 'okello.john',
-  email: 'okello.john@greenhill.edu',
-  phone: '+256 72 000 0000',
+  fullName: '',
+  username: '',
+  email: '',
+  phone: '',
   campus: '',
   department: '',
-  role: 'Staff',
-  bio: 'Front office coordinator at GreenHill Schools.',
+  role: '',
+  bio: '',
   avatar: '',
 };
 
-/**
- * The profile stores campus and department by **name** everywhere in the UI,
- * while the API talks about them by id. Callers can pass the ids alongside so
- * the PATCH payload stays valid without changing the display shape.
- */
-export interface ProfileRelationIds {
-  campusId?: number | null;
-  departmentId?: number | null;
+/** What central auth is the authority on: who the person is and their role. */
+function identityFromAuth(user: AuthUser): Partial<UserProfile> {
+  return {
+    fullName: user.name,
+    email: user.email,
+    username: user.email.split('@')[0],
+    role: user.role,
+  };
 }
 
 interface UserContextValue {
@@ -74,23 +84,26 @@ interface UserContextValue {
   isSaving: boolean;
   /** Set when the last backend call failed; the local data stays usable. */
   syncError: string | null;
-  /**
-   * Whether a user is currently signed in. Profile data survives a sign out —
-   * this flag only controls whether the identity is rendered.
-   */
+  /** Whether central auth says a user is currently signed in. */
   isLoggedIn: boolean;
+  /** True until auth has answered "who is signed in?". */
+  isAuthChecking: boolean;
+  accessDenied: boolean;
+  /** Short message when the sign-in service could not confirm who is signed in. */
+  authError: string | null;
+  /** True when `GET /profile/` answered for a different account than auth's. */
+  profileMismatch: boolean;
   updateProfile: (patch: Partial<UserProfile>) => void;
   replaceProfile: (next: UserProfile) => void;
   resetProfile: () => void;
   signIn: () => void;
   signOut: () => void;
-  /** PATCHes the backend, then updates the local copy. */
-  saveProfile: (
-    patch: Partial<UserProfile>,
-    ids?: ProfileRelationIds
-  ) => Promise<boolean>;
+  /** PATCHes the backend with the writable fields, then updates the local copy. */
+  saveProfile: (patch: Partial<UserProfile>) => Promise<boolean>;
   /** Re-reads the profile and the signed-in devices. */
   refresh: () => Promise<void>;
+  /** Re-asks central auth who is signed in, then re-reads the profile. */
+  refreshAuth: () => Promise<void>;
   revokeSession: (id: number) => Promise<boolean>;
   changePassword: (payload: PasswordChange) => Promise<PasswordChangeResult>;
   initials: string;
@@ -100,18 +113,6 @@ interface UserContextValue {
 }
 
 const UserContext = createContext<UserContextValue | undefined>(undefined);
-
-function readStoredProfile(): UserProfile {
-  if (typeof window === 'undefined') return DEFAULT_PROFILE;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PROFILE;
-    const parsed = JSON.parse(raw) as Partial<UserProfile>;
-    return { ...DEFAULT_PROFILE, ...parsed };
-  } catch {
-    return DEFAULT_PROFILE;
-  }
-}
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -129,27 +130,26 @@ export function dtoToProfile(dto: ProfileDto): UserProfile {
     phone: dto.phone || '',
     campus: dto.campus_name ?? '',
     department: dto.department_name ?? '',
-    role: dto.role || 'Staff',
+    role: dto.role || '',
     bio: dto.bio || '',
     avatar: dto.avatar || '',
   };
 }
 
 /** The UI shape → the `PATCH /profile/` body. */
-function profileToPatch(
-  patch: Partial<UserProfile>,
-  ids?: ProfileRelationIds
-): ProfileUpdate {
+/**
+ * Turns the local profile shape into the PATCH body. Campus, department and role
+ * are set by an administrator (`forbidden_profile_changes` on the backend), so
+ * they are never sent.
+ */
+function profileToPatch(patch: Partial<UserProfile>): ProfileUpdate {
   const body: ProfileUpdate = {};
   if (patch.fullName !== undefined) body.full_name = patch.fullName;
   if (patch.username !== undefined) body.username = patch.username;
   if (patch.email !== undefined) body.email = patch.email;
   if (patch.phone !== undefined) body.phone = patch.phone;
-  if (patch.role !== undefined) body.role = patch.role;
   if (patch.bio !== undefined) body.bio = patch.bio;
   if (patch.avatar !== undefined) body.avatar = patch.avatar;
-  if (ids?.campusId !== undefined) body.campus = ids.campusId;
-  if (ids?.departmentId !== undefined) body.department = ids.departmentId;
   return body;
 }
 
@@ -159,49 +159,47 @@ function messageFor(error: unknown, fallback: string): string {
   return typeof detail === 'string' ? detail : fallback;
 }
 
-function readStoredSession(): boolean {
-  if (typeof window === 'undefined') return true;
-  try {
-    return window.localStorage.getItem(SESSION_KEY) !== 'signed-out';
-  } catch {
-    return true;
-  }
+/**
+ * `GET /profile/` must answer for the account auth just reported. When ISMP auth
+ * is not enforced the backend returns its shared demo user instead, so the two
+ * identities would otherwise be blended on screen.
+ */
+function belongsToOtherAccount(
+  dto: ProfileDto,
+  signedIn: Partial<UserProfile>
+): boolean {
+  const signedInEmail = (signedIn.email ?? '').trim().toLowerCase();
+  const profileEmail = (dto.email ?? '').trim().toLowerCase();
+  if (!signedInEmail || !profileEmail) return false;
+  return signedInEmail !== profileEmail;
 }
+
+const AUTH_UNREACHABLE =
+  'Could not reach the sign-in service. Please try again.';
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [profile, setProfile] = useState<UserProfile>(readStoredProfile);
+  const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [dto, setDto] = useState<ProfileDto | null>(null);
   const [sessions, setSessions] = useState<UserSessionDto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(readStoredSession);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
+  const [accessDenied, setAccessDenied] = useState(false);
+  /** Set when the sign-in service could not confirm who is using the app. */
+  const [authError, setAuthError] = useState<string | null>(null);
+  /** Set when `GET /profile/` answered for an account other than the signed-in one. */
+  const [profileMismatch, setProfileMismatch] = useState(false);
   /**
    * Local edits (campus/department defaults, a freshly picked avatar) must not
    * be clobbered by the next backend read, so they are remembered here.
    */
   const localEdits = useRef<Partial<UserProfile>>({});
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-    } catch {
-      /* ignore storage failures */
-    }
-  }, [profile]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        SESSION_KEY,
-        isLoggedIn ? 'signed-in' : 'signed-out'
-      );
-    } catch {
-      /* ignore storage failures */
-    }
-  }, [isLoggedIn]);
+  /** Name, email and role given by central auth. Always wins over the ISMP backend. */
+  const authIdentity = useRef<Partial<UserProfile>>({});
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
@@ -210,12 +208,37 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         fetchProfile(),
         fetchProfileSessions().catch(() => [] as UserSessionDto[]),
       ]);
+      if (belongsToOtherAccount(nextDto, authIdentity.current)) {
+        // The backend answered for another account (its shared demo user while
+        // ISMP auth is not enforced): keep auth's identity, never blend both.
+        localEdits.current = {};
+        setDto(null);
+        setSessions([]);
+        setProfile({ ...DEFAULT_PROFILE, ...authIdentity.current });
+        setProfileMismatch(true);
+        setSyncError(null);
+        return;
+      }
       setDto(nextDto);
       setSessions(nextSessions);
-      setProfile({ ...dtoToProfile(nextDto), ...localEdits.current });
+      setProfile({
+        ...dtoToProfile(nextDto),
+        ...authIdentity.current,
+        ...localEdits.current,
+      });
+      setProfileMismatch(false);
       setSyncError(null);
     } catch (error) {
-      // Offline / backend down: keep using the local copy.
+      const responseStatus = (
+        error as { response?: { status?: number } }
+      )?.response?.status;
+      if (responseStatus === 403 && isSsoEnabled()) {
+        clearAccessToken();
+        setAccessDenied(true);
+        setIsLoggedIn(false);
+        setSyncError("You don't have access to ISMP. Contact your administrator.");
+        return;
+      }
       setSyncError(
         messageFor(error, 'Could not reach the server. Showing saved data.')
       );
@@ -224,9 +247,63 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
-  useEffect(() => {
+  /**
+   * Asks central auth who is signed in (no one signed in → go to sign-in), then
+   * re-reads the profile for that account so the two can be compared.
+   */
+  const refreshAuth = useCallback(async () => {
+    setIsAuthChecking(true);
+    setAuthError(null);
+
+    if (isSsoEnabled()) {
+      if (!getAccessToken()) {
+        try {
+          await startSignIn();
+        } catch (error) {
+          setAuthError((error as Error).message);
+          setSyncError((error as Error).message);
+          setIsAuthChecking(false);
+        }
+        return;
+      }
+      setIsLoggedIn(true);
+      setIsAuthChecking(false);
+      void refresh();
+      return;
+    }
+
+    const status = await fetchAuthStatus();
+
+    if (status.state === 'signed-out') {
+      window.location.replace(AUTH_LOGIN_URL);
+      return;
+    }
+    if (status.state === 'unreachable') {
+      setIsLoggedIn(false);
+      setAuthError(AUTH_UNREACHABLE);
+      setSyncError(AUTH_UNREACHABLE);
+      setIsAuthChecking(false);
+      // Show whatever the backend holds, so the rest of the app still works.
+      void refresh();
+      return;
+    }
+    if (!status.user.authorized_systems.includes(ISMP_SYSTEM_NAME)) {
+      window.location.replace(`${AUTH_LOGIN_URL}/workspaces`);
+      return;
+    }
+
+    authIdentity.current = identityFromAuth(status.user);
+    setProfile((prev) => ({ ...prev, ...authIdentity.current }));
+    setIsLoggedIn(true);
+    setIsAuthChecking(false);
+    // Read again now that the identity is known: the first read may have been
+    // answered before auth replied.
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    void refreshAuth();
+  }, [refreshAuth]);
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
     localEdits.current = { ...localEdits.current, ...patch };
@@ -240,18 +317,30 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const resetProfile = useCallback(() => {
     localEdits.current = {};
-    setProfile(DEFAULT_PROFILE);
+    setProfile({ ...DEFAULT_PROFILE, ...authIdentity.current });
   }, []);
 
   const saveProfile = useCallback(
-    async (patch: Partial<UserProfile>, ids?: ProfileRelationIds) => {
+    async (patch: Partial<UserProfile>) => {
       setIsSaving(true);
       // Apply locally first so the form feels instant, then confirm remotely.
       updateProfile(patch);
       try {
-        const nextDto = await updateProfileRequest(profileToPatch(patch, ids));
+        const nextDto = await updateProfileRequest(profileToPatch(patch));
+        if (belongsToOtherAccount(nextDto, authIdentity.current)) {
+          // Same guard as `refresh`: never adopt a response for another account.
+          localEdits.current = {};
+          setDto(null);
+          setProfile({ ...DEFAULT_PROFILE, ...authIdentity.current });
+          setProfileMismatch(true);
+          return false;
+        }
         setDto(nextDto);
-        setProfile({ ...dtoToProfile(nextDto), ...localEdits.current });
+        setProfile({
+          ...dtoToProfile(nextDto),
+          ...authIdentity.current,
+          ...localEdits.current,
+        });
         setSyncError(null);
         return true;
       } catch (error) {
@@ -313,6 +402,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       isSaving,
       syncError,
       isLoggedIn,
+      isAuthChecking,
+      accessDenied,
+      authError,
+      profileMismatch,
       updateProfile,
       replaceProfile,
       resetProfile,
@@ -320,6 +413,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       signOut,
       saveProfile,
       refresh,
+      refreshAuth,
       revokeSession,
       changePassword,
       initials: dto?.initials || getInitials(profile.fullName),
@@ -334,6 +428,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       isSaving,
       syncError,
       isLoggedIn,
+      isAuthChecking,
+      accessDenied,
+      authError,
+      profileMismatch,
       updateProfile,
       replaceProfile,
       resetProfile,
@@ -341,6 +439,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       signOut,
       saveProfile,
       refresh,
+      refreshAuth,
       revokeSession,
       changePassword,
     ]

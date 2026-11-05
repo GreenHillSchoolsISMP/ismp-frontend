@@ -1,0 +1,702 @@
+/* Shared ticket tracker. Both the staff ticket page and the public "Track your
+   report" card render it, so every colour comes from the .gh-brand tokens. */
+
+.tt {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  width: 100%;
+  padding: 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Header ------------------------------------------------------------------ */
+
+.tt-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tt-head-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.tt-number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.tt-number-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tt-number-value {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--navy-900);
+  overflow-wrap: anywhere;
+}
+
+.tt-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* Status pill ------------------------------------------------------------- */
+
+.tt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tt-pill svg {
+  display: block;
+}
+
+.tt-pill--progress {
+  background: var(--surface-3);
+  color: var(--blue-600);
+}
+
+.tt-pill--hold {
+  background: var(--gold-soft);
+  color: var(--warn);
+}
+
+.tt-pill--reported {
+  background: var(--surface-2);
+  color: var(--navy-900);
+}
+
+/* Info row ---------------------------------------------------------------- */
+
+.tt-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tt-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.tt-fact-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--navy-700);
+}
+
+.tt-fact-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tt-fact-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tt-fact-value {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.tt-fact-detail {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* Step tracker ------------------------------------------------------------ */
+
+.tt-tracker {
+  --tt-dot: 2.25rem;
+  padding: 0.9rem 0.35rem 1rem;
+  border-radius: var(--radius-field);
+  background: var(--surface-2);
+}
+
+.tt-track {
+  position: relative;
+}
+
+.tt-steps {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tt-step {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.tt-dot {
+  display: grid;
+  place-items: center;
+  width: var(--tt-dot);
+  height: var(--tt-dot);
+  border-radius: var(--radius-pill);
+  border: 2px solid transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.tt-dot svg {
+  display: block;
+}
+
+.tt-dot--done {
+  background: var(--blue-500);
+  border-color: var(--blue-500);
+  color: #ffffff;
+}
+
+.tt-dot--current {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--navy-950);
+  box-shadow: 0 0 0 6px rgba(245, 197, 24, 0.25);
+}
+
+.tt-dot--todo {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.tt-step-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.tt-step--done .tt-step-label {
+  color: var(--ink);
+}
+
+.tt-step--current .tt-step-label {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.tt-step--todo .tt-step-label {
+  color: var(--ink-3);
+}
+
+.tt-step-date {
+  min-height: 1em;
+  font-size: 0.66rem;
+  line-height: 1.2;
+  color: var(--ink-3);
+}
+
+.tt-step--current .tt-step-date {
+  color: var(--ink-2);
+}
+
+.tt-rail {
+  position: absolute;
+  top: calc(var(--tt-dot) / 2 - 1.5px);
+  left: 12.5%;
+  right: 12.5%;
+  height: 3px;
+  /* The rail stops on the first and last dots: 100% / (2 x steps). */
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.tt-rail-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--navy-800), var(--blue-500));
+  transform-origin: left center;
+  animation: tt-rail-fill 0.6s ease-out both;
+}
+
+@keyframes tt-rail-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* The staff tracker has a fifth step, so the rail spans 100% / 10. */
+.tt--staff .tt-rail {
+  left: 10%;
+  right: 10%;
+}
+
+/* Five steps still fit a 320px phone; tighten the type rather than clip it. */
+@media (max-width: 359px) {
+  .tt--staff .tt-tracker {
+    --tt-dot: 2rem;
+  }
+
+  .tt--staff .tt-step-label {
+    font-size: 0.68rem;
+  }
+
+  .tt--staff .tt-step-date {
+    font-size: 0.6rem;
+  }
+}
+
+/* Latest update ----------------------------------------------------------- */
+
+.tt-latest {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-field);
+  background: var(--surface-2);
+}
+
+.tt-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tt-latest-message {
+  font-size: 0.92rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.tt-latest-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  font-size: 0.76rem;
+  color: var(--ink-3);
+}
+
+/* Tabs -------------------------------------------------------------------- */
+
+.tt-tabs {
+  display: flex;
+  gap: 0.15rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+.tt-tab {
+  flex: none;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tt-tab:hover {
+  color: var(--navy-900);
+}
+
+.tt-tab--active {
+  color: var(--navy-900);
+  border-bottom-color: var(--blue-500);
+}
+
+/* Detail cards ------------------------------------------------------------ */
+
+.tt-panel {
+  min-width: 0;
+}
+
+.tt-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.tt-card {
+  min-width: 0;
+  padding: 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+}
+
+.tt-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.tt-card-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tt-card-head .tt-card-title {
+  margin: 0;
+}
+
+.tt-card > .tt-card-title {
+  margin-bottom: 0.6rem;
+}
+
+.tt-list {
+  margin: 0;
+}
+
+.tt-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 0.42rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tt-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.tt-row:first-child {
+  padding-top: 0;
+}
+
+.tt-row-label {
+  flex: none;
+  max-width: 45%;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.tt-row-value {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: right;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.tt-person {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.tt-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--navy-900);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.tt-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tt-person-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tt-person-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.tt-person-meta {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.tt-empty {
+  font-size: 0.88rem;
+  color: var(--ink-3);
+}
+
+.tt-description {
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.tt-btn,
+.tt-link {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--blue-600);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tt-btn {
+  flex: none;
+  padding: 0.38rem 0.8rem;
+  border-radius: var(--radius-pill);
+}
+
+.tt-link {
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-pill);
+}
+
+.tt-btn:hover,
+.tt-link:hover {
+  background: var(--surface-2);
+}
+
+.tt-files {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tt-file {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  font-size: 0.82rem;
+}
+
+.tt-file-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tt-file-meta {
+  flex: none;
+  font-size: 0.76rem;
+  color: var(--ink-3);
+}
+
+.tt-updates {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tt-update {
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tt-update:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.tt-update-message {
+  font-size: 0.88rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.tt-update-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  margin-top: 0.2rem;
+  font-size: 0.76rem;
+  color: var(--ink-3);
+}
+
+/* Staff composer ---------------------------------------------------------- */
+
+.tt-composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.tt-composer-input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+
+.tt-composer-input::placeholder {
+  color: var(--ink-3);
+}
+
+.tt-composer-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--blue-600);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.tt-composer-send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tt-composer-error {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+
+/* Tablet and desktop ------------------------------------------------------ */
+
+@media (min-width: 640px) {
+  .tt {
+    gap: 1.35rem;
+    padding: 1.5rem;
+  }
+
+  .tt-title {
+    font-size: 1.7rem;
+  }
+
+  .tt-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem 1.25rem;
+  }
+
+  .tt-tracker {
+    --tt-dot: 2.5rem;
+    padding: 1.15rem 1rem 1.25rem;
+  }
+
+  .tt-step-label {
+    font-size: 0.8rem;
+  }
+
+  .tt-step-date {
+    font-size: 0.7rem;
+  }
+
+  .tt-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .tt-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tt-number-value {
+    font-size: 1.1rem;
+  }
+
+  .tt-title {
+    font-size: 1.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-dot {
+    transition: none;
+  }
+
+  .tt-rail-fill {
+    animation: none;
+  }
+}

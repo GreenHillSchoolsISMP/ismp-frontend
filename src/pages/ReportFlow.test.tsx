@@ -46,7 +46,7 @@ describe("ReportFlow service submission", () => {
       "1"
     );
     await user.type(
-      screen.getByRole("textbox", { name: /service type or title/i }),
+      screen.getByRole("textbox", { name: /service title/i }),
       "New staff ID badge"
     );
     await waitFor(() =>

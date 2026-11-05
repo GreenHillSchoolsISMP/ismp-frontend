@@ -5,11 +5,16 @@ import { TicketMovementList, TransferNotice } from '../../components/TicketMovem
 import { TransferTicketDialog } from '../../components/TransferTicketDialog';
 import { TECHNICIANS } from '../../data/mockData';
 import type { TicketMovement } from '../../utils/ticketMovements';
-import type { Priority, RecentTicket, Toast, TransferRequest } from '../../types';
+import type { TicketEscalation } from '../../utils/ticketEscalations';
+import type { Priority, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
+import type { OfficerTicket } from '../../utils/ticketProgress';
+import { statusLabel } from '../CampusActionOfficer/officerStatus';
 
 interface RecentTicketDetailsPageProps {
-  ticket: RecentTicket | null;
+  ticket: OfficerTicket | null;
+  escalation: TicketEscalation | null;
+  escalationError: string | null;
   comments: TicketCommunication[];
   comment: string;
   setComment: Dispatch<SetStateAction<string>>;
@@ -27,6 +32,8 @@ interface RecentTicketDetailsPageProps {
 
 export const RecentTicketDetailsPage = ({
   ticket,
+  escalation,
+  escalationError,
   comments,
   comment,
   setComment,
@@ -66,6 +73,7 @@ export const RecentTicketDetailsPage = ({
 
   return (
     <DashboardLayout title="Ticket details" subtitle="Supervisor | Recent ticket overview">
+      <div className="sd-page" />
       <div className="gh-section-head">
         <h2>Ticket details</h2>
         <button type="button" className="gh-btn-outline" onClick={onBack}>
@@ -90,8 +98,11 @@ export const RecentTicketDetailsPage = ({
             <dt>Priority</dt>
             <dd><span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span></dd>
           </div>
-          <div><dt>Status</dt><dd>{ticket.status}</dd></div>
-          <div><dt>Escalation</dt><dd>{ticket.escalated ? 'Escalated' : 'Not escalated'}</dd></div>
+          <div><dt>Status</dt><dd>{statusLabel(ticket.status)}</dd></div>
+          <div>
+            <dt>Escalation</dt>
+            <dd>{escalation?.currentTier ? `Tier ${escalation.currentTier}` : 'Not escalated'}</dd>
+          </div>
           <div><dt>Reported By</dt><dd>{ticket.reportedBy}</dd></div>
           <div><dt>Reported On</dt><dd>{ticket.reportedOn}</dd></div>
           <div>
@@ -99,6 +110,47 @@ export const RecentTicketDetailsPage = ({
             <dd>{TECHNICIANS.find((technician) => technician.id === ticket.assigneeId)?.name ?? 'Unassigned'}</dd>
           </div>
         </dl>
+
+        <section className="gh-detail-actions co-escalation-panel" aria-label="Automatic escalation">
+          <div className="co-escalation-header">
+            <h4>Automatic escalation</h4>
+            <span
+              className={`co-tier-badge tier-${escalation?.currentTier ?? 0}`}
+              data-testid={`ticket-escalation-tier-${ticket.id}`}
+            >
+              {escalation?.currentTier ? `Tier ${escalation.currentTier}` : 'Not escalated'}
+            </span>
+          </div>
+          <p className="co-hint">
+            Unresolved tickets advance at 1×, 2× and 3× their configured SLA target during school working hours.
+          </p>
+          {escalationError && <p className="co-escalation-error" role="alert">{escalationError}</p>}
+          <section aria-label="Escalation history" data-testid={`ticket-escalation-history-${ticket.id}`}>
+            <h5>Escalation history</h5>
+            {!escalation || escalation.history.length === 0 ? (
+              <p className="co-hint">No escalation events recorded.</p>
+            ) : (
+              <ol className="co-escalation-history">
+                {escalation.history.map((event) => (
+                  <li key={`${event.tier}-${event.occurredAt}`}>
+                    <strong>Tier {event.tier}</strong>
+                    <span>{event.reason}</span>
+                    <time dateTime={event.occurredAt}>
+                      {new Date(event.occurredAt).toLocaleString()}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </section>
+
+        {ticket.status === 'Resolved' && ticket.resolutionSummary && (
+          <section className="co-resolution" aria-label="Resolution">
+            <h4>How this was resolved</h4>
+            <p data-testid="resolution-summary">{ticket.resolutionSummary}</p>
+          </section>
+        )}
 
         <TransferNotice movements={movements} />
 
@@ -149,10 +201,12 @@ export const RecentTicketDetailsPage = ({
               type="button"
               className="gh-btn-outline danger"
               data-testid={`detail-escalate-ticket-${ticket.id}`}
-              disabled={ticket.escalated || !comment.trim()}
+              disabled={(escalation?.currentTier ?? 0) >= 3 || ticket.escalated || !comment.trim()}
               onClick={() => runAction('Escalated', () => onEscalate(ticket.id))}
             >
-              {ticket.escalated ? 'Already escalated' : 'Escalate'}
+              {ticket.escalated || (escalation?.currentTier ?? 0) >= 3
+                ? 'Already at Tier 3'
+                : 'Escalate to Tier 3'}
             </button>
             {canTransfer && (
               <button

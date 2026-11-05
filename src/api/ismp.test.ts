@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "./client";
-import { submitServiceRequest } from "./ismp";
+import { resolveTicket, submitServiceRequest } from "./ismp";
 import type { TicketDto } from "./types";
 
 describe("submitServiceRequest", () => {
@@ -73,5 +73,48 @@ describe("submitServiceRequest", () => {
 
     const body = vi.mocked(apiClient.post).mock.calls[0][1] as FormData;
     expect(body.has("required_by")).toBe(false);
+  });
+});
+describe("resolveTicket", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("sends RESOLVED with the resolution summary to the ticket's status endpoint", async () => {
+    const result = {
+      ticket_number: "INC-20261104-0021",
+      kind: "incident",
+      status: "RESOLVED",
+      status_label: "Resolved",
+      resolution_summary: "Replaced the faulty cable.",
+      resolved_at: "2026-11-05T09:30:00Z",
+      last_updated: "2026-11-05T09:30:00Z",
+    };
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({ data: result });
+
+    await expect(
+      resolveTicket("INC-20261104-0021", "Replaced the faulty cable.")
+    ).resolves.toEqual(result);
+
+    expect(patch).toHaveBeenCalledWith(
+      "/technician/tickets/INC-20261104-0021/status/",
+      { status: "RESOLVED", resolution_summary: "Replaced the faulty cable." }
+    );
+  });
+
+  it("encodes the ticket number in the path", async () => {
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({ data: {} });
+
+    await resolveTicket("INC 1/2", "Done.");
+
+    expect(patch).toHaveBeenCalledWith(
+      "/technician/tickets/INC%201%2F2/status/",
+      { status: "RESOLVED", resolution_summary: "Done." }
+    );
+  });
+
+  it("lets backend validation errors reach the caller", async () => {
+    const failure = new Error("Request failed with status code 400");
+    vi.spyOn(apiClient, "patch").mockRejectedValue(failure);
+
+    await expect(resolveTicket("INC-20261104-0021", "")).rejects.toBe(failure);
   });
 });

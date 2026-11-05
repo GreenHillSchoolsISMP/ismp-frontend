@@ -25,6 +25,81 @@
   --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
 }
 
+.co-escalation-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.co-escalation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.co-escalation-header h4 {
+  margin: 0;
+}
+
+.co-tier-badge {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.co-tier-badge.tier-0 {
+  background: #F1F5F9;
+  color: #475569;
+}
+
+.co-tier-badge.tier-1 {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.co-tier-badge.tier-2 {
+  background: #FFEDD5;
+  color: #9A3412;
+}
+
+.co-tier-badge.tier-3 {
+  background: #FFE4E6;
+  color: #9F1239;
+}
+
+.co-escalation-error {
+  margin: 0;
+  color: var(--red-text);
+  font-size: 12px;
+}
+
+.co-escalation-history {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.co-escalation-history li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  font-size: 12px;
+}
+
+.co-escalation-history time {
+  grid-column: 2;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
 * { 
   box-sizing: border-box; 
 }
@@ -274,6 +349,7 @@
 
 .gh-banner-actions { 
   display: flex; 
+  flex-wrap: wrap;
   gap: 8px; 
 }
 
@@ -318,6 +394,7 @@
 
 .gh-filters { 
   display: flex; 
+  flex-wrap: wrap;
   gap: 4px; 
 }
 
@@ -951,7 +1028,7 @@
 /* ============================== SHARED PAGE UTILITIES ============================== */
 .gh-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 16px;
   margin-top: 24px;
 }
@@ -1176,4 +1253,178 @@
 .gh-toolbar .gh-btn-outline:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* ============================== PHONE: SHARED TOP BAR ============================== */
+@media (max-width: 768px) {
+  .gh-topbar {
+    padding: 14px 16px;
+    align-items: stretch;
+  }
+
+  .gh-topbar-title {
+    min-width: 0;
+  }
+
+  .gh-topbar-actions {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .gh-search {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  .gh-bell,
+  .gh-user {
+    flex: 0 0 auto;
+  }
+
+  .gh-content {
+    padding: 20px 16px;
+  }
+}
+
+/* Narrow phones: the user's name gives way to the avatar. */
+@media (max-width: 420px) {
+  .gh-user-text {
+    display: none;
+  }
+}
+
+/* ============================== HAMBURGER ============================== */
+.gh-topbar-lead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gh-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.gh-menu-btn:hover { background: #F3F4F6; }
+.gh-menu-btn:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+@media (max-width: 768px) {
+  .gh-menu-btn { display: inline-flex; }
+}
+
+/* ============================== SUPERVISOR POLISH ==============================
+   Supervisor-only pieces of the visual polish. The shared header band, stat tiles,
+   cards, badges and tables come from components/dashboardPolish.css, switched on
+   by the .sd-page marker the supervisor views render. */
+.sd-page {
+  display: none;
+}
+
+/* The escalation panel's helper text uses .co-hint, which only the officer
+   stylesheet defines, so without this it rendered at full body size. */
+.co-escalation-panel .co-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.gh-dashboard:has(.sd-page) .gh-banner {
+  border: 1px solid rgba(30, 52, 104, 0.08);
+  border-left: 4px solid #2647c8;
+  border-radius: 20px;
+  background: linear-gradient(90deg, rgba(38, 71, 200, 0.07), rgba(255, 255, 255, 0) 55%), #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(30, 52, 104, 0.06);
+  animation: gh-rise 0.5s ease both;
+}
+
+.gh-dashboard:has(.sd-page) .gh-banner h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.gh-dashboard:has(.sd-page) .gh-banner p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.gh-dashboard:has(.sd-page) .gh-sla {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gh-dashboard:has(.sd-page) .gh-view-all {
+  width: fit-content;
+  margin: 16px auto 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: #1e3468;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.gh-dashboard:has(.sd-page) .gh-view-all:hover {
+  background: #eef2fa;
+  text-decoration: none;
+}
+
+.gh-dashboard:has(.sd-page) .gh-toolbar-check {
+  accent-color: #1e3468;
+}
+
+/* ---- Ticket and incident pages ---- */
+.gh-dashboard:has(.sd-page) .gh-detail-action-group h5 {
+  color: #5b6784;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gh-dashboard:has(.sd-page) .co-tier-badge {
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+.gh-dashboard:has(.sd-page) .co-escalation-history li {
+  padding: 12px 14px;
+  border-left: 3px solid #f59e0b;
+  border-radius: 12px;
+}
+
+.gh-dashboard:has(.sd-page) .gh-transfer-notice {
+  border-radius: 14px;
+}
+
+/* ---- Dialogs ---- */
+.gh-dashboard:has(.sd-page) .gh-modal-overlay {
+  backdrop-filter: blur(3px);
+}
+
+.gh-dashboard:has(.sd-page) .gh-modal {
+  border-radius: 20px;
+  box-shadow: 0 30px 70px rgba(14, 31, 77, 0.35);
+}
+
+.gh-dashboard:has(.sd-page) .gh-assign-list li {
+  padding: 12px 14px;
+  border: 1px solid #e8edf7;
+  border-radius: 14px;
+  background: #fbfcfe;
 }

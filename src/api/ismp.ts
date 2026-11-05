@@ -17,6 +17,7 @@ import type {
   PasswordChange,
   PasswordChangeResult,
   PopularDepartmentDto,
+  ResolveTicketResultDto,
   ProfileDto,
   ProfileUpdate,
   ServiceCategoryDto,
@@ -27,6 +28,10 @@ import type {
   TicketDto,
   TrackTicketDto,
   UserSessionDto,
+  CategoryPayload,
+  ServiceCategoryPayload,
+  ServicePayload,
+  SubcategoryPayload,
 } from "./types";
 
 /**
@@ -100,6 +105,96 @@ export async function fetchDepartmentSubcategories(
 ): Promise<SubcategoryDto[]> {
   const { data } = await apiClient.get<SubcategoryDto[]>(
     `/departments/${encodeURIComponent(String(departmentId))}/subcategories/`
+  );
+  return data;
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin catalogue writes                                             */
+/* ------------------------------------------------------------------ */
+
+/** `POST /api/v1/categories/` — incident category. */
+export async function createCategory(
+  payload: CategoryPayload
+): Promise<CategoryDto> {
+  const { data } = await apiClient.post<CategoryDto>("/categories/", payload);
+  return data;
+}
+
+/** `PATCH /api/v1/categories/<id>/`. */
+export async function updateCategory(
+  id: number,
+  payload: Partial<CategoryPayload>
+): Promise<CategoryDto> {
+  const { data } = await apiClient.patch<CategoryDto>(
+    `/categories/${id}/`,
+    payload
+  );
+  return data;
+}
+
+/** `POST /api/v1/subcategories/` — child of an incident category. */
+export async function createSubcategory(
+  payload: SubcategoryPayload
+): Promise<SubcategoryDto> {
+  const { data } = await apiClient.post<SubcategoryDto>(
+    "/subcategories/",
+    payload
+  );
+  return data;
+}
+
+/** `PATCH /api/v1/subcategories/<id>/`. */
+export async function updateSubcategory(
+  id: number,
+  payload: Partial<SubcategoryPayload>
+): Promise<SubcategoryDto> {
+  const { data } = await apiClient.patch<SubcategoryDto>(
+    `/subcategories/${id}/`,
+    payload
+  );
+  return data;
+}
+
+/** `POST /api/v1/service-categories/`. */
+export async function createServiceCategory(
+  payload: ServiceCategoryPayload
+): Promise<ServiceCategoryDto> {
+  const { data } = await apiClient.post<ServiceCategoryDto>(
+    "/service-categories/",
+    payload
+  );
+  return data;
+}
+
+/** `PATCH /api/v1/service-categories/<id>/`. */
+export async function updateServiceCategory(
+  id: number,
+  payload: Partial<ServiceCategoryPayload>
+): Promise<ServiceCategoryDto> {
+  const { data } = await apiClient.patch<ServiceCategoryDto>(
+    `/service-categories/${id}/`,
+    payload
+  );
+  return data;
+}
+
+/** `POST /api/v1/services/` — child of a service category. */
+export async function createService(
+  payload: ServicePayload
+): Promise<ServiceDto> {
+  const { data } = await apiClient.post<ServiceDto>("/services/", payload);
+  return data;
+}
+
+/** `PATCH /api/v1/services/<id>/`. */
+export async function updateService(
+  id: number,
+  payload: Partial<ServicePayload>
+): Promise<ServiceDto> {
+  const { data } = await apiClient.patch<ServiceDto>(
+    `/services/${id}/`,
+    payload
   );
   return data;
 }
@@ -329,3 +424,41 @@ export async function setTicketBinState(
   );
   return data;
 }
+/**
+ * Resolve a ticket (`PATCH /api/v1/technician/tickets/<n>/status/`).
+ *
+ * The backend requires a resolution summary when the status is RESOLVED.
+ * Validation errors come back as field errors keyed by `resolution_summary`,
+ * e.g. `{ resolution_summary: ["Enter a resolution summary before resolving ..."] }`;
+ * use `toApiError` to read them.
+ */
+export async function resolveTicket(
+  ticketNumber: string,
+  resolutionSummary: string
+): Promise<ResolveTicketResultDto> {
+  const { data } = await apiClient.patch<ResolveTicketResultDto>(
+    `/technician/tickets/${encodeURIComponent(ticketNumber)}/status/`,
+    { status: "RESOLVED", resolution_summary: resolutionSummary }
+  );
+  return data;
+}
+export type OfficerApiStatus = "IN_PROGRESS" | "PENDING_PARTS" | "RESOLVED";
+
+export interface UpdateTicketStatusPayload {
+  status: OfficerApiStatus;
+  resolution_summary?: string;
+  hold_reason?: string;
+}
+
+/** `PATCH /api/v1/technician/tickets/<n>/status/` */
+export async function updateTicketStatus(
+  ticketNumber: string,
+  payload: UpdateTicketStatusPayload
+): Promise<ResolveTicketResultDto> {
+  const { data } = await apiClient.patch<ResolveTicketResultDto>(
+    `/technician/tickets/${encodeURIComponent(ticketNumber)}/status/`,
+    payload
+  );
+  return data;
+}
+

@@ -17,10 +17,8 @@ import {
 } from '../../hooks/useCatalogue';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import {
-  isFieldFilled,
   PART_ONE_FIELDS,
   PART_TWO_FIELDS,
-  REPORT_FIELD_COUNT,
   type ReportPart,
 } from '../../pages/PublicReport/constants';
 import {
@@ -54,12 +52,12 @@ import { FieldError, invalidProps } from './parts/fieldState';
 import { ProgressBar } from './parts/ProgressBar';
 import { incidentTitlePlaceholder } from './titlePlaceholder';
 import { moveDelay } from './partMove';
-import { countProgress, type ProgressField } from './progress';
+import { progressFor, type ProgressField } from './progress';
 import {
   flattenGroups,
   groupSubcategories,
 } from './subcategoryGroups';
-import { collectErrors } from './validation';
+import { collectErrors, shortFieldMessage } from './validation';
 
 export interface ReportFormPublicProps {
   /** Which platform is asking. */
@@ -144,12 +142,13 @@ export function ReportFormPublic({
 
   // An answer already there when the form opened (a campus the page handed
   // over, say) is not counted until the person touches it or the rest of its
-  // part is in, so the bar starts at 0%.
-  const filled = useMemo(
-    () => countProgress((field) => isFieldFilled(field, draft), confirmedFields),
+  // part is in, so the bar starts at 0%. A detail only counts once it is valid,
+  // by the same rules the form checks before it moves on.
+  const { filled, total } = useMemo(
+    () => progressFor(draft, 'incident', confirmedFields),
     [draft, confirmedFields]
   );
-  const allFilled = filled === REPORT_FIELD_COUNT;
+  const allFilled = filled === total;
 
   /**
    * The same subcategories the staff form shows, grouped under their parent
@@ -187,6 +186,21 @@ export function ReportFormPublic({
       delete next[field];
       return next;
     });
+
+  /**
+   * A field that holds too little keeps the short-length hint under it, so the
+   * message and the progress bar never disagree; a good answer clears it.
+   */
+  const syncFieldError = (field: ReportField, value: string) => {
+    const hint = shortFieldMessage(field, value);
+    if (!hint) {
+      clearError(field);
+      return;
+    }
+    setErrors((current) =>
+      current[field] === hint ? current : { ...current, [field]: hint }
+    );
+  };
 
   useEffect(() => {
     latestDraft.current = draft;
@@ -276,7 +290,7 @@ export function ReportFormPublic({
     (value: string) => {
       setDraft((current) => ({ ...current, title: value }));
       confirmField('title');
-      clearError('title');
+      syncFieldError('title', value);
       scheduleMove('typing');
     },
     [scheduleMove]
@@ -291,7 +305,7 @@ export function ReportFormPublic({
   const updateDescription = useCallback((value: string) => {
     setDraft((current) => ({ ...current, description: value }));
     confirmField('description');
-    clearError('description');
+    syncFieldError('description', value);
   }, []);
 
   // Fold a fresh GPS reading into the free-text place, keeping anything the
@@ -543,7 +557,7 @@ export function ReportFormPublic({
             </p>
           </div>
         ) : (
-          <ProgressBar part={part} filled={filled} />
+          <ProgressBar part={part} filled={filled} total={total} />
         )}
 
         {/* Read out when the form walks to the other part on its own. */}
