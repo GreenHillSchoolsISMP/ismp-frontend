@@ -52,10 +52,11 @@ import { FieldError, invalidProps } from './parts/fieldState';
 import { ProgressBar } from './parts/ProgressBar';
 import { moveDelay } from './partMove';
 import { progressFor, type ProgressField } from './progress';
+import { groupSubcategories } from './subcategoryGroups';
 import {
-  flattenGroups,
-  groupSubcategories,
-} from './subcategoryGroups';
+  incidentTypesForDepartment,
+  sameIncidentSubcategory,
+} from './incidentTypes';
 import { collectErrors, shortFieldMessage } from './validation';
 
 export interface ReportFormPublicProps {
@@ -82,7 +83,12 @@ function withGpsReading(location: string, latitude: number, longitude: number) {
 
 /** Focuses the field the person still has to answer. */
 function focusField(field: ReportField) {
-  document.getElementById(`pr-f-${field}`)?.focus();
+  const input = document.getElementById(`pr-f-${field}`);
+  if (field === 'title' && input instanceof HTMLSelectElement && input.disabled) {
+    document.getElementById('pr-f-subcategory')?.focus();
+    return;
+  }
+  input?.focus();
 }
 
 /**
@@ -157,9 +163,21 @@ export function ReportFormPublic({
     () => groupSubcategories(subcategories.subcategories),
     [subcategories.subcategories]
   );
-  const subcategoryOptions = useMemo(
-    () => flattenGroups(subcategoryGroups),
-    [subcategoryGroups]
+  const incidentTypes = incidentTypesForDepartment(
+    activeDepartment.shortName || activeDepartment.name
+  );
+  const incidentSubcategories = incidentTypes.filter((type) =>
+    subcategoryGroups.some((group) =>
+      sameIncidentSubcategory(group.label, type.subcategory)
+    )
+  );
+  const selectedIncidentSubcategory = subcategoryGroups.find((group) =>
+    group.items.some((item) => item.value === draft.subcategory)
+  )?.label;
+  const selectedIncidentType = incidentTypes.find((type) =>
+    selectedIncidentSubcategory
+      ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
+      : false
   );
 
   const label = (
@@ -170,7 +188,7 @@ export function ReportFormPublic({
   /** The part 1 answers, read back on part 2 the way the staff form does. */
   const partOneRecap = [
     draft.title.trim(),
-    label(subcategoryOptions, draft.subcategory),
+    selectedIncidentSubcategory ?? '',
     label(campuses.options, draft.campus),
   ]
     .filter(Boolean)
@@ -252,12 +270,8 @@ export function ReportFormPublic({
     );
 
   const chooseOption = useCallback(
-    (field: 'subcategory' | 'campus', value: string) => {
-      setDraft((current) =>
-        field === 'subcategory'
-          ? { ...current, subcategory: value }
-          : { ...current, campus: value }
-      );
+    (field: 'campus', value: string) => {
+      setDraft((current) => ({ ...current, campus: value }));
       confirmField(field);
       clearError(field);
       scheduleMove('dropdown');
@@ -265,18 +279,46 @@ export function ReportFormPublic({
     [scheduleMove]
   );
 
-  const chooseIncidentCategory = useCallback(
-    (subcategoryId: string) => {
-      const selected = subcategoryOptions.find(
-        (option) => option.value === subcategoryId
+  const chooseIncidentSubcategory = useCallback(
+    (subcategoryName: string) => {
+      const selectedGroup = subcategoryGroups.find((group) =>
+        sameIncidentSubcategory(group.label, subcategoryName)
       );
-      const value = selected?.label ?? '';
+      const selectedRow = subcategories.subcategories.find((row) =>
+        selectedGroup
+          ? sameIncidentSubcategory(
+              row.category_name ?? '',
+              selectedGroup.label
+            )
+          : false
+      );
+      setDraft((current) => ({
+        ...current,
+        title: '',
+        subcategory: selectedRow ? String(selectedRow.id) : '',
+      }));
+      setConfirmedFields((current) => {
+        if (!current.has('title')) return current;
+        const next = new Set(current);
+        next.delete('title');
+        return next;
+      });
+      confirmField('subcategory');
+      clearError('subcategory');
+      clearError('title');
+      scheduleMove('dropdown');
+    },
+    [scheduleMove, subcategories.subcategories, subcategoryGroups]
+  );
+
+  const chooseIncidentTitle = useCallback(
+    (value: string) => {
       setDraft((current) => ({ ...current, title: value }));
       confirmField('title');
       clearError('title');
       scheduleMove('dropdown');
     },
-    [scheduleMove, subcategoryOptions]
+    [scheduleMove]
   );
 
   /**
@@ -592,31 +634,23 @@ export function ReportFormPublic({
                   <label htmlFor="pr-f-title">Incident Title</label>
                   <SelectField
                     id="pr-f-title"
-                    value={
-                      subcategoryOptions.find(
-                        (option) => option.label === draft.title
-                      )?.value ?? ''
-                    }
-                    disabled={subcategories.isLoading}
-                    onChange={(event) =>
-                      chooseIncidentCategory(event.target.value)
-                    }
+                    value={draft.title}
+                    disabled={subcategories.isLoading || !selectedIncidentType}
+                    onChange={(event) => chooseIncidentTitle(event.target.value)}
                     {...invalidProps({ errors, field: 'title' })}
                   >
                     <option value="">
                       {subcategories.isLoading
                         ? 'Loading…'
-                        : 'Select an incident title'}
+                        : selectedIncidentType
+                          ? 'Select an incident title'
+                          : 'Select a subcategory first'}
                     </option>
-                    {subcategoryGroups.map((group) => (
-                      <optgroup key={group.label} label={group.label}>
-                        {group.items.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
+                    {selectedIncidentType && (
+                      <option value={selectedIncidentType.title}>
+                        {selectedIncidentType.title}
+                      </option>
+                    )}
                   </SelectField>
                   <FieldError errors={errors} field="title" />
                 </div>
@@ -625,9 +659,9 @@ export function ReportFormPublic({
                   <label htmlFor="pr-f-subcategory">Subcategory</label>
                   <SelectField
                     id="pr-f-subcategory"
-                    value={draft.subcategory}
+                    value={selectedIncidentSubcategory ?? ''}
                     onChange={(event) =>
-                      chooseOption('subcategory', event.target.value)
+                      chooseIncidentSubcategory(event.target.value)
                     }
                     {...invalidProps({ errors, field: 'subcategory' })}
                   >
@@ -636,14 +670,10 @@ export function ReportFormPublic({
                         ? 'Loading…'
                         : 'Select the closest subcategory'}
                     </option>
-                    {subcategoryGroups.map((group) => (
-                      <optgroup key={group.label} label={group.label}>
-                        {group.items.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </optgroup>
+                    {incidentSubcategories.map((type) => (
+                      <option key={type.subcategory} value={type.subcategory}>
+                        {type.subcategory}
+                      </option>
                     ))}
                   </SelectField>
                   <FieldError errors={errors} field="subcategory" />

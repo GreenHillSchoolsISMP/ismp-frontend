@@ -94,6 +94,17 @@ export const FIXTURES = {
         department_name: "ICT",
       },
       {
+        id: 102,
+        name: "Critical Utility Breakdown",
+        priority: "P1",
+        sla: "2-4 hours",
+        description: "",
+        category: 12,
+        category_name: "Critical Utility Breakdown",
+        department: 4,
+        department_name: "Facilities Management",
+      },
+      {
         id: 101,
         name: "Projector Failure",
         priority: "P2",
