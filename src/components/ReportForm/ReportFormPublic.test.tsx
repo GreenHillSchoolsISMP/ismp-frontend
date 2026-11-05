@@ -1364,6 +1364,64 @@ describe('ReportForm sending', () => {
     expect(submitFailure).toHaveBeenCalledTimes(1);
   });
 
+  it('takes Escape on the review as Cancel and goes back to the details', () => {
+    openContact();
+    fillContact();
+    openReviewFromContact();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Review your report' })
+    ).toBeNull();
+    expect(
+      screen.getByRole('dialog', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    // Nothing typed is lost on the way back.
+    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+    expect(screen.getByLabelText('Phone number')).toHaveValue('0772 123 456');
+  });
+
+  it('cannot be closed with Escape while the report is on its way', () => {
+    vi.mocked(submitPublicReport).mockReturnValue(new Promise<never>(() => {}));
+    openContact();
+    fillContact();
+    openReviewFromContact();
+
+    fireEvent.click(
+      within(
+        screen.getByRole('dialog', { name: 'Review your report' })
+      ).getByRole('button', { name: /^Submit/ })
+    );
+    expect(screen.getByRole('button', { name: /Sending/ })).toBeDisabled();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(
+      screen.getByRole('dialog', { name: 'Review your report' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Your contact details' })
+    ).toBeNull();
+  });
+
+  it('hands the caret back to the form when Edit closes the review', () => {
+    const choice = openChoice({ ...DEPARTMENT, allowAnonymous: true });
+    fireEvent.click(
+      within(choice).getByRole('radio', { name: /Stay anonymous/ })
+    );
+    fireEvent.click(within(choice).getByRole('button', { name: /Continue/ }));
+
+    fireEvent.click(
+      within(
+        screen.getByRole('dialog', { name: 'Review your report' })
+      ).getByRole('button', { name: 'Edit' })
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Submit/ })).toHaveFocus();
+  });
+
   it('sends nothing at all from a filled honeypot', async () => {
     const submit = vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
     openContact();

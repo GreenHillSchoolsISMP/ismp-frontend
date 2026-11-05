@@ -1242,6 +1242,27 @@
   margin-top: 18px;
 }
 
+/* The review: the two quiet ways out sit on the left, sending on the right. */
+.pr-acts-review {
+  justify-content: flex-end;
+}
+
+.pr-acts-review .pr-btn-line:first-child {
+  margin-right: auto;
+}
+
+/* On a 320px phone three buttons only fit by standing in a column. */
+@media (max-width: 380px) {
+  .pr-acts-review {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pr-acts-review .pr-btn-line:first-child {
+    margin-right: 0;
+  }
+}
+
 .pr-stack {
   display: flex;
   flex-direction: column;

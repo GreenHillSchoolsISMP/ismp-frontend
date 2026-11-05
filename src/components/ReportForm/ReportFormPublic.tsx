@@ -138,6 +138,8 @@ export function ReportFormPublic({
   const latestDraft = useRef(draft);
   /** The pending move to part 2, so a new answer can restart the wait. */
   const moveTimer = useRef<number | null>(null);
+  /** Set by "Edit", so the caret goes back to the form once the review is gone. */
+  const backToFormAfterReview = useRef(false);
 
   const activeDepartment = pickedDepartment ?? department;
 
@@ -388,6 +390,14 @@ export function ReportFormPublic({
     document.getElementById(`pr-f-${target}`)?.focus();
   }, [part]);
 
+  // "Edit" closes every pop-up at once; the caret then goes back to the button
+  // that started the walk, once the dialog has handed focus back to the page.
+  useEffect(() => {
+    if (reviewOpen || !backToFormAfterReview.current) return;
+    backToFormAfterReview.current = false;
+    document.getElementById('pr-submit')?.focus();
+  }, [reviewOpen]);
+
   /** Switches parts and reads the new one out. */
   const goToPart = (next: ReportPart) => {
     focusAfterRender.current = null;
@@ -473,6 +483,7 @@ export function ReportFormPublic({
 
   /** "Edit" on the review: every pop-up closes and the form keeps everything. */
   const editReport = () => {
+    backToFormAfterReview.current = true;
     setReviewOpen(false);
     setContactOpen(false);
     setChoiceOpen(false);
@@ -480,6 +491,9 @@ export function ReportFormPublic({
 
   /** "Cancel" on the review: back to the pop-up it was opened from. */
   const cancelReview = () => {
+    // A report already on its way cannot be taken back, so Escape and the
+    // backdrop leave the open review alone until the server answers.
+    if (sending) return;
     setReviewOpen(false);
     setSendError(null);
     if (reviewFrom === 'contact') setContactOpen(true);
@@ -828,7 +842,7 @@ export function ReportFormPublic({
           </span>
           {/* The arrows lead the way through the parts, so only part 2 sends. */}
           {part === 2 && (
-            <button type="submit" className="pr-btn pr-btn-navy">
+            <button type="submit" className="pr-btn pr-btn-navy" id="pr-submit">
               Submit
               <span className="pr-arrow">
                 <ArrowRight className="pr-ico" aria-hidden="true" />
@@ -863,6 +877,7 @@ export function ReportFormPublic({
                   phone: normalisePhone(contact.phone) ?? contact.phone,
                   email: contact.email,
                   role: contact.role,
+                  consent: contact.consent,
                 }
           }
           sending={sending}

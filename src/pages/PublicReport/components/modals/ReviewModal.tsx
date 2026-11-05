@@ -11,6 +11,8 @@ export interface ReviewContact {
   phone: string;
   email: string;
   role: string;
+  /** True when the box agreeing to be contacted was ticked. */
+  consent: boolean;
 }
 
 interface ReviewModalProps {
@@ -120,7 +122,12 @@ export function ReviewModal({
                 { label: 'Phone', value: contact.phone },
                 { label: 'Email', value: contact.email || 'Not given' },
                 { label: 'I am a', value: contact.role },
-                { label: 'Consent', value: 'Agreed to be contacted' },
+                {
+                  label: 'Consent',
+                  value: contact.consent
+                    ? 'Agreed to be contacted'
+                    : 'Not agreed',
+                },
               ]}
             />
           )}
@@ -133,7 +140,7 @@ export function ReviewModal({
         </p>
       ) : null}
 
-      <div className="pr-acts">
+      <div className="pr-acts pr-acts-review">
         <button
           type="button"
           className="pr-btn pr-btn-line"
