@@ -70,16 +70,6 @@ function identityFromAuth(user: AuthUser): Partial<UserProfile> {
   };
 }
 
-/**
- * The profile stores campus and department by **name** everywhere in the UI,
- * while the API talks about them by id. Callers can pass the ids alongside so
- * the PATCH payload stays valid without changing the display shape.
- */
-export interface ProfileRelationIds {
-  campusId?: number | null;
-  departmentId?: number | null;
-}
-
 interface UserContextValue {
   profile: UserProfile;
   /**
@@ -99,18 +89,21 @@ interface UserContextValue {
   /** True until auth has answered "who is signed in?". */
   isAuthChecking: boolean;
   accessDenied: boolean;
+  /** Short message when the sign-in service could not confirm who is signed in. */
+  authError: string | null;
+  /** True when `GET /profile/` answered for a different account than auth's. */
+  profileMismatch: boolean;
   updateProfile: (patch: Partial<UserProfile>) => void;
   replaceProfile: (next: UserProfile) => void;
   resetProfile: () => void;
   signIn: () => void;
   signOut: () => void;
-  /** PATCHes the backend, then updates the local copy. */
-  saveProfile: (
-    patch: Partial<UserProfile>,
-    ids?: ProfileRelationIds
-  ) => Promise<boolean>;
+  /** PATCHes the backend with the writable fields, then updates the local copy. */
+  saveProfile: (patch: Partial<UserProfile>) => Promise<boolean>;
   /** Re-reads the profile and the signed-in devices. */
   refresh: () => Promise<void>;
+  /** Re-asks central auth who is signed in, then re-reads the profile. */
+  refreshAuth: () => Promise<void>;
   revokeSession: (id: number) => Promise<boolean>;
   changePassword: (payload: PasswordChange) => Promise<PasswordChangeResult>;
   initials: string;
@@ -137,27 +130,26 @@ export function dtoToProfile(dto: ProfileDto): UserProfile {
     phone: dto.phone || '',
     campus: dto.campus_name ?? '',
     department: dto.department_name ?? '',
-    role: dto.role || 'Staff',
+    role: dto.role || '',
     bio: dto.bio || '',
     avatar: dto.avatar || '',
   };
 }
 
 /** The UI shape → the `PATCH /profile/` body. */
-function profileToPatch(
-  patch: Partial<UserProfile>,
-  ids?: ProfileRelationIds
-): ProfileUpdate {
+/**
+ * Turns the local profile shape into the PATCH body. Campus, department and role
+ * are set by an administrator (`forbidden_profile_changes` on the backend), so
+ * they are never sent.
+ */
+function profileToPatch(patch: Partial<UserProfile>): ProfileUpdate {
   const body: ProfileUpdate = {};
   if (patch.fullName !== undefined) body.full_name = patch.fullName;
   if (patch.username !== undefined) body.username = patch.username;
   if (patch.email !== undefined) body.email = patch.email;
   if (patch.phone !== undefined) body.phone = patch.phone;
-  if (patch.role !== undefined) body.role = patch.role;
   if (patch.bio !== undefined) body.bio = patch.bio;
   if (patch.avatar !== undefined) body.avatar = patch.avatar;
-  if (ids?.campusId !== undefined) body.campus = ids.campusId;
-  if (ids?.departmentId !== undefined) body.department = ids.departmentId;
   return body;
 }
 
@@ -166,6 +158,24 @@ function messageFor(error: unknown, fallback: string): string {
     ?.response?.data?.detail;
   return typeof detail === 'string' ? detail : fallback;
 }
+
+/**
+ * `GET /profile/` must answer for the account auth just reported. When ISMP auth
+ * is not enforced the backend returns its shared demo user instead, so the two
+ * identities would otherwise be blended on screen.
+ */
+function belongsToOtherAccount(
+  dto: ProfileDto,
+  signedIn: Partial<UserProfile>
+): boolean {
+  const signedInEmail = (signedIn.email ?? '').trim().toLowerCase();
+  const profileEmail = (dto.email ?? '').trim().toLowerCase();
+  if (!signedInEmail || !profileEmail) return false;
+  return signedInEmail !== profileEmail;
+}
+
+const AUTH_UNREACHABLE =
+  'Could not reach the sign-in service. Please try again.';
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -179,6 +189,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
+  /** Set when the sign-in service could not confirm who is using the app. */
+  const [authError, setAuthError] = useState<string | null>(null);
+  /** Set when `GET /profile/` answered for an account other than the signed-in one. */
+  const [profileMismatch, setProfileMismatch] = useState(false);
   /**
    * Local edits (campus/department defaults, a freshly picked avatar) must not
    * be clobbered by the next backend read, so they are remembered here.
@@ -187,55 +201,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   /** Name, email and role given by central auth. Always wins over the ISMP backend. */
   const authIdentity = useRef<Partial<UserProfile>>({});
 
-  // Ask central auth who is signed in. No one signed in → go to sign-in.
-  useEffect(() => {
-    let cancelled = false;
-
-    async function checkAuth() {
-      if (isSsoEnabled()) {
-        if (!getAccessToken()) {
-          void startSignIn().catch((error: Error) => {
-            if (cancelled) return;
-            setSyncError(error.message);
-            setIsAuthChecking(false);
-          });
-          return;
-        }
-        setIsLoggedIn(true);
-        setIsAuthChecking(false);
-        return;
-      }
-
-      const status = await fetchAuthStatus();
-      if (cancelled) return;
-
-      if (status.state === 'signed-out') {
-        window.location.replace(AUTH_LOGIN_URL);
-        return;
-      }
-      if (status.state === 'unreachable') {
-        setIsLoggedIn(false);
-        setSyncError('Could not reach the sign-in service. Please try again.');
-        setIsAuthChecking(false);
-        return;
-      }
-      if (!status.user.authorized_systems.includes(ISMP_SYSTEM_NAME)) {
-        window.location.replace(`${AUTH_LOGIN_URL}/workspaces`);
-        return;
-      }
-
-      authIdentity.current = identityFromAuth(status.user);
-      setProfile((prev) => ({ ...prev, ...authIdentity.current }));
-      setIsLoggedIn(true);
-      setIsAuthChecking(false);
-    }
-
-    void checkAuth();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const refresh = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -243,6 +208,17 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         fetchProfile(),
         fetchProfileSessions().catch(() => [] as UserSessionDto[]),
       ]);
+      if (belongsToOtherAccount(nextDto, authIdentity.current)) {
+        // The backend answered for another account (its shared demo user while
+        // ISMP auth is not enforced): keep auth's identity, never blend both.
+        localEdits.current = {};
+        setDto(null);
+        setSessions([]);
+        setProfile({ ...DEFAULT_PROFILE, ...authIdentity.current });
+        setProfileMismatch(true);
+        setSyncError(null);
+        return;
+      }
       setDto(nextDto);
       setSessions(nextSessions);
       setProfile({
@@ -250,6 +226,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         ...authIdentity.current,
         ...localEdits.current,
       });
+      setProfileMismatch(false);
       setSyncError(null);
     } catch (error) {
       const responseStatus = (
@@ -270,9 +247,63 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
-  useEffect(() => {
-    if (!isSsoEnabled() || getAccessToken()) void refresh();
+  /**
+   * Asks central auth who is signed in (no one signed in → go to sign-in), then
+   * re-reads the profile for that account so the two can be compared.
+   */
+  const refreshAuth = useCallback(async () => {
+    setIsAuthChecking(true);
+    setAuthError(null);
+
+    if (isSsoEnabled()) {
+      if (!getAccessToken()) {
+        try {
+          await startSignIn();
+        } catch (error) {
+          setAuthError((error as Error).message);
+          setSyncError((error as Error).message);
+          setIsAuthChecking(false);
+        }
+        return;
+      }
+      setIsLoggedIn(true);
+      setIsAuthChecking(false);
+      void refresh();
+      return;
+    }
+
+    const status = await fetchAuthStatus();
+
+    if (status.state === 'signed-out') {
+      window.location.replace(AUTH_LOGIN_URL);
+      return;
+    }
+    if (status.state === 'unreachable') {
+      setIsLoggedIn(false);
+      setAuthError(AUTH_UNREACHABLE);
+      setSyncError(AUTH_UNREACHABLE);
+      setIsAuthChecking(false);
+      // Show whatever the backend holds, so the rest of the app still works.
+      void refresh();
+      return;
+    }
+    if (!status.user.authorized_systems.includes(ISMP_SYSTEM_NAME)) {
+      window.location.replace(`${AUTH_LOGIN_URL}/workspaces`);
+      return;
+    }
+
+    authIdentity.current = identityFromAuth(status.user);
+    setProfile((prev) => ({ ...prev, ...authIdentity.current }));
+    setIsLoggedIn(true);
+    setIsAuthChecking(false);
+    // Read again now that the identity is known: the first read may have been
+    // answered before auth replied.
+    void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    void refreshAuth();
+  }, [refreshAuth]);
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
     localEdits.current = { ...localEdits.current, ...patch };
@@ -290,12 +321,20 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const saveProfile = useCallback(
-    async (patch: Partial<UserProfile>, ids?: ProfileRelationIds) => {
+    async (patch: Partial<UserProfile>) => {
       setIsSaving(true);
       // Apply locally first so the form feels instant, then confirm remotely.
       updateProfile(patch);
       try {
-        const nextDto = await updateProfileRequest(profileToPatch(patch, ids));
+        const nextDto = await updateProfileRequest(profileToPatch(patch));
+        if (belongsToOtherAccount(nextDto, authIdentity.current)) {
+          // Same guard as `refresh`: never adopt a response for another account.
+          localEdits.current = {};
+          setDto(null);
+          setProfile({ ...DEFAULT_PROFILE, ...authIdentity.current });
+          setProfileMismatch(true);
+          return false;
+        }
         setDto(nextDto);
         setProfile({
           ...dtoToProfile(nextDto),
@@ -365,6 +404,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       isLoggedIn,
       isAuthChecking,
       accessDenied,
+      authError,
+      profileMismatch,
       updateProfile,
       replaceProfile,
       resetProfile,
@@ -372,6 +413,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       signOut,
       saveProfile,
       refresh,
+      refreshAuth,
       revokeSession,
       changePassword,
       initials: dto?.initials || getInitials(profile.fullName),
@@ -388,6 +430,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       isLoggedIn,
       isAuthChecking,
       accessDenied,
+      authError,
+      profileMismatch,
       updateProfile,
       replaceProfile,
       resetProfile,
@@ -395,6 +439,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       signOut,
       saveProfile,
       refresh,
+      refreshAuth,
       revokeSession,
       changePassword,
     ]

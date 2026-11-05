@@ -48,6 +48,30 @@
   align-self: flex-start;
 }
 
+/* Navy fill with bold white text: white on --navy-900 is well past 4.5:1. */
+.ticket-feedback__form .ticket-feedback__submit {
+  background: var(--navy-900);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.ticket-feedback__form .ticket-feedback__submit:hover:not(:disabled) {
+  background: var(--navy-700);
+}
+
+.ticket-feedback__form .ticket-feedback__submit:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Still readable while empty: a lighter navy keeps the white label legible. */
+.ticket-feedback__form .ticket-feedback__submit:disabled {
+  background: color-mix(in srgb, var(--navy-900) 72%, var(--surface));
+  color: #ffffff;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
 /* --- Actions ------------------------------------------------------------ */
 
 .ticket-actions {

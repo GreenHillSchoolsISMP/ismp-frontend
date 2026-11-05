@@ -126,7 +126,7 @@ export default function TicketDetailPage() {
           )}
           <button
             type="submit"
-            className="btn btn-primary ticket-feedback__submit"
+            className="btn ticket-feedback__submit"
             data-testid="ticket-feedback-submit"
             disabled={!feedback.trim()}
           >

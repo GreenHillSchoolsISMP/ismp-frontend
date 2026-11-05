@@ -42,8 +42,21 @@ const STAGE_ALIASES: Record<string, TicketStage> = {
 
 /** Every status the backend can send lands on one of the four steps. */
 export function toTicketStage(raw: string): TicketStage {
-  const key = raw.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+  const key = normalizeStatus(raw);
   return STAGE_ALIASES[key] ?? 'Reported';
+}
+
+/**
+ * The staff tracker has a fifth step, so a closed ticket stays closed instead
+ * of being folded back onto Resolved.
+ */
+export function toStaffTicketStage(raw: string): TicketStage {
+  if (normalizeStatus(raw) === 'closed') return 'Closed';
+  return toTicketStage(raw);
+}
+
+function normalizeStatus(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
 }
 
 function cleanText(value: string | null | undefined): string | undefined {
@@ -202,7 +215,9 @@ export function fromStaffTicket(
   return {
     ticketNumber: cleanText(ticket.id) ?? '',
     title: cleanText(ticket.title) ?? '',
-    status: toTicketStage(ticket.status),
+    status: ticket.rawStatus
+      ? toStaffTicketStage(ticket.rawStatus)
+      : toTicketStage(ticket.status),
     kind: ticket.kind,
     stageDates: Object.keys(stageDates).length ? stageDates : undefined,
     department: displayName(extras.department) ?? assignee?.department,

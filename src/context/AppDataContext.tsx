@@ -55,6 +55,12 @@ export interface Ticket {
   campus: string;
   requiredBy?: string;
   status: TicketStatus;
+  /**
+   * The status exactly as the backend sent it. `status` folds the backend's
+   * wording onto the four stages the list views use; the staff tracker needs
+   * the original so it can tell "CLOSED" from "RESOLVED".
+   */
+  rawStatus?: string;
   createdAt: string;
   assignee?: TicketAssignee;
   attachments?: TicketAttachment[];
@@ -230,6 +236,7 @@ export function binTicketToTicket(dto: BinTicketDto): Ticket {
     campus: dto.campus_name ?? String(dto.campus ?? ''),
     requiredBy: dto.required_by ?? undefined,
     status: mapTicketStatus(dto.status),
+    rawStatus: dto.status,
     createdAt: dto.createdAt,
   };
 }
@@ -459,6 +466,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         campus: target.campus,
         requiredBy: target.requiredBy,
         status: target.status,
+        rawStatus: target.rawStatus,
         createdAt: target.createdAt,
       };
       setTickets((prev) => [restored, ...prev]);

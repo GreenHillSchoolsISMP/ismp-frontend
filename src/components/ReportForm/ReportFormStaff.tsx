@@ -50,11 +50,12 @@ import { SelectField } from "./parts/SelectField";
 import { invalidProps } from "./parts/fieldState";
 import { incidentTitlePlaceholder } from "./titlePlaceholder";
 import { moveDelay } from "./partMove";
-import { countProgress, type ProgressField } from "./progress";
+import { progressFor, type ProgressField } from "./progress";
 import { groupSubcategories } from "./subcategoryGroups";
 import {
   collectErrors as collectFieldErrors,
   firstErrorOn,
+  shortFieldMessage,
   type FormMode,
 } from "./validation";
 
@@ -323,9 +324,16 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       return { ...prev, [name]: value };
     });
 
-    if (errors[name as keyof IncidentFormErrors]) {
-      setErrors((prev) => ({ ...prev, [name]: undefined }));
-    }
+    // A field that holds too little keeps the short-length hint under it, so
+    // the message and the progress bar never disagree; a good answer clears it.
+    const hint = shortFieldMessage(name, value);
+    setErrors((prev) => {
+      const next = { ...prev };
+      const key = name as keyof IncidentFormErrors;
+      if (hint) next[key] = hint;
+      else delete next[key];
+      return next;
+    });
 
     if (name === "description") {
       setCharCount(value.length);
@@ -489,20 +497,13 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     onFinish?.();
   };
 
-  // Mirrors the checks in collectErrors() so the progress bar only counts a
-  // detail once it would actually pass, and only counts a pre-filled answer
-  // once the person has touched it or the rest of its part is in.
-  const filledCount = countProgress(
-    (field) => {
-      if (field === "title") return formData.title.trim().length > 0;
-      if (field === "subcategory")
-        return mode === "service"
-          ? formData.category !== ""
-          : formData.subcategory !== "";
-      if (field === "campus") return formData.campus !== "";
-      if (field === "location") return formData.location.trim().length > 0;
-      return formData.description.trim().length > 0;
-    },
+  // The shared progress calculation: a detail only counts once it is valid by
+  // the same rules collectErrors() uses, so the bar can never run ahead of the
+  // form, and only counts a pre-filled answer once the person has touched it or
+  // the rest of its part is in.
+  const { filled: filledCount, total: fieldCount } = progressFor(
+    formData,
+    mode,
     confirmedFields
   );
 
@@ -627,7 +628,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
             </p>
           </div>
         ) : (
-          <ProgressBar part={part} filled={filledCount} />
+          <ProgressBar part={part} filled={filledCount} total={fieldCount} />
         )}
 
         {/* Read out when the form walks to the other part on its own. */}

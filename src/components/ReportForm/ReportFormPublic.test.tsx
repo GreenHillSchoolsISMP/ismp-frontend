@@ -388,8 +388,9 @@ describe("ReportForm part moves", () => {
     });
     tick(5);
 
+    // One character is not a title, so the bar has still not counted anything.
     expect(
-      screen.getByText("Part 1 of 2 \u00b7 1 of 5 fields complete")
+      screen.getByText("Part 1 of 2 \u00b7 0 of 5 fields complete")
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("Location")).toBeNull();
   });
@@ -626,6 +627,69 @@ describe('ReportForm part 2', () => {
     expect(
       screen.getByText('Part 2 of 2 · 4 of 5 fields complete')
     ).toBeInTheDocument();
+  });
+
+  it('does not count a title that is only one character', () => {
+    vi.useFakeTimers();
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: 'S' },
+    });
+
+    expect(
+      screen.getByText('Part 1 of 2 · 0 of 5 fields complete')
+    ).toBeInTheDocument();
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    // The field says why, in the same words the bar counts by.
+    expect(screen.getByText('At least 5 characters')).toBeInTheDocument();
+  });
+
+  it('counts the title once it is long enough', () => {
+    vi.useFakeTimers();
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: 'Socket' },
+    });
+
+    expect(
+      screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('At least 5 characters')).toBeNull();
+  });
+
+  it('reaches 100% only once every required answer in both parts holds', () => {
+    openPartTwo();
+
+    // Part 1 is answered, but part 2 is still empty.
+    expect(
+      screen.getByText('Part 2 of 2 · 3 of 5 fields complete')
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
+    });
+    expect(screen.getByText('80%')).toBeInTheDocument();
+    expect(screen.queryByTestId('completed-pill')).toBeNull();
+
+    // A description that is too short does not finish the form either.
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'Sparks' },
+    });
+    expect(
+      screen.getByText('Part 2 of 2 · 4 of 5 fields complete')
+    ).toBeInTheDocument();
+    expect(screen.getByText('At least 10 characters')).toBeInTheDocument();
+    expect(screen.queryByTestId('completed-pill')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'The socket in Block B sparked twice.' },
+    });
+    expect(screen.getByTestId('completed-pill')).toHaveTextContent(
+      /completed/i
+    );
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('blocks Submit until both part 2 answers hold', () => {

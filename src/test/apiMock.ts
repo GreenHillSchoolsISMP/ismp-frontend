@@ -397,6 +397,8 @@ function httpFailure(status: number, message: string) {
  * field the shared fixture does not carry yet.
  */
 export interface ApiMockOptions {
+  /** Replaces the `GET /profile/` and `GET /profile/settings/` payloads. */
+  profile?: unknown;
   incidentHistory?: unknown;
   serviceHistory?: unknown;
   serviceDetail?: unknown;
@@ -417,6 +419,7 @@ function historyRows(payload: unknown): { ticket_number?: string }[] {
  * Call `vi.restoreAllMocks()` in `afterEach` to undo it.
  */
 export function installApiMock(options: ApiMockOptions = {}) {
+  const profile = options.profile ?? FIXTURES.profile;
   const incidentHistory = options.incidentHistory ?? FIXTURES.incidentHistory;
   const serviceHistory = options.serviceHistory ?? FIXTURES.serviceHistory;
   const serviceDetail = options.serviceDetail ?? FIXTURES.serviceDetail;
@@ -431,8 +434,8 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url === "/faqs/") return { data: FIXTURES.faqs };
     if (url === "/faqs/popular/") return { data: FIXTURES.popularFaqs };
     if (url === "/app-info/") return { data: FIXTURES.appInfo };
-    if (url === "/profile/") return { data: FIXTURES.profile };
-    if (url === "/profile/settings/") return { data: FIXTURES.profile };
+    if (url === "/profile/") return { data: profile };
+    if (url === "/profile/settings/") return { data: profile };
     if (url === "/profile/sessions/") return { data: FIXTURES.profileSessions };
     if (url === "/notifications/") return { data: FIXTURES.notifications };
     if (url === "/tickets/bin/") return { data: FIXTURES.bin };

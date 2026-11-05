@@ -16,7 +16,6 @@ export interface AppSettings {
   notifyTicketUpdates: boolean;
   notifyReminders: boolean;
   notifyAnnouncements: boolean;
-  notifyEmailDigest: boolean;
   /** Security */
   loginAlerts: boolean;
   twoFactor: boolean;
@@ -28,7 +27,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   notifyTicketUpdates: true,
   notifyReminders: true,
   notifyAnnouncements: true,
-  notifyEmailDigest: false,
   loginAlerts: true,
   twoFactor: false,
   reduceMotion: false,
@@ -39,7 +37,6 @@ const SETTINGS_TO_API: Record<keyof AppSettings, keyof SettingsUpdate> = {
   notifyTicketUpdates: 'notify_ticket_updates',
   notifyReminders: 'notify_reminders',
   notifyAnnouncements: 'notify_announcements',
-  notifyEmailDigest: 'notify_email_digest',
   loginAlerts: 'login_alerts',
   twoFactor: 'two_factor',
   reduceMotion: 'reduce_motion',
@@ -70,8 +67,14 @@ function readStoredSettings(): AppSettings {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<AppSettings>;
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    const parsed = JSON.parse(raw) as Partial<Record<string, unknown>>;
+    // Only known keys are kept, so a removed preference is not carried over.
+    const stored = { ...DEFAULT_SETTINGS };
+    (Object.keys(DEFAULT_SETTINGS) as (keyof AppSettings)[]).forEach((key) => {
+      const value = parsed[key];
+      if (typeof value === 'boolean') stored[key] = value;
+    });
+    return stored;
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -83,7 +86,6 @@ export function dtoToSettings(dto: ProfileDto): AppSettings {
     notifyTicketUpdates: dto.notify_ticket_updates,
     notifyReminders: dto.notify_reminders,
     notifyAnnouncements: dto.notify_announcements,
-    notifyEmailDigest: dto.notify_email_digest,
     loginAlerts: dto.login_alerts,
     twoFactor: dto.two_factor,
     reduceMotion: dto.reduce_motion,

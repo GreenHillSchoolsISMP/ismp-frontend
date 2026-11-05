@@ -3,6 +3,29 @@ import type { IncidentFormErrors } from "./types";
 /** The two kinds of report the staff form can file. */
 export type FormMode = "incident" | "service";
 
+/** The shortest title the form takes: one or two keys is not an answer. */
+export const MIN_TITLE_LENGTH = 5;
+
+/** The shortest description the form takes. */
+export const MIN_DESCRIPTION_LENGTH = 10;
+
+/** What the title reads while it holds something, but not enough. */
+export const SHORT_TITLE = `At least ${MIN_TITLE_LENGTH} characters`;
+
+/** What the description reads while it holds something, but not enough. */
+export const SHORT_DESCRIPTION = `At least ${MIN_DESCRIPTION_LENGTH} characters`;
+
+/**
+ * The details every form has to be given, whether it files an incident or a
+ * request: part 1 asks for the first three and part 2 for the last two.
+ */
+export type RequiredField =
+  | "title"
+  | "subcategory"
+  | "campus"
+  | "location"
+  | "description";
+
 /** The message each part-1 field shows when it is still empty. */
 export const FIELD_ERRORS: Record<
   FormMode,
@@ -31,6 +54,47 @@ export interface ReportValues {
   required_by?: string;
 }
 
+/**
+ * Whether one required detail would pass the check the form makes before it
+ * lets the person move on. The progress bar counts a detail only when this is
+ * true, so the bar and the error messages can never disagree.
+ */
+export function isRequiredFieldComplete(
+  field: RequiredField,
+  data: ReportValues,
+  mode: FormMode = "incident"
+): boolean {
+  switch (field) {
+    case "title":
+      return data.title.trim().length >= MIN_TITLE_LENGTH;
+    case "description":
+      return data.description.trim().length >= MIN_DESCRIPTION_LENGTH;
+    case "location":
+      return data.location.trim().length > 0;
+    case "campus":
+      return data.campus.length > 0;
+    // Incident mode has no separate category field: the subcategory answer
+    // fills this slot. Service mode asks for the service instead.
+    case "subcategory":
+      return mode === "service"
+        ? (data.category ?? "").length > 0
+        : data.subcategory.length > 0;
+  }
+}
+
+/**
+ * The hint a field shows while it holds too little to count, or null when it is
+ * empty (the required message covers that) or good enough.
+ */
+export function shortFieldMessage(field: string, value: string): string | null {
+  const typed = value.trim();
+  if (!typed) return null;
+  if (field === "title" && typed.length < MIN_TITLE_LENGTH) return SHORT_TITLE;
+  if (field === "description" && typed.length < MIN_DESCRIPTION_LENGTH)
+    return SHORT_DESCRIPTION;
+  return null;
+}
+
 /** The answers still missing on one part, keyed by field name. */
 export function collectErrors(
   which: 1 | 2,
@@ -42,6 +106,8 @@ export function collectErrors(
 
   if (which === 1) {
     if (!data.title.trim()) found.title = messages.title;
+    else if (!isRequiredFieldComplete("title", data, mode))
+      found.title = SHORT_TITLE;
     // Incident mode has no separate category field: picking a subcategory is
     // what establishes both the subcategory and its parent category.
     if (mode === "service" && !data.category) found.category = messages.category;
@@ -53,6 +119,8 @@ export function collectErrors(
 
   if (!data.location.trim()) found.location = "Location is required";
   if (!data.description.trim()) found.description = "Description is required";
+  else if (!isRequiredFieldComplete("description", data, mode))
+    found.description = SHORT_DESCRIPTION;
   if (
     mode === "service" &&
     data.required_by &&
