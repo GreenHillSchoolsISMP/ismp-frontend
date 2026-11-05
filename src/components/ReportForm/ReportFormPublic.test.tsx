@@ -422,7 +422,7 @@ describe("ReportForm part moves", () => {
     expect(screen.getByLabelText("Location")).toBeInTheDocument();
   });
 
-  it("moves after the incident category dropdown is answered last", () => {
+  it("moves after the incident title dropdown is answered last", () => {
     vi.useFakeTimers();
     renderForm();
 
@@ -628,7 +628,7 @@ describe('ReportForm part 2', () => {
     ).toBeInTheDocument();
   });
 
-  it('does not count an empty incident category', () => {
+  it('does not count an empty incident title', () => {
     vi.useFakeTimers();
     renderForm();
 
@@ -1317,11 +1317,11 @@ describe('ReportForm dropdowns', () => {
     return selects;
   }
 
-  it('draws incident category, subcategory and campus with the shared select', () => {
+  it('draws incident title, subcategory and campus with the shared select', () => {
     renderForm();
 
-    const [category, subcategory, campus] = expectSharedSelects(3);
-    expect(category).toBe(
+    const [title, subcategory, campus] = expectSharedSelects(3);
+    expect(title).toBe(
       screen.getByRole('combobox', { name: 'Incident Title' })
     );
     expect(subcategory).toBe(

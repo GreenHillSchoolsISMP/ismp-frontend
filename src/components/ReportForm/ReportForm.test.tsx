@@ -200,7 +200,7 @@ describe("Incident Report Form", () => {
       ).toBeInTheDocument();
     });
 
-    it("uses the subcategory options for the incident category dropdown", async () => {
+    it("uses the subcategory options for the incident title dropdown", async () => {
       renderForm({
         department: {
           id: "1",
@@ -941,7 +941,7 @@ describe("Incident Report Form", () => {
       expect(Date.now() - answered).toBeLessThan(650);
     });
 
-    it("moves on shortly after the incident category is answered last", async () => {
+    it("moves on shortly after the incident title is answered last", async () => {
       const user = userEvent.setup();
       renderForm();
       await chooseCampus(user);
@@ -1191,7 +1191,7 @@ describe("Incident Report Form", () => {
         .slice(0, 16);
     }
 
-    it("counts a selected incident category as a complete field", async () => {
+    it("counts a selected incident title as a complete field", async () => {
       const user = userEvent.setup();
       renderForm();
       await waitFor(() => expect(campusSelect()).toHaveValue(""));
