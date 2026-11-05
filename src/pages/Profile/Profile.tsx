@@ -15,6 +15,7 @@ import {
   LogIn,
   Mail,
   Phone,
+  RotateCcw,
   Save,
   UserRound,
   X,
@@ -28,15 +29,28 @@ import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
 import { useTickets } from '../../context/AppDataContext';
 import './Profile.css';
 
+/** Mirrors `UserProfile.ROLE_CHOICES` in the ISMP backend. */
 const ROLE_OPTIONS = [
   'Staff',
   'Teacher',
   'Student',
   'Parent',
   'Administrator',
-] as const;
+  'Campus Action Officer',
+  'Department Supervisor',
+  'Department Head',
+];
 
 type FieldErrors = Partial<Record<keyof UserProfile, string>>;
+
+/**
+ * A select must show the backend value even when the catalogue does not list it,
+ * and nothing at all when the backend has no value.
+ */
+function withCurrentValue(options: string[], value: string): string[] {
+  if (!value || options.includes(value)) return options;
+  return [value, ...options];
+}
 
 /** `2026-10-12T09:30:00Z` → `12 Oct 2026, 09:30`. */
 function formatMoment(value: string | null | undefined): string {
@@ -58,7 +72,6 @@ function validate(profile: UserProfile): FieldErrors {
   if (!profile.username.trim()) next.username = 'Username is required';
   if (!/^\S+@\S+\.\S+$/.test(profile.email.trim()))
     next.email = 'Enter a valid email address';
-  if (!profile.campus.trim()) next.campus = 'Please choose a campus';
   return next;
 }
 
@@ -72,6 +85,11 @@ export const Profile: React.FC = () => {
     syncError,
     initials,
     isLoggedIn,
+    isAuthChecking,
+    authError,
+    profileMismatch,
+    refresh,
+    refreshAuth,
     updateProfile,
     replaceProfile,
     saveProfile,
@@ -105,26 +123,26 @@ export const Profile: React.FC = () => {
     setDraft(dtoToProfile(dto));
   }, [dto, editing]);
 
-  // Default the profile to real backend values the first time they load.
-  useEffect(() => {
-    if (dto) return;
-    if (campusOptions.length === 0 && departmentOptions.length === 0) return;
-    const patch: Partial<UserProfile> = {};
-    if (!profile.campus && campusOptions[0]) patch.campus = campusOptions[0];
-    if (!profile.department && departmentOptions[0]) {
-      patch.department = departmentOptions[0];
-    }
-    if (Object.keys(patch).length === 0) return;
-    updateProfile(patch);
-    setDraft((prev) => ({ ...prev, ...patch }));
-  }, [
-    campusOptions,
-    departmentOptions,
-    profile.campus,
-    profile.department,
-    updateProfile,
-    dto,
-  ]);
+  /** True while auth or the profile request is still in flight. */
+  const isBooting = isAuthChecking || (isLoggedIn && isLoading && !dto);
+  /** The profile request finished without data, so there is nothing to show. */
+  const loadFailed = !isAuthChecking && isLoggedIn && !isLoading && !dto;
+  /**
+   * Why the page cannot show a profile yet: auth could not confirm who is signed
+   * in, the backend answered for another account, or the profile request failed.
+   */
+  const blockedMessage = authError
+    ? 'Could not confirm who is signed in.'
+    : profileMismatch
+      ? 'This profile belongs to a different account.'
+      : loadFailed
+        ? 'Could not load your profile.'
+        : null;
+
+  const retry = () => {
+    if (authError || profileMismatch) void refreshAuth();
+    else void refresh();
+  };
 
   const stats = useMemo(
     () => ({
@@ -159,16 +177,9 @@ export const Profile: React.FC = () => {
     const trimmed = { ...draft, fullName: draft.fullName.trim() };
     replaceProfile(trimmed);
 
-    // The dropdowns hold names; the API needs the matching ids.
-    const campusId = campuses.find((c) => c.name === trimmed.campus)?.id;
-    const departmentId = departments.find(
-      (d) => d.name === trimmed.department
-    )?.id;
-
-    void saveProfile(trimmed, {
-      campusId: campusId ?? null,
-      departmentId: departmentId ? Number(departmentId) : null,
-    }).then((ok) => {
+    // Campus, department and role are set by an administrator, so they are not
+    // sent (and the API rejects them for queue roles).
+    void saveProfile(trimmed).then((ok) => {
       if (!ok) return;
       setEditing(false);
       setSaved(true);
@@ -211,6 +222,38 @@ export const Profile: React.FC = () => {
         .map((part) => part[0]?.toUpperCase() ?? '')
         .join('') || initials
     : initials;
+
+  if (isBooting && !blockedMessage) {
+    return (
+      <div className="page-shell profile-page">
+        <AppHeader />
+
+        <p className="profile-status" role="status">
+          Loading your profile…
+        </p>
+
+        <BottomNav />
+      </div>
+    );
+  }
+
+  if (blockedMessage) {
+    return (
+      <div className="page-shell profile-page">
+        <AppHeader />
+
+        <div className="profile-status profile-status--error" role="alert">
+          <span>{blockedMessage}</span>
+          <button type="button" className="btn btn-ghost" onClick={retry}>
+            <RotateCcw size={14} aria-hidden="true" />
+            Try again
+          </button>
+        </div>
+
+        <BottomNav />
+      </div>
+    );
+  }
 
   return (
     <div className="page-shell profile-page">
@@ -406,10 +449,8 @@ export const Profile: React.FC = () => {
                   disabled={!editing}
                   className={`profile-select ${errors.campus ? 'has-error' : ''}`}
                 >
-                  {(campusOptions.length > 0
-                    ? campusOptions
-                    : [draft.campus].filter(Boolean)
-                  ).map((campus) => (
+                  {draft.campus === '' && <option value="">Not provided</option>}
+                  {withCurrentValue(campusOptions, draft.campus).map((campus) => (
                     <option key={campus} value={campus}>
                       {campus}
                     </option>
@@ -428,14 +469,16 @@ export const Profile: React.FC = () => {
                   disabled={!editing}
                   className="profile-select"
                 >
-                  {(departmentOptions.length > 0
-                    ? departmentOptions
-                    : [draft.department].filter(Boolean)
-                  ).map((department) => (
-                    <option key={department} value={department}>
-                      {department}
-                    </option>
-                  ))}
+                  {draft.department === '' && (
+                    <option value="">Not provided</option>
+                  )}
+                  {withCurrentValue(departmentOptions, draft.department).map(
+                    (department) => (
+                      <option key={department} value={department}>
+                        {department}
+                      </option>
+                    )
+                  )}
                 </select>
               </div>
             </div>
@@ -450,7 +493,8 @@ export const Profile: React.FC = () => {
                 disabled={!editing}
                 className="profile-select"
               >
-                {ROLE_OPTIONS.map((role) => (
+                {draft.role === '' && <option value="">Not provided</option>}
+                {withCurrentValue(ROLE_OPTIONS, draft.role).map((role) => (
                   <option key={role} value={role}>
                     {role}
                   </option>
