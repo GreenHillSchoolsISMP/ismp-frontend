@@ -451,6 +451,8 @@ export function ReportFormPublic({
   /** Opens the read-only review, remembering which pop-up sent the person. */
   const openReview = (from: 'choice' | 'contact') => {
     setReviewFrom(from);
+    setContactOpen(false);
+    setChoiceOpen(false);
     setReviewOpen(true);
   };
 
@@ -484,12 +486,15 @@ export function ReportFormPublic({
     else setChoiceOpen(true);
   };
 
-  const backToReport = () => {
+  /**
+   * "Back" on the contact pop-up: the choice comes back on top of the details
+   * that were already typed, so nothing is lost either way.
+   */
+  const closeContact = () => {
     setContactOpen(false);
     setContactErrors({});
     setSendError(null);
-    // Leaving the pop-up cancels whatever was on its way.
-    setSending(false);
+    setChoiceOpen(true);
   };
 
   const clearContactError = (field: ContactField) =>
@@ -521,8 +526,9 @@ export function ReportFormPublic({
     setContactErrors({});
   };
 
-  const sendReport = async (details: ContactDraft) => {
-    setContact(details);
+  /** "Submit" on the review: the report leaves with the details as they stand. */
+  const sendReport = async () => {
+    const details = contact;
     setSendError(null);
     setSending(true);
     // The category is only sent when the chosen subcategory row carries one.
@@ -843,14 +849,14 @@ export function ReportFormPublic({
               ? null
               : {
                   name: contact.name,
-                  phone: contact.phone,
+                  phone: normalisePhone(contact.phone) ?? contact.phone,
                   email: contact.email,
                   role: contact.role,
                 }
           }
           sending={sending}
           error={sendError}
-          onSubmit={() => void sendReport(contact)}
+          onSubmit={() => void sendReport()}
           onEdit={editReport}
           onCancel={cancelReview}
         />
@@ -860,15 +866,11 @@ export function ReportFormPublic({
         <ContactModal
           contact={contact}
           errors={contactErrors}
-          sending={sending}
-          error={sendError}
-          allowAnonymous={activeDepartment.allowAnonymous}
           onTextChange={updateContact}
           onConsentChange={updateConsent}
-          onModeChange={changeMode}
           onErrors={setContactErrors}
-          onSend={sendReport}
-          onBack={backToReport}
+          onReview={() => openReview('contact')}
+          onBack={closeContact}
         />
       )}
 

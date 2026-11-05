@@ -546,6 +546,40 @@ describe('ReportForm part 2', () => {
     });
   }
 
+  /** The answers a part 1 dropdown actually offers on screen. */
+  function choicesOf(label: string) {
+    const select = screen.getByLabelText(label) as HTMLSelectElement;
+    return Array.from(select.options)
+      .map((option) => option.value)
+      .filter((value) => value !== '');
+  }
+
+  function choose(label: string, value: string) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+
+  function firstChoice(label: string) {
+    const [value] = choicesOf(label);
+    if (value === undefined) {
+      throw new Error(`"${label}" offers nothing to choose from`);
+    }
+    return value;
+  }
+
+  /**
+   * Answers part 1 with whatever the dropdowns hold, so the answers register
+   * whether the lists come from the API or from the built-in incident types.
+   * The subcategory goes first because it decides which titles are on offer.
+   */
+  function answerPartOne() {
+    for (const subcategory of choicesOf('Subcategory')) {
+      choose('Subcategory', subcategory);
+      if (choicesOf('Incident Title').length > 0) break;
+    }
+    choose('Incident Title', firstChoice('Incident Title'));
+    choose('Campus', firstChoice('Campus'));
+  }
+
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -578,18 +612,17 @@ describe('ReportForm part 2', () => {
     const user = userEvent.setup({ applyAccept: false });
     renderForm();
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText('Campus'), {
-      target: { value: '1' },
-    });
+    answerPartOne();
+    // The "›" arrow moves the form on at once; nothing here waits on the
+    // automatic move, so the test never races its timer.
     fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
 
-    const picker = screen.getByTestId('file-upload-input');
+    // Part 2 is on screen only once the arrow accepted part 1: wait for it
+    // instead of assuming it and querying a part that is not drawn yet.
+    expect(await screen.findByLabelText('Location')).toBeInTheDocument();
+    // useAttachmentRules is mocked at the top of this file with the rules the
+    // backend reports, so no GET /attachments/rules/ leaves this test.
+    const picker = await screen.findByTestId('file-upload-input');
     expect(picker).toHaveAttribute('accept', FALLBACK_ATTACHMENT_RULES.accept);
     expect(screen.getByText(/accepted files:/i)).toHaveTextContent(
       `${FALLBACK_ATTACHMENT_RULES.max_attachments} files`
@@ -854,7 +887,7 @@ describe('ReportForm part 2', () => {
     ).toBeNull();
   });
 
-  it('keeps what was typed when the contact pop-up is closed again', () => {
+  it('keeps what was typed when the contact pop-up goes back to the choice', () => {
     const dialog = openChoice({ ...DEPARTMENT, allowAnonymous: true });
 
     fireEvent.click(within(dialog).getByRole('button', { name: /Continue/ }));
@@ -863,10 +896,56 @@ describe('ReportForm part 2', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Description')).toHaveValue(
-      'The socket in Block B sparked twice.'
-    );
+    const choice = screen.getByRole('dialog', {
+      name: 'How would you like to report?',
+    });
+    expect(
+      within(choice).getByRole('radio', { name: /Share my details/ })
+    ).toBeChecked();
+    expect(
+      screen.queryByRole('dialog', { name: 'Your contact details' })
+    ).toBeNull();
+
+    // Walking back in shows the same details, still typed in.
+    fireEvent.click(within(choice).getByRole('button', { name: /Continue/ }));
+    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+  });
+
+  it('asks for consent as soon as a contact detail is given', () => {
+    const dialog = openChoice();
+    fireEvent.click(within(dialog).getByRole('button', { name: /Continue/ }));
+
+    const contact = screen.getByRole('dialog', {
+      name: 'Your contact details',
+    });
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Mary Nakimuli' },
+    });
+    fireEvent.change(screen.getByLabelText('Phone number'), {
+      target: { value: '0772 123 456' },
+    });
+    fireEvent.change(screen.getByLabelText('I am a…'), {
+      target: { value: 'Parent/guardian' },
+    });
+    fireEvent.click(within(contact).getByRole('button', { name: 'Review' }));
+
+    expect(
+      screen.getByText('Please agree so we can contact you.')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Review your report' })
+    ).toBeNull();
+
+    fireEvent.click(document.getElementById('pr-c-consent') as HTMLElement);
+    fireEvent.click(within(contact).getByRole('button', { name: 'Review' }));
+
+    const review = screen.getByRole('dialog', { name: 'Review your report' });
+    expect(within(review).getByText('Mary Nakimuli')).toBeInTheDocument();
+    expect(within(review).getByText('+256772123456')).toBeInTheDocument();
+    expect(within(review).getByText('Parent/guardian')).toBeInTheDocument();
+    expect(
+      within(review).getByText('Agreed to be contacted')
+    ).toBeInTheDocument();
   });
 
   it('goes straight to the review when staying anonymous', () => {
@@ -1100,9 +1179,27 @@ describe('ReportForm sending', () => {
     fireEvent.click(document.getElementById('pr-c-consent') as HTMLElement);
   }
 
-  async function pressSend() {
-    fireEvent.click(screen.getByRole('button', { name: /Send report/ }));
+  /** Presses Review on the contact pop-up and lands on the read-only review. */
+  function openReviewFromContact() {
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    return screen.getByRole('dialog', { name: 'Review your report' });
+  }
+
+  /** Presses Submit (or Try again after a failure) on the review pop-up. */
+  async function pressSubmit() {
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Review your report' })).getByRole(
+        'button',
+        { name: /^(Submit|Try again)/ }
+      )
+    );
     await act(async () => {});
+  }
+
+  /** Walks a named report all the way to the review and sends it. */
+  async function pressSend() {
+    openReviewFromContact();
+    await pressSubmit();
   }
 
   afterEach(() => {
@@ -1212,29 +1309,38 @@ describe('ReportForm sending', () => {
       { target: { value: 'https://spam.example' } }
     );
 
-    await pressSend();
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    await act(async () => {});
 
     expect(submit).not.toHaveBeenCalled();
     expect(
       screen.getByRole('dialog', { name: 'Your contact details' })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Review your report' })
+    ).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Report sent' })).toBeNull();
   });
 
-  it('confirms the report and closes the details pop-up', async () => {
+  it('confirms the report and closes the review pop-up', async () => {
     vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
     openContact();
     fillContact();
 
     await pressSend();
 
-    expect(screen.queryByRole('dialog', { name: 'Your contact details' })).toBeNull();
+    expect(
+      screen.queryByRole('dialog', { name: 'Review your report' })
+    ).toBeNull();
+    expect(
+      screen.queryByRole('dialog', { name: 'Your contact details' })
+    ).toBeNull();
     const sent = screen.getByRole('dialog', { name: 'Report sent' });
     expect(within(sent).getByText('INC-20261028-0016')).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('keeps the pop-up and the typed details when the send fails', async () => {
+  it('keeps the review and the typed details when the send fails', async () => {
     vi.mocked(submitPublicReport).mockRejectedValue(
       new Error('Could not reach the server.')
     );
@@ -1244,16 +1350,26 @@ describe('ReportForm sending', () => {
     await pressSend();
 
     expect(
-      screen.getByRole('dialog', { name: 'Your contact details' })
+      screen.getByRole('dialog', { name: 'Review your report' })
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Report sent' })).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Could not reach the server.'
     );
-    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+    expect(screen.getByRole('button', { name: /Try again/ })).toBeEnabled();
+
+    // Cancel walks back to the details, still typed in.
+    fireEvent.click(
+      within(
+        screen.getByRole('dialog', { name: 'Review your report' })
+      ).getByRole('button', { name: 'Cancel' })
+    );
+
     expect(
-      screen.getByRole('button', { name: /Send report/ })
-    ).toBeEnabled();
+      screen.getByRole('dialog', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('sends again after a failure', async () => {
@@ -1263,9 +1379,12 @@ describe('ReportForm sending', () => {
       .mockResolvedValue(RECEIPT);
     openContact();
     fillContact();
+    openReviewFromContact();
 
-    await pressSend();
-    await pressSend();
+    await pressSubmit();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    await pressSubmit();
 
     expect(submit).toHaveBeenCalledTimes(2);
     expect(
@@ -1337,10 +1456,10 @@ describe('ReportForm sending', () => {
       anonymous: true,
     });
     const track = vi.fn<OnTrack>();
-    openContact({ ...DEPARTMENT, allowAnonymous: true }, track);
+    openAnonymousReview(DEPARTMENT, track);
 
-    fireEvent.click(screen.getByRole('radio', { name: /Stay anonymous/ }));
-    await pressSend();
+    await pressSubmit();
+
     fireEvent.click(
       within(screen.getByRole('dialog', { name: 'Report sent' })).getByRole(
         'button',
@@ -1358,10 +1477,9 @@ describe('ReportForm sending', () => {
       anonymous: true,
     });
     const track = vi.fn<OnTrack>();
-    openContact({ ...DEPARTMENT, allowAnonymous: true }, track);
+    openAnonymousReview(DEPARTMENT, track);
 
-    fireEvent.click(screen.getByRole('radio', { name: /Stay anonymous/ }));
-    await pressSend();
+    await pressSubmit();
 
     const sent = screen.getByRole('dialog', { name: 'Report sent' });
     expect(within(sent).getByText('K7M2QP')).toBeInTheDocument();
