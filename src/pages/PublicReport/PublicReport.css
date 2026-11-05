@@ -416,6 +416,19 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-card);
   background: rgba(8, 17, 42, 0.42);
+  /* The card always sits on the navy start screen, so the settings inside it
+     keep the navy palette whichever appearance is chosen. */
+  --surface: #121a33;
+  --surface-2: #18213f;
+  --ink: #e8edf8;
+  --ink-2: #aab5ce;
+  --ink-3: #8c97b3;
+  --line: #2a3659;
+}
+
+/* The settings sit on their own, so they get room above and below. */
+.pr-drop-card-set {
+  padding-block: 16px;
 }
 
 .pr-drop-card .pr-acc:last-child {

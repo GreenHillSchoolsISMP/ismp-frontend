@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Clock, Info, Search, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Info, Search, Settings, ShieldCheck } from 'lucide-react';
+import type { PublicSettings } from '../settings';
 import { READING_IMAGE, WALKING_IMAGE } from '../publicAssets';
 import { AboutSystemPanel } from './AboutSystemPanel';
+import { ChipDropDown } from './ChipDropDown';
+import { SettingsPanel } from './SettingsPanel';
 
 /** Overlapping photographs shown beside the welcome copy on wide screens. */
 export function PhotoCollage() {
@@ -47,31 +50,43 @@ export function CornerPhoto() {
 interface StartScreenProps {
   onReport: () => void;
   onTrack: () => void;
+  settings: PublicSettings;
+  /** Applies the change straight away and remembers it on this device. */
+  onChange: (patch: Partial<PublicSettings>) => void;
 }
 
-/** Id the "About the system" chip points at with aria-controls. */
+/** Ids the chips point at with aria-controls. */
 const ABOUT_PANEL_ID = 'pr-about-system';
+const SETTINGS_PANEL_ID = 'pr-settings';
 
-export function StartScreen({ onReport, onTrack }: StartScreenProps) {
-  const [aboutOpen, setAboutOpen] = useState(false);
+type OpenPanel = 'about' | 'settings' | null;
+
+export function StartScreen({ onReport, onTrack, settings, onChange }: StartScreenProps) {
+  const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
   const aboutChipRef = useRef<HTMLButtonElement>(null);
+  const settingsChipRef = useRef<HTMLButtonElement>(null);
+
+  const toggle = (panel: Exclude<OpenPanel, null>) =>
+    setOpenPanel((current) => (current === panel ? null : panel));
 
   /** Closes the drop-down and puts the caret back on the chip that opened it. */
-  const closeAbout = useCallback(() => {
-    setAboutOpen(false);
-    aboutChipRef.current?.focus();
+  const close = useCallback((panel: Exclude<OpenPanel, null>) => {
+    setOpenPanel(null);
+    const chip = panel === 'about' ? aboutChipRef : settingsChipRef;
+    chip.current?.focus();
   }, []);
 
   useEffect(() => {
-    if (!aboutOpen) return;
+    if (!openPanel) return;
 
+    const panel = openPanel;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeAbout();
+      if (event.key === 'Escape') close(panel);
     };
 
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [aboutOpen, closeAbout]);
+  }, [openPanel, close]);
 
   return (
     <section className="pr-screen on pr-start" aria-labelledby="pr-start-heading">
@@ -111,24 +126,39 @@ export function StartScreen({ onReport, onTrack }: StartScreenProps) {
             type="button"
             ref={aboutChipRef}
             className="pr-chip pr-chip-btn"
-            aria-expanded={aboutOpen}
+            aria-expanded={openPanel === 'about'}
             aria-controls={ABOUT_PANEL_ID}
-            onClick={() => setAboutOpen((open) => !open)}
+            onClick={() => toggle('about')}
           >
             <span className="pr-chip-dot">
               <Info className="pr-ico" aria-hidden="true" />
             </span>
             About the system
           </button>
-          <span className="pr-chip">
+          <button
+            type="button"
+            ref={settingsChipRef}
+            className="pr-chip pr-chip-btn"
+            aria-expanded={openPanel === 'settings'}
+            aria-controls={SETTINGS_PANEL_ID}
+            onClick={() => toggle('settings')}
+          >
             <span className="pr-chip-dot">
-              <Clock className="pr-ico" aria-hidden="true" />
+              <Settings className="pr-ico" aria-hidden="true" />
             </span>
-            Takes a few minutes
-          </span>
+            Settings
+          </button>
         </div>
 
-        <AboutSystemPanel id={ABOUT_PANEL_ID} open={aboutOpen} />
+        <AboutSystemPanel id={ABOUT_PANEL_ID} open={openPanel === 'about'} />
+
+        <ChipDropDown
+          id={SETTINGS_PANEL_ID}
+          open={openPanel === 'settings'}
+          className="pr-drop-card-set"
+        >
+          <SettingsPanel settings={settings} onChange={onChange} />
+        </ChipDropDown>
       </div>
 
       <PhotoCollage />

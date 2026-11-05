@@ -10,7 +10,6 @@ import { CornerPhoto, StartScreen } from './components/StartScreen';
 import { CategoriesScreen } from './components/CategoriesScreen';
 import { ReportForm } from '../../components/ReportForm/ReportForm';
 import { TrackScreen } from './components/TrackScreen';
-import { SettingsScreen } from './components/SettingsScreen';
 import { ConfirmIdentityModal } from './components/modals/ConfirmIdentityModal';
 import '../../styles/brand.css';
 import './PublicReport.css';
@@ -82,6 +81,8 @@ export default function PublicReport() {
             <StartScreen
               onReport={() => setScreen('categories')}
               onTrack={() => openTrack()}
+              settings={settings}
+              onChange={changeSettings}
             />
           ) : null}
 
@@ -126,14 +127,6 @@ export default function PublicReport() {
               onAttemptFailed={track.recordFailure}
               onAttemptMatched={track.recordSuccess}
               onUnlock={track.unlock}
-            />
-          ) : null}
-
-          {screen === 'settings' ? (
-            <SettingsScreen
-              settings={settings}
-              onChange={changeSettings}
-              onHome={() => setScreen('start')}
             />
           ) : null}
         </div>

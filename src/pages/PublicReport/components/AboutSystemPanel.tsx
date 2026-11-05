@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, HelpCircle, List, Shield } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { ChipDropDown } from './ChipDropDown';
 
 type SectionKey = 'how' | 'faq' | 'privacy';
 
@@ -57,71 +58,62 @@ export function AboutSystemPanel({ id, open }: AboutSystemPanelProps) {
     setExpanded((current) => (current === key ? null : key));
 
   return (
-    <div
-      id={id}
-      className={`pr-drop${open ? ' open' : ''}`}
-      aria-hidden={!open}
-      inert={!open}
-    >
-      <div className="pr-drop-clip">
-        <div className="pr-drop-card">
-          <Accordion
-            sheetId="pr-acc-how"
-            heading="How it works"
-            icon={List}
-            expanded={expanded === 'how'}
-            onToggle={() => toggle('how')}
-          >
-            <ol className="pr-how">
-              <li>Choose what the incident is about.</li>
-              <li>Tell us what happened, then add your contact details.</li>
-              <li>Keep your ticket number and track progress here any time.</li>
-            </ol>
-          </Accordion>
+    <ChipDropDown id={id} open={open}>
+      <Accordion
+        sheetId="pr-acc-how"
+        heading="How it works"
+        icon={List}
+        expanded={expanded === 'how'}
+        onToggle={() => toggle('how')}
+      >
+        <ol className="pr-how">
+          <li>Choose what the incident is about.</li>
+          <li>Tell us what happened, then add your contact details.</li>
+          <li>Keep your ticket number and track progress here any time.</li>
+        </ol>
+      </Accordion>
 
-          <Accordion
-            sheetId="pr-acc-faq"
-            heading="Questions"
-            icon={HelpCircle}
-            expanded={expanded === 'faq'}
-            onToggle={() => toggle('faq')}
-          >
-            <dl className="pr-faq">
-              <dt>Who can see my report?</dt>
-              <dd>
-                Only the team handling it. Your contact details are never shown on the
-                tracker.
-              </dd>
-              <dt>How long will it take?</dt>
-              <dd>
-                Urgent reports are looked at first. You’ll see each step as it happens.
-              </dd>
-              <dt>Can I stay anonymous?</dt>
-              <dd>
-                Yes, for sensitive topics like safety, bullying, wellbeing and staff
-                matters.
-              </dd>
-              <dt>How do I track my report?</dt>
-              <dd>
-                Use “Track your report” with your ticket number and the details you gave.
-              </dd>
-            </dl>
-          </Accordion>
+      <Accordion
+        sheetId="pr-acc-faq"
+        heading="Questions"
+        icon={HelpCircle}
+        expanded={expanded === 'faq'}
+        onToggle={() => toggle('faq')}
+      >
+        <dl className="pr-faq">
+          <dt>Who can see my report?</dt>
+          <dd>
+            Only the team handling it. Your contact details are never shown on the
+            tracker.
+          </dd>
+          <dt>How long will it take?</dt>
+          <dd>
+            Urgent reports are looked at first. You’ll see each step as it happens.
+          </dd>
+          <dt>Can I stay anonymous?</dt>
+          <dd>
+            Yes, for sensitive topics like safety, bullying, wellbeing and staff
+            matters.
+          </dd>
+          <dt>How do I track my report?</dt>
+          <dd>
+            Use “Track your report” with your ticket number and the details you gave.
+          </dd>
+        </dl>
+      </Accordion>
 
-          <Accordion
-            sheetId="pr-acc-privacy"
-            heading="Your privacy"
-            icon={Shield}
-            expanded={expanded === 'privacy'}
-            onToggle={() => toggle('privacy')}
-          >
-            <p>
-              We use your details only to follow up on your report, in line with the Data
-              Protection and Privacy Act, 2019.
-            </p>
-          </Accordion>
-        </div>
-      </div>
-    </div>
+      <Accordion
+        sheetId="pr-acc-privacy"
+        heading="Your privacy"
+        icon={Shield}
+        expanded={expanded === 'privacy'}
+        onToggle={() => toggle('privacy')}
+      >
+        <p>
+          We use your details only to follow up on your report, in line with the Data
+          Protection and Privacy Act, 2019.
+        </p>
+      </Accordion>
+    </ChipDropDown>
   );
 }
