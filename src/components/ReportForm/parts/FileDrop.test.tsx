@@ -46,9 +46,42 @@ describe('FileDrop', () => {
   });
 
   it('shows no list until something is picked', () => {
-    const { container } = render(<FileDrop files={[]} onChange={vi.fn()} />);
+    render(<FileDrop files={[]} onChange={vi.fn()} />);
 
-    expect(container.querySelector('.pr-files')).toBeNull();
+    expect(screen.queryByTestId('file-upload-list')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('confirms the files were attached successfully', () => {
+    const { rerender } = render(<FileDrop files={[photo]} onChange={vi.fn()} />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '1 file attached successfully'
+    );
+
+    rerender(<FileDrop files={[photo, pdf]} onChange={vi.fn()} />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '2 files attached successfully'
+    );
+  });
+
+  it('cancels one attachment and keeps the others', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<FileDrop files={[photo, pdf]} onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove cracked-wall.jpg' }));
+
+    expect(onChange).toHaveBeenCalledWith([pdf]);
+  });
+
+  it('can cancel the only attachment to leave none', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<FileDrop files={[photo]} onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove cracked-wall.jpg' }));
+
+    expect(onChange).toHaveBeenCalledWith([]);
   });
 
   it('forgets the last pick so the same file can be added again', async () => {

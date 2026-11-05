@@ -1046,8 +1046,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                       </p>
                     )}
                     {formData.attachments.length > 0 && (
-                      <p className="file-upload-success">
-                        {formData.attachments.length} file(s) selected
+                      <p className="file-upload-success" role="status">
+                        <CheckCircle2 size={14} aria-hidden="true" />{" "}
+                        {formData.attachments.length === 1
+                          ? "1 file attached successfully"
+                          : `${formData.attachments.length} files attached successfully`}
                       </p>
                     )}
                   </div>
@@ -1064,7 +1067,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                           className="file-upload-remove"
                           onClick={() => handleRemoveAttachment(index)}
                           aria-label={`Remove ${file.name}`}
-                          title={`Remove ${file.name}`}
+                          title={`Cancel ${file.name}`}
                         >
                           <X size={15} aria-hidden="true" />
                         </button>

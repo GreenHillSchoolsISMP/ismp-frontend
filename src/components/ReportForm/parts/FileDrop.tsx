@@ -1,4 +1,4 @@
-import { Paperclip } from 'lucide-react';
+import { CheckCircle2, Paperclip, X } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 
 interface FileDropProps {
@@ -27,6 +27,10 @@ export function FileDrop({
     // Clearing the input lets the same file be picked again after a mistake.
     event.target.value = '';
   };
+
+  /** Cancels one attachment, so the person can drop it or swap it for another. */
+  const remove = (index: number) =>
+    onChange(files.filter((_, position) => position !== index));
 
   return (
     <div className="pr-field pr-full">
@@ -61,11 +65,32 @@ export function FileDrop({
         </p>
       ) : null}
       {files.length ? (
-        <ul className="pr-files" data-testid="file-upload-list">
-          {files.map((file, index) => (
-            <li key={`${index}-${file.name}`}>{file.name}</li>
-          ))}
-        </ul>
+        <>
+          <p className="file-upload-success" role="status">
+            <CheckCircle2 size={14} aria-hidden="true" />{' '}
+            {files.length === 1
+              ? '1 file attached successfully'
+              : `${files.length} files attached successfully`}
+          </p>
+          <ul className="file-upload-list" data-testid="file-upload-list">
+            {files.map((file, index) => (
+              <li key={`${index}-${file.name}`} className="file-upload-item">
+                <span className="file-upload-item__name" title={file.name}>
+                  {file.name}
+                </span>
+                <button
+                  type="button"
+                  className="file-upload-remove"
+                  onClick={() => remove(index)}
+                  aria-label={`Remove ${file.name}`}
+                  title={`Cancel ${file.name}`}
+                >
+                  <X size={15} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
     </div>
   );
