@@ -6,6 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
 import { FIXTURES, installApiMock } from '../../test/apiMock';
@@ -101,5 +102,69 @@ describe('Settings — Account card', () => {
     expect(card.queryByText('Department')).not.toBeInTheDocument();
     expect(card.getByText('Role')).toBeInTheDocument();
     expect(card.getByText('Username')).toBeInTheDocument();
+  });
+});
+
+describe('Settings — About the system card', () => {
+  beforeEach(() => {
+    installApiMock();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  function aboutToggle(): HTMLElement {
+    return screen.getByRole('button', { name: /About the system/i });
+  }
+
+  it('is closed by default and only shows its header', () => {
+    renderSettings();
+
+    const toggle = aboutToggle();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('Version details and legal information.');
+    expect(screen.getByText('Application')).not.toBeVisible();
+  });
+
+  it('opens and closes when the header is clicked', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.click(aboutToggle());
+    expect(aboutToggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Application')).toBeVisible();
+    expect(screen.getByText('Version')).toBeVisible();
+    expect(screen.getByText('Build')).toBeVisible();
+    expect(screen.getByText('Environment')).toBeVisible();
+    expect(screen.getByText('Campus')).toBeVisible();
+
+    await user.click(aboutToggle());
+    expect(aboutToggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Application')).not.toBeVisible();
+  });
+
+  it('links the button to the details with aria-controls', () => {
+    renderSettings();
+
+    const controls = aboutToggle().getAttribute('aria-controls');
+    expect(controls).toBeTruthy();
+    expect(document.getElementById(controls!)).toHaveTextContent(
+      'Application'
+    );
+  });
+
+  it('toggles with the keyboard', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    aboutToggle().focus();
+    await user.keyboard('{Enter}');
+    expect(aboutToggle()).toHaveAttribute('aria-expanded', 'true');
+
+    await user.keyboard('[Space]');
+    expect(aboutToggle()).toHaveAttribute('aria-expanded', 'false');
   });
 });

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Bell,
   BookOpen,
+  ChevronDown,
   Info,
   KeyRound,
   LifeBuoy,
@@ -79,6 +80,8 @@ interface SettingsCardProps {
   icon: React.ReactNode;
   title: string;
   subtitle: string;
+  /** Renders the header as a disclosure button that shows the body when open. */
+  collapsible?: boolean;
   children: React.ReactNode;
 }
 
@@ -87,23 +90,70 @@ const SettingsCard: React.FC<SettingsCardProps> = ({
   icon,
   title,
   subtitle,
+  collapsible = false,
   children,
-}) => (
-  <section className="settings-card" aria-labelledby={id}>
-    <header className="settings-card__head">
-      <span className="settings-card__icon" aria-hidden="true">
-        {icon}
-      </span>
-      <span className="settings-card__text">
+}) => {
+  const [open, setOpen] = useState(false);
+
+  if (collapsible) {
+    const bodyId = `${id}-body`;
+    return (
+      <section
+        className="settings-card settings-card--collapsible"
+        aria-labelledby={id}
+      >
         <h2 className="settings-card__title" id={id}>
-          {title}
+          <button
+            type="button"
+            className="settings-card__toggle"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((prev) => !prev)}
+          >
+            <span className="settings-card__icon" aria-hidden="true">
+              {icon}
+            </span>
+            <span className="settings-card__text">
+              <span className="settings-card__title-text">{title}</span>
+              <span className="settings-card__subtitle">{subtitle}</span>
+            </span>
+            <ChevronDown
+              size={18}
+              aria-hidden="true"
+              className="settings-card__chevron"
+            />
+          </button>
         </h2>
-        <p className="settings-card__subtitle">{subtitle}</p>
-      </span>
-    </header>
-    <div className="settings-card__body">{children}</div>
-  </section>
-);
+        <div className="settings-card__collapse" data-open={open}>
+          <div
+            className="settings-card__body"
+            id={bodyId}
+            style={{ visibility: open ? 'visible' : 'hidden' }}
+          >
+            {children}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="settings-card" aria-labelledby={id}>
+      <header className="settings-card__head">
+        <span className="settings-card__icon" aria-hidden="true">
+          {icon}
+        </span>
+        <span className="settings-card__text">
+          <h2 className="settings-card__title" id={id}>
+            {title}
+          </h2>
+          <p className="settings-card__subtitle">{subtitle}</p>
+        </span>
+      </header>
+      <div className="settings-card__body">{children}</div>
+    </section>
+  );
+};
 
 /* -------------------------------------------------------------------------- */
 /* Page                                                                       */
@@ -605,6 +655,7 @@ export const Settings: React.FC = () => {
           icon={<Info size={18} />}
           title="About the system"
           subtitle="Version details and legal information."
+          collapsible
         >
           <dl className="settings-facts">
             <div>
