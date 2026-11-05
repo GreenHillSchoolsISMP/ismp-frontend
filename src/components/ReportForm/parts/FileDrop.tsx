@@ -4,6 +4,9 @@ import type { ChangeEvent } from 'react';
 interface FileDropProps {
   files: readonly File[];
   onChange: (files: File[]) => void;
+  accept?: string;
+  details?: string;
+  error?: string | null;
 }
 
 /**
@@ -11,7 +14,13 @@ interface FileDropProps {
  * input, so a tap, a click and the keyboard all open the picker, and the chosen
  * names stay visible underneath.
  */
-export function FileDrop({ files, onChange }: FileDropProps) {
+export function FileDrop({
+  files,
+  onChange,
+  accept = 'image/*,.pdf',
+  details = 'Images or PDF, up to 10 MB each',
+  error = null,
+}: FileDropProps) {
   const add = (event: ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(event.target.files ?? []);
     if (picked.length) onChange([...files, ...picked]);
@@ -30,7 +39,7 @@ export function FileDrop({ files, onChange }: FileDropProps) {
         </span>
         <span>
           <b>Add photos or files</b>
-          <span className="pr-hint">Images or PDF, up to 10 MB each</span>
+          <span className="pr-hint">{details}</span>
         </span>
       </label>
       <input
@@ -38,11 +47,21 @@ export function FileDrop({ files, onChange }: FileDropProps) {
         id="pr-f-files"
         type="file"
         multiple
-        accept="image/*,.pdf"
+        accept={accept}
         onChange={add}
+        data-testid="file-upload-input"
+        aria-describedby="file-upload-hint"
       />
+      <p id="file-upload-hint" className="pr-hint">
+        Accepted files: {details}
+      </p>
+      {error ? (
+        <p className="form-load-error" role="alert">
+          {error}
+        </p>
+      ) : null}
       {files.length ? (
-        <ul className="pr-files">
+        <ul className="pr-files" data-testid="file-upload-list">
           {files.map((file, index) => (
             <li key={`${index}-${file.name}`}>{file.name}</li>
           ))}
