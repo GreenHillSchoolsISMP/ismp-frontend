@@ -334,7 +334,7 @@ describe('Public report form screen', () => {
       'aria-valuenow',
       '0'
     );
-    expect(within(stage).getByLabelText('Incident Title')).toBeInTheDocument();
+    expect(within(stage).getByLabelText('Incident Category')).toBeInTheDocument();
   });
 
   it('replaces the team picker once the form opens', async () => {
@@ -373,9 +373,9 @@ describe('Public report form screen', () => {
     );
     await user.click(await within(stage).findByRole('button', { name: /ICT/ }));
 
-    await user.type(
-      within(stage).getByLabelText('Incident Title'),
-      'Projector dead'
+    await user.selectOptions(
+      within(stage).getByLabelText('Incident Category'),
+      '101'
     );
     await user.selectOptions(
       within(stage).getByLabelText('Subcategory'),
@@ -391,7 +391,7 @@ describe('Public report form screen', () => {
 
     expect(within(stage).getByLabelText('Location')).toBeInTheDocument();
     expect(within(stage).getByTestId('part-one-summary')).toHaveTextContent(
-      'Part 1: Projector dead'
+      'Part 1: Projector Failure'
     );
     expect(screen.queryByRole('dialog')).toBeNull();
   });

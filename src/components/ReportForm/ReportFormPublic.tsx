@@ -50,7 +50,6 @@ import { CategoryMenu } from './parts/CategoryMenu';
 import { SelectField } from './parts/SelectField';
 import { FieldError, invalidProps } from './parts/fieldState';
 import { ProgressBar } from './parts/ProgressBar';
-import { incidentTitlePlaceholder } from './titlePlaceholder';
 import { moveDelay } from './partMove';
 import { progressFor, type ProgressField } from './progress';
 import {
@@ -266,35 +265,45 @@ export function ReportFormPublic({
     [scheduleMove]
   );
 
+  const chooseIncidentCategory = useCallback(
+    (subcategoryId: string) => {
+      const selected = subcategoryOptions.find(
+        (option) => option.value === subcategoryId
+      );
+      const value = selected?.label ?? '';
+      setDraft((current) => ({ ...current, title: value }));
+      confirmField('title');
+      clearError('title');
+      scheduleMove('dropdown');
+    },
+    [scheduleMove, subcategoryOptions]
+  );
+
   /**
    * The chip picked another team: its subcategories are fetched again, only the
    * chosen subcategory is dropped, and every other answer stays.
    */
   const changeDepartment = (next: Department) => {
     setPickedDepartment(next);
-    setDraft((current) => ({ ...current, subcategory: '' }));
+    setDraft((current) => ({
+      ...current,
+      title: '',
+      subcategory: '',
+    }));
     setConfirmedFields((current) => {
-      if (!current.has('subcategory')) return current;
+      if (!current.has('subcategory') && !current.has('title')) return current;
       const next = new Set(current);
       next.delete('subcategory');
+      next.delete('title');
       return next;
     });
     clearError('subcategory');
+    clearError('title');
     // A team that does not take anonymous reports cannot be left on that mode.
     if (!next.allowAnonymous) {
       setContact((current) => ({ ...current, anonymous: false }));
     }
   };
-
-  const updateTitle = useCallback(
-    (value: string) => {
-      setDraft((current) => ({ ...current, title: value }));
-      confirmField('title');
-      syncFieldError('title', value);
-      scheduleMove('typing');
-    },
-    [scheduleMove]
-  );
 
   const updateLocation = useCallback((value: string) => {
     setDraft((current) => ({ ...current, location: value }));
@@ -580,18 +589,35 @@ export function ReportFormPublic({
             <>
               <div className="pr-grid2">
                 <div className="pr-field pr-full">
-                  <label htmlFor="pr-f-title">Incident Title</label>
-                  <input
-                    className="pr-input"
+                  <label htmlFor="pr-f-title">Incident Category</label>
+                  <SelectField
                     id="pr-f-title"
-                    type="text"
-                    placeholder={incidentTitlePlaceholder(
-                      activeDepartment.shortName || activeDepartment.name
-                    )}
-                    value={draft.title}
-                    onChange={(event) => updateTitle(event.target.value)}
+                    value={
+                      subcategoryOptions.find(
+                        (option) => option.label === draft.title
+                      )?.value ?? ''
+                    }
+                    disabled={subcategories.isLoading}
+                    onChange={(event) =>
+                      chooseIncidentCategory(event.target.value)
+                    }
                     {...invalidProps({ errors, field: 'title' })}
-                  />
+                  >
+                    <option value="">
+                      {subcategories.isLoading
+                        ? 'Loading…'
+                        : 'Select an incident category'}
+                    </option>
+                    {subcategoryGroups.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.items.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </SelectField>
                   <FieldError errors={errors} field="title" />
                 </div>
 

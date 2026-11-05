@@ -6,7 +6,7 @@ import { ReportForm } from "./ReportForm";
 import type { IncidentFormData } from "./types";
 import type { Department } from "../../data/departments";
 import { installApiMock } from "../../test/apiMock";
-import { Laptop, Shield as Security } from "lucide-react";
+import { Laptop } from "lucide-react";
 import { AxiosError } from "axios";
 
 type SubmitHandler = (data: IncidentFormData) => Promise<string | void>;
@@ -41,7 +41,30 @@ const subcategorySelect = () =>
   screen.getByRole("combobox", { name: /^subcategory/i });
 const serviceSelect = () => screen.getByRole("combobox", { name: /^service/i });
 const campusSelect = () => screen.getByRole("combobox", { name: /^campus/i });
-const titleInput = () => screen.getByRole("textbox", { name: /title|type/i });
+const titleInput = () =>
+  screen.queryByRole("combobox", { name: /^incident category/i }) ??
+  screen.getByRole("textbox", { name: /^service title/i });
+const setTitle = async (
+  user: ReturnType<typeof userEvent.setup>,
+  title: string
+) => {
+  const field = titleInput();
+  if (field instanceof HTMLSelectElement) {
+    const option =
+      title === "Network Outage" ? "Network Outage" : "Projector Failure";
+    await waitFor(() =>
+      expect(
+        within(field).getByRole("option", { name: option })
+      ).toBeInTheDocument()
+    );
+    await user.selectOptions(
+      field,
+      option
+    );
+    return;
+  }
+  await user.type(field, title);
+};
 const locationInput = () =>
   screen.getByRole("textbox", { name: /^location/i });
 const descriptionInput = () =>
@@ -51,11 +74,6 @@ const descriptionInput = () =>
  * Subcategories the API fixture exposes for the department, keyed by the
  * category id the form must derive from the chosen row.
  */
-const SUBCATEGORY_PARENT: Record<string, string> = {
-  "100": "10",
-  "101": "11",
-};
-
 const SUBCATEGORY_NAMES: Record<string, string> = {
   "100": "Network Outage",
   "101": "Projector Failure",
@@ -68,7 +86,9 @@ async function chooseSubcategory(
 ) {
   await waitFor(() =>
     expect(
-      screen.getByRole("option", { name: SUBCATEGORY_NAMES[subcategoryId] })
+      within(subcategorySelect()).getByRole("option", {
+        name: SUBCATEGORY_NAMES[subcategoryId],
+      })
     ).toBeInTheDocument()
   );
   await user.selectOptions(subcategorySelect(), subcategoryId);
@@ -103,7 +123,7 @@ async function answerPartOne(
   title = "Broken projector"
 ) {
   await chooseCampus(user);
-  await user.type(titleInput(), title);
+  await setTitle(user, title);
   await chooseSubcategory(user, "101");
 }
 
@@ -140,11 +160,15 @@ describe("Incident Report Form", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("option", { name: "Network Outage" })
+          within(subcategorySelect()).getByRole("option", {
+            name: "Network Outage",
+          })
         ).toBeInTheDocument();
       });
       expect(
-        screen.getByRole("option", { name: "Projector Failure" })
+        within(subcategorySelect()).getByRole("option", {
+          name: "Projector Failure",
+        })
       ).toBeInTheDocument();
     });
 
@@ -164,16 +188,19 @@ describe("Incident Report Form", () => {
 
       await waitFor(() =>
         expect(
-          screen.getByRole("group", { name: "Classroom Tech Failure" })
+          within(subcategorySelect()).getByRole("group", {
+            name: "Classroom Tech Failure",
+          })
         ).toBeInTheDocument()
       );
       expect(
-        screen.getByRole("group", { name: "Campus Outage" })
+        within(subcategorySelect()).getByRole("group", {
+          name: "Campus Outage",
+        })
       ).toBeInTheDocument();
     });
 
-    it("keeps the incident title placeholder based on the selected department", async () => {
-      const user = userEvent.setup();
+    it("uses the subcategory options for the incident category dropdown", async () => {
       renderForm({
         department: {
           id: "1",
@@ -189,43 +216,14 @@ describe("Incident Report Form", () => {
         },
       });
 
-      await chooseSubcategory(user, "100");
-
-      expect(subcategorySelect()).toHaveValue("100");
-      expect(titleInput()).toHaveAttribute(
-        "placeholder",
-        "e.g. Campus outage, Classroom failure, Individual hardware"
+      const titleOptions = within(titleInput()).getAllByRole("option");
+      const subcategoryOptions = within(subcategorySelect()).getAllByRole(
+        "option"
       );
-      await chooseSubcategory(user, "101");
-      expect(subcategorySelect()).toHaveValue("101");
-      expect(titleInput()).toHaveAttribute(
-        "placeholder",
-        "e.g. Campus outage, Classroom failure, Individual hardware"
+      expect(titleOptions.map((option) => option.textContent)).toEqual(
+        subcategoryOptions.map((option) => option.textContent)
       );
-      expect(SUBCATEGORY_PARENT["101"]).toBe("11");
-    });
-
-    it("uses the selected non-ICT department in the incident title placeholder", () => {
-      renderForm({
-        departmentId: "3",
-        department: {
-          id: "3",
-          name: "Security",
-          description: "",
-          shortName: "Security",
-          image: "",
-          tagline: "",
-          about: "",
-          faqs: [],
-          icon: Security,
-          allowAnonymous: false
-        },
-      });
-
-      expect(titleInput()).toHaveAttribute(
-        "placeholder",
-        "e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management"
-      );
+      expect(titleInput()).toHaveAccessibleName(/incident category/i);
     });
 
     it("uses the generic prompt in the description placeholder for ICT", async () => {
@@ -284,56 +282,6 @@ describe("Incident Report Form", () => {
       );
     });
 
-    it.each([
-      [
-        "Security",
-        "e.g. Active Safety Breach, Electronic Access Failure (usually caused by loss of electricity), Parking Management, Crime Scene Management",
-      ],
-      [
-        "Transport",
-        "e.g. Active Transit Breakdown, Scheduled Run Unavailability, Fleet Maintenance/Repair, Route & Schedule Changes",
-      ],
-      [
-        "Student Life",
-        "e.g. Student Health / Crisis, Disciplinary & Behaviour Case, Welfare Inquiries & Requests",
-      ],
-      [
-        "Administration",
-        "e.g. Core Exam / Academic Blocker, Executive Meeting Logistics, Document Processing & Records, General Office Supplies",
-      ],
-      [
-        "HR",
-        "e.g. Payroll/ Contract Blocker, Physical altercation, Accidents (on/off campus), Onboarding/ Covering, Staff Disciplinary/ Grievance/ Lack of compliance, Routine Inquiries & Records",
-      ],
-      [
-        "Marketing",
-        "e.g. Severe Brand / PR Emergency, Escalated Parent Relations, Digital Platform Outage",
-      ],
-      [
-        "Pastoral",
-        "e.g. Residential Emergency, Living Condition Failure, Pastoral & Matron Care Issue",
-      ],
-    ])(
-      "uses the %s examples in the incident title placeholder",
-      (name, placeholder) => {
-        renderForm({
-          department: {
-            id: "1",
-            name,
-            description: "",
-            shortName: name,
-            image: "",
-            tagline: "",
-            about: "",
-            faqs: [],
-            icon: Laptop,
-            allowAnonymous: false,
-          },
-        });
-
-        expect(titleInput()).toHaveAttribute("placeholder", placeholder);
-      }
-    );
   });
 
   //  CAMPUS DROPDOWN
@@ -367,7 +315,7 @@ describe("Incident Report Form", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText(/incident title is required/i)
+          screen.getByText(/incident category is required/i)
         ).toBeInTheDocument();
         expect(
           screen.getByText(/please select a subcategory/i)
@@ -397,7 +345,7 @@ describe("Incident Report Form", () => {
       renderForm({ onSubmit: handleSubmit });
 
       await chooseCampus(user);
-      await user.type(titleInput(), "Bullying in hallway");
+      await setTitle(user, "Bullying in hallway");
       await chooseSubcategory(user, "101");
       await user.click(nextPartButton());
 
@@ -413,7 +361,7 @@ describe("Incident Report Form", () => {
         expect(handleSubmit).toHaveBeenCalledTimes(1);
         expect(handleSubmit).toHaveBeenCalledWith(
           expect.objectContaining({
-            title: "Bullying in hallway",
+            title: "Projector Failure",
             // Derived from the subcategory the user picked.
             category: "11",
             subcategory: "101",
@@ -485,7 +433,7 @@ describe("Incident Report Form", () => {
       renderForm({ onSubmit: handleSubmit });
 
       // Filling in only some of the required fields
-      await user.type(titleInput(), "Playground fight");
+      await setTitle(user, "Playground fight");
 
       await user.click(nextPartButton());
 
@@ -509,12 +457,12 @@ describe("Incident Report Form", () => {
       await chooseCampus(user);
       await user.click(nextPartButton());
 
-      const title = await screen.findByLabelText(/incident title/i);
+      const title = await screen.findByLabelText(/incident category/i);
       expect(title).toHaveAttribute("aria-invalid", "true");
       const messageId = title.getAttribute("aria-describedby");
       expect(messageId).toBe("staff-e-title");
       expect(document.getElementById(messageId!)).toHaveTextContent(
-        /incident title is required/i
+        /incident category is required/i
       );
 
       // A field that is still fine stays out of the error state.
@@ -522,7 +470,7 @@ describe("Incident Report Form", () => {
         "aria-invalid"
       );
 
-      await user.type(title, "Broken window in Lab 2");
+      await user.selectOptions(title, "Network Outage");
       expect(title).not.toHaveAttribute("aria-invalid");
     });
 
@@ -777,7 +725,7 @@ describe("Incident Report Form", () => {
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
       await chooseCampus(user);
-      await user.type(titleInput(), "New staff ID badge");
+      await setTitle(user, "New staff ID badge");
       await waitFor(() =>
         expect(
           screen.getByRole("option", { name: "New ID Badge" })
@@ -842,7 +790,7 @@ describe("Incident Report Form", () => {
       renderForm({ mode: "service" });
 
       await chooseCampus(user);
-      await user.type(titleInput(), "New staff ID badge");
+      await setTitle(user, "New staff ID badge");
       await waitFor(() =>
         expect(
           screen.getByRole("option", { name: "New ID Badge" })
@@ -868,7 +816,7 @@ describe("Incident Report Form", () => {
       renderForm({ mode: "service" });
 
       await chooseCampus(user);
-      await user.type(titleInput(), "New staff ID badge");
+      await setTitle(user, "New staff ID badge");
       await waitFor(() =>
         expect(
           screen.getByRole("option", { name: "New ID Badge" })
@@ -901,11 +849,11 @@ describe("Incident Report Form", () => {
       // The campus placeholder is empty until the person chooses a campus.
       expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
-      // Whitespace alone is not a filled title.
-      fireEvent.change(titleInput(), { target: { value: "   " } });
+      // The title slot is empty until a category is selected.
+      await user.selectOptions(titleInput(), "");
       expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
-      fireEvent.change(titleInput(), { target: { value: "Broken projector" } });
+      await setTitle(user, "Broken projector");
       expect(progress()).toHaveAttribute("aria-valuenow", "20");
 
       await chooseCampus(user);
@@ -964,7 +912,7 @@ describe("Incident Report Form", () => {
 
       await chooseCampus(user);
       expect(progress()).toHaveAttribute("aria-valuenow", "20");
-      await user.type(titleInput(), "Broken projector");
+      await setTitle(user, "Broken projector");
       expect(progress()).toHaveAttribute("aria-valuenow", "40");
 
       await chooseSubcategory(user, "101");
@@ -976,7 +924,7 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm();
       await chooseCampus(user);
-      await user.type(titleInput(), "Broken projector");
+      await setTitle(user, "Broken projector");
 
       await user.selectOptions(subcategorySelect(), "101");
       const answered = Date.now();
@@ -993,7 +941,7 @@ describe("Incident Report Form", () => {
       expect(Date.now() - answered).toBeLessThan(650);
     });
 
-    it("waits for a pause in typing when the title is answered last", async () => {
+    it("moves on shortly after the incident category is answered last", async () => {
       const user = userEvent.setup();
       renderForm();
       await chooseCampus(user);
@@ -1002,7 +950,7 @@ describe("Incident Report Form", () => {
       // Without a title there is nothing to move on to yet.
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
 
-      fireEvent.change(titleInput(), { target: { value: "Broken projector" } });
+      await setTitle(user, "Broken projector");
       const answered = Date.now();
 
       const location = await screen.findByRole(
@@ -1013,8 +961,8 @@ describe("Incident Report Form", () => {
       const waited = Date.now() - answered;
 
       expect(location).toBeInTheDocument();
-      expect(waited).toBeGreaterThanOrEqual(600);
-      expect(waited).toBeLessThan(2500);
+      expect(waited).toBeGreaterThanOrEqual(250);
+      expect(waited).toBeLessThan(1000);
     });
 
     it("opens on part 1 and only shows the part-1 fields", async () => {
@@ -1049,7 +997,7 @@ describe("Incident Report Form", () => {
       await user.click(prevPartButton());
 
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
-      expect(titleInput()).toHaveValue("Broken projector");
+      expect(titleInput()).toHaveValue("Projector Failure");
       expect(subcategorySelect()).toHaveValue("101");
     });
 
@@ -1060,11 +1008,11 @@ describe("Incident Report Form", () => {
 
       await fillRequiredFields(user);
       await user.click(prevPartButton());
-      await user.clear(titleInput());
+      await user.selectOptions(titleInput(), "");
       await user.click(nextPartButton());
 
       expect(
-        await screen.findByText(/incident title is required/i)
+        await screen.findByText(/incident category is required/i)
       ).toBeInTheDocument();
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
       expect(handleSubmit).not.toHaveBeenCalled();
@@ -1094,7 +1042,7 @@ describe("Incident Report Form", () => {
       // Reaching for "›" anyway points at what is still missing.
       await user.click(nextPartButton());
       expect(
-        await screen.findByText(/incident title is required/i)
+        await screen.findByText(/incident category is required/i)
       ).toBeInTheDocument();
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
 
@@ -1103,11 +1051,13 @@ describe("Incident Report Form", () => {
       await chooseCampus(user);
       await waitFor(() =>
         expect(
-          screen.getByRole("option", { name: SUBCATEGORY_NAMES["101"] })
+          within(subcategorySelect()).getByRole("option", {
+            name: SUBCATEGORY_NAMES["101"],
+          })
         ).toBeInTheDocument()
       );
       fireEvent.change(titleInput(), {
-        target: { value: "Broken projector" },
+        target: { value: "Projector Failure" },
       });
       fireEvent.change(subcategorySelect(), { target: { value: "101" } });
       expect(nextPartButton()).not.toHaveAttribute("aria-disabled");
@@ -1119,7 +1069,7 @@ describe("Incident Report Form", () => {
       await user.click(prevPartButton());
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
       expect(prevPartButton()).toBeDisabled();
-      expect(titleInput()).toHaveValue("Broken projector");
+      expect(titleInput()).toHaveValue("Projector Failure");
     });
 
     it("moves to part 2 by itself once part 1 is answered and left alone", async () => {
@@ -1153,8 +1103,8 @@ describe("Incident Report Form", () => {
       );
 
       await user.click(prevPartButton());
-      await user.clear(titleInput());
-      await user.type(titleInput(), "Broken projector again");
+      await user.selectOptions(titleInput(), "");
+      await setTitle(user, "Broken projector again");
 
       // The second time round the form waits to be asked.
       await new Promise((resolve) => setTimeout(resolve, 1400));
@@ -1172,7 +1122,7 @@ describe("Incident Report Form", () => {
       await user.click(nextPartButton());
 
       expect(screen.getByTestId("part-one-summary")).toHaveTextContent(
-        "Part 1: Broken projector · Projector Failure · Greenhill Kibuli"
+        "Part 1: Projector Failure · Projector Failure · Greenhill Kibuli"
       );
     });
 
@@ -1241,22 +1191,13 @@ describe("Incident Report Form", () => {
         .slice(0, 16);
     }
 
-    it("does not count a title that is still too short", async () => {
+    it("counts a selected incident category as a complete field", async () => {
       const user = userEvent.setup();
       renderForm();
       await waitFor(() => expect(campusSelect()).toHaveValue(""));
 
-      await user.type(titleInput(), "B");
-      expect(progress()).toHaveAttribute("aria-valuenow", "0");
-      expect(progress()).toHaveTextContent(/0 of 5 fields complete/i);
-      // The field says why, in the same words the bar counts by.
-      expect(screen.getByText("At least 5 characters")).toBeInTheDocument();
-
-      await user.type(titleInput(), "roken");
+      await setTitle(user, "Broken projector");
       expect(progress()).toHaveAttribute("aria-valuenow", "20");
-      expect(
-        screen.queryByText("At least 5 characters")
-      ).not.toBeInTheDocument();
     });
 
     it("counts the service the service form asks for instead of a subcategory", async () => {
@@ -1265,7 +1206,7 @@ describe("Incident Report Form", () => {
       await waitFor(() => expect(campusSelect()).toHaveValue(""));
 
       await chooseCampus(user);
-      await user.type(titleInput(), "New staff ID badge");
+      await setTitle(user, "New staff ID badge");
       expect(progress()).toHaveAttribute("aria-valuenow", "40");
       expect(progress()).toHaveTextContent(/2 of 5 fields complete/i);
 
@@ -1288,7 +1229,7 @@ describe("Incident Report Form", () => {
       renderForm({ mode: "service" });
 
       await chooseCampus(user);
-      await user.type(titleInput(), "New staff ID badge");
+      await setTitle(user, "New staff ID badge");
       await waitFor(() =>
         expect(
           screen.getByRole("option", { name: "New ID Badge" })
@@ -1313,7 +1254,7 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await chooseCampus(user);
-      await user.type(titleInput(), "Broken projector");
+      await setTitle(user, "Broken projector");
       await chooseSubcategory(user, "101");
 
       await screen.findByRole("textbox", { name: /^location/i });
@@ -1375,13 +1316,13 @@ describe("Incident Report Form", () => {
       expect(within(chipList()).getAllByRole("option")).toHaveLength(5);
     });
 
-    it("reloads the subcategories and clears only the subcategory", async () => {
+    it("reloads the subcategories and clears department-specific choices", async () => {
       const user = userEvent.setup();
       renderForm({ department: ICT });
 
       await chooseSubcategory(user);
       await user.selectOptions(campusSelect(), "2");
-      await user.type(titleInput(), "Broken projector");
+      await setTitle(user, "Broken projector");
 
       expect(subcategorySelect()).toHaveValue("101");
       expect(
@@ -1397,13 +1338,15 @@ describe("Incident Report Form", () => {
       // old ones are gone.
       await waitFor(() =>
         expect(
-          screen.queryByRole("option", { name: "Projector Failure" })
+          within(subcategorySelect()).queryByRole("option", {
+            name: "Projector Failure",
+          })
         ).not.toBeInTheDocument()
       );
       expect(subcategorySelect()).toHaveValue("");
-      expect(titleInput()).toHaveValue("Broken projector");
+      expect(titleInput()).toHaveValue("");
       expect(campusSelect()).toHaveValue("2");
-      expect(screen.getByText(/2 of 5 fields complete/)).toBeInTheDocument();
+      expect(screen.getByText(/1 of 5 fields complete/)).toBeInTheDocument();
       expect(chip()).toHaveTextContent("Security");
     });
 
@@ -1456,11 +1399,15 @@ describe("Report form dropdowns", () => {
     // subcategory dropdown has its options.
     await waitFor(() =>
       expect(
-        screen.getByRole("option", { name: "Projector Failure" })
+        within(subcategorySelect()).getByRole("option", {
+          name: "Projector Failure",
+        })
       ).toBeInTheDocument()
     );
 
-    const [subcategory, campus] = expectSharedSelects(2);
+    const [title, subcategory, campus] = expectSharedSelects(3);
+    expect(title).toBe(titleInput());
+    expect(title).toHaveAccessibleName(/^incident category/i);
     expect(subcategory).toBe(subcategorySelect());
     expect(campus).toBe(campusSelect());
     expect(subcategorySelect()).toHaveAccessibleName(/^subcategory/i);

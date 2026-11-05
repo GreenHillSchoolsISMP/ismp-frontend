@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Shield } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,7 +77,9 @@ describe("Subcategory dropdown parity", () => {
     renderWithClient(<ReportForm departmentId="1" onSubmit={vi.fn()} />);
     await waitFor(() =>
       expect(
-        screen.getByRole("option", { name: "Network Outage" })
+        within(
+          screen.getByRole("combobox", { name: /^subcategory/i })
+        ).getByRole("option", { name: "Network Outage" })
       ).toBeInTheDocument()
     );
     const staffOptions = shownOptions("subcategory");
@@ -88,7 +90,9 @@ describe("Subcategory dropdown parity", () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole("option", { name: "Network Outage" })
+        within(
+          screen.getByRole("combobox", { name: /^subcategory/i })
+        ).getByRole("option", { name: "Network Outage" })
       ).toBeInTheDocument()
     );
     const publicOptions = shownOptions("pr-f-subcategory");
@@ -108,7 +112,9 @@ describe("Subcategory dropdown parity", () => {
     renderWithClient(<ReportForm departmentId="1" onSubmit={vi.fn()} />);
     await waitFor(() =>
       expect(
-        screen.getByRole("option", { name: "Network Outage" })
+        within(
+          screen.getByRole("combobox", { name: /^subcategory/i })
+        ).getByRole("option", { name: "Network Outage" })
       ).toBeInTheDocument()
     );
     cleanup();
@@ -118,7 +124,9 @@ describe("Subcategory dropdown parity", () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole("option", { name: "Network Outage" })
+        within(
+          screen.getByRole("combobox", { name: /^subcategory/i })
+        ).getByRole("option", { name: "Network Outage" })
       ).toBeInTheDocument()
     );
 

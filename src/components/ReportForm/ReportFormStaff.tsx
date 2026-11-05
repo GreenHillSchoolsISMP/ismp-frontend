@@ -48,7 +48,6 @@ import { ProgressBar } from "./parts/ProgressBar";
 import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
 import { invalidProps } from "./parts/fieldState";
-import { incidentTitlePlaceholder } from "./titlePlaceholder";
 import { moveDelay } from "./partMove";
 import { progressFor, type ProgressField } from "./progress";
 import { groupSubcategories } from "./subcategoryGroups";
@@ -123,9 +122,8 @@ const COPY: Record<FormMode, FormCopy> = {
     heading: "Report Incident",
     subtitle:
       "Let us know what happened. Please provide as much detail as possible.",
-    titleLabel: "Incident Title",
-    titlePlaceholder:
-      "e.g. Classroom Technical Failure, Campus Outage, Individual Hardware Issue, etc.",
+    titleLabel: "Incident Category",
+    titlePlaceholder: "Select the closest subcategory",
     categoryLabel: "Category",
     categoryPlaceholder: "Select a category",
     subcategoryLabel: "Subcategory",
@@ -237,17 +235,13 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const optionsLoading =
     mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
 
-  /** Subcategories grouped under their parent category, for the single select. */
+  /** Shared options for the incident-category and subcategory selects. */
   const subcategoryGroups = useMemo(
     () => groupSubcategories(subcategoriesQuery.subcategories),
     [subcategoriesQuery.subcategories]
   );
 
-  const departmentName = activeDepartment?.shortName || activeDepartment?.name || "";
-  const titlePlaceholder =
-    mode === "incident"
-      ? incidentTitlePlaceholder(departmentName)
-      : copy.titlePlaceholder;
+  const titlePlaceholder = copy.titlePlaceholder;
 
   const campusOptions = campusesQuery.options;
 
@@ -326,7 +320,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
     // A field that holds too little keeps the short-length hint under it, so
     // the message and the progress bar never disagree; a good answer clears it.
-    const hint = shortFieldMessage(name, value);
+    const hint = shortFieldMessage(name, value, mode);
     setErrors((prev) => {
       const next = { ...prev };
       const key = name as keyof IncidentFormErrors;
@@ -366,8 +360,25 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
    */
   const handleDepartmentChange = (next: Department) => {
     setPickedDepartment(next);
-    setFormData((prev) => ({ ...prev, subcategory: "", category: "" }));
-    setErrors((prev) => ({ ...prev, subcategory: undefined }));
+    setFormData((prev) => ({
+      ...prev,
+      ...(mode === "incident" ? { title: "" } : {}),
+      subcategory: "",
+      category: "",
+    }));
+    setErrors((prev) => ({
+      ...prev,
+      ...(mode === "incident" ? { title: undefined } : {}),
+      subcategory: undefined,
+    }));
+    if (mode === "incident") {
+      setConfirmedFields((prev) => {
+        const nextFields = new Set(prev);
+        nextFields.delete("title");
+        nextFields.delete("subcategory");
+        return nextFields;
+      });
+    }
   };
 
  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
@@ -651,26 +662,61 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
           {part === 1 && (
             <>
-              {/* Title */}
+              {/* Incident category or service title */}
               <div className="form-group">
                 <label htmlFor="title" className="form-label">
                   {copy.titleLabel} <span className="required-asterisk">*</span>
                 </label>
-                <div className="input-wrapper">
-                  <span className="input-icon">
-                    <FileText size={18} />
-                  </span>
-                  <input
+                {mode === "incident" ? (
+                  <SelectField
                     id="title"
                     name="title"
-                    type="text"
+                    icon={<Layers size={16} />}
                     value={formData.title}
                     onChange={handleChange}
-                    placeholder={titlePlaceholder}
-                    className={`form-input ${errors.title ? "has-error" : ""}`}
-                    {...invalidProps({ errors, field: "title", idPrefix: "staff-e" })}
-                  />
-                </div>
+                    disabled={subcategoriesQuery.isLoading}
+                    {...invalidProps({
+                      errors,
+                      field: "title",
+                      idPrefix: "staff-e",
+                    })}
+                  >
+                    <option value="">
+                      {subcategoriesQuery.isLoading
+                        ? "Loading…"
+                        : titlePlaceholder}
+                    </option>
+                    {subcategoryGroups.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.items.map((opt) => (
+                          <option key={opt.value} value={opt.label}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </SelectField>
+                ) : (
+                  <div className="input-wrapper">
+                    <span className="input-icon">
+                      <FileText size={18} />
+                    </span>
+                    <input
+                      id="title"
+                      name="title"
+                      type="text"
+                      value={formData.title}
+                      onChange={handleChange}
+                      placeholder={titlePlaceholder}
+                      className={`form-input ${errors.title ? "has-error" : ""}`}
+                      {...invalidProps({
+                        errors,
+                        field: "title",
+                        idPrefix: "staff-e",
+                      })}
+                    />
+                  </div>
+                )}
                 {errors.title && (
                   <p className="error-message" id="staff-e-title">
                     {errors.title}
