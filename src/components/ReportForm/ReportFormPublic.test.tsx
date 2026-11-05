@@ -20,6 +20,7 @@ import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { TrackIdentity } from '../../pages/PublicReport/tracking';
 import { looksLikeTicket } from '../../pages/PublicReport/tracking';
+import { FALLBACK_ATTACHMENT_RULES } from '../../utils/attachmentRules';
 import { ReportForm } from './ReportForm';
 
 vi.mock('../../hooks/useCatalogue', () => ({
@@ -40,6 +41,13 @@ vi.mock('../../api/publicReport', () => ({
       : 'Your report could not be sent. Check your connection and try again.'
   ),
 }));
+
+vi.mock('../../hooks/useAttachmentRules', async () => {
+  const { FALLBACK_ATTACHMENT_RULES } = await import(
+    '../../utils/attachmentRules'
+  );
+  return { useAttachmentRules: () => FALLBACK_ATTACHMENT_RULES };
+});
 
 const DEPARTMENT: Department = {
   id: '7',
@@ -550,7 +558,7 @@ describe('ReportForm part 2', () => {
     );
     expect(screen.getByLabelText('Location')).toHaveAttribute('type', 'text');
     expect(screen.getByLabelText('Description').tagName).toBe('TEXTAREA');
-    expect(screen.getByText('Add photos or files')).toBeInTheDocument();
+    expect(screen.getByLabelText('Photos / Attachments')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^next$/i })).toBeNull();
     expect(
@@ -565,6 +573,45 @@ describe('ReportForm part 2', () => {
     expect(screen.getByLabelText('Location')).toHaveFocus();
   });
 
+  it('checks public attachments against the rules the backend reports', async () => {
+    // applyAccept: false mimics a user choosing "All files" in the picker.
+    const user = userEvent.setup({ applyAccept: false });
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Campus'), {
+      target: { value: '1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
+
+    const picker = screen.getByTestId('file-upload-input');
+    expect(picker).toHaveAttribute('accept', FALLBACK_ATTACHMENT_RULES.accept);
+    expect(screen.getByText(/accepted files:/i)).toHaveTextContent(
+      `${FALLBACK_ATTACHMENT_RULES.max_attachments} files`
+    );
+
+    await user.upload(picker, [
+      new File(['photo'], 'photo.png', { type: 'image/png' }),
+      new File(['MZ'], 'setup.exe', { type: 'application/octet-stream' }),
+    ]);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /"setup\.exe" is not accepted\. Accepted files: JPG, JPEG, PNG, PDF/
+    );
+    expect(screen.getByText('photo.png')).toBeInTheDocument();
+    expect(screen.queryByText('setup.exe')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /remove photo\.png/i }));
+
+    expect(screen.queryByText('photo.png')).toBeNull();
+    expect(screen.queryByTestId('file-upload-list')).toBeNull();
+  });
+
   it('goes back to part 1 with ‹ and the first field ready to type', () => {
     openPartTwo();
 
@@ -574,7 +621,7 @@ describe('ReportForm part 2', () => {
     expect(
       screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
     ).toBeInTheDocument();
-    expect(screen.queryByText('Add photos or files')).toBeNull();
+    expect(screen.queryByLabelText('Photos / Attachments')).toBeNull();
   });
 
   it('carries on with the arrows after a step back, without waiting', () => {

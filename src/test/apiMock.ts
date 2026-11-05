@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import { apiClient } from "../api/client";
+import { FALLBACK_ATTACHMENT_RULES } from "../utils/attachmentRules";
 import type {
   AppInfoDto,
   BinTicketListDto,
@@ -37,6 +38,8 @@ export const FIXTURES = {
     { id: 1, name: "Greenhill Kibuli", location: "Kibuli" },
     { id: 2, name: "Greenhill International", location: "Kansanga" },
   ] as CampusDto[],
+
+  attachmentRules: FALLBACK_ATTACHMENT_RULES,
 
   categories: [
     {
@@ -431,6 +434,7 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url === "/departments/popular/")
       return { data: FIXTURES.popularDepartments };
     if (url === "/campuses/") return { data: FIXTURES.campuses };
+    if (url === "/attachments/rules/") return { data: FIXTURES.attachmentRules };
     if (url === "/faqs/") return { data: FIXTURES.faqs };
     if (url === "/faqs/popular/") return { data: FIXTURES.popularFaqs };
     if (url === "/app-info/") return { data: FIXTURES.appInfo };
