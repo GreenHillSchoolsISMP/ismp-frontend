@@ -10,7 +10,7 @@ import { ReportForm } from "./ReportForm";
 
 /**
  * Both variants must read their subcategories from the very same endpoint and
- * show the same headings, text and order for the same department.
+ * show the same document subcategories and order for the same department.
  */
 
 const ICT: Department = {
@@ -41,7 +41,7 @@ interface ShownOption {
   label: string;
 }
 
-/** The subcategory dropdown as the person sees it, headings and all. */
+/** The subcategory dropdown values and labels as the person sees them. */
 function shownOptions(id: string): ShownOption[] {
   const select = document.getElementById(id) as HTMLSelectElement | null;
   if (!select) throw new Error(`No <select id="${id}"> on the page`);
@@ -79,7 +79,7 @@ describe("Subcategory dropdown parity", () => {
       expect(
         within(
           screen.getByRole("combobox", { name: /^subcategory/i })
-        ).getByRole("option", { name: "Network Outage" })
+        ).getByRole("option", { name: "Campus Outage" })
       ).toBeInTheDocument()
     );
     const staffOptions = shownOptions("subcategory");
@@ -92,18 +92,18 @@ describe("Subcategory dropdown parity", () => {
       expect(
         within(
           screen.getByRole("combobox", { name: /^subcategory/i })
-        ).getByRole("option", { name: "Network Outage" })
+        ).getByRole("option", { name: "Campus Outage" })
       ).toBeInTheDocument()
     );
     const publicOptions = shownOptions("pr-f-subcategory");
 
     expect(publicOptions).toEqual(staffOptions);
     expect(publicOptions).toEqual([
-      { group: "Campus Outage", value: "100", label: "Network Outage" },
+      { group: null, value: "Campus Outage", label: "Campus Outage" },
       {
-        group: "Classroom Tech Failure",
-        value: "101",
-        label: "Projector Failure",
+        group: null,
+        value: "Classroom Tech Failure",
+        label: "Classroom Tech Failure",
       },
     ]);
   });
@@ -114,7 +114,7 @@ describe("Subcategory dropdown parity", () => {
       expect(
         within(
           screen.getByRole("combobox", { name: /^subcategory/i })
-        ).getByRole("option", { name: "Network Outage" })
+        ).getByRole("option", { name: "Campus Outage" })
       ).toBeInTheDocument()
     );
     cleanup();
@@ -126,7 +126,7 @@ describe("Subcategory dropdown parity", () => {
       expect(
         within(
           screen.getByRole("combobox", { name: /^subcategory/i })
-        ).getByRole("option", { name: "Network Outage" })
+        ).getByRole("option", { name: "Campus Outage" })
       ).toBeInTheDocument()
     );
 
