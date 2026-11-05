@@ -7,7 +7,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Shield,
 } from 'lucide-react';
 import type { Department } from '../../data/departments';
 import {
@@ -746,21 +745,17 @@ export function ReportFormPublic({
           </div>
         </div>
 
-        <div className="pr-panel-foot">
-          <span className="pr-reassure">
-            <Shield className="pr-ico" aria-hidden="true" />
-            Only the team handling your report sees it.
-          </span>
-          {/* The arrows lead the way through the parts, so only part 2 sends. */}
-          {part === 2 && (
+        {/* The arrows lead the way through the parts, so only part 2 sends. */}
+        {part === 2 && (
+          <div className="pr-panel-foot">
             <button type="submit" className="pr-btn pr-btn-navy">
               Submit
               <span className="pr-arrow">
                 <ArrowRight className="pr-ico" aria-hidden="true" />
               </span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </form>
 
       {completeOpen && (
