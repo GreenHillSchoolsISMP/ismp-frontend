@@ -377,7 +377,7 @@ export function ReportFormPublic({
   // can start immediately; a validation error from the other part wins.
   useEffect(() => {
     const target =
-      focusAfterRender.current ?? (part === 1 ? 'title' : 'location');
+      focusAfterRender.current ?? (part === 1 ? 'subcategory' : 'location');
     focusAfterRender.current = null;
     document.getElementById(`pr-f-${target}`)?.focus();
   }, [part]);
@@ -622,30 +622,6 @@ export function ReportFormPublic({
           {part === 1 ? (
             <>
               <div className="pr-grid2">
-                <div className="pr-field pr-full">
-                  <label htmlFor="pr-f-title">Incident Title</label>
-                  <SelectField
-                    id="pr-f-title"
-                    value={draft.title}
-                    onChange={(event) => chooseIncidentTitle(event.target.value)}
-                    {...invalidProps({ errors, field: 'title' })}
-                  >
-                    <option value="">
-                      {subcategories.isLoading || incidentTitles.isLoading
-                        ? 'Loading…'
-                        : draft.subcategory
-                          ? 'Select an incident title'
-                          : 'Select a subcategory first'}
-                    </option>
-                    {titleChoices.map((text) => (
-                      <option key={text} value={text}>
-                        {text}
-                      </option>
-                    ))}
-                  </SelectField>
-                  <FieldError errors={errors} field="title" />
-                </div>
-
                 <div className="pr-field">
                   <label htmlFor="pr-f-subcategory">Subcategory</label>
                   <SelectField
@@ -704,6 +680,30 @@ export function ReportFormPublic({
                     </div>
                   )}
                   <FieldError errors={errors} field="campus" />
+                </div>
+
+                <div className="pr-field pr-full">
+                  <label htmlFor="pr-f-title">Incident Title</label>
+                  <SelectField
+                    id="pr-f-title"
+                    value={draft.title}
+                    onChange={(event) => chooseIncidentTitle(event.target.value)}
+                    {...invalidProps({ errors, field: 'title' })}
+                  >
+                    <option value="">
+                      {subcategories.isLoading || incidentTitles.isLoading
+                        ? 'Loading…'
+                        : draft.subcategory
+                          ? 'Select an incident title'
+                          : 'Select a subcategory first'}
+                    </option>
+                    {titleChoices.map((text) => (
+                      <option key={text} value={text}>
+                        {text}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <FieldError errors={errors} field="title" />
                 </div>
               </div>
             </>

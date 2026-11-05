@@ -288,7 +288,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   // can start immediately; a validation error from the other part wins.
   useEffect(() => {
     const target =
-      focusAfterRender.current ?? (part === 1 ? "title" : "location");
+      focusAfterRender.current ??
+      (part === 1 ? (mode === "incident" ? "subcategory" : "title") : "location");
     focusAfterRender.current = null;
     focusStaffField(target);
   }, [part]);
@@ -481,7 +482,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     if (part === 2) return;
     const found = collectErrors(1);
     setErrors(found);
-    const first = firstErrorOn(found, 1);
+    const first = firstErrorOn(found, 1, mode);
     if (first) {
       focusStaffField(first);
       return;
@@ -496,7 +497,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     if (part === 1) {
       const found = collectErrors(1);
       setErrors(found);
-      const first = firstErrorOn(found, 1);
+      const first = firstErrorOn(found, 1, mode);
       if (first) {
         focusStaffField(first);
         return;
@@ -510,7 +511,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     const found = { ...partOne, ...collectErrors(2) };
     setErrors(found);
 
-    const earlierPart = firstErrorOn(partOne, 1);
+    const earlierPart = firstErrorOn(partOne, 1, mode);
     if (earlierPart) {
       focusAfterRender.current = earlierPart;
       goToPart(1);
@@ -590,6 +591,71 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const partOneRecap = [formData.title.trim(), partOneAnswer, campusName]
     .filter(Boolean)
     .join(" · ");
+
+  /** Incident title (a dropdown) or service title (free text). */
+  const titleField = (
+    <>
+              {/* Incident title or service title */}
+              <div className="form-group">
+                <label htmlFor="title" className="form-label">
+                  {copy.titleLabel} <span className="required-asterisk">*</span>
+                </label>
+                {mode === "incident" ? (
+                  <SelectField
+                    id="title"
+                    name="title"
+                    icon={<Layers size={16} />}
+                    value={formData.title}
+                    onChange={handleChange}
+                    {...invalidProps({
+                      errors,
+                      field: "title",
+                      idPrefix: "staff-e",
+                    })}
+                  >
+                    <option value="">
+                      {subcategoriesQuery.isLoading || incidentTitles.isLoading
+                        ? "Loading…"
+                        : formData.subcategory
+                          ? titlePlaceholder
+                          : "Select a subcategory first"}
+                    </option>
+                    {titleChoices.map((text) => (
+                      <option key={text} value={text}>
+                        {text}
+                      </option>
+                    ))}
+                  </SelectField>
+                ) : (
+                  <div className="input-wrapper">
+                    <span className="input-icon">
+                      <FileText size={18} />
+                    </span>
+                    <input
+                      id="title"
+                      name="title"
+                      type="text"
+                      value={formData.title}
+                      onChange={handleChange}
+                      placeholder={titlePlaceholder}
+                      className={`form-input ${errors.title ? "has-error" : ""}`}
+                      {...invalidProps({
+                        errors,
+                        field: "title",
+                        idPrefix: "staff-e",
+                      })}
+                    />
+                  </div>
+                )}
+                {errors.title && (
+                  <p className="error-message" id="staff-e-title">
+                    {errors.title}
+                  </p>
+                )}
+              </div>
+
+    </>
+  );
 
   /* ------------------------------------------------------------------ render */
   return (
@@ -718,64 +784,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
           {part === 1 && (
             <>
-              {/* Incident title or service title */}
-              <div className="form-group">
-                <label htmlFor="title" className="form-label">
-                  {copy.titleLabel} <span className="required-asterisk">*</span>
-                </label>
-                {mode === "incident" ? (
-                  <SelectField
-                    id="title"
-                    name="title"
-                    icon={<Layers size={16} />}
-                    value={formData.title}
-                    onChange={handleChange}
-                    {...invalidProps({
-                      errors,
-                      field: "title",
-                      idPrefix: "staff-e",
-                    })}
-                  >
-                    <option value="">
-                      {subcategoriesQuery.isLoading || incidentTitles.isLoading
-                        ? "Loading…"
-                        : formData.subcategory
-                          ? titlePlaceholder
-                          : "Select a subcategory first"}
-                    </option>
-                    {titleChoices.map((text) => (
-                      <option key={text} value={text}>
-                        {text}
-                      </option>
-                    ))}
-                  </SelectField>
-                ) : (
-                  <div className="input-wrapper">
-                    <span className="input-icon">
-                      <FileText size={18} />
-                    </span>
-                    <input
-                      id="title"
-                      name="title"
-                      type="text"
-                      value={formData.title}
-                      onChange={handleChange}
-                      placeholder={titlePlaceholder}
-                      className={`form-input ${errors.title ? "has-error" : ""}`}
-                      {...invalidProps({
-                        errors,
-                        field: "title",
-                        idPrefix: "staff-e",
-                      })}
-                    />
-                  </div>
-                )}
-                {errors.title && (
-                  <p className="error-message" id="staff-e-title">
-                    {errors.title}
-                  </p>
-                )}
-              </div>
+              {mode === "service" && titleField}
 
               {/* Service (service mode only) */}
               {mode === "service" && (
@@ -896,6 +905,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   </p>
                 )}
               </div>
+
+              {mode === "incident" && titleField}
             </>
           )}
 
