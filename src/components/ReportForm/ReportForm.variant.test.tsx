@@ -80,8 +80,8 @@ describe("ReportForm variants", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Category")).toBeInTheDocument();
     expect(
-      screen.getByText("Only the team handling your report sees it.")
-    ).toBeInTheDocument();
+      screen.queryByText("Only the team handling your report sees it.")
+    ).not.toBeInTheDocument();
   });
 
   it("walks both variants with the same arrows and no part 1 notice", () => {
