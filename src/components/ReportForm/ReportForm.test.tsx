@@ -1226,6 +1226,117 @@ describe("Incident Report Form", () => {
     });
   });
 
+  //  PROGRESS COUNTS ONLY VALID REQUIRED ANSWERS
+  describe("Progress counts only valid required answers", () => {
+    const progress = () =>
+      screen.getByRole("progressbar", { name: /form progress/i });
+
+    /** A future "required by" value the datetime-local input accepts. */
+    function futureLocalTime() {
+      const requested = new Date(Date.now() + 60 * 60 * 1000);
+      return new Date(
+        requested.getTime() - requested.getTimezoneOffset() * 60_000
+      )
+        .toISOString()
+        .slice(0, 16);
+    }
+
+    it("does not count a title that is still too short", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await waitFor(() => expect(campusSelect()).toHaveValue(""));
+
+      await user.type(titleInput(), "B");
+      expect(progress()).toHaveAttribute("aria-valuenow", "0");
+      expect(progress()).toHaveTextContent(/0 of 5 fields complete/i);
+      // The field says why, in the same words the bar counts by.
+      expect(screen.getByText("At least 5 characters")).toBeInTheDocument();
+
+      await user.type(titleInput(), "roken");
+      expect(progress()).toHaveAttribute("aria-valuenow", "20");
+      expect(
+        screen.queryByText("At least 5 characters")
+      ).not.toBeInTheDocument();
+    });
+
+    it("counts the service the service form asks for instead of a subcategory", async () => {
+      const user = userEvent.setup();
+      renderForm({ mode: "service" });
+      await waitFor(() => expect(campusSelect()).toHaveValue(""));
+
+      await chooseCampus(user);
+      await user.type(titleInput(), "New staff ID badge");
+      expect(progress()).toHaveAttribute("aria-valuenow", "40");
+      expect(progress()).toHaveTextContent(/2 of 5 fields complete/i);
+
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: "New ID Badge" })
+        ).toBeInTheDocument()
+      );
+      await user.selectOptions(serviceSelect(), "20");
+
+      // The slot the incident form fills with a subcategory is the service
+      // here, and the form still asks for five details altogether.
+      expect(
+        screen.getByRole("progressbar", { name: /form progress/i })
+      ).toHaveTextContent(/3 of 5 fields complete/i);
+    });
+
+    it("never counts the optional required-by date", async () => {
+      const user = userEvent.setup();
+      renderForm({ mode: "service" });
+
+      await chooseCampus(user);
+      await user.type(titleInput(), "New staff ID badge");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: "New ID Badge" })
+        ).toBeInTheDocument()
+      );
+      await user.selectOptions(serviceSelect(), "20");
+
+      await screen.findByRole("textbox", { name: /^location/i });
+      fireEvent.change(locationInput(), { target: { value: "Room 12" } });
+      expect(progress()).toHaveAttribute("aria-valuenow", "80");
+
+      fireEvent.change(screen.getByLabelText(/required by/i), {
+        target: { value: futureLocalTime() },
+      });
+
+      expect(progress()).toHaveAttribute("aria-valuenow", "80");
+      expect(progress()).toHaveTextContent(/4 of 5 fields complete/i);
+    });
+
+    it("reaches the end only once every required answer in both parts holds", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await chooseCampus(user);
+      await user.type(titleInput(), "Broken projector");
+      await chooseSubcategory(user, "101");
+
+      await screen.findByRole("textbox", { name: /^location/i });
+      expect(progress()).toHaveAttribute("aria-valuenow", "60");
+
+      fireEvent.change(locationInput(), { target: { value: "Room 12" } });
+      expect(progress()).toHaveAttribute("aria-valuenow", "80");
+
+      // A description that is too short leaves the form unfinished.
+      fireEvent.change(descriptionInput(), { target: { value: "On" } });
+      expect(progress()).toHaveAttribute("aria-valuenow", "80");
+      expect(screen.getByText("At least 10 characters")).toBeInTheDocument();
+      expect(screen.queryByTestId("completed-pill")).not.toBeInTheDocument();
+
+      fireEvent.change(descriptionInput(), {
+        target: { value: "The projector will not turn on" },
+      });
+      expect(screen.getByTestId("completed-pill")).toHaveTextContent(
+        /completed/i
+      );
+    });
+  });
+
   describe("Category chip", () => {
     const ICT: Department = {
       id: "1",
