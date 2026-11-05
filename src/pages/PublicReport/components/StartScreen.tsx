@@ -1,5 +1,7 @@
-import { ArrowRight, Check, Clock, EyeOff, Search, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, Clock, Info, Search, ShieldCheck } from 'lucide-react';
 import { READING_IMAGE, WALKING_IMAGE } from '../publicAssets';
+import { AboutSystemPanel } from './AboutSystemPanel';
 
 /** Overlapping photographs shown beside the welcome copy on wide screens. */
 export function PhotoCollage() {
@@ -47,7 +49,30 @@ interface StartScreenProps {
   onTrack: () => void;
 }
 
+/** Id the "About the system" chip points at with aria-controls. */
+const ABOUT_PANEL_ID = 'pr-about-system';
+
 export function StartScreen({ onReport, onTrack }: StartScreenProps) {
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const aboutChipRef = useRef<HTMLButtonElement>(null);
+
+  /** Closes the drop-down and puts the caret back on the chip that opened it. */
+  const closeAbout = useCallback(() => {
+    setAboutOpen(false);
+    aboutChipRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!aboutOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeAbout();
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [aboutOpen, closeAbout]);
+
   return (
     <section className="pr-screen on pr-start" aria-labelledby="pr-start-heading">
       <div className="pr-start-copy">
@@ -82,12 +107,19 @@ export function StartScreen({ onReport, onTrack }: StartScreenProps) {
             </span>
             No account needed
           </span>
-          <span className="pr-chip">
+          <button
+            type="button"
+            ref={aboutChipRef}
+            className="pr-chip pr-chip-btn"
+            aria-expanded={aboutOpen}
+            aria-controls={ABOUT_PANEL_ID}
+            onClick={() => setAboutOpen((open) => !open)}
+          >
             <span className="pr-chip-dot">
-              <EyeOff className="pr-ico" aria-hidden="true" />
+              <Info className="pr-ico" aria-hidden="true" />
             </span>
-            Anonymous option for sensitive reports
-          </span>
+            About the system
+          </button>
           <span className="pr-chip">
             <span className="pr-chip-dot">
               <Clock className="pr-ico" aria-hidden="true" />
@@ -95,6 +127,8 @@ export function StartScreen({ onReport, onTrack }: StartScreenProps) {
             Takes a few minutes
           </span>
         </div>
+
+        <AboutSystemPanel id={ABOUT_PANEL_ID} open={aboutOpen} />
       </div>
 
       <PhotoCollage />

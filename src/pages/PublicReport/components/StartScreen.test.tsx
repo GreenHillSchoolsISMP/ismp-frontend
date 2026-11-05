@@ -58,14 +58,77 @@ describe('StartScreen', () => {
     expect(onReport).not.toHaveBeenCalled();
   });
 
-  it('lists the reassurance chips', () => {
+  it('lists the reassurance chips and the drop-down chip', () => {
     const { container } = renderStartScreen();
     const chips = container.querySelectorAll('.pr-chip');
 
     expect(chips).toHaveLength(3);
     expect(chips[0]).toHaveTextContent('No account needed');
-    expect(chips[1]).toHaveTextContent('Anonymous option for sensitive reports');
+    expect(chips[1]).toHaveTextContent('About the system');
     expect(chips[2]).toHaveTextContent('Takes a few minutes');
+  });
+
+  it('opens "About the system" in place, below the chips', async () => {
+    const user = userEvent.setup();
+    const { container } = renderStartScreen();
+    const chip = screen.getByRole('button', { name: /About the system/ });
+    const panel = document.getElementById('pr-about-system') as HTMLElement;
+
+    expect(chip).toHaveAttribute('aria-controls', 'pr-about-system');
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).toHaveAttribute('aria-hidden', 'true');
+    expect(panel).toHaveAttribute('inert');
+    expect(screen.queryByRole('button', { name: 'How it works' })).toBeNull();
+
+    await user.click(chip);
+
+    expect(chip).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).toHaveClass('open');
+    expect(panel).not.toHaveAttribute('inert');
+    expect(container.querySelector('.pr-chips + .pr-drop')).toBe(panel);
+    expect(screen.getByRole('button', { name: 'How it works' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+  });
+
+  it('closes "About the system" from the chip again', async () => {
+    const user = userEvent.setup();
+    renderStartScreen();
+    const chip = screen.getByRole('button', { name: /About the system/ });
+
+    await user.click(chip);
+    await user.click(chip);
+
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'How it works' })).toBeNull();
+  });
+
+  it('closes "About the system" with Escape and returns the caret to the chip', async () => {
+    const user = userEvent.setup();
+    renderStartScreen();
+    const chip = screen.getByRole('button', { name: /About the system/ });
+
+    await user.click(chip);
+    await user.click(screen.getByRole('button', { name: 'Your privacy' }));
+    await user.keyboard('{Escape}');
+
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+    expect(chip).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Your privacy' })).toBeNull();
+  });
+
+  it('opens and closes "About the system" from the keyboard', async () => {
+    const user = userEvent.setup();
+    renderStartScreen();
+    const chip = screen.getByRole('button', { name: /About the system/ });
+
+    chip.focus();
+    await user.keyboard('{Enter}');
+    expect(chip).toHaveAttribute('aria-expanded', 'true');
+
+    await user.keyboard(' ');
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
   });
 });
 

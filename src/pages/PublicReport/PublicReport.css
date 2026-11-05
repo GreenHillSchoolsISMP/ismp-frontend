@@ -199,6 +199,14 @@
   flex: 1 1 560px;
   max-width: 640px;
   min-width: 0;
+  /* An open drop-down can outgrow a short screen; it scrolls inside the copy
+     column instead of pushing the start screen past the fixed shell. */
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  /* Room for focus rings on the first and last line. */
+  padding-block: 2px;
 }
 
 .pr-eyebrow {
@@ -353,6 +361,78 @@
 .pr-chip-dot .pr-ico {
   width: 15px;
   height: 15px;
+}
+
+/* A chip that opens a drop-down: same shape and colours, now clickable. */
+.pr-chip-btn {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pr-chip-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+/* ---------- Start screen drop-downs ----------
+   Opened in place under the chips. The grid row animates from 0fr to 1fr so
+   the page keeps its layout and nothing jumps while it opens. */
+.pr-drop {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.22s ease,
+    margin-top 0.22s ease,
+    opacity 0.18s ease,
+    visibility 0s linear 0.22s;
+}
+
+.pr-drop.open {
+  grid-template-rows: 1fr;
+  margin-top: 18px;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.22s ease,
+    margin-top 0.22s ease,
+    opacity 0.18s ease,
+    visibility 0s;
+}
+
+.pr-drop-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pr-drop-card {
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-card);
+  background: rgba(8, 17, 42, 0.42);
+}
+
+.pr-drop-card .pr-acc:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 540px) {
+  .pr-drop-card {
+    padding: 2px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-drop,
+  .pr-drop.open {
+    transition: none;
+  }
 }
 
 /* ---------- Photo collage (wide screens) ---------- */
