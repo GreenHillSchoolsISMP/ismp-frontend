@@ -662,7 +662,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
           {part === 1 && (
             <>
-              {/* Incident category or service title */}
+              {/* Incident title or service title */}
               <div className="form-group">
                 <label htmlFor="title" className="form-label">
                   {copy.titleLabel} <span className="required-asterisk">*</span>

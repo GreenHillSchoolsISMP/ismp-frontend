@@ -76,7 +76,7 @@ const EMPTY_DRAFT: Draft = {
 };
 
 const EDITOR_LABELS: Record<Editor['kind'], string> = {
-  'incident-category': 'incident category',
+  'incident-category': 'incident title',
   subcategory: 'subcategory',
   'service-category': 'service category',
   service: 'service',
@@ -411,7 +411,7 @@ export const AdminCatalogue: React.FC = () => {
                 onClick={openCreateCategory}
                 disabled={!activeDepartmentId}
               >
-                New incident category
+                New incident title
               </button>
             </div>
 
@@ -423,7 +423,7 @@ export const AdminCatalogue: React.FC = () => {
               </p>
             ) : categories.length === 0 ? (
               <p className="catalogue-muted">
-                No incident categories yet. Add the first one.
+                No incident titles yet. Add the first one.
               </p>
             ) : (
               <ul className="catalogue-list">
