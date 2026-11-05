@@ -42,7 +42,7 @@ const subcategorySelect = () =>
 const serviceSelect = () => screen.getByRole("combobox", { name: /^service/i });
 const campusSelect = () => screen.getByRole("combobox", { name: /^campus/i });
 const titleInput = () =>
-  screen.queryByRole("combobox", { name: /^incident category/i }) ??
+  screen.queryByRole("combobox", { name: /^incident title/i }) ??
   screen.getByRole("textbox", { name: /^service title/i });
 const setTitle = async (
   user: ReturnType<typeof userEvent.setup>,
@@ -223,7 +223,7 @@ describe("Incident Report Form", () => {
       expect(titleOptions.map((option) => option.textContent)).toEqual(
         subcategoryOptions.map((option) => option.textContent)
       );
-      expect(titleInput()).toHaveAccessibleName(/incident category/i);
+      expect(titleInput()).toHaveAccessibleName(/incident title/i);
     });
 
     it("uses the generic prompt in the description placeholder for ICT", async () => {
@@ -315,7 +315,7 @@ describe("Incident Report Form", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText(/incident category is required/i)
+          screen.getByText(/incident title is required/i)
         ).toBeInTheDocument();
         expect(
           screen.getByText(/please select a subcategory/i)
@@ -457,12 +457,12 @@ describe("Incident Report Form", () => {
       await chooseCampus(user);
       await user.click(nextPartButton());
 
-      const title = await screen.findByLabelText(/incident category/i);
+      const title = await screen.findByLabelText(/incident title/i);
       expect(title).toHaveAttribute("aria-invalid", "true");
       const messageId = title.getAttribute("aria-describedby");
       expect(messageId).toBe("staff-e-title");
       expect(document.getElementById(messageId!)).toHaveTextContent(
-        /incident category is required/i
+        /incident title is required/i
       );
 
       // A field that is still fine stays out of the error state.
@@ -1012,7 +1012,7 @@ describe("Incident Report Form", () => {
       await user.click(nextPartButton());
 
       expect(
-        await screen.findByText(/incident category is required/i)
+        await screen.findByText(/incident title is required/i)
       ).toBeInTheDocument();
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
       expect(handleSubmit).not.toHaveBeenCalled();
@@ -1042,7 +1042,7 @@ describe("Incident Report Form", () => {
       // Reaching for "›" anyway points at what is still missing.
       await user.click(nextPartButton());
       expect(
-        await screen.findByText(/incident category is required/i)
+        await screen.findByText(/incident title is required/i)
       ).toBeInTheDocument();
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
 
@@ -1407,7 +1407,7 @@ describe("Report form dropdowns", () => {
 
     const [title, subcategory, campus] = expectSharedSelects(3);
     expect(title).toBe(titleInput());
-    expect(title).toHaveAccessibleName(/^incident category/i);
+    expect(title).toHaveAccessibleName(/^incident title/i);
     expect(subcategory).toBe(subcategorySelect());
     expect(campus).toBe(campusSelect());
     expect(subcategorySelect()).toHaveAccessibleName(/^subcategory/i);
