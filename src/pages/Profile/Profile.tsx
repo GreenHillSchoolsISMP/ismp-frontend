@@ -25,32 +25,10 @@ import { BottomNav } from '../../components/BottomNav';
 import { useUser } from '../../context/UserContext';
 import { dtoToProfile } from '../../context/UserContext';
 import type { UserProfile } from '../../context/UserContext';
-import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
 import { useTickets } from '../../context/AppDataContext';
 import './Profile.css';
 
-/** Mirrors `UserProfile.ROLE_CHOICES` in the ISMP backend. */
-const ROLE_OPTIONS = [
-  'Staff',
-  'Teacher',
-  'Student',
-  'Parent',
-  'Administrator',
-  'Campus Action Officer',
-  'Department Supervisor',
-  'Department Head',
-];
-
 type FieldErrors = Partial<Record<keyof UserProfile, string>>;
-
-/**
- * A select must show the backend value even when the catalogue does not list it,
- * and nothing at all when the backend has no value.
- */
-function withCurrentValue(options: string[], value: string): string[] {
-  if (!value || options.includes(value)) return options;
-  return [value, ...options];
-}
 
 /** `2026-10-12T09:30:00Z` → `12 Oct 2026, 09:30`. */
 function formatMoment(value: string | null | undefined): string {
@@ -97,17 +75,6 @@ export const Profile: React.FC = () => {
     revokeSession,
   } = useUser();
   const { tickets } = useTickets();
-  const { campuses } = useCampuses({ allowFallback: false });
-  const { departments } = useDepartments({ allowFallback: false });
-
-  const campusOptions = useMemo(
-    () => campuses.map((campus) => campus.name),
-    [campuses]
-  );
-  const departmentOptions = useMemo(
-    () => departments.map((department) => department.name),
-    [departments]
-  );
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<UserProfile>(profile);
@@ -160,7 +127,7 @@ export const Profile: React.FC = () => {
   };
 
   const handleChange = (
-    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = event.target;
     setDraft((prev) => ({ ...prev, [name]: value }));
@@ -441,65 +408,46 @@ export const Profile: React.FC = () => {
             <div className="profile-row">
               <div className="profile-field">
                 <label htmlFor="campus">Campus</label>
-                <select
-                  id="campus"
-                  name="campus"
-                  value={draft.campus}
-                  onChange={handleChange}
-                  disabled={!editing}
-                  className={`profile-select ${errors.campus ? 'has-error' : ''}`}
-                >
-                  {draft.campus === '' && <option value="">Not provided</option>}
-                  {withCurrentValue(campusOptions, draft.campus).map((campus) => (
-                    <option key={campus} value={campus}>
-                      {campus}
-                    </option>
-                  ))}
-                </select>
-                {errors.campus && <p className="error-message">{errors.campus}</p>}
+                {/* Set by an administrator, so it is shown read-only. */}
+                <div className="profile-input profile-input--locked">
+                  <input
+                    id="campus"
+                    name="campus"
+                    value={draft.campus}
+                    readOnly
+                    aria-readonly="true"
+                    placeholder="Not provided"
+                  />
+                </div>
               </div>
 
               <div className="profile-field">
                 <label htmlFor="department">Department</label>
-                <select
-                  id="department"
-                  name="department"
-                  value={draft.department}
-                  onChange={handleChange}
-                  disabled={!editing}
-                  className="profile-select"
-                >
-                  {draft.department === '' && (
-                    <option value="">Not provided</option>
-                  )}
-                  {withCurrentValue(departmentOptions, draft.department).map(
-                    (department) => (
-                      <option key={department} value={department}>
-                        {department}
-                      </option>
-                    )
-                  )}
-                </select>
+                <div className="profile-input profile-input--locked">
+                  <input
+                    id="department"
+                    name="department"
+                    value={draft.department}
+                    readOnly
+                    aria-readonly="true"
+                    placeholder="Not provided"
+                  />
+                </div>
               </div>
             </div>
 
             <div className="profile-field">
               <label htmlFor="role">Role</label>
-              <select
-                id="role"
-                name="role"
-                value={draft.role}
-                onChange={handleChange}
-                disabled={!editing}
-                className="profile-select"
-              >
-                {draft.role === '' && <option value="">Not provided</option>}
-                {withCurrentValue(ROLE_OPTIONS, draft.role).map((role) => (
-                  <option key={role} value={role}>
-                    {role}
-                  </option>
-                ))}
-              </select>
+              <div className="profile-input profile-input--locked">
+                <input
+                  id="role"
+                  name="role"
+                  value={draft.role}
+                  readOnly
+                  aria-readonly="true"
+                  placeholder="Not provided"
+                />
+              </div>
             </div>
 
             <div className="profile-field">

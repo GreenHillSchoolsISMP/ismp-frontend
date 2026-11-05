@@ -247,12 +247,21 @@
   color: var(--text-faint);
 }
 
+/* Campus, department and role are set by an administrator: shown, not editable. */
+.profile-input--locked {
+  cursor: default;
+}
+
+.profile-input--locked input {
+  color: var(--text-2);
+  cursor: default;
+}
+
 .profile-input__prefix {
   font-size: 14px;
   font-weight: 600;
 }
 
-.profile-field select.profile-select,
 .profile-field textarea {
   width: 100%;
   font-family: inherit;
@@ -265,13 +274,11 @@
   outline: none;
 }
 
-.profile-field select.profile-select:focus,
 .profile-field textarea:focus {
   border-color: var(--ring);
   box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
-.profile-field select.profile-select:disabled,
 .profile-field textarea:disabled {
   color: var(--text-2);
   cursor: not-allowed;
@@ -282,8 +289,7 @@
   line-height: 1.5;
 }
 
-.profile-input input.has-error,
-.profile-select.has-error {
+.profile-input input.has-error {
   color: var(--danger);
 }
 

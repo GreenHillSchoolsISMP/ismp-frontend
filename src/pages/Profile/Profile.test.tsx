@@ -102,6 +102,32 @@ describe('Profile — signed-in user', () => {
     expect(screen.getByLabelText('About')).toHaveValue('Handles admissions.');
   });
 
+  it('shows campus, department and role read-only, with no dropdown', async () => {
+    installApiMock({ profile: BACKEND_PROFILE });
+
+    renderProfile();
+
+    expect(
+      await screen.findByDisplayValue('Handles admissions.')
+    ).toBeInTheDocument();
+
+    for (const [label, value] of [
+      ['Campus', 'Greenhill International'],
+      ['Department', 'ICT'],
+      ['Role', 'Teacher'],
+    ] as const) {
+      expect(screen.queryByRole('combobox', { name: label })).toBeNull();
+      const field = screen.getByLabelText(label);
+      expect(field.tagName).toBe('INPUT');
+      expect(field).toHaveValue(value);
+      expect(field).toHaveAttribute('readonly');
+      expect(field).toHaveAttribute('aria-readonly', 'true');
+    }
+
+    // Nothing on the form is a dropdown any more.
+    expect(document.querySelectorAll('select')).toHaveLength(0);
+  });
+
   it('never falls back to the old hard-coded placeholder details', async () => {
     installApiMock({ profile: BACKEND_PROFILE });
 
@@ -145,8 +171,12 @@ describe('Profile — signed-in user', () => {
     expect(about).toHaveValue('Handles admissions.');
 
     // No value from the backend means no value on the page, never the first
-    // catalogue entry.
+    // catalogue entry, and it keeps its placeholder.
     expect(screen.getByLabelText('Campus')).toHaveValue('');
+    expect(screen.getByLabelText('Campus')).toHaveAttribute(
+      'placeholder',
+      'Not provided'
+    );
     expect(screen.getByLabelText('Department')).toHaveValue('');
   });
 
