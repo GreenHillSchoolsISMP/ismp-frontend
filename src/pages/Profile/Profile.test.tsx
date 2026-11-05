@@ -128,6 +128,22 @@ describe('Profile — signed-in user', () => {
     expect(document.querySelectorAll('select')).toHaveLength(0);
   });
 
+  it('no longer shows the Active devices card', async () => {
+    installApiMock({ profile: BACKEND_PROFILE });
+
+    renderProfile();
+
+    expect(
+      await screen.findByDisplayValue('Handles admissions.')
+    ).toBeInTheDocument();
+
+    expect(screen.queryByText('Active devices')).toBeNull();
+    expect(document.querySelector('.profile-sessions')).toBeNull();
+    expect(document.querySelector('.profile-devices')).toBeNull();
+    // The rest of the profile is still there.
+    expect(screen.getByLabelText('Full name')).toHaveValue('Amina Nakato');
+  });
+
   it('never falls back to the old hard-coded placeholder details', async () => {
     installApiMock({ profile: BACKEND_PROFILE });
 

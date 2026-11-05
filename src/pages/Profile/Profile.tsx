@@ -1,6 +1,5 @@
 import React, {
   ChangeEvent,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -11,7 +10,6 @@ import {
   Building2,
   Camera,
   CheckCircle2,
-  Laptop,
   LogIn,
   Mail,
   Phone,
@@ -30,20 +28,6 @@ import './Profile.css';
 
 type FieldErrors = Partial<Record<keyof UserProfile, string>>;
 
-/** `2026-10-12T09:30:00Z` → `12 Oct 2026, 09:30`. */
-function formatMoment(value: string | null | undefined): string {
-  if (!value) return 'Not recorded yet';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return 'Not recorded yet';
-  return parsed.toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 function validate(profile: UserProfile): FieldErrors {
   const next: FieldErrors = {};
   if (!profile.fullName.trim()) next.fullName = 'Full name is required';
@@ -57,7 +41,6 @@ export const Profile: React.FC = () => {
   const {
     profile,
     dto,
-    sessions,
     isLoading,
     isSaving,
     syncError,
@@ -72,7 +55,6 @@ export const Profile: React.FC = () => {
     replaceProfile,
     saveProfile,
     signIn,
-    revokeSession,
   } = useUser();
   const { tickets } = useTickets();
 
@@ -80,7 +62,6 @@ export const Profile: React.FC = () => {
   const [draft, setDraft] = useState<UserProfile>(profile);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saved, setSaved] = useState(false);
-  const [sessionError, setSessionError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   // Keep the editable draft in step with the backend-backed profile. The
@@ -152,15 +133,6 @@ export const Profile: React.FC = () => {
       setSaved(true);
     });
   };
-
-  const handleRevoke = useCallback(
-    async (id: number) => {
-      setSessionError(null);
-      const ok = await revokeSession(id);
-      if (!ok) setSessionError('Could not sign that device out.');
-    },
-    [revokeSession]
-  );
 
   const handleAvatar = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -470,55 +442,6 @@ export const Profile: React.FC = () => {
               {syncError}
             </p>
           )}
-
-          {/* Devices the account is signed in on. */}
-          <section className="profile-form profile-sessions">
-            <div className="profile-form__head">
-              <h2>
-                <Laptop size={16} aria-hidden="true" /> Active devices
-              </h2>
-            </div>
-
-            {sessionError && (
-              <p className="error-message" role="alert">
-                {sessionError}
-              </p>
-            )}
-
-            <ul className="profile-devices" aria-busy={isLoading}>
-              {sessions.length === 0 && (
-                <li className="profile-device profile-device--empty">
-                  {isLoading
-                    ? 'Reading your signed-in devices…'
-                    : 'No other devices are signed in.'}
-                </li>
-              )}
-              {sessions.map((session) => (
-                <li key={session.id} className="profile-device">
-                  <span className="profile-device__icon" aria-hidden="true">
-                    <Laptop size={16} />
-                  </span>
-                  <span className="profile-device__meta">
-                    <span className="profile-device__name">{session.device}</span>
-                    <span className="profile-device__network">
-                      {session.network} · {formatMoment(session.last_active)}
-                    </span>
-                  </span>
-                  {session.is_current ? (
-                    <span className="profile-device__badge">This device</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-ghost profile-device__revoke"
-                      onClick={() => void handleRevoke(session.id)}
-                    >
-                      Sign out
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
         </>
       )}
 
