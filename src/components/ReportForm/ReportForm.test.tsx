@@ -50,17 +50,14 @@ const setTitle = async (
 ) => {
   const field = titleInput();
   if (field instanceof HTMLSelectElement) {
-    const option =
-      title === "Network Outage" ? "Network Outage" : "Projector Failure";
     await waitFor(() =>
-      expect(
-        within(field).getByRole("option", { name: option })
-      ).toBeInTheDocument()
+      expect(Array.from(field.options).some((option) => option.value)).toBe(true)
     );
-    await user.selectOptions(
-      field,
-      option
+    const option = Array.from(field.options).find(
+      (candidate) => candidate.value
     );
+    if (!option) throw new Error("No incident title option is available");
+    await user.selectOptions(field, option.value);
     return;
   }
   await user.type(field, title);
@@ -71,12 +68,21 @@ const descriptionInput = () =>
   screen.getByRole("textbox", { name: /^description/i });
 
 /**
- * Subcategories the API fixture exposes for the department, keyed by the
- * category id the form must derive from the chosen row.
+ * Subcategories the API fixture exposes for the department, keyed by their id.
+ * The parent category is the department; each row's own name is shown.
  */
-const SUBCATEGORY_NAMES: Record<string, string> = {
-  "100": "Network Outage",
-  "101": "Projector Failure",
+const INCIDENT_CATEGORIES: Record<string, string> = {
+  "100": "Campus Outage",
+  "101": "Classroom Tech Failure",
+  "102": "Critical Utility Breakdown",
+};
+const INCIDENT_TITLES: Record<string, string> = {
+  "100":
+    "Entire campus internet down, core switch failure, SIS/ERP down during exams/billing",
+  "101":
+    "Smartboard, projector, or teacher PC offline during scheduled classes",
+  "102":
+    "Total power outage, burst pipe flooding classrooms/labs, sewage backup",
 };
 
 /** Picks a subcategory once the department catalogue has loaded. */
@@ -87,10 +93,11 @@ async function chooseSubcategory(
   await waitFor(() =>
     expect(
       within(subcategorySelect()).getByRole("option", {
-        name: SUBCATEGORY_NAMES[subcategoryId],
+        name: INCIDENT_CATEGORIES[subcategoryId],
       })
     ).toBeInTheDocument()
   );
+  // The option's value is the backend subcategory id.
   await user.selectOptions(subcategorySelect(), subcategoryId);
 }
 
@@ -122,9 +129,9 @@ async function answerPartOne(
   user: ReturnType<typeof userEvent.setup>,
   title = "Broken projector"
 ) {
+  await chooseSubcategory(user, "101");
   await chooseCampus(user);
   await setTitle(user, title);
-  await chooseSubcategory(user, "101");
 }
 
 /** Answers the required part-2 fields. */
@@ -161,13 +168,13 @@ describe("Incident Report Form", () => {
       await waitFor(() => {
         expect(
           within(subcategorySelect()).getByRole("option", {
-            name: "Network Outage",
+            name: "Campus Outage",
           })
         ).toBeInTheDocument();
       });
       expect(
         within(subcategorySelect()).getByRole("option", {
-          name: "Projector Failure",
+          name: "Classroom Tech Failure",
         })
       ).toBeInTheDocument();
     });
@@ -183,24 +190,25 @@ describe("Incident Report Form", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("groups the subcategories under the category they belong to", async () => {
+    it("lists the document subcategories for the selected department", async () => {
       renderForm();
 
-      await waitFor(() =>
+      await waitFor(() => {
         expect(
-          within(subcategorySelect()).getByRole("group", {
+          within(subcategorySelect()).getByRole("option", {
+            name: "Campus Outage",
+          })
+        ).toBeInTheDocument();
+        expect(
+          within(subcategorySelect()).getByRole("option", {
             name: "Classroom Tech Failure",
           })
-        ).toBeInTheDocument()
-      );
-      expect(
-        within(subcategorySelect()).getByRole("group", {
-          name: "Campus Outage",
-        })
-      ).toBeInTheDocument();
+        ).toBeInTheDocument();
+      });
     });
 
-    it("uses the subcategory options for the incident title dropdown", async () => {
+    it("changes incident title options to match the selected subcategory", async () => {
+      const user = userEvent.setup();
       renderForm({
         department: {
           id: "1",
@@ -216,14 +224,63 @@ describe("Incident Report Form", () => {
         },
       });
 
-      const titleOptions = within(titleInput()).getAllByRole("option");
-      const subcategoryOptions = within(subcategorySelect()).getAllByRole(
-        "option"
-      );
-      expect(titleOptions.map((option) => option.textContent)).toEqual(
-        subcategoryOptions.map((option) => option.textContent)
-      );
+      // Not disabled: until a subcategory is chosen it only offers the prompt.
+      expect(titleInput()).toBeEnabled();
+      expect(within(titleInput()).getAllByRole("option")).toHaveLength(1);
+      await chooseSubcategory(user, "100");
+      expect(titleInput()).toHaveValue("");
+      expect(
+        within(titleInput()).getByRole("option", {
+          name: INCIDENT_TITLES["100"],
+        })
+      ).toBeInTheDocument();
+      await chooseSubcategory(user, "101");
+      expect(
+        within(titleInput()).getByRole("option", {
+          name: INCIDENT_TITLES["101"],
+        })
+      ).toBeInTheDocument();
+      expect(
+        within(titleInput()).queryByRole("option", {
+          name: INCIDENT_TITLES["100"],
+        })
+      ).not.toBeInTheDocument();
       expect(titleInput()).toHaveAccessibleName(/incident title/i);
+    });
+
+    it("offers the incident titles the backend returns for the chosen subcategory", async () => {
+      vi.restoreAllMocks();
+      installApiMock({
+        incidentTitleOptions: {
+          "100": [
+            { id: 1, title: "Entire campus internet down" },
+            { id: 2, title: "Core switch failure" },
+          ],
+        },
+      });
+      const user = userEvent.setup();
+      renderForm();
+
+      await chooseSubcategory(user, "100");
+
+      const title = titleInput();
+      await waitFor(() =>
+        expect(
+          within(title).getByRole("option", { name: "Core switch failure" })
+        ).toBeInTheDocument()
+      );
+      expect(
+        within(title).getByRole("option", {
+          name: "Entire campus internet down",
+        })
+      ).toBeInTheDocument();
+      // The backend's titles replace the bundled one.
+      expect(
+        within(title).queryByRole("option", { name: INCIDENT_TITLES["100"] })
+      ).not.toBeInTheDocument();
+
+      await user.selectOptions(title, "Core switch failure");
+      expect(title).toHaveValue("Core switch failure");
     });
 
     it("uses the generic prompt in the description placeholder for ICT", async () => {
@@ -273,7 +330,10 @@ describe("Incident Report Form", () => {
         },
       });
 
-      await answerPartOne(user);
+      await chooseSubcategory(user, "102");
+      await chooseCampus(user);
+      await setTitle(user, INCIDENT_TITLES["102"]);
+      await user.click(nextPartButton());
       await user.click(nextPartButton());
 
       expect(descriptionInput()).toHaveAttribute(
@@ -345,8 +405,8 @@ describe("Incident Report Form", () => {
       renderForm({ onSubmit: handleSubmit });
 
       await chooseCampus(user);
-      await setTitle(user, "Bullying in hallway");
       await chooseSubcategory(user, "101");
+      await setTitle(user, "Bullying in hallway");
       await user.click(nextPartButton());
 
       await user.type(locationInput(), "Hallway B");
@@ -361,9 +421,9 @@ describe("Incident Report Form", () => {
         expect(handleSubmit).toHaveBeenCalledTimes(1);
         expect(handleSubmit).toHaveBeenCalledWith(
           expect.objectContaining({
-            title: "Projector Failure",
+            title: INCIDENT_TITLES["101"],
             // Derived from the subcategory the user picked.
-            category: "11",
+            category: "10",
             subcategory: "101",
             campus: "1",
             location: "Hallway B",
@@ -432,15 +492,16 @@ describe("Incident Report Form", () => {
 
       renderForm({ onSubmit: handleSubmit });
 
-      // Filling in only some of the required fields
-      await setTitle(user, "Playground fight");
+      // Selecting a category enables its title list, but the title is still
+      // required before part 1 can be completed.
+      await chooseSubcategory(user, "101");
 
       await user.click(nextPartButton());
 
       // Part 1 is still incomplete, so the form refuses to move on and there
       // is nothing to submit yet.
       expect(
-        await screen.findByText(/please select a subcategory/i)
+        await screen.findByText(/incident title is required/i)
       ).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: /submit incident/i })
@@ -470,7 +531,8 @@ describe("Incident Report Form", () => {
         "aria-invalid"
       );
 
-      await user.selectOptions(title, "Network Outage");
+      await chooseSubcategory(user, "100");
+      await setTitle(user, "Network Outage");
       expect(title).not.toHaveAttribute("aria-invalid");
     });
 
@@ -637,13 +699,17 @@ describe("Incident Report Form", () => {
       );
 
       expect(screen.getByTestId("file-upload-list")).toBeInTheDocument();
+      // A success message confirms the evidence is attached.
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "1 file attached successfully"
+      );
 
       await user.click(
         screen.getByRole("button", { name: /remove photo\.png/i })
       );
 
       expect(screen.queryByTestId("file-upload-list")).not.toBeInTheDocument();
-      expect(screen.queryByText(/file\(s\) selected/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/attached successfully/i)).not.toBeInTheDocument();
     });
 
     it("does not submit the form when a remove button is clicked", async () => {
@@ -849,17 +915,16 @@ describe("Incident Report Form", () => {
       // The campus placeholder is empty until the person chooses a campus.
       expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
-      // The title slot is empty until a category is selected.
-      await user.selectOptions(titleInput(), "");
+      expect(titleInput()).toBeEnabled();
+      expect(within(titleInput()).getAllByRole("option")).toHaveLength(1);
       expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
-      await setTitle(user, "Broken projector");
+      await chooseCampus(user);
       expect(progress()).toHaveAttribute("aria-valuenow", "20");
 
-      await chooseCampus(user);
-      expect(progress()).toHaveAttribute("aria-valuenow", "40");
-
       await chooseSubcategory(user, "101");
+      expect(progress()).toHaveAttribute("aria-valuenow", "40");
+      await setTitle(user, "Broken projector");
       expect(progress()).toHaveAttribute("aria-valuenow", "60");
 
       await screen.findByRole("textbox", { name: /^location/i });
@@ -912,10 +977,9 @@ describe("Incident Report Form", () => {
 
       await chooseCampus(user);
       expect(progress()).toHaveAttribute("aria-valuenow", "20");
-      await setTitle(user, "Broken projector");
-      expect(progress()).toHaveAttribute("aria-valuenow", "40");
-
       await chooseSubcategory(user, "101");
+      expect(progress()).toHaveAttribute("aria-valuenow", "40");
+      await setTitle(user, "Broken projector");
       expect(progress()).toHaveAttribute("aria-valuenow", "60");
       expect(progress()).toHaveTextContent(/3 of 5 fields complete/i);
     });
@@ -923,10 +987,9 @@ describe("Incident Report Form", () => {
     it("moves on a moment after the last dropdown is answered", async () => {
       const user = userEvent.setup();
       renderForm();
-      await chooseCampus(user);
+      await chooseSubcategory(user, "101");
       await setTitle(user, "Broken projector");
-
-      await user.selectOptions(subcategorySelect(), "101");
+      await chooseCampus(user);
       const answered = Date.now();
 
       expect(
@@ -950,8 +1013,10 @@ describe("Incident Report Form", () => {
       // Without a title there is nothing to move on to yet.
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
 
-      await setTitle(user, "Broken projector");
       const answered = Date.now();
+      fireEvent.change(titleInput(), {
+        target: { value: INCIDENT_TITLES["101"] },
+      });
 
       const location = await screen.findByRole(
         "textbox",
@@ -997,7 +1062,7 @@ describe("Incident Report Form", () => {
       await user.click(prevPartButton());
 
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
-      expect(titleInput()).toHaveValue("Projector Failure");
+      expect(titleInput()).toHaveValue(INCIDENT_TITLES["101"]);
       expect(subcategorySelect()).toHaveValue("101");
     });
 
@@ -1044,6 +1109,8 @@ describe("Incident Report Form", () => {
       expect(
         await screen.findByText(/incident title is required/i)
       ).toBeInTheDocument();
+      // The subcategory is the first field to answer, so it takes the focus.
+      expect(subcategorySelect()).toHaveFocus();
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
 
       // /reported/ is written straight into the fields so the answers land in
@@ -1052,14 +1119,16 @@ describe("Incident Report Form", () => {
       await waitFor(() =>
         expect(
           within(subcategorySelect()).getByRole("option", {
-            name: SUBCATEGORY_NAMES["101"],
+            name: INCIDENT_CATEGORIES["101"],
           })
         ).toBeInTheDocument()
       );
-      fireEvent.change(titleInput(), {
-        target: { value: "Projector Failure" },
+      fireEvent.change(subcategorySelect(), {
+        target: { value: "101" },
       });
-      fireEvent.change(subcategorySelect(), { target: { value: "101" } });
+      fireEvent.change(titleInput(), {
+        target: { value: INCIDENT_TITLES["101"] },
+      });
       expect(nextPartButton()).not.toHaveAttribute("aria-disabled");
 
       await user.click(nextPartButton());
@@ -1069,7 +1138,7 @@ describe("Incident Report Form", () => {
       await user.click(prevPartButton());
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
       expect(prevPartButton()).toBeDisabled();
-      expect(titleInput()).toHaveValue("Projector Failure");
+      expect(titleInput()).toHaveValue(INCIDENT_TITLES["101"]);
     });
 
     it("moves to part 2 by itself once part 1 is answered and left alone", async () => {
@@ -1122,7 +1191,7 @@ describe("Incident Report Form", () => {
       await user.click(nextPartButton());
 
       expect(screen.getByTestId("part-one-summary")).toHaveTextContent(
-        "Part 1: Projector Failure · Projector Failure · Greenhill Kibuli"
+        `Part 1: ${INCIDENT_TITLES["101"]} · Classroom Tech Failure · Greenhill Kibuli`
       );
     });
 
@@ -1191,13 +1260,14 @@ describe("Incident Report Form", () => {
         .slice(0, 16);
     }
 
-    it("counts a selected incident title as a complete field", async () => {
+    it("counts the incident subcategory and title as complete fields", async () => {
       const user = userEvent.setup();
       renderForm();
       await waitFor(() => expect(campusSelect()).toHaveValue(""));
 
+      await chooseSubcategory(user);
       await setTitle(user, "Broken projector");
-      expect(progress()).toHaveAttribute("aria-valuenow", "20");
+      expect(progress()).toHaveAttribute("aria-valuenow", "40");
     });
 
     it("counts the service the service form asks for instead of a subcategory", async () => {
@@ -1254,8 +1324,8 @@ describe("Incident Report Form", () => {
       renderForm();
 
       await chooseCampus(user);
-      await setTitle(user, "Broken projector");
       await chooseSubcategory(user, "101");
+      await setTitle(user, "Broken projector");
 
       await screen.findByRole("textbox", { name: /^location/i });
       expect(progress()).toHaveAttribute("aria-valuenow", "60");
@@ -1337,11 +1407,7 @@ describe("Incident Report Form", () => {
       // The new team has no subcategories of its own in the fixture, so the
       // old ones are gone.
       await waitFor(() =>
-        expect(
-          within(subcategorySelect()).queryByRole("option", {
-            name: "Projector Failure",
-          })
-        ).not.toBeInTheDocument()
+        expect(within(titleInput()).getAllByRole("option")).toHaveLength(1)
       );
       expect(subcategorySelect()).toHaveValue("");
       expect(titleInput()).toHaveValue("");
@@ -1400,12 +1466,13 @@ describe("Report form dropdowns", () => {
     await waitFor(() =>
       expect(
         within(subcategorySelect()).getByRole("option", {
-          name: "Projector Failure",
+          name: "Classroom Tech Failure",
         })
       ).toBeInTheDocument()
     );
 
-    const [title, subcategory, campus] = expectSharedSelects(3);
+    // Read in this order: subcategory, campus, then the incident title.
+    const [subcategory, campus, title] = expectSharedSelects(3);
     expect(title).toBe(titleInput());
     expect(title).toHaveAccessibleName(/^incident title/i);
     expect(subcategory).toBe(subcategorySelect());

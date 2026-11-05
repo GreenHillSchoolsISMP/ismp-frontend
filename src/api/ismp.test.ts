@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "./client";
-import { resolveTicket, submitIncident, submitPublicIncident, submitServiceRequest } from "./ismp";
+import {
+  fetchIncidentTitleOptions,
+  incidentTitleText,
+  resolveTicket,
+  submitIncident,
+  submitPublicIncident,
+  submitServiceRequest,
+} from "./ismp";
 import type { TicketDto } from "./types";
 
 describe("submitServiceRequest", () => {
@@ -232,5 +239,41 @@ describe("submitPublicIncident", () => {
 
     const formData = post.mock.calls[0][1] as FormData;
     expect(formData.getAll("attachments")).toEqual([photo]);
+  });
+});
+
+describe("fetchIncidentTitleOptions", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("asks for the options of one subcategory", async () => {
+    const get = vi
+      .spyOn(apiClient, "get")
+      .mockResolvedValue({ data: [{ id: 1, title: "Printer jam" }] } as never);
+
+    const rows = await fetchIncidentTitleOptions(12);
+
+    expect(get).toHaveBeenCalledWith("/incident-title-options/", {
+      params: { subcategory: 12 },
+    });
+    expect(rows).toEqual([{ id: 1, title: "Printer jam" }]);
+  });
+
+  it("unwraps a paginated answer", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({
+      data: { results: [{ id: 2, name: "Sewer leak" }] },
+    } as never);
+
+    expect(await fetchIncidentTitleOptions("3")).toEqual([
+      { id: 2, name: "Sewer leak" },
+    ]);
+  });
+
+  it("reads the text from whichever field carries it", () => {
+    expect(incidentTitleText({ id: 1, title: " A " })).toBe("A");
+    expect(incidentTitleText({ id: 2, name: "B" })).toBe("B");
+    expect(incidentTitleText({ id: 3, label: "C" })).toBe("C");
+    expect(incidentTitleText({ id: 4 })).toBe("");
   });
 });

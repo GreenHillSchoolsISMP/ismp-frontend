@@ -233,12 +233,12 @@ describe('Public report form screen', () => {
     await user.click(await within(stage).findByRole('button', { name: /ICT/ }));
 
     await user.selectOptions(
-      within(stage).getByLabelText('Incident Title'),
-      '101'
+      within(stage).getByLabelText('Subcategory'),
+      'Classroom Tech Failure'
     );
     await user.selectOptions(
-      within(stage).getByLabelText('Subcategory'),
-      '100'
+      within(stage).getByLabelText('Incident Title'),
+      'Smartboard, projector, or teacher PC offline during scheduled classes'
     );
     await user.selectOptions(
       within(stage).getByLabelText('Campus'),
@@ -250,7 +250,7 @@ describe('Public report form screen', () => {
 
     expect(within(stage).getByLabelText('Location')).toBeInTheDocument();
     expect(within(stage).getByTestId('part-one-summary')).toHaveTextContent(
-      'Part 1: Projector Failure'
+      'Part 1: Smartboard, projector, or teacher PC offline during scheduled classes'
     );
     expect(screen.queryByRole('dialog')).toBeNull();
   });

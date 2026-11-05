@@ -30,6 +30,7 @@ import {
   LOAD_ERROR_MESSAGE,
   useCampuses,
   useDepartmentSubcategories,
+  useIncidentTitleOptions,
   useServices,
 } from "../../hooks/useCatalogue";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -44,7 +45,10 @@ import { SelectField } from "./parts/SelectField";
 import { invalidProps } from "./parts/fieldState";
 import { moveDelay } from "./partMove";
 import { progressFor, type ProgressField } from "./progress";
-import { groupSubcategories } from "./subcategoryGroups";
+import {
+  incidentTypesForDepartment,
+  sameIncidentSubcategory,
+} from "./incidentTypes";
 import {
   collectErrors as collectFieldErrors,
   firstErrorOn,
@@ -94,6 +98,15 @@ const INITIAL_DATA: IncidentFormData = {
   description: "",
   attachments: [],
 };
+
+function focusStaffField(field: string) {
+  const input = document.getElementById(field);
+  if (field === "title" && input instanceof HTMLSelectElement && input.disabled) {
+    document.getElementById("subcategory")?.focus({ preventScroll: true });
+    return;
+  }
+  input?.focus({ preventScroll: true });
+}
 
 interface FormCopy {
   heading: string;
@@ -228,11 +241,37 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const optionsLoading =
     mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
 
-  /** Shared options for the incident-category and subcategory selects. */
-  const subcategoryGroups = useMemo(
-    () => groupSubcategories(subcategoriesQuery.subcategories),
-    [subcategoriesQuery.subcategories]
+  const departmentName =
+    activeDepartment?.shortName ||
+    activeDepartment?.name ||
+    subcategoriesQuery.subcategories[0]?.department_name ||
+    "";
+  const incidentTypes = incidentTypesForDepartment(departmentName);
+  // The backend's subcategories of the department (e.g. "Campus Outage"), each
+  // with its own id; the bundled incident types are matched to them by name.
+  const selectedIncidentSubcategory = subcategoriesQuery.subcategories.find(
+    (row) => String(row.id) === formData.subcategory
+  )?.name;
+  const selectedIncidentType = incidentTypes.find((type) =>
+    selectedIncidentSubcategory
+      ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
+      : false
   );
+
+  // The incident titles the backend offers under the chosen subcategory
+  // (`GET /incident-title-options/?subcategory=<id>`). API only: the fallback
+  // ids do not exist on the server. When it has none, the bundled title for the
+  // subcategory is offered instead.
+  const incidentTitles = useIncidentTitleOptions(
+    mode === "incident" ? formData.subcategory : undefined,
+    { allowFallback: false }
+  );
+  const titleChoices =
+    incidentTitles.titles.length > 0
+      ? incidentTitles.titles
+      : selectedIncidentType
+        ? [selectedIncidentType.title]
+        : [];
 
   const titlePlaceholder = copy.titlePlaceholder;
 
@@ -242,9 +281,10 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   // can start immediately; a validation error from the other part wins.
   useEffect(() => {
     const target =
-      focusAfterRender.current ?? (part === 1 ? "title" : "location");
+      focusAfterRender.current ??
+      (part === 1 ? (mode === "incident" ? "subcategory" : "title") : "location");
     focusAfterRender.current = null;
-    document.getElementById(target)?.focus({ preventScroll: true });
+    focusStaffField(target);
   }, [part]);
 
   useEffect(() => {
@@ -304,12 +344,31 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         );
         return {
           ...prev,
+          // The incident titles belong to the subcategory, so a new one clears it.
+          ...(mode === "incident" && value !== prev.subcategory
+            ? { title: "" }
+            : {}),
           subcategory: value,
           category: chosen?.category ? String(chosen.category) : "",
         };
       }
       return { ...prev, [name]: value };
     });
+
+    if (mode === "incident" && name === "subcategory") {
+      setConfirmedFields((prev) => {
+        if (!prev.has("title")) return prev;
+        const next = new Set(prev);
+        next.delete("title");
+        return next;
+      });
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.title;
+        delete next.subcategory;
+        return next;
+      });
+    }
 
     // A field that holds too little keeps the short-length hint under it, so
     // the message and the progress bar never disagree; a good answer clears it.
@@ -389,9 +448,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     if (part === 2) return;
     const found = collectErrors(1);
     setErrors(found);
-    const first = firstErrorOn(found, 1);
+    const first = firstErrorOn(found, 1, mode);
     if (first) {
-      document.getElementById(first)?.focus({ preventScroll: true });
+      focusStaffField(first);
       return;
     }
     goToPart(2);
@@ -404,9 +463,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     if (part === 1) {
       const found = collectErrors(1);
       setErrors(found);
-      const first = firstErrorOn(found, 1);
+      const first = firstErrorOn(found, 1, mode);
       if (first) {
-        document.getElementById(first)?.focus({ preventScroll: true });
+        focusStaffField(first);
         return;
       }
       goToPart(2);
@@ -418,7 +477,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     const found = { ...partOne, ...collectErrors(2) };
     setErrors(found);
 
-    const earlierPart = firstErrorOn(partOne, 1);
+    const earlierPart = firstErrorOn(partOne, 1, mode);
     if (earlierPart) {
       focusAfterRender.current = earlierPart;
       goToPart(1);
@@ -427,7 +486,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
     const first = firstErrorOn(found, 2);
     if (first) {
-      document.getElementById(first)?.focus({ preventScroll: true });
+      focusStaffField(first);
       return;
     }
 
@@ -493,13 +552,76 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const partOneAnswer =
     mode === "service"
       ? options.find((option) => option.value === formData.category)?.label ?? ""
-      : subcategoryGroups
-          .flatMap((group) => group.items)
-          .find((option) => option.value === formData.subcategory)?.label ?? "";
+      : selectedIncidentSubcategory ?? "";
   /** The one-line recap of part 1, read from the answers themselves. */
   const partOneRecap = [formData.title.trim(), partOneAnswer, campusName]
     .filter(Boolean)
     .join(" · ");
+
+  /** Incident title (a dropdown) or service title (free text). */
+  const titleField = (
+    <>
+              {/* Incident title or service title */}
+              <div className="form-group">
+                <label htmlFor="title" className="form-label">
+                  {copy.titleLabel} <span className="required-asterisk">*</span>
+                </label>
+                {mode === "incident" ? (
+                  <SelectField
+                    id="title"
+                    name="title"
+                    icon={<Layers size={16} />}
+                    value={formData.title}
+                    onChange={handleChange}
+                    {...invalidProps({
+                      errors,
+                      field: "title",
+                      idPrefix: "staff-e",
+                    })}
+                  >
+                    <option value="">
+                      {subcategoriesQuery.isLoading || incidentTitles.isLoading
+                        ? "Loading…"
+                        : formData.subcategory
+                          ? titlePlaceholder
+                          : "Select a subcategory first"}
+                    </option>
+                    {titleChoices.map((text) => (
+                      <option key={text} value={text}>
+                        {text}
+                      </option>
+                    ))}
+                  </SelectField>
+                ) : (
+                  <div className="input-wrapper">
+                    <span className="input-icon">
+                      <FileText size={18} />
+                    </span>
+                    <input
+                      id="title"
+                      name="title"
+                      type="text"
+                      value={formData.title}
+                      onChange={handleChange}
+                      placeholder={titlePlaceholder}
+                      className={`form-input ${errors.title ? "has-error" : ""}`}
+                      {...invalidProps({
+                        errors,
+                        field: "title",
+                        idPrefix: "staff-e",
+                      })}
+                    />
+                  </div>
+                )}
+                {errors.title && (
+                  <p className="error-message" id="staff-e-title">
+                    {errors.title}
+                  </p>
+                )}
+              </div>
+
+    </>
+  );
 
   /* ------------------------------------------------------------------ render */
   return (
@@ -628,67 +750,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
           {part === 1 && (
             <>
-              {/* Incident title or service title */}
-              <div className="form-group">
-                <label htmlFor="title" className="form-label">
-                  {copy.titleLabel} <span className="required-asterisk">*</span>
-                </label>
-                {mode === "incident" ? (
-                  <SelectField
-                    id="title"
-                    name="title"
-                    icon={<Layers size={16} />}
-                    value={formData.title}
-                    onChange={handleChange}
-                    disabled={subcategoriesQuery.isLoading}
-                    {...invalidProps({
-                      errors,
-                      field: "title",
-                      idPrefix: "staff-e",
-                    })}
-                  >
-                    <option value="">
-                      {subcategoriesQuery.isLoading
-                        ? "Loading…"
-                        : titlePlaceholder}
-                    </option>
-                    {subcategoryGroups.map((group) => (
-                      <optgroup key={group.label} label={group.label}>
-                        {group.items.map((opt) => (
-                          <option key={opt.value} value={opt.label}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </SelectField>
-                ) : (
-                  <div className="input-wrapper">
-                    <span className="input-icon">
-                      <FileText size={18} />
-                    </span>
-                    <input
-                      id="title"
-                      name="title"
-                      type="text"
-                      value={formData.title}
-                      onChange={handleChange}
-                      placeholder={titlePlaceholder}
-                      className={`form-input ${errors.title ? "has-error" : ""}`}
-                      {...invalidProps({
-                        errors,
-                        field: "title",
-                        idPrefix: "staff-e",
-                      })}
-                    />
-                  </div>
-                )}
-                {errors.title && (
-                  <p className="error-message" id="staff-e-title">
-                    {errors.title}
-                  </p>
-                )}
-              </div>
+              {mode === "service" && titleField}
 
               {/* Service (service mode only) */}
               {mode === "service" && (
@@ -752,14 +814,10 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                         ? "Loading…"
                         : copy.subcategoryPlaceholder}
                     </option>
-                    {subcategoryGroups.map((group) => (
-                      <optgroup key={group.label} label={group.label}>
-                        {group.items.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </optgroup>
+                    {subcategoriesQuery.subcategories.map((row) => (
+                      <option key={row.id} value={String(row.id)}>
+                        {row.name}
+                      </option>
                     ))}
                   </SelectField>
                   {errors.subcategory && (
@@ -813,6 +871,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   </p>
                 )}
               </div>
+
+              {mode === "incident" && titleField}
             </>
           )}
 

@@ -84,26 +84,39 @@ export const FIXTURES = {
    * department, flattened, with the parent category on each row.
    */
   departmentSubcategories: {
+    // The shape the live backend returns: the parent category is the department
+    // itself ("ICT"); each row's own name is the subcategory ("Campus Outage").
     1: [
       {
         id: 100,
-        name: "Network Outage",
+        name: "Campus Outage",
         priority: "P1",
         sla: "2-4 hours",
         description: "",
         category: 10,
-        category_name: "Campus Outage",
+        category_name: "ICT",
         department: 1,
         department_name: "ICT",
       },
       {
         id: 101,
-        name: "Projector Failure",
+        name: "Classroom Tech Failure",
         priority: "P2",
         sla: "4-8 hours",
         description: "",
-        category: 11,
-        category_name: "Classroom Tech Failure",
+        category: 10,
+        category_name: "ICT",
+        department: 1,
+        department_name: "ICT",
+      },
+      {
+        id: 102,
+        name: "Critical Utility Breakdown",
+        priority: "P1",
+        sla: "2-4 hours",
+        description: "",
+        category: 10,
+        category_name: "ICT",
         department: 1,
         department_name: "ICT",
       },
@@ -407,6 +420,8 @@ export interface ApiMockOptions {
   serviceDetail?: unknown;
   /** Replaces `GET /tickets/track/<ticketNumber>/` payloads, keyed by number. */
   track?: Record<string, unknown>;
+  /** `GET /incident-title-options/` rows, keyed by subcategory id. */
+  incidentTitleOptions?: Record<string, { id: number; title: string }[]>;
   /** Fails these exact GET urls with the given HTTP status. */
   failWith?: Record<string, number>;
 }
@@ -423,11 +438,15 @@ function historyRows(payload: unknown): { ticket_number?: string }[] {
  */
 export function installApiMock(options: ApiMockOptions = {}) {
   const profile = options.profile ?? FIXTURES.profile;
+  const incidentTitleOptions = options.incidentTitleOptions ?? {};
   const incidentHistory = options.incidentHistory ?? FIXTURES.incidentHistory;
   const serviceHistory = options.serviceHistory ?? FIXTURES.serviceHistory;
   const serviceDetail = options.serviceDetail ?? FIXTURES.serviceDetail;
 
-  vi.spyOn(apiClient, "get").mockImplementation((async (url: string) => {
+  vi.spyOn(apiClient, "get").mockImplementation((async (
+    url: string,
+    config?: { params?: Record<string, unknown> }
+  ) => {
     const failure = options.failWith?.[url];
     if (failure) throw httpFailure(failure, `GET ${url} failed with ${failure}`);
     if (url === "/departments/") return { data: FIXTURES.departments };
@@ -472,6 +491,14 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url.startsWith("/departments/") && url.endsWith("/subcategories/")) {
       const id = Number(url.split("/")[2]);
       return { data: FIXTURES.departmentSubcategories[id] ?? [] };
+    }
+
+    // Incident title options: /incident-title-options/?subcategory=<id>. A test
+    // supplies them with `incidentTitleOptions`; by default the backend offers
+    // none, so the form falls back to its bundled title.
+    if (url === "/incident-title-options/") {
+      const id = String(config?.params?.subcategory);
+      return { data: incidentTitleOptions[id] ?? [] };
     }
 
     if (url.startsWith("/categories/") && url.endsWith("/subcategories/")) {

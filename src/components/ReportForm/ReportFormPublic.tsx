@@ -7,13 +7,13 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Shield,
 } from 'lucide-react';
 import type { Department } from '../../data/departments';
 import {
   LOAD_ERROR_MESSAGE,
   useCampuses,
   useDepartmentSubcategories,
+  useIncidentTitleOptions,
 } from '../../hooks/useCatalogue';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import {
@@ -57,10 +57,10 @@ import { ProgressBar } from './parts/ProgressBar';
 import { moveDelay } from './partMove';
 import { progressFor, type ProgressField } from './progress';
 import {
-  flattenGroups,
-  groupSubcategories,
-  UNGROUPED_SUBCATEGORIES,
-} from './subcategoryGroups';
+  incidentTypesForDepartment,
+  sameIncidentSubcategory,
+} from './incidentTypes';
+import { UNGROUPED_SUBCATEGORIES } from './subcategoryGroups';
 import { collectErrors, shortFieldMessage } from './validation';
 
 export interface ReportFormPublicProps {
@@ -87,7 +87,12 @@ function withGpsReading(location: string, latitude: number, longitude: number) {
 
 /** Focuses the field the person still has to answer. */
 function focusField(field: ReportField) {
-  document.getElementById(`pr-f-${field}`)?.focus();
+  const input = document.getElementById(`pr-f-${field}`);
+  if (field === 'title' && input instanceof HTMLSelectElement && input.disabled) {
+    document.getElementById('pr-f-subcategory')?.focus();
+    return;
+  }
+  input?.focus();
 }
 
 /**
@@ -159,18 +164,32 @@ export function ReportFormPublic({
   );
   const allFilled = filled === total;
 
-  /**
-   * The same subcategories the staff form shows, grouped under their parent
-   * category and in the order the API returned them.
-   */
-  const subcategoryGroups = useMemo(
-    () => groupSubcategories(subcategories.subcategories),
-    [subcategories.subcategories]
+  const incidentTypes = incidentTypesForDepartment(
+    activeDepartment.shortName || activeDepartment.name
   );
-  const subcategoryOptions = useMemo(
-    () => flattenGroups(subcategoryGroups),
-    [subcategoryGroups]
+  // The backend's subcategories of the department (e.g. "Campus Outage"), each
+  // with its own id; the bundled incident types are matched to them by name.
+  const selectedIncidentSubcategory = subcategories.subcategories.find(
+    (row) => String(row.id) === draft.subcategory
+  )?.name;
+  const selectedIncidentType = incidentTypes.find((type) =>
+    selectedIncidentSubcategory
+      ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
+      : false
   );
+
+  // The incident titles the backend offers under the chosen subcategory. API
+  // only: fallback ids are not server ids. When it has none, the bundled title
+  // for the subcategory is offered instead.
+  const incidentTitles = useIncidentTitleOptions(draft.subcategory, {
+    allowFallback: false,
+  });
+  const titleChoices =
+    incidentTitles.titles.length > 0
+      ? incidentTitles.titles
+      : selectedIncidentType
+        ? [selectedIncidentType.title]
+        : [];
 
   const label = (
     options: readonly { value: string; label: string }[],
@@ -195,7 +214,7 @@ export function ReportFormPublic({
     },
     {
       label: 'Subcategory',
-      value: label(subcategoryOptions, draft.subcategory) || 'Not chosen',
+      value: chosenSubcategory?.name || 'Not chosen',
     },
     {
       label: 'Campus',
@@ -212,7 +231,7 @@ export function ReportFormPublic({
   /** The part 1 answers, read back on part 2 the way the staff form does. */
   const partOneRecap = [
     draft.title.trim(),
-    label(subcategoryOptions, draft.subcategory),
+    selectedIncidentSubcategory ?? '',
     label(campuses.options, draft.campus),
   ]
     .filter(Boolean)
@@ -294,12 +313,8 @@ export function ReportFormPublic({
     );
 
   const chooseOption = useCallback(
-    (field: 'subcategory' | 'campus', value: string) => {
-      setDraft((current) =>
-        field === 'subcategory'
-          ? { ...current, subcategory: value }
-          : { ...current, campus: value }
-      );
+    (field: 'campus', value: string) => {
+      setDraft((current) => ({ ...current, campus: value }));
       confirmField(field);
       clearError(field);
       scheduleMove('dropdown');
@@ -307,18 +322,36 @@ export function ReportFormPublic({
     [scheduleMove]
   );
 
-  const chooseIncidentCategory = useCallback(
+  const chooseIncidentSubcategory = useCallback(
     (subcategoryId: string) => {
-      const selected = subcategoryOptions.find(
-        (option) => option.value === subcategoryId
-      );
-      const value = selected?.label ?? '';
+      setDraft((current) => ({
+        ...current,
+        // The incident titles belong to the subcategory, so a new one clears it.
+        title: subcategoryId === current.subcategory ? current.title : '',
+        subcategory: subcategoryId,
+      }));
+      setConfirmedFields((current) => {
+        if (!current.has('title')) return current;
+        const next = new Set(current);
+        next.delete('title');
+        return next;
+      });
+      confirmField('subcategory');
+      clearError('subcategory');
+      clearError('title');
+      scheduleMove('dropdown');
+    },
+    [scheduleMove]
+  );
+
+  const chooseIncidentTitle = useCallback(
+    (value: string) => {
       setDraft((current) => ({ ...current, title: value }));
       confirmField('title');
       clearError('title');
       scheduleMove('dropdown');
     },
-    [scheduleMove, subcategoryOptions]
+    [scheduleMove]
   );
 
   /**
@@ -385,7 +418,7 @@ export function ReportFormPublic({
   // can start immediately; a validation error from the other part wins.
   useEffect(() => {
     const target =
-      focusAfterRender.current ?? (part === 1 ? 'title' : 'location');
+      focusAfterRender.current ?? (part === 1 ? 'subcategory' : 'location');
     focusAfterRender.current = null;
     document.getElementById(`pr-f-${target}`)?.focus();
   }, [part]);
@@ -698,46 +731,13 @@ export function ReportFormPublic({
           {part === 1 ? (
             <>
               <div className="pr-grid2">
-                <div className="pr-field pr-full">
-                  <label htmlFor="pr-f-title">Incident Title</label>
-                  <SelectField
-                    id="pr-f-title"
-                    value={
-                      subcategoryOptions.find(
-                        (option) => option.label === draft.title
-                      )?.value ?? ''
-                    }
-                    disabled={subcategories.isLoading}
-                    onChange={(event) =>
-                      chooseIncidentCategory(event.target.value)
-                    }
-                    {...invalidProps({ errors, field: 'title' })}
-                  >
-                    <option value="">
-                      {subcategories.isLoading
-                        ? 'Loading…'
-                        : 'Select an incident title'}
-                    </option>
-                    {subcategoryGroups.map((group) => (
-                      <optgroup key={group.label} label={group.label}>
-                        {group.items.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </SelectField>
-                  <FieldError errors={errors} field="title" />
-                </div>
-
                 <div className="pr-field">
                   <label htmlFor="pr-f-subcategory">Subcategory</label>
                   <SelectField
                     id="pr-f-subcategory"
                     value={draft.subcategory}
                     onChange={(event) =>
-                      chooseOption('subcategory', event.target.value)
+                      chooseIncidentSubcategory(event.target.value)
                     }
                     {...invalidProps({ errors, field: 'subcategory' })}
                   >
@@ -746,14 +746,10 @@ export function ReportFormPublic({
                         ? 'Loading…'
                         : 'Select the closest subcategory'}
                     </option>
-                    {subcategoryGroups.map((group) => (
-                      <optgroup key={group.label} label={group.label}>
-                        {group.items.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </optgroup>
+                    {subcategories.subcategories.map((row) => (
+                      <option key={row.id} value={String(row.id)}>
+                        {row.name}
+                      </option>
                     ))}
                   </SelectField>
                   <FieldError errors={errors} field="subcategory" />
@@ -793,6 +789,30 @@ export function ReportFormPublic({
                     </div>
                   )}
                   <FieldError errors={errors} field="campus" />
+                </div>
+
+                <div className="pr-field pr-full">
+                  <label htmlFor="pr-f-title">Incident Title</label>
+                  <SelectField
+                    id="pr-f-title"
+                    value={draft.title}
+                    onChange={(event) => chooseIncidentTitle(event.target.value)}
+                    {...invalidProps({ errors, field: 'title' })}
+                  >
+                    <option value="">
+                      {subcategories.isLoading || incidentTitles.isLoading
+                        ? 'Loading…'
+                        : draft.subcategory
+                          ? 'Select an incident title'
+                          : 'Select a subcategory first'}
+                    </option>
+                    {titleChoices.map((text) => (
+                      <option key={text} value={text}>
+                        {text}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <FieldError errors={errors} field="title" />
                 </div>
               </div>
             </>
@@ -835,21 +855,17 @@ export function ReportFormPublic({
           </div>
         </div>
 
-        <div className="pr-panel-foot">
-          <span className="pr-reassure">
-            <Shield className="pr-ico" aria-hidden="true" />
-            Only the team handling your report sees it.
-          </span>
-          {/* The arrows lead the way through the parts, so only part 2 sends. */}
-          {part === 2 && (
+        {/* The arrows lead the way through the parts, so only part 2 sends. */}
+        {part === 2 && (
+          <div className="pr-panel-foot">
             <button type="submit" className="pr-btn pr-btn-navy" id="pr-submit">
               Submit
               <span className="pr-arrow">
                 <ArrowRight className="pr-ico" aria-hidden="true" />
               </span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </form>
 
       {choiceOpen && (

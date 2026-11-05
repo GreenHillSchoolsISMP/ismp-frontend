@@ -15,6 +15,7 @@ import {
   useCampuses,
   useDepartmentSubcategories,
   useDepartments,
+  useIncidentTitleOptions,
 } from '../../hooks/useCatalogue';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
@@ -24,6 +25,7 @@ import { FALLBACK_ATTACHMENT_RULES } from '../../utils/attachmentRules';
 import { ReportForm } from './ReportForm';
 
 vi.mock('../../hooks/useCatalogue', () => ({
+  useIncidentTitleOptions: vi.fn(),
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
   useDepartments: vi.fn(),
@@ -70,6 +72,12 @@ const DEPARTMENT: Department = {
 };
 
 const REQUEST_LOCATION = vi.fn();
+const SECURITY_SUBCATEGORY = 'Crime Scene Management';
+const SECOND_SECURITY_SUBCATEGORY = 'Active Safety Breach';
+const SECURITY_TITLE =
+  'Stolen personal or school property, missing bike, lost wallet review';
+const SECOND_SECURITY_TITLE =
+  'Unauthorised intruder, perimeter breach, fire alarm trigger';
 
 /** A second team, so the category chip has somewhere to switch to. */
 const FACILITIES: Department = {
@@ -94,34 +102,43 @@ beforeEach(() => {
     isError: false,
     refetch: vi.fn(),
   });
+  // The backend offers no incident titles by default, so the form falls back
+  // to the bundled title for the chosen subcategory.
+  vi.mocked(useIncidentTitleOptions).mockReturnValue({
+    options: [],
+    titles: [],
+    isLoading: false,
+    isError: false,
+    enabled: false,
+  });
   vi.mocked(useDepartmentSubcategories).mockReturnValue({
     subcategories: [
       {
         id: 1,
-        name: 'Theft',
+        name: SECURITY_SUBCATEGORY,
         priority: 'P2',
         sla: '24 hours',
         description: '',
         category: 12,
-        category_name: 'Loss of Property',
+        category_name: 'Security',
         department: 7,
         department_name: 'Security',
       },
       {
         id: 2,
-        name: 'Trespassing',
+        name: SECOND_SECURITY_SUBCATEGORY,
         priority: 'P3',
         sla: '48 hours',
         description: '',
-        category: 13,
-        category_name: 'Unauthorised Access',
+        category: 12,
+        category_name: 'Security',
         department: 7,
         department_name: 'Security',
       },
     ],
     options: [
-      { value: '1', label: 'Theft' },
-      { value: '2', label: 'Trespassing' },
+      { value: '1', label: SECURITY_SUBCATEGORY },
+      { value: '2', label: SECOND_SECURITY_SUBCATEGORY },
     ],
     isLoading: false,
     isError: false,
@@ -206,7 +223,7 @@ describe('ReportForm', () => {
     ).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('reads subcategories for the chosen team and the campus list', () => {
+  it('reads incident subcategories for the chosen team and the campus list', () => {
     renderForm();
 
     expect(useDepartmentSubcategories).toHaveBeenCalledWith('7', {
@@ -215,7 +232,7 @@ describe('ReportForm', () => {
     expect(useCampuses).toHaveBeenCalledWith({ allowFallback: false });
     expect(
       within(screen.getByLabelText('Subcategory')).getByRole('option', {
-        name: 'Trespassing',
+        name: SECOND_SECURITY_SUBCATEGORY,
       })
     ).toBeInTheDocument();
     expect(
@@ -223,17 +240,79 @@ describe('ReportForm', () => {
     ).toBeInTheDocument();
   });
 
-  it('groups the subcategories under the category they belong to', () => {
+  it('shows only subcategories listed for the selected department', () => {
     renderForm();
 
-    const groups = within(screen.getByLabelText('Subcategory')).getAllByRole(
-      'group'
-    );
+    expect(
+      within(screen.getByLabelText('Subcategory')).getByRole('option', {
+        name: SECURITY_SUBCATEGORY,
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText('Subcategory')).getByRole('option', {
+        name: SECOND_SECURITY_SUBCATEGORY,
+      })
+    ).toBeInTheDocument();
+  });
 
-    expect(groups.map((group) => group.getAttribute('label'))).toEqual([
-      'Loss of Property',
-      'Unauthorised Access',
+  it('offers the incident titles the backend returns for the subcategory', () => {
+    vi.mocked(useIncidentTitleOptions).mockReturnValue({
+      options: [],
+      titles: ['Printer jam', 'Mouse/keyboard replacement'],
+      isLoading: false,
+      isError: false,
+      enabled: true,
+    });
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
+      target: { value: '1' },
+    });
+
+    expect(useIncidentTitleOptions).toHaveBeenLastCalledWith(expect.any(String), {
+      allowFallback: false,
+    });
+    expect(
+      within(screen.getByLabelText('Incident Title'))
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual([
+      'Select an incident title',
+      'Printer jam',
+      'Mouse/keyboard replacement',
     ]);
+  });
+
+  it('changes the incident title options to match the selected subcategory', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    const title = screen.getByLabelText('Incident Title');
+    // Not disabled: until a subcategory is chosen it only offers the prompt.
+    expect(title).toBeEnabled();
+    expect(within(title).getAllByRole('option')).toHaveLength(1);
+
+    await user.selectOptions(
+      screen.getByLabelText('Subcategory'),
+      SECURITY_SUBCATEGORY
+    );
+    expect(title).toBeEnabled();
+    expect(
+      within(title).getByRole('option', { name: SECURITY_TITLE })
+    ).toBeInTheDocument();
+    await user.selectOptions(title, SECURITY_TITLE);
+
+    await user.selectOptions(
+      screen.getByLabelText('Subcategory'),
+      SECOND_SECURITY_SUBCATEGORY
+    );
+    expect(title).toHaveValue('');
+    expect(
+      within(title).getByRole('option', { name: SECOND_SECURITY_TITLE })
+    ).toBeInTheDocument();
+    expect(
+      within(title).queryByRole('option', { name: SECURITY_TITLE })
+    ).not.toBeInTheDocument();
   });
 
   it('returns to the categories screen', async () => {
@@ -262,18 +341,20 @@ describe('ReportForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.selectOptions(screen.getByLabelText('Incident Title'), '1');
+    await user.selectOptions(
+      screen.getByLabelText('Subcategory'),
+      SECURITY_SUBCATEGORY
+    );
     expect(
       screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
     ).toBeInTheDocument();
     expect(screen.getByText('20%')).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Subcategory'), '2');
+    await user.selectOptions(screen.getByLabelText('Incident Title'), SECURITY_TITLE);
     await user.selectOptions(screen.getByLabelText('Campus'), '2');
 
     expect(screen.getByRole('progressbar')).toHaveAttribute(
-      'aria-valuenow',
-      '60'
+      'aria-valuenow', '60'
     );
     expect(
       screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
@@ -303,14 +384,14 @@ describe('ReportForm', () => {
       screen.getByText('Please select a subcategory')
     ).toBeInTheDocument();
     expect(screen.getByText('Please select a campus')).toBeInTheDocument();
-    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
+    // The subcategory is the first field to answer, so it takes the focus.
+    expect(screen.getByLabelText('Subcategory')).toHaveFocus();
   });
 
   it('treats a blank title as not yet answered', async () => {
     const user = userEvent.setup();
     renderForm();
 
-    expect(screen.getByLabelText('Incident Title')).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Next part' }));
 
     expect(screen.getByText('Incident title is required')).toBeInTheDocument();
@@ -335,8 +416,14 @@ describe('ReportForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.selectOptions(screen.getByLabelText('Incident Title'), '1');
-    await user.selectOptions(screen.getByLabelText('Subcategory'), '2');
+    await user.selectOptions(
+      screen.getByLabelText('Subcategory'),
+      SECOND_SECURITY_SUBCATEGORY
+    );
+    await user.selectOptions(
+      screen.getByLabelText('Incident Title'),
+      SECOND_SECURITY_TITLE
+    );
     await user.selectOptions(screen.getByLabelText('Campus'), '1');
     await user.click(screen.getByRole('button', { name: 'Next part' }));
 
@@ -351,11 +438,11 @@ describe('ReportForm', () => {
 describe("ReportForm part moves", () => {
   /** Fills part 1 without the timers user-event would need. */
   function fillPartOne() {
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: "1" },
-    });
     fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: "1" },
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText("Incident Title"), {
+      target: { value: SECURITY_TITLE },
     });
     fireEvent.change(screen.getByLabelText("Campus"), {
       target: { value: "1" },
@@ -400,8 +487,8 @@ describe("ReportForm part moves", () => {
     vi.useFakeTimers();
     renderForm();
 
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: "1" },
+    fireEvent.change(screen.getByLabelText("Subcategory"), {
+      target: { value: '1' },
     });
     tick(5);
 
@@ -415,11 +502,11 @@ describe("ReportForm part moves", () => {
     vi.useFakeTimers();
     renderForm();
 
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: "1" },
-    });
     fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: "1" },
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText("Incident Title"), {
+      target: { value: SECURITY_TITLE },
     });
     // The campus is the last answer and it comes from a dropdown.
     fireEvent.change(screen.getByLabelText("Campus"), {
@@ -442,7 +529,7 @@ describe("ReportForm part moves", () => {
     renderForm();
 
     fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: "1" },
+      target: { value: '1' },
     });
     fireEvent.change(screen.getByLabelText("Campus"), {
       target: { value: "1" },
@@ -451,7 +538,7 @@ describe("ReportForm part moves", () => {
     expect(screen.queryByLabelText("Location")).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: "1" },
+      target: { value: SECURITY_TITLE },
     });
 
     act(() => {
@@ -474,8 +561,11 @@ describe("ReportForm part moves", () => {
     expect(screen.getByLabelText("Location")).toBeInTheDocument();
 
     fireEvent.click(prevPart());
+    fireEvent.change(screen.getByLabelText("Subcategory"), {
+      target: { value: '2' },
+    });
     fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: "2" },
+      target: { value: SECOND_SECURITY_TITLE },
     });
     tick(5);
 
@@ -501,7 +591,7 @@ describe("ReportForm part moves", () => {
     expect(
       screen.getByText("Part 1 of 2 \u00b7 3 of 5 fields complete")
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Incident Title")).toHaveValue("1");
+    expect(screen.getByLabelText("Incident Title")).toHaveValue(SECURITY_TITLE);
   });
 
   it("keeps part 1 open when the arrow finds a gap", async () => {
@@ -600,7 +690,7 @@ describe('ReportForm part 2', () => {
     openPartTwo();
 
     expect(screen.getByTestId('part-one-summary')).toHaveTextContent(
-      'Part 1: Theft · Theft · GreenHill Main — Kasoa'
+      `Part 1: ${SECURITY_TITLE} · ${SECURITY_SUBCATEGORY} · GreenHill Main — Kasoa`
     );
     expect(screen.getByLabelText('Location')).toHaveAttribute('type', 'text');
     expect(screen.getByLabelText('Description').tagName).toBe('TEXTAREA');
@@ -660,7 +750,7 @@ describe('ReportForm part 2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous part' }));
 
-    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
+    expect(screen.getByLabelText('Subcategory')).toHaveFocus();
     expect(
       screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
     ).toBeInTheDocument();
@@ -734,11 +824,11 @@ describe('ReportForm part 2', () => {
     expect(screen.getByText('Incident title is required')).toBeInTheDocument();
   });
 
-  it('counts the chosen incident category', () => {
+  it('counts the chosen incident subcategory', () => {
     vi.useFakeTimers();
     renderForm();
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
       target: { value: '1' },
     });
 
@@ -985,14 +1075,15 @@ describe('ReportForm part 2', () => {
 
     const review = screen.getByRole('dialog', { name: 'Review your report' });
 
-    expect(within(review).getByText('Security')).toBeInTheDocument();
-    expect(within(review).getByText('Loss of Property')).toBeInTheDocument();
+    // The department and the category it files under both read "Security".
+    expect(within(review).getAllByText('Security')).toHaveLength(2);
+    expect(within(review).getByText(SECURITY_SUBCATEGORY)).toBeInTheDocument();
     expect(within(review).getByText('GreenHill Main — Kasoa')).toBeInTheDocument();
     expect(
       within(review).getByText('The socket in Block B sparked twice.')
     ).toBeInTheDocument();
     expect(within(review).getByText('Block B')).toBeInTheDocument();
-    expect(within(review).getAllByText('Theft')).toHaveLength(2);
+    expect(within(review).getByText(SECURITY_TITLE)).toBeInTheDocument();
     expect(within(review).getByText('None')).toBeInTheDocument();
 
     expect(within(review).queryByRole('textbox')).toBeNull();
@@ -1130,11 +1221,11 @@ describe('ReportForm sending', () => {
     vi.useFakeTimers();
     renderForm(department, onDone, onTrack);
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: '1' },
-    });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
       target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: SECURITY_TITLE },
     });
     fireEvent.change(screen.getByLabelText('Campus'), {
       target: { value: '1' },
@@ -1229,7 +1320,7 @@ describe('ReportForm sending', () => {
       category: 12,
       subcategory: 1,
       campus: 1,
-      title: 'Theft',
+      title: SECURITY_TITLE,
       location: 'Block B',
       description: 'The socket in Block B sparked twice.',
       name: 'Mary Nakimuli',
@@ -1267,14 +1358,15 @@ describe('ReportForm sending', () => {
       subcategories: [
         {
           id: 1,
-          name: 'Theft',
+          name: SECURITY_SUBCATEGORY,
+          category_name: 'Security',
           category: 4,
           priority: 'P2',
           sla: '24 hours',
           description: '',
         },
       ],
-      options: [{ value: '1', label: 'Theft' }],
+      options: [{ value: '1', label: SECURITY_SUBCATEGORY }],
       isLoading: false,
       isError: false,
       refetch: vi.fn(),
@@ -1652,11 +1744,11 @@ describe('ReportForm category chip', () => {
   it('reloads the subcategories and clears department-specific choices', () => {
     renderForm();
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: '1' },
-    });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
       target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: { value: SECURITY_TITLE },
     });
     fireEvent.change(screen.getByLabelText('Campus'), {
       target: { value: '1' },
@@ -1702,15 +1794,38 @@ describe('ReportForm category chip', () => {
 
   it('asks about anonymity after the team that was picked', () => {
     vi.useFakeTimers();
-    renderForm(FACILITIES);
+    const transportSubcategories = [
+      {
+        id: 9,
+        name: 'Active Transit Breakdown',
+        category: 14,
+        category_name: 'Transport',
+        department: 9,
+        department_name: 'Transport',
+        priority: 'P1',
+        sla: '1 hour',
+        description: '',
+      },
+    ];
+    vi.mocked(useDepartmentSubcategories).mockReturnValue({
+      subcategories: transportSubcategories,
+      options: [{ value: '9', label: 'Active Transit Breakdown' }],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      enabled: true,
+    });
 
+    renderForm(FACILITIES);
     pickDepartment('Transport');
 
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: '1' },
-    });
     fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: '1' },
+      target: { value: '9' },
+    });
+    fireEvent.change(screen.getByLabelText('Incident Title'), {
+      target: {
+        value: 'School bus breakdown with students on route, active vehicle collision',
+      },
     });
     fireEvent.change(screen.getByLabelText('Campus'), {
       target: { value: '1' },
@@ -1760,17 +1875,17 @@ describe('ReportForm dropdowns', () => {
     return selects;
   }
 
-  it('draws incident title, subcategory and campus with the shared select', () => {
+  it('draws subcategory, campus and incident title with the shared select', () => {
     renderForm();
 
-    const [title, subcategory, campus] = expectSharedSelects(3);
-    expect(title).toBe(
-      screen.getByRole('combobox', { name: 'Incident Title' })
-    );
+    const [subcategory, campus, title] = expectSharedSelects(3);
     expect(subcategory).toBe(
       screen.getByRole('combobox', { name: 'Subcategory' })
     );
     expect(campus).toBe(screen.getByRole('combobox', { name: 'Campus' }));
+    expect(title).toBe(
+      screen.getByRole('combobox', { name: 'Incident Title' })
+    );
   });
 
   it('keeps the category chip out of the native dropdowns', () => {

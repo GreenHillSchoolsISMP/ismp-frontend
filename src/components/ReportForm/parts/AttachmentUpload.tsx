@@ -86,8 +86,10 @@ export function AttachmentUpload({
             </p>
           )}
           {files.length > 0 && (
-            <p className="file-upload-success">
-              {files.length} file(s) selected
+            <p className="file-upload-success" role="status">
+              {files.length === 1
+                ? '1 file attached successfully'
+                : `${files.length} files attached successfully`}
             </p>
           )}
         </div>
