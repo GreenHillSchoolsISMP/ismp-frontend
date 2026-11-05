@@ -1379,6 +1379,71 @@
   color: var(--danger);
 }
 
+/* The read-only review
+   ---------------------------------------------------------------- */
+
+.pr-review h3 {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pr-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.pr-review-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 110px) minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.pr-review-row dt,
+.pr-review-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+}
+
+.pr-review-key .pr-ico {
+  width: 16px;
+  height: 16px;
+}
+
+.pr-review-row dd {
+  margin: 0;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pr-review-files {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.pr-review-none {
+  color: var(--ink-2);
+}
+
+@media (max-width: 540px) {
+  .pr-review-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
 /* The confirmation pop-up
    ---------------------------------------------------------------- */
 

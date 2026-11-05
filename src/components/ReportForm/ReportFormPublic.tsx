@@ -42,9 +42,13 @@ import {
   type ContactField,
   type ContactTextField,
 } from '../../pages/PublicReport/contact';
+import { ChoiceModal } from '../../pages/PublicReport/components/modals/ChoiceModal';
 import { ContactModal } from '../../pages/PublicReport/components/modals/ContactModal';
-import { FormCompleteModal } from '../../pages/PublicReport/components/modals/FormCompleteModal';
 import { ReportSentModal } from '../../pages/PublicReport/components/modals/ReportSentModal';
+import {
+  ReviewModal,
+  type ReviewRow,
+} from '../../pages/PublicReport/components/modals/ReviewModal';
 import { PartTwoFields } from './parts/PartTwoFields';
 import { CategoryMenu } from './parts/CategoryMenu';
 import { SelectField } from './parts/SelectField';
@@ -55,6 +59,7 @@ import { progressFor, type ProgressField } from './progress';
 import {
   flattenGroups,
   groupSubcategories,
+  UNGROUPED_SUBCATEGORIES,
 } from './subcategoryGroups';
 import { collectErrors, shortFieldMessage } from './validation';
 
@@ -113,7 +118,10 @@ export function ReportFormPublic({
   >(() => new Set());
   /** What the live region reads out when the form changes part. */
   const [partNotice, setPartNotice] = useState('');
-  const [completeOpen, setCompleteOpen] = useState(false);
+  const [choiceOpen, setChoiceOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  /** Which pop-up opened the review, so "Cancel" can go back to it. */
+  const [reviewFrom, setReviewFrom] = useState<'choice' | 'contact'>('choice');
   const [contactOpen, setContactOpen] = useState(false);
   const [contact, setContact] = useState<ContactDraft>(EMPTY_CONTACT);
   const [contactErrors, setContactErrors] = useState<ContactErrors>({});
@@ -166,6 +174,38 @@ export function ReportFormPublic({
     options: readonly { value: string; label: string }[],
     id: string
   ) => options.find((option) => option.value === id)?.label ?? '';
+
+  /** The subcategory row behind the choice, when the list still holds it. */
+  const chosenSubcategory = useMemo(
+    () =>
+      subcategories.subcategories.find(
+        (row) => String(row.id) === draft.subcategory
+      ),
+    [subcategories.subcategories, draft.subcategory]
+  );
+
+  /** What the review pop-up reads back, read-only. */
+  const reviewPartOne: ReviewRow[] = [
+    { label: 'Department', value: activeDepartment.name },
+    {
+      label: 'Category',
+      value: chosenSubcategory?.category_name?.trim() || UNGROUPED_SUBCATEGORIES,
+    },
+    {
+      label: 'Subcategory',
+      value: label(subcategoryOptions, draft.subcategory) || 'Not chosen',
+    },
+    {
+      label: 'Campus',
+      value: label(campuses.options, draft.campus) || 'Not chosen',
+    },
+  ];
+
+  const reviewPartTwo: ReviewRow[] = [
+    { label: 'Title', value: draft.title.trim() || 'Not given' },
+    { label: 'Location', value: draft.location.trim() || 'Not given' },
+    { label: 'Description', value: draft.description.trim() },
+  ];
 
   /** The part 1 answers, read back on part 2 the way the staff form does. */
   const partOneRecap = [
@@ -397,15 +437,51 @@ export function ReportFormPublic({
       focusField(first);
       return;
     }
-    setCompleteOpen(true);
+    // Both parts hold an answer: ask the person how they would like to report.
+    setSendError(null);
+    setChoiceOpen(true);
   };
 
-  const reviewReport = () => setCompleteOpen(false);
+  /** Closing the choice pop-up leaves the form exactly as it was. */
+  const closeChoice = () => {
+    setChoiceOpen(false);
+    setSendError(null);
+  };
 
-  const openContact = () => {
-    setCompleteOpen(false);
+  /** Opens the read-only review, remembering which pop-up sent the person. */
+  const openReview = (from: 'choice' | 'contact') => {
+    setReviewFrom(from);
+    setReviewOpen(true);
+  };
+
+  /**
+   * "Continue" on the choice pop-up: sharing details asks for them first,
+   * staying anonymous goes straight to the review.
+   */
+  const continueFromChoice = () => {
+    setChoiceOpen(false);
+    setSendError(null);
+    if (contact.anonymous) {
+      openReview('choice');
+      return;
+    }
     setContactErrors({});
     setContactOpen(true);
+  };
+
+  /** "Edit" on the review: every pop-up closes and the form keeps everything. */
+  const editReport = () => {
+    setReviewOpen(false);
+    setContactOpen(false);
+    setChoiceOpen(false);
+  };
+
+  /** "Cancel" on the review: back to the pop-up it was opened from. */
+  const cancelReview = () => {
+    setReviewOpen(false);
+    setSendError(null);
+    if (reviewFrom === 'contact') setContactOpen(true);
+    else setChoiceOpen(true);
   };
 
   const backToReport = () => {
@@ -439,6 +515,8 @@ export function ReportFormPublic({
   };
 
   const changeMode = (anonymous: boolean) => {
+    // A team that takes names only cannot be switched to anonymous.
+    if (anonymous && !activeDepartment.allowAnonymous) return;
     setContact((current) => ({ ...current, anonymous }));
     setContactErrors({});
   };
@@ -448,9 +526,7 @@ export function ReportFormPublic({
     setSendError(null);
     setSending(true);
     // The category is only sent when the chosen subcategory row carries one.
-    const chosen = subcategories.subcategories.find(
-      (row) => String(row.id) === draft.subcategory
-    );
+    const chosen = chosenSubcategory;
     try {
       const sent = await submitPublicReport({
         department: Number(activeDepartment.id),
@@ -470,10 +546,12 @@ export function ReportFormPublic({
         attachments: files,
       });
       setContactOpen(false);
+      setReviewOpen(false);
+      setChoiceOpen(false);
       setReceipt(sent);
     } catch (error) {
       // The pop-up stays open with everything still typed in it, so the same
-      // Send button can be pressed again.
+      // Submit button can be pressed again.
       setSendError(failureMessage(error));
     } finally {
       setSending(false);
@@ -488,7 +566,8 @@ export function ReportFormPublic({
     setFiles([]);
     setPart(1);
     setPartNotice('');
-    setCompleteOpen(false);
+    setChoiceOpen(false);
+    setReviewOpen(false);
     setContactOpen(false);
     setContact(EMPTY_CONTACT);
     setContactErrors({});
@@ -742,8 +821,39 @@ export function ReportFormPublic({
         </div>
       </form>
 
-      {completeOpen && (
-        <FormCompleteModal onReview={reviewReport} onSubmit={openContact} />
+      {choiceOpen && (
+        <ChoiceModal
+          departmentName={activeDepartment.name}
+          allowAnonymous={activeDepartment.allowAnonymous}
+          anonymous={contact.anonymous}
+          onModeChange={changeMode}
+          onClose={closeChoice}
+          onContinue={continueFromChoice}
+        />
+      )}
+
+      {reviewOpen && (
+        <ReviewModal
+          partOne={reviewPartOne}
+          partTwo={reviewPartTwo}
+          attachments={files.map((file) => file.name)}
+          anonymous={contact.anonymous}
+          contact={
+            contact.anonymous
+              ? null
+              : {
+                  name: contact.name,
+                  phone: contact.phone,
+                  email: contact.email,
+                  role: contact.role,
+                }
+          }
+          sending={sending}
+          error={sendError}
+          onSubmit={() => void sendReport(contact)}
+          onEdit={editReport}
+          onCancel={cancelReview}
+        />
       )}
 
       {contactOpen && (
