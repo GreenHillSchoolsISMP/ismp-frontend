@@ -31,6 +31,7 @@ import {
   LOAD_ERROR_MESSAGE,
   useCampuses,
   useDepartmentSubcategories,
+  useIncidentTitleOptions,
   useServices,
 } from "../../hooks/useCatalogue";
 import { useAttachmentRules } from "../../hooks/useAttachmentRules";
@@ -272,6 +273,21 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
       : false
   );
+
+  // The incident titles the backend offers under the chosen subcategory
+  // (`GET /incident-title-options/?subcategory=<id>`). API only: the fallback
+  // ids do not exist on the server. When it has none, the bundled title for the
+  // subcategory is offered instead.
+  const incidentTitles = useIncidentTitleOptions(
+    mode === "incident" ? formData.subcategory : undefined,
+    { allowFallback: false }
+  );
+  const titleChoices =
+    incidentTitles.titles.length > 0
+      ? incidentTitles.titles
+      : selectedIncidentType
+        ? [selectedIncidentType.title]
+        : [];
 
   const titlePlaceholder = copy.titlePlaceholder;
 
@@ -738,9 +754,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     icon={<Layers size={16} />}
                     value={formData.title}
                     onChange={handleChange}
-                    disabled={
-                      subcategoriesQuery.isLoading || !selectedIncidentType
-                    }
                     {...invalidProps({
                       errors,
                       field: "title",
@@ -748,17 +761,17 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     })}
                   >
                     <option value="">
-                      {subcategoriesQuery.isLoading
+                      {subcategoriesQuery.isLoading || incidentTitles.isLoading
                         ? "Loading…"
-                        : selectedIncidentType
+                        : formData.subcategory
                           ? titlePlaceholder
                           : "Select a subcategory first"}
                     </option>
-                    {selectedIncidentType && (
-                      <option value={selectedIncidentType.title}>
-                        {selectedIncidentType.title}
+                    {titleChoices.map((text) => (
+                      <option key={text} value={text}>
+                        {text}
                       </option>
-                    )}
+                    ))}
                   </SelectField>
                 ) : (
                   <div className="input-wrapper">

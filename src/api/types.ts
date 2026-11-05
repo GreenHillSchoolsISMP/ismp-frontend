@@ -40,6 +40,19 @@ export interface SubcategoryDto {
   department_name?: string | null;
 }
 
+/**
+ * A row of `GET /api/v1/incident-title-options/?subcategory=<id>`: one of the
+ * incident titles offered under a subcategory. The backend field holding the
+ * text is not fixed here, so readers go through `incidentTitleText()`.
+ */
+export interface IncidentTitleOptionDto {
+  id: number;
+  title?: string;
+  name?: string;
+  label?: string;
+  subcategory?: number;
+}
+
 export interface CampusDto {
   id: number;
   name: string;

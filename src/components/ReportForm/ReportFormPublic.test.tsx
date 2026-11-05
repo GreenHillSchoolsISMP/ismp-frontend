@@ -15,6 +15,7 @@ import {
   useCampuses,
   useDepartmentSubcategories,
   useDepartments,
+  useIncidentTitleOptions,
 } from '../../hooks/useCatalogue';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
@@ -23,6 +24,7 @@ import { looksLikeTicket } from '../../pages/PublicReport/tracking';
 import { ReportForm } from './ReportForm';
 
 vi.mock('../../hooks/useCatalogue', () => ({
+  useIncidentTitleOptions: vi.fn(),
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
   useDepartments: vi.fn(),
@@ -84,6 +86,15 @@ beforeEach(() => {
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
+  });
+  // The backend offers no incident titles by default, so the form falls back
+  // to the bundled title for the chosen subcategory.
+  vi.mocked(useIncidentTitleOptions).mockReturnValue({
+    options: [],
+    titles: [],
+    isLoading: false,
+    isError: false,
+    enabled: false,
   });
   vi.mocked(useDepartmentSubcategories).mockReturnValue({
     subcategories: [
@@ -229,12 +240,42 @@ describe('ReportForm', () => {
     ).toBeInTheDocument();
   });
 
+  it('offers the incident titles the backend returns for the subcategory', () => {
+    vi.mocked(useIncidentTitleOptions).mockReturnValue({
+      options: [],
+      titles: ['Printer jam', 'Mouse/keyboard replacement'],
+      isLoading: false,
+      isError: false,
+      enabled: true,
+    });
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText('Subcategory'), {
+      target: { value: SECURITY_SUBCATEGORY },
+    });
+
+    expect(useIncidentTitleOptions).toHaveBeenLastCalledWith(expect.any(String), {
+      allowFallback: false,
+    });
+    expect(
+      within(screen.getByLabelText('Incident Title'))
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual([
+      'Select an incident title',
+      'Printer jam',
+      'Mouse/keyboard replacement',
+    ]);
+  });
+
   it('changes the incident title options to match the selected subcategory', async () => {
     const user = userEvent.setup();
     renderForm();
 
     const title = screen.getByLabelText('Incident Title');
-    expect(title).toBeDisabled();
+    // Not disabled: until a subcategory is chosen it only offers the prompt.
+    expect(title).toBeEnabled();
+    expect(within(title).getAllByRole('option')).toHaveLength(1);
 
     await user.selectOptions(
       screen.getByLabelText('Subcategory'),
@@ -328,7 +369,8 @@ describe('ReportForm', () => {
       screen.getByText('Please select a subcategory')
     ).toBeInTheDocument();
     expect(screen.getByText('Please select a campus')).toBeInTheDocument();
-    expect(screen.getByLabelText('Subcategory')).toHaveFocus();
+    // The title is the first field and is never disabled, so it takes the focus.
+    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
   });
 
   it('treats a blank title as not yet answered', async () => {

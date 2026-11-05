@@ -14,6 +14,7 @@ import {
   LOAD_ERROR_MESSAGE,
   useCampuses,
   useDepartmentSubcategories,
+  useIncidentTitleOptions,
 } from '../../hooks/useCatalogue';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import {
@@ -179,6 +180,19 @@ export function ReportFormPublic({
       ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
       : false
   );
+
+  // The incident titles the backend offers under the chosen subcategory. API
+  // only: fallback ids are not server ids. When it has none, the bundled title
+  // for the subcategory is offered instead.
+  const incidentTitles = useIncidentTitleOptions(draft.subcategory, {
+    allowFallback: false,
+  });
+  const titleChoices =
+    incidentTitles.titles.length > 0
+      ? incidentTitles.titles
+      : selectedIncidentType
+        ? [selectedIncidentType.title]
+        : [];
 
   const label = (
     options: readonly { value: string; label: string }[],
@@ -635,22 +649,21 @@ export function ReportFormPublic({
                   <SelectField
                     id="pr-f-title"
                     value={draft.title}
-                    disabled={subcategories.isLoading || !selectedIncidentType}
                     onChange={(event) => chooseIncidentTitle(event.target.value)}
                     {...invalidProps({ errors, field: 'title' })}
                   >
                     <option value="">
-                      {subcategories.isLoading
+                      {subcategories.isLoading || incidentTitles.isLoading
                         ? 'Loading…'
-                        : selectedIncidentType
+                        : draft.subcategory
                           ? 'Select an incident title'
                           : 'Select a subcategory first'}
                     </option>
-                    {selectedIncidentType && (
-                      <option value={selectedIncidentType.title}>
-                        {selectedIncidentType.title}
+                    {titleChoices.map((text) => (
+                      <option key={text} value={text}>
+                        {text}
                       </option>
-                    )}
+                    ))}
                   </SelectField>
                   <FieldError errors={errors} field="title" />
                 </div>

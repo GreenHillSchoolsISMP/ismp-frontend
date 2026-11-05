@@ -226,7 +226,9 @@ describe("Incident Report Form", () => {
         },
       });
 
-      expect(titleInput()).toBeDisabled();
+      // Not disabled: until a subcategory is chosen it only offers the prompt.
+      expect(titleInput()).toBeEnabled();
+      expect(within(titleInput()).getAllByRole("option")).toHaveLength(1);
       await chooseSubcategory(user, "100");
       expect(titleInput()).toHaveValue("");
       expect(
@@ -246,6 +248,41 @@ describe("Incident Report Form", () => {
         })
       ).not.toBeInTheDocument();
       expect(titleInput()).toHaveAccessibleName(/incident title/i);
+    });
+
+    it("offers the incident titles the backend returns for the chosen subcategory", async () => {
+      vi.restoreAllMocks();
+      installApiMock({
+        incidentTitleOptions: {
+          "100": [
+            { id: 1, title: "Entire campus internet down" },
+            { id: 2, title: "Core switch failure" },
+          ],
+        },
+      });
+      const user = userEvent.setup();
+      renderForm();
+
+      await chooseSubcategory(user, "100");
+
+      const title = titleInput();
+      await waitFor(() =>
+        expect(
+          within(title).getByRole("option", { name: "Core switch failure" })
+        ).toBeInTheDocument()
+      );
+      expect(
+        within(title).getByRole("option", {
+          name: "Entire campus internet down",
+        })
+      ).toBeInTheDocument();
+      // The backend's titles replace the bundled one.
+      expect(
+        within(title).queryByRole("option", { name: INCIDENT_TITLES["100"] })
+      ).not.toBeInTheDocument();
+
+      await user.selectOptions(title, "Core switch failure");
+      expect(title).toHaveValue("Core switch failure");
     });
 
     it("uses the generic prompt in the description placeholder for ICT", async () => {
@@ -876,7 +913,8 @@ describe("Incident Report Form", () => {
       // The campus placeholder is empty until the person chooses a campus.
       expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
-      expect(titleInput()).toBeDisabled();
+      expect(titleInput()).toBeEnabled();
+      expect(within(titleInput()).getAllByRole("option")).toHaveLength(1);
       expect(progress()).toHaveAttribute("aria-valuenow", "0");
 
       await chooseCampus(user);
@@ -1069,7 +1107,8 @@ describe("Incident Report Form", () => {
       expect(
         await screen.findByText(/incident title is required/i)
       ).toBeInTheDocument();
-      expect(subcategorySelect()).toHaveFocus();
+      // The title is the first field and is never disabled, so it takes the focus.
+      expect(titleInput()).toHaveFocus();
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
 
       // /reported/ is written straight into the fields so the answers land in
@@ -1365,7 +1404,9 @@ describe("Incident Report Form", () => {
 
       // The new team has no subcategories of its own in the fixture, so the
       // old ones are gone.
-      await waitFor(() => expect(titleInput()).toBeDisabled());
+      await waitFor(() =>
+        expect(within(titleInput()).getAllByRole("option")).toHaveLength(1)
+      );
       expect(subcategorySelect()).toHaveValue("");
       expect(titleInput()).toHaveValue("");
       expect(campusSelect()).toHaveValue("2");

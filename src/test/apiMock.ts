@@ -415,6 +415,8 @@ export interface ApiMockOptions {
   serviceDetail?: unknown;
   /** Replaces `GET /tickets/track/<ticketNumber>/` payloads, keyed by number. */
   track?: Record<string, unknown>;
+  /** `GET /incident-title-options/` rows, keyed by subcategory id. */
+  incidentTitleOptions?: Record<string, { id: number; title: string }[]>;
   /** Fails these exact GET urls with the given HTTP status. */
   failWith?: Record<string, number>;
 }
@@ -431,11 +433,15 @@ function historyRows(payload: unknown): { ticket_number?: string }[] {
  */
 export function installApiMock(options: ApiMockOptions = {}) {
   const profile = options.profile ?? FIXTURES.profile;
+  const incidentTitleOptions = options.incidentTitleOptions ?? {};
   const incidentHistory = options.incidentHistory ?? FIXTURES.incidentHistory;
   const serviceHistory = options.serviceHistory ?? FIXTURES.serviceHistory;
   const serviceDetail = options.serviceDetail ?? FIXTURES.serviceDetail;
 
-  vi.spyOn(apiClient, "get").mockImplementation((async (url: string) => {
+  vi.spyOn(apiClient, "get").mockImplementation((async (
+    url: string,
+    config?: { params?: Record<string, unknown> }
+  ) => {
     const failure = options.failWith?.[url];
     if (failure) throw httpFailure(failure, `GET ${url} failed with ${failure}`);
     if (url === "/departments/") return { data: FIXTURES.departments };
@@ -479,6 +485,14 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url.startsWith("/departments/") && url.endsWith("/subcategories/")) {
       const id = Number(url.split("/")[2]);
       return { data: FIXTURES.departmentSubcategories[id] ?? [] };
+    }
+
+    // Incident title options: /incident-title-options/?subcategory=<id>. A test
+    // supplies them with `incidentTitleOptions`; by default the backend offers
+    // none, so the form falls back to its bundled title.
+    if (url === "/incident-title-options/") {
+      const id = String(config?.params?.subcategory);
+      return { data: incidentTitleOptions[id] ?? [] };
     }
 
     if (url.startsWith("/categories/") && url.endsWith("/subcategories/")) {
