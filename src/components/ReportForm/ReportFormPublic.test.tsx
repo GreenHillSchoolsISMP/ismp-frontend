@@ -10,7 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { Shield } from 'lucide-react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import type { Department } from '../../data/departments';
-import { submitPublicReport } from '../../api/publicReport';
+import { submitFailure, submitPublicReport } from '../../api/publicReport';
 import {
   useCampuses,
   useDepartmentSubcategories,
@@ -40,6 +40,13 @@ vi.mock('../../api/publicReport', () => ({
       ? error.message
       : 'Your report could not be sent. Check your connection and try again.'
   ),
+  submitFailure: vi.fn((error: unknown) => ({
+    message:
+      error instanceof Error
+        ? error.message
+        : 'Your report could not be sent. Check your connection and try again.',
+    target: 'review',
+  })),
 }));
 
 vi.mock('../../hooks/useAttachmentRules', async () => {
@@ -511,41 +518,6 @@ describe("ReportForm part moves", () => {
 });
 
 describe('ReportForm part 2', () => {
-  /** Answers part 1, lets the form move on by itself and lands on part 2. */
-  function tick(seconds: number) {
-    for (let step = 0; step < seconds; step += 1) {
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
-    }
-  }
-
-  function openPartTwo(department: Department = DEPARTMENT) {
-    vi.useFakeTimers();
-    renderForm(department);
-
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText('Campus'), {
-      target: { value: '1' },
-    });
-
-    tick(1);
-  }
-
-  function answerPartTwo() {
-    fireEvent.change(screen.getByLabelText('Location'), {
-      target: { value: 'Block B' },
-    });
-    fireEvent.change(screen.getByLabelText('Description'), {
-      target: { value: 'The socket in Block B sparked twice.' },
-    });
-  }
-
   /** The answers a part 1 dropdown actually offers on screen. */
   function choicesOf(label: string) {
     const select = screen.getByLabelText(label) as HTMLSelectElement;
@@ -580,6 +552,46 @@ describe('ReportForm part 2', () => {
     choose('Campus', firstChoice('Campus'));
   }
 
+  /** The "›" arrow, so part 2 is reached on purpose and never by a timer. */
+  function pressNextPart() {
+    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
+  }
+
+  /**
+   * Waits for part 2 to be drawn instead of assuming the arrow has already
+   * been through, so a slow runner cannot query a part that is not there yet.
+   */
+  async function waitForPartTwo() {
+    expect(await screen.findByTestId('part-one-summary')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Location')).toBeInTheDocument();
+    return screen.findByTestId('file-upload-input');
+  }
+
+  function tick(seconds: number) {
+    for (let step = 0; step < seconds; step += 1) {
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+    }
+  }
+
+  /** Answers part 1 and takes the arrow, with no timer deciding the move. */
+  function openPartTwo(department: Department = DEPARTMENT) {
+    vi.useFakeTimers();
+    renderForm(department);
+    answerPartOne();
+    pressNextPart();
+  }
+
+  function answerPartTwo() {
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
+    });
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'The socket in Block B sparked twice.' },
+    });
+  }
+
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -609,20 +621,18 @@ describe('ReportForm part 2', () => {
 
   it('checks public attachments against the rules the backend reports', async () => {
     // applyAccept: false mimics a user choosing "All files" in the picker.
+    // Real timers are fine here: nothing waits on the automatic move.
     const user = userEvent.setup({ applyAccept: false });
     renderForm();
 
     answerPartOne();
-    // The "›" arrow moves the form on at once; nothing here waits on the
-    // automatic move, so the test never races its timer.
-    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
+    // The "›" arrow moves the form on at once, so this test never races the
+    // move timer; waiting below covers a runner that draws part 2 late.
+    pressNextPart();
 
-    // Part 2 is on screen only once the arrow accepted part 1: wait for it
-    // instead of assuming it and querying a part that is not drawn yet.
-    expect(await screen.findByLabelText('Location')).toBeInTheDocument();
     // useAttachmentRules is mocked at the top of this file with the rules the
     // backend reports, so no GET /attachments/rules/ leaves this test.
-    const picker = await screen.findByTestId('file-upload-input');
+    const picker = await waitForPartTwo();
     expect(picker).toHaveAttribute('accept', FALLBACK_ATTACHMENT_RULES.accept);
     expect(screen.getByText(/accepted files:/i)).toHaveTextContent(
       `${FALLBACK_ATTACHMENT_RULES.max_attachments} files`
@@ -1226,9 +1236,30 @@ describe('ReportForm sending', () => {
       phone: '+256772123456',
       email: '',
       role: 'Parent/guardian',
+      consent: true,
       anonymous: false,
       attachments: [],
     });
+  });
+
+  it('sends the GPS reading the location button took, both numbers together', async () => {
+    vi.mocked(useGeolocation).mockReturnValue({
+      state: {
+        status: 'success',
+        latitude: 5.56789,
+        longitude: -0.23456,
+        accuracy: 12,
+      } satisfies GeolocationState,
+      request: REQUEST_LOCATION,
+    });
+    const submit = vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
+    openContact();
+    fillContact();
+
+    await pressSend();
+
+    expect(submit.mock.calls[0][0].latitude).toBe(5.56789);
+    expect(submit.mock.calls[0][0].longitude).toBe(-0.23456);
   });
 
   it('sends the category of the subcategory that was chosen', async () => {
@@ -1298,6 +1329,39 @@ describe('ReportForm sending', () => {
     expect(
       screen.getByRole('button', { name: /Try again/ })
     ).toBeInTheDocument();
+  });
+
+  it('brings the contact pop-up back when the consent box was the problem', async () => {
+    vi.mocked(submitPublicReport).mockRejectedValue(
+      new Error(
+        'Please agree to be contacted, or choose to report anonymously.'
+      )
+    );
+    vi.mocked(submitFailure).mockReturnValueOnce({
+      message:
+        'Please agree to be contacted, or choose to report anonymously.',
+      target: 'consent',
+    });
+    openContact();
+    fillContact();
+
+    await pressSend();
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Review your report' })
+    ).toBeNull();
+    const contact = screen.getByRole('dialog', {
+      name: 'Your contact details',
+    });
+    expect(
+      within(contact).getByText(
+        'Please agree to be contacted, or choose to report anonymously.'
+      )
+    ).toBeInTheDocument();
+    // Nothing typed was lost on the way back.
+    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+    expect(screen.getByLabelText('Phone number')).toHaveValue('0772 123 456');
+    expect(submitFailure).toHaveBeenCalledTimes(1);
   });
 
   it('sends nothing at all from a filled honeypot', async () => {
@@ -1473,7 +1537,7 @@ describe('ReportForm sending', () => {
   it('follows an anonymous report with the code once the backend sends one', async () => {
     vi.mocked(submitPublicReport).mockResolvedValue({
       ...RECEIPT,
-      trackingCode: 'K7M2QP',
+      trackingCode: 'K7M2-9QXA',
       anonymous: true,
     });
     const track = vi.fn<OnTrack>();
@@ -1482,14 +1546,14 @@ describe('ReportForm sending', () => {
     await pressSubmit();
 
     const sent = screen.getByRole('dialog', { name: 'Report sent' });
-    expect(within(sent).getByText('K7M2QP')).toBeInTheDocument();
+    expect(within(sent).getByText('K7M2-9QXA')).toBeInTheDocument();
 
     fireEvent.click(
       within(sent).getByRole('button', { name: /Track this report/ })
     );
 
     expect(track).toHaveBeenCalledWith(
-      { mode: 'anon', code: 'K7M2QP' },
+      { mode: 'anon', code: 'K7M2-9QXA' },
       'INC-20261028-0016'
     );
   });

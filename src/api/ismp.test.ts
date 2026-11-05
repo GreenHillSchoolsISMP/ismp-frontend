@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "./client";
-import { resolveTicket, submitServiceRequest } from "./ismp";
+import { resolveTicket, submitIncident, submitPublicIncident, submitServiceRequest } from "./ismp";
 import type { TicketDto } from "./types";
 
 describe("submitServiceRequest", () => {
@@ -116,5 +116,121 @@ describe("resolveTicket", () => {
     vi.spyOn(apiClient, "patch").mockRejectedValue(failure);
 
     await expect(resolveTicket("INC-20261104-0021", "")).rejects.toBe(failure);
+  });
+});
+
+describe("submitPublicIncident", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const NAMED_SUBMISSION = {
+    department: 7,
+    category: 3,
+    subcategory: 12,
+    campus: 3,
+    title: "Laptop missing",
+    location: "Block B, Room 201",
+    description: "A laptop went missing from the desk.",
+    reporter_name: "Mary Nakimuli",
+    reporter_email: "mary@example.com",
+    reporter_phone: "+256772123456",
+    reporter_role: "Parent/guardian",
+    is_anonymous: false,
+    consent_given: true,
+    website: "",
+    latitude: 0.3136,
+    longitude: 32.5811,
+  };
+
+  it("posts the report through the public route the backend applies its rules to", async () => {
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: {} } as never);
+
+    await submitPublicIncident(NAMED_SUBMISSION);
+
+    const [url, body, config] = post.mock.calls[0];
+    expect(url).toBe("/public/incidents/");
+    expect(body).toBeInstanceOf(FormData);
+    expect(config?.headers).toMatchObject({
+      "Content-Type": "multipart/form-data",
+    });
+
+    const formData = body as FormData;
+    expect(formData.get("reporter_name")).toBe("Mary Nakimuli");
+    expect(formData.get("reporter_phone")).toBe("+256772123456");
+    expect(formData.get("reporter_email")).toBe("mary@example.com");
+    expect(formData.get("reporter_role")).toBe("Parent/guardian");
+    expect(formData.get("is_anonymous")).toBe("false");
+    expect(formData.get("consent_given")).toBe("true");
+    expect(formData.get("website")).toBe("");
+    expect(formData.get("latitude")).toBe("0.3136");
+    expect(formData.get("longitude")).toBe("32.5811");
+  });
+
+  it("leaves the staff route to the staff app", async () => {
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: {} } as never);
+
+    await submitIncident(NAMED_SUBMISSION);
+
+    expect(post.mock.calls[0][0]).toBe("/incidents/");
+  });
+
+  it("sends no contact field and no consent flag for an anonymous report", async () => {
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: {} } as never);
+
+    await submitPublicIncident({
+      department: 7,
+      subcategory: 12,
+      campus: 3,
+      title: "Laptop missing",
+      location: "Block B, Room 201",
+      description: "A laptop went missing from the desk.",
+      is_anonymous: true,
+      website: "",
+    });
+
+    const formData = post.mock.calls[0][1] as FormData;
+    expect(formData.get("is_anonymous")).toBe("true");
+    expect(formData.has("reporter_name")).toBe(false);
+    expect(formData.has("reporter_phone")).toBe(false);
+    expect(formData.has("reporter_email")).toBe(false);
+    expect(formData.has("reporter_role")).toBe(false);
+    expect(formData.has("consent_given")).toBe(false);
+  });
+
+  it("sends a GPS reading only as a pair", async () => {
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: {} } as never);
+
+    await submitPublicIncident({
+      department: 7,
+      subcategory: 12,
+      campus: 3,
+      title: "Laptop missing",
+      location: "Block B, Room 201",
+      description: "A laptop went missing from the desk.",
+      latitude: 0.3136,
+    });
+
+    const formData = post.mock.calls[0][1] as FormData;
+    expect(formData.has("latitude")).toBe(false);
+    expect(formData.has("longitude")).toBe(false);
+  });
+
+  it("posts the attachments under the field the backend reads", async () => {
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: {} } as never);
+    const photo = new File(["x"], "spark.png", { type: "image/png" });
+
+    await submitPublicIncident({ ...NAMED_SUBMISSION, attachments: [photo] });
+
+    const formData = post.mock.calls[0][1] as FormData;
+    expect(formData.getAll("attachments")).toEqual([photo]);
   });
 });

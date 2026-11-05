@@ -29,7 +29,7 @@ import {
 import type { IncidentFormErrors } from './types';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import {
-  failureMessage,
+  submitFailure,
   submitPublicReport,
   type PublicReportReceipt,
 } from '../../api/publicReport';
@@ -548,7 +548,10 @@ export function ReportFormPublic({
           : normalisePhone(details.phone) ?? undefined,
         email: details.anonymous ? undefined : details.email.trim(),
         role: details.anonymous ? undefined : details.role,
+        consent: details.anonymous ? undefined : details.consent,
         anonymous: details.anonymous,
+        latitude: draft.latitude,
+        longitude: draft.longitude,
         attachments: files,
       });
       setContactOpen(false);
@@ -556,9 +559,17 @@ export function ReportFormPublic({
       setChoiceOpen(false);
       setReceipt(sent);
     } catch (error) {
-      // The pop-up stays open with everything still typed in it, so the same
-      // Submit button can be pressed again.
-      setSendError(failureMessage(error));
+      // Nothing typed is lost: a refusal for the consent box comes back with
+      // that pop-up and the reason under the box, and any other refusal stays
+      // in the review, whose Submit button can be pressed again.
+      const failure = submitFailure(error);
+      if (failure.target === 'consent') {
+        setReviewOpen(false);
+        setContactErrors({ consent: failure.message });
+        setContactOpen(true);
+      } else {
+        setSendError(failure.message);
+      }
     } finally {
       setSending(false);
     }

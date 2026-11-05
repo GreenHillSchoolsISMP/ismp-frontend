@@ -75,15 +75,17 @@ describe('ConfirmIdentityModal', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('refuses a tracking code that is not six characters', async () => {
+  it('refuses a tracking code that is not eight characters', async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderModal();
 
     await user.click(screen.getByRole('radio', { name: /I stayed anonymous/ }));
-    await user.type(screen.getByLabelText('Tracking code'), 'K7P2');
+    await user.type(screen.getByLabelText('Tracking code'), 'K7M2');
     await user.click(screen.getByRole('button', { name: /Continue/ }));
 
-    expect(screen.getByText('Enter the 6-character tracking code.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Enter your tracking code, e.g. ABCD-2345.')
+    ).toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
@@ -116,15 +118,15 @@ describe('ConfirmIdentityModal', () => {
     });
   });
 
-  it('confirms a tracking code in capitals', async () => {
+  it('confirms a tracking code the way the backend writes it', async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderModal();
 
     await user.click(screen.getByRole('radio', { name: /I stayed anonymous/ }));
-    await user.type(screen.getByLabelText('Tracking code'), 'k7p2qx');
+    await user.type(screen.getByLabelText('Tracking code'), 'k7m2-9qxa');
     await user.click(screen.getByRole('button', { name: /Continue/ }));
 
-    expect(onConfirm).toHaveBeenCalledWith({ mode: 'anon', code: 'K7P2QX' });
+    expect(onConfirm).toHaveBeenCalledWith({ mode: 'anon', code: 'K7M2-9QXA' });
   });
 
   it('leaves without confirming when cancelled', async () => {

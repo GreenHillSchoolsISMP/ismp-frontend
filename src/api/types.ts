@@ -195,6 +195,15 @@ export interface IncidentSubmission {
   reporter_name?: string;
   reporter_email?: string;
   reporter_phone?: string;
+  /** Only the public page asks; the backend stores it as `reporter_role`. */
+  reporter_role?: string;
+  is_anonymous?: boolean;
+  consent_given?: boolean;
+  /** Spam trap: the public page always sends it empty. */
+  website?: string;
+  /** A map pin; the backend takes both numbers or neither. */
+  latitude?: number;
+  longitude?: number;
   attachments?: File[];
 }
 
