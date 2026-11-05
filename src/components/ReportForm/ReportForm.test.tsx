@@ -1105,8 +1105,8 @@ describe("Incident Report Form", () => {
       expect(
         await screen.findByText(/incident title is required/i)
       ).toBeInTheDocument();
-      // The title is the first field and is never disabled, so it takes the focus.
-      expect(titleInput()).toHaveFocus();
+      // The subcategory is the first field to answer, so it takes the focus.
+      expect(subcategorySelect()).toHaveFocus();
       expect(progress()).toHaveTextContent(/part 1 of 2/i);
 
       // /reported/ is written straight into the fields so the answers land in
@@ -1467,7 +1467,8 @@ describe("Report form dropdowns", () => {
       ).toBeInTheDocument()
     );
 
-    const [title, subcategory, campus] = expectSharedSelects(3);
+    // Read in this order: subcategory, campus, then the incident title.
+    const [subcategory, campus, title] = expectSharedSelects(3);
     expect(title).toBe(titleInput());
     expect(title).toHaveAccessibleName(/^incident title/i);
     expect(subcategory).toBe(subcategorySelect());

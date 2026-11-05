@@ -145,11 +145,16 @@ export function collectErrors(
 /** The first bad field on a part, in the order the fields are read. */
 export function firstErrorOn(
   found: IncidentFormErrors,
-  which: 1 | 2
+  which: 1 | 2,
+  mode: FormMode = "service"
 ): keyof IncidentFormErrors | undefined {
+  // An incident is read subcategory, campus, then title (the title is a
+  // dropdown of the subcategory's titles); a service request keeps title first.
+  const partOne: (keyof IncidentFormErrors)[] =
+    mode === "incident"
+      ? ["subcategory", "campus", "title"]
+      : ["title", "category", "campus"];
   const order: (keyof IncidentFormErrors)[] =
-    which === 1
-      ? ["title", "category", "subcategory", "campus"]
-      : ["required_by", "location", "description"];
+    which === 1 ? partOne : ["required_by", "location", "description"];
   return order.find((field) => found[field]);
 }

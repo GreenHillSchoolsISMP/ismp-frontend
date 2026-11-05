@@ -369,8 +369,8 @@ describe('ReportForm', () => {
       screen.getByText('Please select a subcategory')
     ).toBeInTheDocument();
     expect(screen.getByText('Please select a campus')).toBeInTheDocument();
-    // The title is the first field and is never disabled, so it takes the focus.
-    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
+    // The subcategory is the first field to answer, so it takes the focus.
+    expect(screen.getByLabelText('Subcategory')).toHaveFocus();
   });
 
   it('treats a blank title as not yet answered', async () => {
@@ -660,7 +660,7 @@ describe('ReportForm part 2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous part' }));
 
-    expect(screen.getByLabelText('Incident Title')).toHaveFocus();
+    expect(screen.getByLabelText('Subcategory')).toHaveFocus();
     expect(
       screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
     ).toBeInTheDocument();
@@ -1431,17 +1431,17 @@ describe('ReportForm dropdowns', () => {
     return selects;
   }
 
-  it('draws incident title, subcategory and campus with the shared select', () => {
+  it('draws subcategory, campus and incident title with the shared select', () => {
     renderForm();
 
-    const [title, subcategory, campus] = expectSharedSelects(3);
-    expect(title).toBe(
-      screen.getByRole('combobox', { name: 'Incident Title' })
-    );
+    const [subcategory, campus, title] = expectSharedSelects(3);
     expect(subcategory).toBe(
       screen.getByRole('combobox', { name: 'Subcategory' })
     );
     expect(campus).toBe(screen.getByRole('combobox', { name: 'Campus' }));
+    expect(title).toBe(
+      screen.getByRole('combobox', { name: 'Incident Title' })
+    );
   });
 
   it('keeps the category chip out of the native dropdowns', () => {
