@@ -12,7 +12,6 @@ import React, {
 import {
   ArrowLeft,
   Building2,
-  Camera,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -34,18 +33,13 @@ import {
   useIncidentTitleOptions,
   useServices,
 } from "../../hooks/useCatalogue";
-import { useAttachmentRules } from "../../hooks/useAttachmentRules";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import {
-  checkNewAttachments,
-  describeAcceptedTypes,
-  totalSizeMb,
-} from "../../utils/attachmentRules";
 import { toApiError } from "../../api/client";
 import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
 import { StaffLogo } from "../../components/StaffLogo";
 import { ProgressBar } from "./parts/ProgressBar";
+import { AttachmentUpload } from "./parts/AttachmentUpload";
 import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
 import { invalidProps } from "./parts/fieldState";
@@ -180,7 +174,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   onOpenProfile,
 }) => {
   const copy = COPY[mode];
-  const attachmentRules = useAttachmentRules();
   /** Blinking is the one decoration the form skips when motion is unwelcome. */
   const calmMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
@@ -438,33 +431,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         return nextFields;
       });
     }
-  };
-
- const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const selected = Array.from(e.target.files ?? []);
-    const { files, error } = checkNewAttachments(
-      formData.attachments,
-      selected,
-      attachmentRules
-    );
-
-    setAttachmentError(error);
-    if (files.length > 0) {
-      setFormData((prev) => ({
-        ...prev,
-        attachments: [...prev.attachments, ...files],
-      }));
-    }
-    // Clear the native input so the same file can be re-selected after removal.
-    e.target.value = "";
-  };
-
-  const handleRemoveAttachment = (index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      attachments: prev.attachments.filter((_, i) => i !== index),
-    }));
-    setAttachmentError(null);
   };
 
   /** The answers still missing on one part, keyed by field name. */
@@ -1012,70 +978,14 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 )}
               </div>
 
-              {/* File Upload */}
-              <div className="form-group">
-                <label htmlFor="attachments" className="form-label">
-                  Photos / Attachments
-                </label>
-                <div className="file-upload-box">
-                  <input
-                    id="attachments"
-                    type="file"
-                    multiple
-                    accept={attachmentRules.accept}
-                    onChange={handleFileUpload}
-                    className="file-upload-input"
-                    aria-describedby="file-upload-hint"
-                    data-testid="file-upload-input"
-                  />
-                  <div className="file-upload-icon-wrapper" data-testid="file-upload-icon">
-                    <Camera size={24} aria-hidden="true" />
-                  </div>
-                  <div className="file-upload-copy">
-                    <p className="file-upload-title">
-                      Tap to add photos or attachments
-                    </p>
-                    <p className="file-upload-subtitle" id="file-upload-hint">
-                      Accepted files: {describeAcceptedTypes(attachmentRules)}. Up to{" "}
-                      {attachmentRules.max_attachments} files,{" "}
-                      {totalSizeMb(attachmentRules)} MB combined.
-                    </p>
-                    {attachmentError && (
-                      <p className="error-message" role="alert">
-                        {attachmentError}
-                      </p>
-                    )}
-                    {formData.attachments.length > 0 && (
-                      <p className="file-upload-success" role="status">
-                        <CheckCircle2 size={14} aria-hidden="true" />{" "}
-                        {formData.attachments.length === 1
-                          ? "1 file attached successfully"
-                          : `${formData.attachments.length} files attached successfully`}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                {formData.attachments.length > 0 && (
-                  <ul className="file-upload-list" data-testid="file-upload-list">
-                    {formData.attachments.map((file, index) => (
-                      <li key={`${file.name}-${index}`} className="file-upload-item">
-                        <span className="file-upload-item__name" title={file.name}>
-                          {file.name}
-                        </span>
-                        <button
-                          type="button"
-                          className="file-upload-remove"
-                          onClick={() => handleRemoveAttachment(index)}
-                          aria-label={`Remove ${file.name}`}
-                          title={`Cancel ${file.name}`}
-                        >
-                          <X size={15} aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <AttachmentUpload
+                files={formData.attachments}
+                onChange={(attachments) =>
+                  setFormData((prev) => ({ ...prev, attachments }))
+                }
+                serverError={attachmentError}
+                onDismissError={() => setAttachmentError(null)}
+              />
             </>
           )}
 

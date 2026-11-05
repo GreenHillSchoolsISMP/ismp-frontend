@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
@@ -15,8 +15,7 @@ import type { Department } from './data/departments';
 import { LOAD_ERROR_MESSAGE, useDepartments } from './hooks/useCatalogue';
 import { CategoriesScreen } from './pages/PublicReport/components/CategoriesScreen';
 import { CategoryMenu } from './components/ReportForm/parts/CategoryMenu';
-import { ContactModal } from './pages/PublicReport/components/modals/ContactModal';
-import { EMPTY_CONTACT } from './pages/PublicReport/contact';
+import { ChoiceModal } from './pages/PublicReport/components/modals/ChoiceModal';
 import { IncidentCategories } from './pages/IncidentCategories/IncidentCategories';
 import { ReportForm } from './components/ReportForm/ReportForm';
 
@@ -347,23 +346,19 @@ function backendRow(
   };
 }
 
-/** The contact pop-up opened for a team the real catalogue resolved. */
-function ContactStep({ name }: { name: string }) {
+/** The choice pop-up opened for a team the real catalogue resolved. */
+function ChoiceStep({ name }: { name: string }) {
   const { departments } = useDepartments();
   const department = departments.find((row) => row.name === name);
 
   return (
-    <ContactModal
-      contact={EMPTY_CONTACT}
-      errors={{}}
-      sending={false}
+    <ChoiceModal
+      departmentName={department?.name ?? ''}
       allowAnonymous={department?.allowAnonymous ?? false}
-      onTextChange={vi.fn()}
-      onConsentChange={vi.fn()}
+      anonymous={false}
       onModeChange={vi.fn()}
-      onErrors={vi.fn()}
-      onSend={vi.fn()}
-      onBack={vi.fn()}
+      onClose={vi.fn()}
+      onContinue={vi.fn()}
     />
   );
 }
@@ -375,34 +370,35 @@ describe('the anonymous choice follows the backend department', () => {
     backendRow(3, 'ICT'),
   ];
 
-  it('offers the choice for Security and Student Affairs', async () => {
+  it('enables the anonymous choice for Security and Student Affairs', async () => {
     installBackend({ departments: SENSITIVE });
 
-    const security = renderWithProviders(<ContactStep name="Security" />);
-    expect(
-      await screen.findByRole('radio', { name: /Stay anonymous/ })
-    ).toBeInTheDocument();
+    const security = renderWithProviders(<ChoiceStep name="Security" />);
+    const securityRadio = await screen.findByRole('radio', {
+      name: /Stay anonymous/,
+    });
+    await waitFor(() => expect(securityRadio).toBeEnabled());
     expect(
       screen.getByRole('radio', { name: /Share my details/ })
-    ).toBeInTheDocument();
+    ).toBeChecked();
     security.unmount();
 
-    renderWithProviders(<ContactStep name="Student Affairs" />);
-    expect(
-      await screen.findByRole('radio', { name: /Stay anonymous/ })
-    ).toBeInTheDocument();
+    renderWithProviders(<ChoiceStep name="Student Affairs" />);
+    const affairsRadio = await screen.findByRole('radio', {
+      name: /Stay anonymous/,
+    });
+    await waitFor(() => expect(affairsRadio).toBeEnabled());
   });
 
-  it('offers no choice for ICT', async () => {
+  it('disables it with the reason for ICT', async () => {
     installBackend({ departments: SENSITIVE });
 
-    renderWithProviders(<ContactStep name="ICT" />);
+    renderWithProviders(<ChoiceStep name="ICT" />);
 
     expect(
-      await screen.findByRole('heading', { name: 'Your contact details' })
+      await screen.findByText(/aren.t available for ICT\./)
     ).toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: /Stay anonymous/ })).toBeNull();
-    expect(screen.queryByRole('radio', { name: /Share my details/ })).toBeNull();
+    expect(screen.getByRole('radio', { name: /Stay anonymous/ })).toBeDisabled();
   });
 
   it('uses allow_anonymous when the backend sends it', async () => {
@@ -410,17 +406,18 @@ describe('the anonymous choice follows the backend department', () => {
       departments: [backendRow(1, 'ICT', true), backendRow(2, 'Security', false)],
     });
 
-    const ict = renderWithProviders(<ContactStep name="ICT" />);
-    expect(
-      await screen.findByRole('radio', { name: /Stay anonymous/ })
-    ).toBeInTheDocument();
+    const ict = renderWithProviders(<ChoiceStep name="ICT" />);
+    const ictRadio = await screen.findByRole('radio', {
+      name: /Stay anonymous/,
+    });
+    await waitFor(() => expect(ictRadio).toBeEnabled());
     ict.unmount();
 
-    renderWithProviders(<ContactStep name="Security" />);
+    renderWithProviders(<ChoiceStep name="Security" />);
     expect(
-      await screen.findByRole('heading', { name: 'Your contact details' })
+      await screen.findByText(/aren.t available for Security\./)
     ).toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: /Stay anonymous/ })).toBeNull();
+    expect(screen.getByRole('radio', { name: /Stay anonymous/ })).toBeDisabled();
   });
 
   it('keeps the choice out of the staff form', async () => {

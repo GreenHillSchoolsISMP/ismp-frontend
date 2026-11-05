@@ -49,9 +49,14 @@ export function hasTwoNames(value: string): boolean {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** The longest role the backend will take. */
+export const ROLE_MAX_LENGTH = 50;
+
 /**
  * Checks the contact details before they leave the browser. An anonymous
  * report carries no contact details at all, so there is nothing to object to.
+ * People only get here by choosing to share their details, and the consent box
+ * is what the backend asks for as soon as any of them is given.
  */
 export function validateContact(contact: ContactDraft): ContactErrors {
   const found: ContactErrors = {};
@@ -66,7 +71,11 @@ export function validateContact(contact: ContactDraft): ContactErrors {
   if (contact.email.trim() && !EMAIL.test(contact.email.trim())) {
     found.email = 'Check the email address.';
   }
-  if (!contact.role) found.role = 'Choose one.';
+  if (!contact.role) {
+    found.role = 'Choose one.';
+  } else if (contact.role.length > ROLE_MAX_LENGTH) {
+    found.role = `Keep this under ${ROLE_MAX_LENGTH} characters.`;
+  }
   if (!contact.consent) {
     found.consent = 'Please agree so we can contact you.';
   }

@@ -1,5 +1,10 @@
-import { ArrowRight, Check, Clock, EyeOff, Search, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, Info, Search, Settings, ShieldCheck } from 'lucide-react';
+import type { PublicSettings } from '../settings';
 import { READING_IMAGE, WALKING_IMAGE } from '../publicAssets';
+import { AboutSystemPanel } from './AboutSystemPanel';
+import { ChipDropDown } from './ChipDropDown';
+import { SettingsPanel } from './SettingsPanel';
 
 /** Overlapping photographs shown beside the welcome copy on wide screens. */
 export function PhotoCollage() {
@@ -45,9 +50,44 @@ export function CornerPhoto() {
 interface StartScreenProps {
   onReport: () => void;
   onTrack: () => void;
+  settings: PublicSettings;
+  /** Applies the change straight away and remembers it on this device. */
+  onChange: (patch: Partial<PublicSettings>) => void;
 }
 
-export function StartScreen({ onReport, onTrack }: StartScreenProps) {
+/** Ids the chips point at with aria-controls. */
+const ABOUT_PANEL_ID = 'pr-about-system';
+const SETTINGS_PANEL_ID = 'pr-settings';
+
+type OpenPanel = 'about' | 'settings' | null;
+
+export function StartScreen({ onReport, onTrack, settings, onChange }: StartScreenProps) {
+  const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
+  const aboutChipRef = useRef<HTMLButtonElement>(null);
+  const settingsChipRef = useRef<HTMLButtonElement>(null);
+
+  const toggle = (panel: Exclude<OpenPanel, null>) =>
+    setOpenPanel((current) => (current === panel ? null : panel));
+
+  /** Closes the drop-down and puts the caret back on the chip that opened it. */
+  const close = useCallback((panel: Exclude<OpenPanel, null>) => {
+    setOpenPanel(null);
+    const chip = panel === 'about' ? aboutChipRef : settingsChipRef;
+    chip.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!openPanel) return;
+
+    const panel = openPanel;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close(panel);
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [openPanel, close]);
+
   return (
     <section className="pr-screen on pr-start" aria-labelledby="pr-start-heading">
       <div className="pr-start-copy">
@@ -82,19 +122,43 @@ export function StartScreen({ onReport, onTrack }: StartScreenProps) {
             </span>
             No account needed
           </span>
-          <span className="pr-chip">
+          <button
+            type="button"
+            ref={aboutChipRef}
+            className="pr-chip pr-chip-btn"
+            aria-expanded={openPanel === 'about'}
+            aria-controls={ABOUT_PANEL_ID}
+            onClick={() => toggle('about')}
+          >
             <span className="pr-chip-dot">
-              <EyeOff className="pr-ico" aria-hidden="true" />
+              <Info className="pr-ico" aria-hidden="true" />
             </span>
-            Anonymous option for sensitive reports
-          </span>
-          <span className="pr-chip">
+            About the system
+          </button>
+          <button
+            type="button"
+            ref={settingsChipRef}
+            className="pr-chip pr-chip-btn"
+            aria-expanded={openPanel === 'settings'}
+            aria-controls={SETTINGS_PANEL_ID}
+            onClick={() => toggle('settings')}
+          >
             <span className="pr-chip-dot">
-              <Clock className="pr-ico" aria-hidden="true" />
+              <Settings className="pr-ico" aria-hidden="true" />
             </span>
-            Takes a few minutes
-          </span>
+            Settings
+          </button>
         </div>
+
+        <AboutSystemPanel id={ABOUT_PANEL_ID} open={openPanel === 'about'} />
+
+        <ChipDropDown
+          id={SETTINGS_PANEL_ID}
+          open={openPanel === 'settings'}
+          className="pr-drop-card-set"
+        >
+          <SettingsPanel settings={settings} onChange={onChange} />
+        </ChipDropDown>
       </div>
 
       <PhotoCollage />
