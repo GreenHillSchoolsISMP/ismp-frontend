@@ -6,6 +6,8 @@ import { ReportForm } from "./ReportForm";
 import type { IncidentFormData } from "./types";
 import type { Department } from "../../data/departments";
 import { installApiMock } from "../../test/apiMock";
+import { apiClient } from "../../api/client";
+import { LOAD_ERROR_MESSAGE } from "../../hooks/useCatalogue";
 import { Laptop } from "lucide-react";
 import { AxiosError } from "axios";
 
@@ -281,6 +283,51 @@ describe("Incident Report Form", () => {
 
       await user.selectOptions(title, "Core switch failure");
       expect(title).toHaveValue("Core switch failure");
+    });
+
+    it("does not substitute a bundled title when the backend returns none", async () => {
+      vi.restoreAllMocks();
+      installApiMock({ incidentTitleOptions: { "100": [] } });
+      const user = userEvent.setup();
+      renderForm();
+
+      await chooseSubcategory(user, "100");
+
+      expect(
+        screen.getByText(
+          "No incident titles are available for this subcategory right now."
+        )
+      ).toBeInTheDocument();
+      expect(
+        within(titleInput()).queryByRole("option", {
+          name: INCIDENT_TITLES["100"],
+        })
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows a retry when the backend title request fails", async () => {
+      vi.restoreAllMocks();
+      installApiMock({
+        failWith: { "/incident-title-options/": 403 },
+      });
+      const user = userEvent.setup();
+      renderForm();
+
+      await chooseSubcategory(user, "100");
+      expect(screen.getByRole("alert")).toHaveTextContent(LOAD_ERROR_MESSAGE);
+
+      const callsBeforeRetry = vi.mocked(apiClient.get).mock.calls.filter(
+        ([url]) => url === "/incident-title-options/"
+      ).length;
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+      await waitFor(() =>
+        expect(
+          vi
+            .mocked(apiClient.get)
+            .mock.calls.filter(([url]) => url === "/incident-title-options/")
+            .length
+        ).toBeGreaterThan(callsBeforeRetry)
+      );
     });
 
     it("uses the generic prompt in the description placeholder for ICT", async () => {
@@ -1126,6 +1173,13 @@ describe("Incident Report Form", () => {
       fireEvent.change(subcategorySelect(), {
         target: { value: "101" },
       });
+      await waitFor(() =>
+        expect(
+          within(titleInput()).getByRole("option", {
+            name: INCIDENT_TITLES["101"],
+          })
+        ).toBeInTheDocument()
+      );
       fireEvent.change(titleInput(), {
         target: { value: INCIDENT_TITLES["101"] },
       });

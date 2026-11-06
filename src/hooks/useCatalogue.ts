@@ -513,6 +513,9 @@ export function useIncidentTitleOptions(
     titles,
     isLoading: enabled && query.isLoading,
     isError: query.isError && rows.length === 0,
+    refetch: () => {
+      void query.refetch();
+    },
     enabled,
   };
 }

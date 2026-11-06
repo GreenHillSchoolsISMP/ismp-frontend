@@ -11,6 +11,7 @@ import type {
   GeneralFaqDto,
   HelpContentDto,
   IncidentDto,
+  IncidentTitleOptionDto,
   NotificationDto,
   PopularDepartmentDto,
   ProfileDto,
@@ -132,6 +133,29 @@ export const FIXTURES = {
       description: "Buildings",
     },
   ] as PopularDepartmentDto[],
+
+  incidentTitleOptions: {
+    100: [
+      {
+        id: 1,
+        title:
+          "Entire campus internet down, core switch failure, SIS/ERP down during exams/billing",
+      },
+    ],
+    101: [
+      {
+        id: 2,
+        title: "Smartboard, projector, or teacher PC offline during scheduled classes",
+      },
+    ],
+    102: [
+      {
+        id: 3,
+        title:
+          "Total power outage, burst pipe flooding classrooms/labs, sewage backup",
+      },
+    ],
+  } as Record<string, IncidentTitleOptionDto[]>,
 
   serviceCategories: [
     { id: 35, name: "Access Control", description: "Access and badges" },
@@ -423,7 +447,7 @@ export interface ApiMockOptions {
   /** Replaces `POST /tickets/track/verify/` payloads, keyed by number. */
   verifyTrack?: Record<string, unknown>;
   /** `GET /incident-title-options/` rows, keyed by subcategory id. */
-  incidentTitleOptions?: Record<string, { id: number; title: string }[]>;
+  incidentTitleOptions?: Record<string, IncidentTitleOptionDto[]>;
   /** Fails these exact GET urls with the given HTTP status. */
   failWith?: Record<string, number>;
 }
@@ -440,7 +464,8 @@ function historyRows(payload: unknown): { ticket_number?: string }[] {
  */
 export function installApiMock(options: ApiMockOptions = {}) {
   const profile = options.profile ?? FIXTURES.profile;
-  const incidentTitleOptions = options.incidentTitleOptions ?? {};
+  const incidentTitleOptions =
+    options.incidentTitleOptions ?? FIXTURES.incidentTitleOptions;
   const incidentHistory = options.incidentHistory ?? FIXTURES.incidentHistory;
   const serviceHistory = options.serviceHistory ?? FIXTURES.serviceHistory;
   const serviceDetail = options.serviceDetail ?? FIXTURES.serviceDetail;
@@ -495,9 +520,8 @@ export function installApiMock(options: ApiMockOptions = {}) {
       return { data: FIXTURES.departmentSubcategories[id] ?? [] };
     }
 
-    // Incident title options: /incident-title-options/?subcategory=<id>. A test
-    // supplies them with `incidentTitleOptions`; by default the backend offers
-    // none, so the form falls back to its bundled title.
+    // Incident title options: /incident-title-options/?subcategory=<id>.
+    // Explicit fixtures model the choices returned by the backend endpoint.
     if (url === "/incident-title-options/") {
       const id = String(config?.params?.subcategory);
       return { data: incidentTitleOptions[id] ?? [] };

@@ -46,10 +46,6 @@ import { invalidProps } from "./parts/fieldState";
 import { moveDelay } from "./partMove";
 import { progressFor, type ProgressField } from "./progress";
 import {
-  incidentTypesForDepartment,
-  sameIncidentSubcategory,
-} from "./incidentTypes";
-import {
   collectErrors as collectFieldErrors,
   firstErrorOn,
   shortFieldMessage,
@@ -241,37 +237,18 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const optionsLoading =
     mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
 
-  const departmentName =
-    activeDepartment?.shortName ||
-    activeDepartment?.name ||
-    subcategoriesQuery.subcategories[0]?.department_name ||
-    "";
-  const incidentTypes = incidentTypesForDepartment(departmentName);
-  // The backend's subcategories of the department (e.g. "Campus Outage"), each
-  // with its own id; the bundled incident types are matched to them by name.
+  // The chosen subcategory row comes from the backend and supplies the parent
+  // category used for submission and the part-one recap.
   const selectedIncidentSubcategory = subcategoriesQuery.subcategories.find(
     (row) => String(row.id) === formData.subcategory
   )?.name;
-  const selectedIncidentType = incidentTypes.find((type) =>
-    selectedIncidentSubcategory
-      ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
-      : false
-  );
 
-  // The incident titles the backend offers under the chosen subcategory
-  // (`GET /incident-title-options/?subcategory=<id>`). API only: the fallback
-  // ids do not exist on the server. When it has none, the bundled title for the
-  // subcategory is offered instead.
+  // Incident titles are supplied by the backend for the selected subcategory.
   const incidentTitles = useIncidentTitleOptions(
     mode === "incident" ? formData.subcategory : undefined,
     { allowFallback: false }
   );
-  const titleChoices =
-    incidentTitles.titles.length > 0
-      ? incidentTitles.titles
-      : selectedIncidentType
-        ? [selectedIncidentType.title]
-        : [];
+  const titleChoices = incidentTitles.titles;
 
   const titlePlaceholder = copy.titlePlaceholder;
 
@@ -582,9 +559,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     <option value="">
                       {subcategoriesQuery.isLoading || incidentTitles.isLoading
                         ? "Loading…"
-                        : formData.subcategory
-                          ? titlePlaceholder
-                          : "Select a subcategory first"}
+                        : !formData.subcategory
+                          ? "Select a subcategory first"
+                          : titleChoices.length
+                            ? titlePlaceholder
+                            : "No incident titles available"}
                     </option>
                     {titleChoices.map((text) => (
                       <option key={text} value={text}>
@@ -618,6 +597,27 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     {errors.title}
                   </p>
                 )}
+                {mode === "incident" && incidentTitles.isError && (
+                  <div className="form-load-error" role="alert">
+                    <p>{LOAD_ERROR_MESSAGE}</p>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => incidentTitles.refetch()}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {mode === "incident" &&
+                  incidentTitles.enabled &&
+                  !incidentTitles.isLoading &&
+                  !incidentTitles.isError &&
+                  titleChoices.length === 0 && (
+                    <p className="error-message" role="status">
+                      No incident titles are available for this subcategory right now.
+                    </p>
+                  )}
               </div>
 
     </>
@@ -812,7 +812,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     <option value="">
                       {subcategoriesQuery.isLoading
                         ? "Loading…"
-                        : copy.subcategoryPlaceholder}
+                        : subcategoriesQuery.subcategories.length
+                          ? copy.subcategoryPlaceholder
+                          : "No subcategories available"}
                     </option>
                     {subcategoriesQuery.subcategories.map((row) => (
                       <option key={row.id} value={String(row.id)}>
@@ -820,6 +822,25 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                       </option>
                     ))}
                   </SelectField>
+                  {subcategoriesQuery.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => subcategoriesQuery.refetch()}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {!subcategoriesQuery.isLoading &&
+                    !subcategoriesQuery.isError &&
+                    subcategoriesQuery.subcategories.length === 0 && (
+                      <p className="error-message" role="status">
+                        No subcategories are available for this team right now.
+                      </p>
+                    )}
                   {errors.subcategory && (
                     <p className="error-message" id="staff-e-subcategory">
                       {errors.subcategory}
@@ -865,6 +886,13 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     </button>
                   </div>
                 )}
+                {!campusesQuery.isLoading &&
+                  !campusesQuery.isError &&
+                  campusOptions.length === 0 && (
+                    <p className="error-message" role="status">
+                      No campuses are available right now.
+                    </p>
+                  )}
                 {errors.campus && (
                   <p className="error-message" id="staff-e-campus">
                     {errors.campus}
