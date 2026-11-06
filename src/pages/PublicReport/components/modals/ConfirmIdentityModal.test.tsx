@@ -30,12 +30,12 @@ describe('ConfirmIdentityModal', () => {
     expect(screen.getByText('So only you can see your report.')).toBeInTheDocument();
   });
 
-  it('starts on the way most people reported, with a name and a phone', () => {
+  it('starts with a name and a phone-or-email field', () => {
     renderModal();
 
     expect(screen.getByRole('radio', { name: /I shared my details/ })).toBeChecked();
     expect(screen.getByLabelText('Full name')).toBeInTheDocument();
-    expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
+    expect(screen.getByLabelText('Phone number or email')).toBeInTheDocument();
     expect(screen.queryByLabelText('Tracking code')).toBeNull();
   });
 
@@ -47,10 +47,10 @@ describe('ConfirmIdentityModal', () => {
 
     expect(screen.getByLabelText('Tracking code')).toBeInTheDocument();
     expect(screen.queryByLabelText('Full name')).toBeNull();
-    expect(screen.queryByLabelText('Phone number')).toBeNull();
+    expect(screen.queryByLabelText('Phone number or email')).toBeNull();
   });
 
-  it('points at the name before the phone', async () => {
+  it('points at the name before the contact detail', async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderModal();
 
@@ -61,16 +61,16 @@ describe('ConfirmIdentityModal', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('refuses a phone number it cannot read', async () => {
+  it('refuses a contact detail that is neither phone nor email', async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderModal();
 
     await user.type(screen.getByLabelText('Full name'), 'Mary Nakimuli');
-    await user.type(screen.getByLabelText('Phone number'), '123');
+    await user.type(screen.getByLabelText('Phone number or email'), '123');
     await user.click(screen.getByRole('button', { name: /Continue/ }));
 
     expect(
-      screen.getByText('Enter the phone number you gave, e.g. 0772 123 456.')
+      screen.getByText('Enter the phone number or email you gave when reporting.')
     ).toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -103,18 +103,33 @@ describe('ConfirmIdentityModal', () => {
     ).toBeNull();
   });
 
-  it('confirms the details that were shared', async () => {
+  it('confirms a phone proof', async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderModal();
 
     await user.type(screen.getByLabelText('Full name'), 'Mary Nakimuli');
-    await user.type(screen.getByLabelText('Phone number'), '0772 123 456');
+    await user.type(screen.getByLabelText('Phone number or email'), '0772 123 456');
     await user.click(screen.getByRole('button', { name: /Continue/ }));
 
     expect(onConfirm).toHaveBeenCalledWith({
       mode: 'named',
       name: 'Mary Nakimuli',
-      phone: '+256772123456',
+      proof: '+256772123456',
+    });
+  });
+
+  it('confirms an email proof', async () => {
+    const user = userEvent.setup();
+    const { onConfirm } = renderModal();
+
+    await user.type(screen.getByLabelText('Full name'), 'Mary Nakimuli');
+    await user.type(screen.getByLabelText('Phone number or email'), 'mary@example.com');
+    await user.click(screen.getByRole('button', { name: /Continue/ }));
+
+    expect(onConfirm).toHaveBeenCalledWith({
+      mode: 'named',
+      name: 'Mary Nakimuli',
+      proof: 'mary@example.com',
     });
   });
 
@@ -171,7 +186,7 @@ describe('ConfirmIdentityModal', () => {
     const { onConfirm, onSkip } = renderModal({ connected: false });
 
     await user.type(screen.getByLabelText('Full name'), 'Mary Nakimuli');
-    await user.type(screen.getByLabelText('Phone number'), '0772 123 456');
+    await user.type(screen.getByLabelText('Phone number or email'), '0772 123 456');
     await user.click(screen.getByRole('button', { name: /Continue/ }));
 
     expect(onSkip).toHaveBeenCalledTimes(1);

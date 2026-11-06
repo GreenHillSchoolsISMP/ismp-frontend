@@ -420,6 +420,8 @@ export interface ApiMockOptions {
   serviceDetail?: unknown;
   /** Replaces `GET /tickets/track/<ticketNumber>/` payloads, keyed by number. */
   track?: Record<string, unknown>;
+  /** Replaces `POST /tickets/track/verify/` payloads, keyed by number. */
+  verifyTrack?: Record<string, unknown>;
   /** `GET /incident-title-options/` rows, keyed by subcategory id. */
   incidentTitleOptions?: Record<string, { id: number; title: string }[]>;
   /** Fails these exact GET urls with the given HTTP status. */
@@ -525,9 +527,38 @@ export function installApiMock(options: ApiMockOptions = {}) {
     throw new Error(`Unmocked API GET: ${url}`);
   }) as never);
 
-  vi.spyOn(apiClient, "post").mockImplementation((async (url: string) => {
+  vi.spyOn(apiClient, "post").mockImplementation((async (
+    url: string,
+    body?: { ticket_number?: string }
+  ) => {
     if (url === "/services/") return { data: FIXTURES.createdTicket };
     if (url === "/incidents/") return { data: FIXTURES.createdIncident };
+    if (url === "/tickets/track/verify/") {
+      const ticketNumber = body?.ticket_number ?? "";
+      const ticket =
+        options.verifyTrack?.[ticketNumber] ??
+        options.track?.[ticketNumber] ??
+        FIXTURES.tickets[ticketNumber];
+      if (!ticket) throw httpFailure(403, "Could not verify those details.");
+      const payload =
+        ticket && typeof ticket === "object"
+          ? (ticket as Record<string, unknown>)
+          : {};
+      return {
+        data: {
+          ...payload,
+          stage_dates: payload.stage_dates ?? {
+            open: null,
+            in_progress: null,
+            pending: null,
+            pending_parts: null,
+            resolved: null,
+            closed: null,
+          },
+          updates: payload.updates ?? [],
+        },
+      };
+    }
     if (url === "/notifications/read-all/") return { data: { updated: 1 } };
     if (url === "/notifications/clear/") return { data: undefined };
     if (url === "/profile/password/")

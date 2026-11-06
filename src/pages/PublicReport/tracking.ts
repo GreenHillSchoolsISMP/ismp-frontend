@@ -2,7 +2,12 @@ import type {
   PublicReportReceipt,
   PublicTrackQuery,
 } from '../../api/publicReport';
-import { hasTwoNames, normalisePhone, type ContactDraft } from './contact';
+import {
+  hasTwoNames,
+  isValidEmail,
+  normalisePhone,
+  type ContactDraft,
+} from './contact';
 
 /**
  * Looking a report up without an account: how someone proves the report is
@@ -12,7 +17,7 @@ import { hasTwoNames, normalisePhone, type ContactDraft } from './contact';
 
 /** How someone proved the report is theirs. */
 export type TrackIdentity =
-  | { mode: 'named'; name: string; phone: string }
+  | { mode: 'named'; name: string; proof: string }
   | { mode: 'anon'; code: string };
 
 export type IdentityMode = TrackIdentity['mode'];
@@ -21,19 +26,19 @@ export type IdentityMode = TrackIdentity['mode'];
 export interface IdentityDraft {
   mode: IdentityMode;
   name: string;
-  phone: string;
+  proof: string;
   code: string;
 }
 
 export const EMPTY_IDENTITY_DRAFT: IdentityDraft = {
   mode: 'named',
   name: '',
-  phone: '',
+  proof: '',
   code: '',
 };
 
 /** The controls that can be wrong, named so the modal can focus the first. */
-export type IdentityField = 'name' | 'phone' | 'code';
+export type IdentityField = 'name' | 'proof' | 'code';
 
 export type IdentityErrors = Partial<Record<IdentityField, string>>;
 
@@ -123,8 +128,8 @@ export function validateIdentity(draft: IdentityDraft): IdentityErrors {
   if (!hasTwoNames(draft.name)) {
     found.name = 'Enter the name you used when reporting.';
   }
-  if (!normalisePhone(draft.phone)) {
-    found.phone = 'Enter the phone number you gave, e.g. 0772 123 456.';
+  if (!normalisePhone(draft.proof) && !isValidEmail(draft.proof)) {
+    found.proof = 'Enter the phone number or email you gave when reporting.';
   }
   return found;
 }
@@ -137,7 +142,7 @@ export function identityFromDraft(draft: IdentityDraft): TrackIdentity {
   return {
     mode: 'named',
     name: draft.name.trim().replace(/\s+/g, ' '),
-    phone: normalisePhone(draft.phone) ?? draft.phone.trim(),
+    proof: normalisePhone(draft.proof) ?? draft.proof.trim(),
   };
 }
 
@@ -158,9 +163,9 @@ export function identityFromReceipt(
   }
 
   const name = contact.name.trim().replace(/\s+/g, ' ');
-  const phone = normalisePhone(contact.phone);
-  if (!name || !phone) return null;
-  return { mode: 'named', name, phone };
+  const proof = normalisePhone(contact.phone) ?? contact.email.trim();
+  if (!name || !proof) return null;
+  return { mode: 'named', name, proof };
 }
 
 /**
@@ -172,9 +177,14 @@ export function trackQuery(
   identity: TrackIdentity,
   ticketNumber: string
 ): PublicTrackQuery {
-  return identity.mode === 'anon'
-    ? { ticketNumber, trackingCode: identity.code }
-    : { ticketNumber, name: identity.name, phone: identity.phone };
+  if (identity.mode === 'anon') {
+    return { ticketNumber, trackingCode: identity.code };
+  }
+  const query: PublicTrackQuery = { ticketNumber, name: identity.name };
+  const phone = normalisePhone(identity.proof);
+  if (phone) query.phone = phone;
+  else query.email = identity.proof;
+  return query;
 }
 
 /** The four steps every report passes through, in order. */

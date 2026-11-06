@@ -1654,7 +1654,7 @@ describe('ReportForm sending', () => {
     );
 
     expect(track).toHaveBeenCalledWith(
-      { mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' },
+      { mode: 'named', name: 'Mary Nakimuli', proof: '+256772123456' },
       'INC-20261028-0016'
     );
     // The pop-up hands over a number the tracker accepts, so following the

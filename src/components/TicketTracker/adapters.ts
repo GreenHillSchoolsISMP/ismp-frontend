@@ -1,4 +1,4 @@
-import type { PublicReportTicket } from '../../api/publicReport';
+import type { VerifiedPublicReportTicket } from '../../api/publicTracking';
 import type { Ticket, TicketAssignee } from '../../context/AppDataContext';
 import type {
   TicketAttachment,
@@ -94,9 +94,27 @@ function kindFromTicketNumber(value: string): TicketKind | undefined {
  * officer and the reporter's contact details are simply not read here, so
  * they can never reach the public card.
  */
-export function fromPublicTrack(ticket: PublicReportTicket): TicketView {
+export function fromPublicTrack(ticket: VerifiedPublicReportTicket): TicketView {
   const progress = cleanText(ticket.progressMessage);
   const lastUpdated = validIso(ticket.lastUpdated);
+  const stageDates: Partial<Record<TicketStage, string>> = {};
+  const dateMappings: [
+    TicketStage,
+    (keyof NonNullable<VerifiedPublicReportTicket['stageDates']>)[],
+  ][] = [
+    ['Reported', ['open']],
+    ['In progress', ['in_progress']],
+    ['On hold', ['pending', 'pending_parts']],
+    ['Resolved', ['resolved', 'closed']],
+  ];
+
+  for (const [stage, sources] of dateMappings) {
+    const dates = sources
+      .map((source) => validIso(ticket.stageDates?.[source]))
+      .filter((date): date is string => date !== undefined)
+      .sort((left, right) => new Date(left).getTime() - new Date(right).getTime());
+    if (dates[0]) stageDates[stage] = dates[0];
+  }
 
   return {
     ticketNumber: cleanText(ticket.ticketNumber) ?? '',
@@ -107,9 +125,16 @@ export function fromPublicTrack(ticket: PublicReportTicket): TicketView {
     category: displayName(ticket.category),
     campus: displayName(ticket.campus),
     lastUpdated,
-    updates: progress
-      ? [{ id: 'latest', message: progress, at: lastUpdated }]
-      : [],
+    stageDates,
+    updates: ticket.updates?.length
+      ? ticket.updates.map((update, index) => ({
+          id: `public-${index}`,
+          message: update.label,
+          at: validIso(update.at),
+        }))
+      : progress
+        ? [{ id: 'latest', message: progress, at: lastUpdated }]
+        : [],
     attachments: [],
   };
 }

@@ -38,6 +38,7 @@ export interface TrackAccess {
   /** "Not you? Start again": forgets the identity and the count. */
   clear: () => void;
   recordFailure: () => void;
+  lock: () => void;
   recordSuccess: () => void;
   unlock: () => void;
 }
@@ -91,6 +92,14 @@ export function useTrackSession(): TrackAccess {
     });
   }, []);
 
+  const lock = useCallback(() => {
+    setSession((current) => ({
+      ...current,
+      failures: 0,
+      lockedUntil: Date.now() + TRACK_LOCK_MINUTES * 60_000,
+    }));
+  }, []);
+
   const recordSuccess = useCallback(() => {
     setSession((current) =>
       current.failures ? { ...current, failures: 0 } : current
@@ -113,6 +122,7 @@ export function useTrackSession(): TrackAccess {
     markPromptSeen,
     clear,
     recordFailure,
+    lock,
     recordSuccess,
     unlock,
   };

@@ -10,9 +10,13 @@ import {
 import { AlertCircle, ArrowRight, Search, User } from 'lucide-react';
 import {
   trackPublicReport,
-  type PublicReportTicket,
   type PublicTrackQuery,
 } from '../../../api/publicReport';
+import {
+  verifyPublicReport,
+  type VerifiedPublicReportTicket,
+} from '../../../api/publicTracking';
+import { toApiError } from '../../../api/client';
 import {
   TICKET_FORMAT_MESSAGE,
   TICKET_MISMATCH_MESSAGE,
@@ -42,11 +46,16 @@ interface TicketSearchProps {
   onStartAgain: () => void;
   /** The backend answered, but not with a report. */
   onAttemptFailed: () => void;
+  /** The backend's attempt limit has been reached. */
+  onAttemptLocked: () => void;
   onAttemptMatched: () => void;
   /** The pause is over, so searching is allowed again. */
   onUnlock: () => void;
   /** What to show once a ticket has been matched, handed the ticket and the identity. */
-  children: (ticket: PublicReportTicket, identity: TrackIdentity | null) => ReactNode;
+  children: (
+    ticket: VerifiedPublicReportTicket,
+    identity: TrackIdentity | null
+  ) => ReactNode;
 }
 
 /**
@@ -63,13 +72,14 @@ export function TicketSearch({
   onConfirmIdentity,
   onStartAgain,
   onAttemptFailed,
+  onAttemptLocked,
   onAttemptMatched,
   onUnlock,
   children,
 }: TicketSearchProps) {
   const inputId = useId();
   const [ticket, setTicket] = useState(() => normaliseTicket(initialTicket ?? ''));
-  const [result, setResult] = useState<PublicReportTicket | null>(null);
+  const [result, setResult] = useState<VerifiedPublicReportTicket | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
 
@@ -96,7 +106,16 @@ export function TicketSearch({
       setSearching(true);
       setMessage(null);
       try {
-        const ticket = await trackPublicReport(query);
+        const ticket: VerifiedPublicReportTicket | null =
+          connected && identity && /^INC-/i.test(number)
+            ? await verifyPublicReport({
+                ticketNumber: number,
+                proof:
+                  identity.mode === 'anon'
+                    ? identity.code
+                    : identity.proof,
+              })
+            : await trackPublicReport(query);
 
         if (ticket) {
           onAttemptMatched();
@@ -108,15 +127,27 @@ export function TicketSearch({
         onAttemptFailed();
         setResult(null);
         setMessage(TICKET_MISMATCH_MESSAGE);
-      } catch {
-        // Never reached the backend, so this is not an attempt at the report.
+      } catch (error) {
+        // A rate limit is a backend lockout, not another failed lookup.
         setResult(null);
-        setMessage(TRACK_FAILED_MESSAGE);
+        const status =
+          error &&
+          typeof error === 'object' &&
+          'status' in error &&
+          typeof error.status === 'number'
+            ? error.status
+            : toApiError(error).status;
+        if (status === 429) {
+          onAttemptLocked();
+          setMessage(null);
+        } else {
+          setMessage(TRACK_FAILED_MESSAGE);
+        }
       } finally {
         setSearching(false);
       }
     },
-    [connected, identity, onAttemptFailed, onAttemptMatched]
+    [connected, identity, onAttemptFailed, onAttemptLocked, onAttemptMatched]
   );
 
   // A report that was just sent comes with its own ticket number, so the

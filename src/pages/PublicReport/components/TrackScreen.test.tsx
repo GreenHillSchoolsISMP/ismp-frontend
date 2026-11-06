@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { trackPublicReport } from '../../../api/publicReport';
+import { verifyPublicReport } from '../../../api/publicTracking';
 import {
   TICKET_FORMAT_MESSAGE,
   TICKET_MISMATCH_MESSAGE,
@@ -13,8 +14,12 @@ import { TrackScreen } from './TrackScreen';
 vi.mock('../../../api/publicReport', () => ({
   trackPublicReport: vi.fn(),
 }));
+vi.mock('../../../api/publicTracking', () => ({
+  verifyPublicReport: vi.fn(),
+}));
 
 const track = vi.mocked(trackPublicReport);
+const verifyTrack = vi.mocked(verifyPublicReport);
 
 const TICKET = {
   ticketNumber: 'INC-20261028-0016',
@@ -36,6 +41,7 @@ function open(overrides: Partial<Parameters<typeof TrackScreen>[0]> = {}) {
     onHome: vi.fn(),
     onStartAgain: vi.fn(),
     onAttemptFailed: vi.fn(),
+    onAttemptLocked: vi.fn(),
     onAttemptMatched: vi.fn(),
     onUnlock: vi.fn(),
     ...overrides,
@@ -190,40 +196,96 @@ describe('TrackScreen with the identity check connected', () => {
 
   it('sends the confirmed details with the ticket number', async () => {
     const user = userEvent.setup();
-    track.mockResolvedValue(TICKET);
+    verifyTrack.mockResolvedValue(TICKET);
     open({
       connected: true,
-      identity: { mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' },
+      identity: { mode: 'named', name: 'Mary Nakimuli', proof: '+256772123456' },
     });
 
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
-    expect(track).toHaveBeenCalledWith({
+    expect(verifyTrack).toHaveBeenCalledWith({
       ticketNumber: 'INC-20261028-0016',
-      name: 'Mary Nakimuli',
-      phone: '+256772123456',
+      proof: '+256772123456',
     });
     expect(screen.getByText('Searching as Mary Nakimuli')).toBeInTheDocument();
   });
 
+  it('sends an email as proof for a named report', async () => {
+    const user = userEvent.setup();
+    verifyTrack.mockResolvedValue(TICKET);
+    open({
+      connected: true,
+      identity: { mode: 'named', name: 'Mary Nakimuli', proof: 'mary@example.com' },
+    });
+
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
+    await user.click(screen.getByRole('button', { name: /Track/ }));
+
+    expect(verifyTrack).toHaveBeenCalledWith({
+      ticketNumber: 'INC-20261028-0016',
+      proof: 'mary@example.com',
+    });
+  });
+
+  it.each([
+    ['phone', '+256772123456'],
+    ['email', 'mary@example.com'],
+    ['tracking code', 'K7M2-9QXA'],
+  ])('shows the same not-found message for a wrong %s', async (_label, proof) => {
+    const user = userEvent.setup();
+    const props = open({
+      connected: true,
+      identity:
+        proof === 'K7M2-9QXA'
+          ? { mode: 'anon', code: proof }
+          : { mode: 'named', name: 'Mary Nakimuli', proof },
+    });
+    verifyTrack.mockResolvedValue(null);
+
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
+    await user.click(screen.getByRole('button', { name: /Track/ }));
+
+    expect(await screen.findByText(TICKET_MISMATCH_MESSAGE)).toBeInTheDocument();
+    expect(props.onAttemptFailed).toHaveBeenCalledTimes(1);
+    expect(props.onAttemptMatched).not.toHaveBeenCalled();
+  });
+
   it('sends the tracking code for an anonymous report', async () => {
     const user = userEvent.setup();
-    track.mockResolvedValue(TICKET);
+    verifyTrack.mockResolvedValue(TICKET);
     open({ connected: true, identity: { mode: 'anon', code: 'K7P2QX' } });
 
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
-    expect(track).toHaveBeenCalledWith({
+    expect(verifyTrack).toHaveBeenCalledWith({
       ticketNumber: 'INC-20261028-0016',
-      trackingCode: 'K7P2QX',
+      proof: 'K7P2QX',
     });
+  });
+
+  it('locks the search when the backend returns its rate-limit response', async () => {
+    const user = userEvent.setup();
+    const props = open({
+      connected: true,
+      identity: { mode: 'anon', code: 'K7P2QX' },
+    });
+    verifyTrack.mockRejectedValue(
+      Object.assign(new Error('Rate limited.'), { status: 429 })
+    );
+
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
+    await user.click(screen.getByRole('button', { name: /Track/ }));
+
+    expect(props.onAttemptLocked).toHaveBeenCalledTimes(1);
+    expect(props.onAttemptFailed).not.toHaveBeenCalled();
   });
 
   it('keeps the "Searching as" line away while the check is not connected', () => {
     open({
-      identity: { mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' },
+      identity: { mode: 'named', name: 'Mary Nakimuli', proof: '+256772123456' },
     });
 
     expect(screen.queryByText(/Searching as/)).toBeNull();

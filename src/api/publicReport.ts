@@ -158,6 +158,7 @@ export interface PublicTrackQuery {
   /** Name and phone given when reporting; named reports only. */
   name?: string;
   phone?: string;
+  email?: string;
   /** The code handed out instead of contact details. */
   trackingCode?: string;
 }

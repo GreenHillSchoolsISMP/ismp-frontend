@@ -58,62 +58,92 @@ describe('looksLikeTicket', () => {
 });
 
 describe('validateIdentity', () => {
-  it('asks for a name and phone when details were shared', () => {
+  it('asks for a name and contact detail when details were shared', () => {
     const found = validateIdentity(EMPTY_IDENTITY_DRAFT);
 
     expect(found.name).toBeTruthy();
-    expect(found.phone).toBeTruthy();
+    expect(found.proof).toBeTruthy();
     expect(found.code).toBeUndefined();
   });
 
-  it('accepts a full name and a Ugandan number', () => {
+  it('accepts a full name and a Ugandan phone number', () => {
     expect(
-      validateIdentity({ ...EMPTY_IDENTITY_DRAFT, name: 'Mary Nakimuli', phone: '0772 123 456' })
+      validateIdentity({ ...EMPTY_IDENTITY_DRAFT, name: 'Mary Nakimuli', proof: '0772 123 456' })
     ).toEqual({});
   });
 
-  it('ignores the name and phone when the person stayed anonymous', () => {
+  it('accepts a full name and a valid email address', () => {
     expect(
-      validateIdentity({ mode: 'anon', name: '', phone: '', code: 'K7M2-9QXA' })
+      validateIdentity({
+        ...EMPTY_IDENTITY_DRAFT,
+        name: 'Mary Nakimuli',
+        proof: 'mary@example.com',
+      })
+    ).toEqual({});
+  });
+
+  it('rejects a contact detail that is neither a phone number nor email', () => {
+    expect(
+      validateIdentity({
+        ...EMPTY_IDENTITY_DRAFT,
+        name: 'Mary Nakimuli',
+        proof: 'not a contact',
+      }).proof
+    ).toBe('Enter the phone number or email you gave when reporting.');
+  });
+
+  it('ignores the name and contact detail when the person stayed anonymous', () => {
+    expect(
+      validateIdentity({ mode: 'anon', name: '', proof: '', code: 'K7M2-9QXA' })
     ).toEqual({});
   });
 
   it('wants the eight characters of a tracking code, written either way', () => {
     expect(
-      validateIdentity({ mode: 'anon', name: '', phone: '', code: 'K7M2-9QX' }).code
+      validateIdentity({ mode: 'anon', name: '', proof: '', code: 'K7M2-9QX' }).code
     ).toBe('Enter your tracking code, e.g. ABCD-2345.');
     expect(
-      validateIdentity({ mode: 'anon', name: '', phone: '', code: 'K7M2-9Q' }).code
+      validateIdentity({ mode: 'anon', name: '', proof: '', code: 'K7M2-9Q' }).code
     ).toBe('Enter your tracking code, e.g. ABCD-2345.');
   });
 
   it('accepts a tracking code without its hyphen, in any case', () => {
     expect(
-      validateIdentity({ mode: 'anon', name: '', phone: '', code: 'k7m29qxa' })
+      validateIdentity({ mode: 'anon', name: '', proof: '', code: 'k7m29qxa' })
     ).toEqual({});
     expect(
-      validateIdentity({ mode: 'anon', name: '', phone: '', code: 'K7M2 9QXA' })
+      validateIdentity({ mode: 'anon', name: '', proof: '', code: 'K7M2 9QXA' })
     ).toEqual({});
   });
 });
 
 describe('identityFromDraft', () => {
-  it('stores the phone the way the backend does', () => {
+  it('stores a phone proof the way the backend does', () => {
     expect(
       identityFromDraft({
         ...EMPTY_IDENTITY_DRAFT,
         name: 'Mary   Nakimuli',
-        phone: '0772 123 456',
+        proof: '0772 123 456',
       })
-    ).toEqual({ mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' });
+    ).toEqual({ mode: 'named', name: 'Mary Nakimuli', proof: '+256772123456' });
+  });
+
+  it('stores an email proof without changing it', () => {
+    expect(
+      identityFromDraft({
+        ...EMPTY_IDENTITY_DRAFT,
+        name: 'Mary Nakimuli',
+        proof: ' mary@example.com ',
+      })
+    ).toEqual({ mode: 'named', name: 'Mary Nakimuli', proof: 'mary@example.com' });
   });
 
   it('writes the tracking code the way the backend mints it', () => {
     expect(
-      identityFromDraft({ mode: 'anon', name: '', phone: '', code: 'k7m2qxa9' })
+      identityFromDraft({ mode: 'anon', name: '', proof: '', code: 'k7m2qxa9' })
     ).toEqual({ mode: 'anon', code: 'K7M2-QXA9' });
     expect(
-      identityFromDraft({ mode: 'anon', name: '', phone: '', code: ' k7m2-9qxa ' })
+      identityFromDraft({ mode: 'anon', name: '', proof: '', code: ' k7m2-9qxa ' })
     ).toEqual({ mode: 'anon', code: 'K7M2-9QXA' });
   });
 });
@@ -123,7 +153,17 @@ describe('identityFromReceipt', () => {
     expect(identityFromReceipt(NAMED_RECEIPT, CONTACT)).toEqual({
       mode: 'named',
       name: 'Mary Nakimuli',
-      phone: '+256772123456',
+      proof: '+256772123456',
+    });
+  });
+
+  it('reuses email when a named report has no valid phone number', () => {
+    expect(
+      identityFromReceipt(NAMED_RECEIPT, { ...CONTACT, phone: '' })
+    ).toEqual({
+      mode: 'named',
+      name: 'Mary Nakimuli',
+      proof: 'mary@example.com',
     });
   });
 
@@ -145,9 +185,19 @@ describe('identityFromReceipt', () => {
     ).toEqual({ mode: 'anon', code: 'K7M2-9QXA' });
   });
 
-  it('has nothing to reuse when the phone cannot be read', () => {
+  it('falls back to email when the phone cannot be read', () => {
     expect(
       identityFromReceipt(NAMED_RECEIPT, { ...CONTACT, phone: '123' })
+    ).toEqual({
+      mode: 'named',
+      name: 'Mary Nakimuli',
+      proof: 'mary@example.com',
+    });
+  });
+
+  it('has nothing to reuse when neither phone nor email is present', () => {
+    expect(
+      identityFromReceipt(NAMED_RECEIPT, { ...CONTACT, phone: '', email: '' })
     ).toBeNull();
   });
 });

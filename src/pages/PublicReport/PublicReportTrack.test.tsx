@@ -3,13 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { trackPublicReport } from '../../api/publicReport';
-import { TICKET_MISMATCH_MESSAGE } from './tracking';
+import { verifyPublicReport } from '../../api/publicTracking';
+import { MAX_TRACK_ATTEMPTS, TICKET_MISMATCH_MESSAGE, TRACK_LOCKED_MESSAGE } from './tracking';
 import PublicReport from './PublicReport';
 
 vi.mock('../../api/publicReport', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/publicReport')>();
   return { ...actual, trackPublicReport: vi.fn() };
 });
+vi.mock('../../api/publicTracking', () => ({
+  verifyPublicReport: vi.fn(),
+}));
 
 // The backend switch behind the "Confirm it's you" pop-up.
 const identitySwitch = vi.hoisted(() => ({ connected: false }));
@@ -110,13 +114,13 @@ describe('Public report tracking', () => {
   it('sends the details with the ticket number once the check is connected', async () => {
     const user = userEvent.setup();
     identitySwitch.connected = true;
-    vi.mocked(trackPublicReport).mockResolvedValue(TICKET);
+    vi.mocked(verifyPublicReport).mockResolvedValue(TICKET);
     const { container } = renderPublicReport();
 
     await user.click(stageTrackButton(container));
     const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
     await user.type(within(popUp).getByLabelText('Full name'), 'Mary Nakimuli');
-    await user.type(within(popUp).getByLabelText('Phone number'), '0772 123 456');
+    await user.type(within(popUp).getByLabelText('Phone number or email'), 'mary@example.com');
     await user.click(within(popUp).getByRole('button', { name: /Continue/ }));
 
     expect(screen.getByText('Searching as Mary Nakimuli')).toBeInTheDocument();
@@ -125,10 +129,39 @@ describe('Public report tracking', () => {
     const search = container.querySelector('.pr-searchrow') as HTMLElement;
     await user.click(within(search).getByRole('button', { name: 'Track' }));
 
-    expect(trackPublicReport).toHaveBeenCalledWith({
+    expect(verifyPublicReport).toHaveBeenCalledWith({
       ticketNumber: 'INC-20261028-0016',
-      name: 'Mary Nakimuli',
-      phone: '+256772123456',
+      proof: 'mary@example.com',
     });
+  });
+
+  it('pauses searches after the existing number of unmatched proofs', async () => {
+    const user = userEvent.setup();
+    identitySwitch.connected = true;
+    vi.mocked(verifyPublicReport).mockResolvedValue(null);
+    const { container } = renderPublicReport();
+
+    await user.click(stageTrackButton(container));
+    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
+    await user.type(within(popUp).getByLabelText('Full name'), 'Mary Nakimuli');
+    await user.type(
+      within(popUp).getByLabelText('Phone number or email'),
+      'mary@example.com'
+    );
+    await user.click(within(popUp).getByRole('button', { name: /Continue/ }));
+    const input = screen.getByLabelText('Ticket number');
+    await user.type(input, 'INC-20261028-0016');
+
+    const search = container.querySelector('.pr-searchrow') as HTMLElement;
+    for (let attempt = 0; attempt < MAX_TRACK_ATTEMPTS; attempt += 1) {
+      await user.click(within(search).getByRole('button', { name: 'Track' }));
+      if (attempt < MAX_TRACK_ATTEMPTS - 1) {
+        await screen.findByText(TICKET_MISMATCH_MESSAGE);
+      }
+    }
+
+    expect(await screen.findByText(TRACK_LOCKED_MESSAGE)).toBeInTheDocument();
+    expect(input).toBeDisabled();
+    expect(verifyPublicReport).toHaveBeenCalledTimes(MAX_TRACK_ATTEMPTS);
   });
 });

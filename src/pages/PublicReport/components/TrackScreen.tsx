@@ -20,6 +20,8 @@ interface TrackScreenProps {
   onStartAgain: () => void;
   /** The backend answered, but not with a report. */
   onAttemptFailed: () => void;
+  /** The backend's attempt limit has been reached. */
+  onAttemptLocked: () => void;
   onAttemptMatched: () => void;
   /** The pause is over, so searching is allowed again. */
   onUnlock: () => void;
@@ -38,6 +40,7 @@ export function TrackScreen({
   onHome,
   onStartAgain,
   onAttemptFailed,
+  onAttemptLocked,
   onAttemptMatched,
   onUnlock,
 }: TrackScreenProps) {
@@ -65,6 +68,7 @@ export function TrackScreen({
             onConfirmIdentity={onConfirmIdentity}
             onStartAgain={onStartAgain}
             onAttemptFailed={onAttemptFailed}
+            onAttemptLocked={onAttemptLocked}
             onAttemptMatched={onAttemptMatched}
             onUnlock={onUnlock}
           >

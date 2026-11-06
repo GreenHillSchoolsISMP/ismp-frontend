@@ -53,7 +53,7 @@ export function ConfirmIdentityModal({
   });
   const [errors, setErrors] = useState<IdentityErrors>({});
 
-  const setText = (field: 'name' | 'phone' | 'code', value: string) => {
+  const setText = (field: 'name' | 'proof' | 'code', value: string) => {
     setDraft((current) => ({ ...current, [field]: value }));
     // The old complaint is about an answer that is gone.
     setErrors({});
@@ -76,7 +76,7 @@ export function ConfirmIdentityModal({
 
     const found = validateIdentity(draft);
     setErrors(found);
-    const first = (['name', 'phone', 'code'] as IdentityField[]).find(
+    const first = (['name', 'proof', 'code'] as IdentityField[]).find(
       (field) => found[field]
     );
     if (first) {
@@ -122,7 +122,7 @@ export function ConfirmIdentityModal({
                   <User className="pr-ico" aria-hidden="true" />
                   I shared my details
                 </b>
-                Name and phone
+                Name and contact detail
               </span>
             </label>
             <label>
@@ -183,22 +183,22 @@ export function ConfirmIdentityModal({
               </div>
 
               <div className="pr-field">
-                <label htmlFor="pr-v-phone">Phone number</label>
+                <label htmlFor="pr-v-proof">Phone number or email</label>
                 <div className="pr-inp">
                   <Phone className="pr-ico" aria-hidden="true" />
                   <input
                     className="pr-input"
-                    id="pr-v-phone"
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    placeholder="07XX XXX XXX"
-                    value={draft.phone}
-                    onChange={(event) => setText('phone', event.target.value)}
-                    {...invalidProps({ errors, field: 'phone' })}
+                    id="pr-v-proof"
+                    name="proof"
+                    type="text"
+                    autoComplete="off"
+                    placeholder="07XX XXX XXX or name@example.com"
+                    value={draft.proof}
+                    onChange={(event) => setText('proof', event.target.value)}
+                    {...invalidProps({ errors, field: 'proof' })}
                   />
                 </div>
-                <FieldError errors={errors} field="phone" />
+                <FieldError errors={errors} field="proof" />
               </div>
             </>
           )}
