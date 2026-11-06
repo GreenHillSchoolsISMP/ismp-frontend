@@ -57,7 +57,14 @@ vi.mock('../../hooks/useAttachmentRules', async () => {
   const { FALLBACK_ATTACHMENT_RULES } = await import(
     '../../utils/attachmentRules'
   );
-  return { useAttachmentRules: () => FALLBACK_ATTACHMENT_RULES };
+  return {
+    useAttachmentRules: () => ({
+      rules: FALLBACK_ATTACHMENT_RULES,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+  };
 });
 
 it('shows an explicit empty state when the backend has no subcategories', () => {
@@ -179,6 +186,9 @@ beforeEach(() => {
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
+    faqIsLoading: false,
+    faqIsError: false,
+    refetchFaqs: vi.fn(),
   });
   vi.mocked(useIncidentTitleOptions).mockImplementation((subcategoryId) => {
     const titles =

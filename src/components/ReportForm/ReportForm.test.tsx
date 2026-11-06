@@ -832,6 +832,79 @@ describe("Incident Report Form", () => {
       );
     });
 
+    it("shows an empty state instead of bundled services when the API returns none", async () => {
+      vi.restoreAllMocks();
+      installApiMock({ services: [] });
+      renderForm({ mode: "service" });
+
+      expect(
+        await screen.findByText(
+          "No services are available for this team right now."
+        )
+      ).toBeInTheDocument();
+      expect(
+        within(serviceSelect()).getAllByRole("option")
+      ).toHaveLength(1);
+      expect(
+        within(serviceSelect()).queryByRole("option", { name: "New ID Badge" })
+      ).not.toBeInTheDocument();
+    });
+
+    it("offers retry when the backend service catalogue request fails", async () => {
+      vi.restoreAllMocks();
+      installApiMock({ failWith: { "/services/": 403 } });
+      const user = userEvent.setup();
+      renderForm({ mode: "service" });
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        LOAD_ERROR_MESSAGE
+      );
+      const callsBeforeRetry = vi.mocked(apiClient.get).mock.calls.filter(
+        ([url]) => url === "/services/"
+      ).length;
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+      await waitFor(() =>
+        expect(
+          vi
+            .mocked(apiClient.get)
+            .mock.calls.filter(([url]) => url === "/services/").length
+        ).toBeGreaterThan(callsBeforeRetry)
+      );
+    });
+
+    it("shows an empty state when the campus catalogue returns no rows", async () => {
+      vi.restoreAllMocks();
+      installApiMock({ campuses: [] });
+      renderForm({ mode: "service" });
+
+      expect(
+        await screen.findByText("No campuses are available right now.")
+      ).toBeInTheDocument();
+      expect(within(campusSelect()).getAllByRole("option")).toHaveLength(1);
+    });
+
+    it("offers retry when the backend campus catalogue request fails", async () => {
+      vi.restoreAllMocks();
+      installApiMock({ failWith: { "/campuses/": 403 } });
+      const user = userEvent.setup();
+      renderForm({ mode: "service" });
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        LOAD_ERROR_MESSAGE
+      );
+      const callsBeforeRetry = vi.mocked(apiClient.get).mock.calls.filter(
+        ([url]) => url === "/campuses/"
+      ).length;
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+      await waitFor(() =>
+        expect(
+          vi
+            .mocked(apiClient.get)
+            .mock.calls.filter(([url]) => url === "/campuses/").length
+        ).toBeGreaterThan(callsBeforeRetry)
+      );
+    });
+
     it("submits the optional required-by date with service form data", async () => {
       const user = userEvent.setup();
       const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("REQ-TEST-1");

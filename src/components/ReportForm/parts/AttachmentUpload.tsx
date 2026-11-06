@@ -29,12 +29,16 @@ export function AttachmentUpload({
   serverError,
   onDismissError,
 }: AttachmentUploadProps) {
-  const rules = useAttachmentRules();
+  const { rules, isLoading, isError, refetch } = useAttachmentRules();
   /** What the last pick was turned down for; the server's message sits below it. */
   const [pickError, setPickError] = useState<string | null>(null);
   const error = pickError ?? serverError ?? null;
 
   const add = (event: ChangeEvent<HTMLInputElement>) => {
+    if (!rules) {
+      event.target.value = '';
+      return;
+    }
     const picked = Array.from(event.target.files ?? []);
     const { files: accepted, error: message } = checkNewAttachments(
       [...files],
@@ -65,21 +69,42 @@ export function AttachmentUpload({
           id="attachments"
           type="file"
           multiple
-          accept={rules.accept}
+          accept={rules?.accept}
+          disabled={!rules}
           onChange={add}
           className="file-upload-input"
-          aria-describedby="file-upload-hint"
+          aria-describedby={rules ? "file-upload-hint" : undefined}
           data-testid="file-upload-input"
         />
         <div className="file-upload-icon-wrapper" data-testid="file-upload-icon">
           <Camera size={24} aria-hidden="true" />
         </div>
         <div className="file-upload-copy">
-          <p className="file-upload-title">Tap to add photos or attachments</p>
-          <p className="file-upload-subtitle" id="file-upload-hint">
-            Accepted files: {describeAcceptedTypes(rules)}. Up to{" "}
-            {rules.max_attachments} files, {totalSizeMb(rules)} MB combined.
-          </p>
+          {rules ? (
+            <>
+              <p className="file-upload-title">Tap to add photos or attachments</p>
+              <p className="file-upload-subtitle" id="file-upload-hint">
+                Accepted files: {describeAcceptedTypes(rules)}. Up to{" "}
+                {rules.max_attachments} files, {totalSizeMb(rules)} MB combined.
+              </p>
+            </>
+          ) : isLoading ? (
+            <p className="file-upload-subtitle" role="status">
+              Loading attachment rules…
+            </p>
+          ) : null}
+          {isError && (
+            <div className="form-load-error" role="alert">
+              <p>Attachment rules are unavailable. Please try again.</p>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={refetch}
+              >
+                Try again
+              </button>
+            </div>
+          )}
           {error && (
             <p className="error-message" role="alert">
               {error}

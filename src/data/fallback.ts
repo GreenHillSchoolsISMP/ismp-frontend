@@ -15,9 +15,9 @@ import type {
 /**
  * Local fallback catalogue.
  *
- * The Django API remains the source of truth: every hook in
- * `src/hooks/useCatalogue.ts` requests the backend first and only falls back to
- * the data below when that request fails (server down, offline, no database).
+ * Catalogue hooks may opt into bundled display data when appropriate.
+ * Features that display or submit backend-owned content and identifiers use
+ * the API directly and do not substitute these rows after a failed request.
  *
  * This keeps the UI fully usable without a running backend while still showing
  * real data the moment the API comes back. The shapes deliberately mirror the

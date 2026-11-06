@@ -769,7 +769,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     {...invalidProps({ errors, field: "category", idPrefix: "staff-e" })}
                   >
                     <option value="">
-                      {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
+                      {optionsLoading
+                        ? "Loading…"
+                        : options.length
+                          ? copy.categoryPlaceholder
+                          : "No services available"}
                     </option>
                     {options.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -777,6 +781,25 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                       </option>
                     ))}
                   </SelectField>
+                  {servicesQuery.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => servicesQuery.refetch()}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {!servicesQuery.isLoading &&
+                    !servicesQuery.isError &&
+                    options.length === 0 && (
+                      <p className="error-message" role="status">
+                        No services are available for this team right now.
+                      </p>
+                    )}
                   {errors.category && (
                     <p className="error-message" id="staff-e-category">
                       {errors.category}

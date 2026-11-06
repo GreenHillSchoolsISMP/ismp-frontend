@@ -1,6 +1,9 @@
 import { vi } from "vitest";
 import { apiClient } from "../api/client";
-import { FALLBACK_ATTACHMENT_RULES } from "../utils/attachmentRules";
+import {
+  FALLBACK_ATTACHMENT_RULES,
+  type AttachmentRules,
+} from "../utils/attachmentRules";
 import type {
   AppInfoDto,
   BinTicketListDto,
@@ -439,6 +442,11 @@ function httpFailure(status: number, message: string) {
 export interface ApiMockOptions {
   /** Replaces the `GET /profile/` and `GET /profile/settings/` payloads. */
   profile?: unknown;
+  /** Replaces public help/FAQ/attachment catalogue responses. */
+  helpContent?: Record<string, HelpContentDto>;
+  departmentFaqs?: DepartmentFaqsDto;
+  popularFaqs?: GeneralFaqDto[];
+  attachmentRules?: AttachmentRules;
   incidentHistory?: unknown;
   serviceHistory?: unknown;
   serviceDetail?: unknown;
@@ -448,6 +456,10 @@ export interface ApiMockOptions {
   verifyTrack?: Record<string, unknown>;
   /** `GET /incident-title-options/` rows, keyed by subcategory id. */
   incidentTitleOptions?: Record<string, IncidentTitleOptionDto[]>;
+  /** Replaces the `GET /services/` payload. */
+  services?: ServiceDto[];
+  /** Replaces the `GET /campuses/` payload. */
+  campuses?: CampusDto[];
   /** Fails these exact GET urls with the given HTTP status. */
   failWith?: Record<string, number>;
 }
@@ -466,6 +478,12 @@ export function installApiMock(options: ApiMockOptions = {}) {
   const profile = options.profile ?? FIXTURES.profile;
   const incidentTitleOptions =
     options.incidentTitleOptions ?? FIXTURES.incidentTitleOptions;
+  const services = options.services ?? FIXTURES.services;
+  const campuses = options.campuses ?? FIXTURES.campuses;
+  const departmentFaqs = options.departmentFaqs ?? FIXTURES.faqs;
+  const popularFaqs = options.popularFaqs ?? FIXTURES.popularFaqs;
+  const helpContent = options.helpContent ?? FIXTURES.help;
+  const attachmentRules = options.attachmentRules ?? FIXTURES.attachmentRules;
   const incidentHistory = options.incidentHistory ?? FIXTURES.incidentHistory;
   const serviceHistory = options.serviceHistory ?? FIXTURES.serviceHistory;
   const serviceDetail = options.serviceDetail ?? FIXTURES.serviceDetail;
@@ -479,10 +497,10 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url === "/departments/") return { data: FIXTURES.departments };
     if (url === "/departments/popular/")
       return { data: FIXTURES.popularDepartments };
-    if (url === "/campuses/") return { data: FIXTURES.campuses };
-    if (url === "/attachments/rules/") return { data: FIXTURES.attachmentRules };
-    if (url === "/faqs/") return { data: FIXTURES.faqs };
-    if (url === "/faqs/popular/") return { data: FIXTURES.popularFaqs };
+    if (url === "/campuses/") return { data: campuses };
+    if (url === "/attachments/rules/") return { data: attachmentRules };
+    if (url === "/faqs/") return { data: departmentFaqs };
+    if (url === "/faqs/popular/") return { data: popularFaqs };
     if (url === "/app-info/") return { data: FIXTURES.appInfo };
     if (url === "/profile/") return { data: profile };
     if (url === "/profile/settings/") return { data: profile };
@@ -532,11 +550,11 @@ export function installApiMock(options: ApiMockOptions = {}) {
       return { data: FIXTURES.subcategories[id] ?? [] };
     }
 
-    if (url === "/services/") return { data: FIXTURES.services };
+    if (url === "/services/") return { data: services };
 
     if (url.startsWith("/help/")) {
       const key = decodeURIComponent(url.split("/")[2]);
-      const content = FIXTURES.help[key];
+      const content = helpContent[key];
       if (!content) throw notFound("Help content not found.");
       return { data: content };
     }
