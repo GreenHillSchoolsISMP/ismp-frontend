@@ -10,6 +10,7 @@ import { apiClient } from "../../api/client";
 import { LOAD_ERROR_MESSAGE } from "../../hooks/useCatalogue";
 import { Laptop } from "lucide-react";
 import { AxiosError } from "axios";
+import type { ServiceDto } from "../../api/types";
 
 type SubmitHandler = (data: IncidentFormData) => Promise<string | void>;
 
@@ -68,6 +69,24 @@ const locationInput = () =>
   screen.getByRole("textbox", { name: /^location/i });
 const descriptionInput = () =>
   screen.getByRole("textbox", { name: /^description/i });
+
+function serviceWithFields(form_fields: unknown[]): ServiceDto {
+  return {
+    id: 20,
+    name: "New ID Badge",
+    description: "Replacement badges",
+    category: 10,
+    category_name: "Access Control",
+    department: 2,
+    department_name: "Facilities Management",
+    approval_person: "Facilities Manager",
+    fulfilment_target: "3 working days",
+    requirements: "Photo",
+    eligibility: "All staff",
+    requires_purchase: false,
+    form_fields,
+  } as ServiceDto;
+}
 
 /**
  * Subcategories the API fixture exposes for the department, keyed by their id.
@@ -813,6 +832,202 @@ describe("Incident Report Form", () => {
 
   //  SERVICE MODE
   describe("Service mode", () => {
+    it("renders and validates the selected service fields and submits their values", async () => {
+      vi.restoreAllMocks();
+      installApiMock({
+        services: [
+          serviceWithFields([
+            {
+              key: "quantity",
+              label: "Number of items",
+              type: "integer",
+              required: true,
+              min: 1,
+              max: 4,
+            },
+            {
+              key: "equipment",
+              label: "Equipment type",
+              type: "select",
+              required: true,
+              options: [
+                { value: "laptop", label: "Laptop" },
+                { value: "monitor", label: "Monitor" },
+              ],
+            },
+          ]),
+        ],
+      });
+      const user = userEvent.setup();
+      const handleSubmit = vi
+        .fn<SubmitHandler>()
+        .mockResolvedValue("REQ-TEST-1");
+      renderForm({ mode: "service", onSubmit: handleSubmit });
+
+      await chooseCampus(user);
+      await setTitle(user, "New staff ID badge");
+      await user.selectOptions(serviceSelect(), "20");
+      await user.click(nextPartButton());
+
+      expect(
+        await screen.findByLabelText(/number of items/i)
+      ).toBeInTheDocument();
+      await user.type(locationInput(), "Administration block");
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
+      await user.click(submitButton(/submit request/i));
+
+      expect(
+        await screen.findByText("Number of items is required.")
+      ).toBeInTheDocument();
+      expect(handleSubmit).not.toHaveBeenCalled();
+
+      await user.type(screen.getByLabelText(/number of items/i), "2");
+      await user.selectOptions(
+        screen.getByLabelText(/equipment type/i),
+        "laptop"
+      );
+      await user.click(submitButton(/submit request/i));
+
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
+      expect(handleSubmit.mock.calls[0][0].service_details).toEqual({
+        quantity: 2,
+        equipment: "laptop",
+      });
+    }, 15_000);
+
+    it("clears service-specific answers when another service is selected", async () => {
+      vi.restoreAllMocks();
+      installApiMock({
+        services: [
+          serviceWithFields([
+            { key: "asset_tag", label: "Asset tag", type: "text" },
+          ]),
+          {
+            ...serviceWithFields([
+              {
+                key: "start_date",
+                label: "Start date",
+                type: "date",
+                required: false,
+              },
+            ]),
+            id: 21,
+            name: "Replacement Badge",
+          },
+        ],
+      });
+      const user = userEvent.setup();
+      const handleSubmit = vi
+        .fn<SubmitHandler>()
+        .mockResolvedValue("REQ-TEST-2");
+      renderForm({ mode: "service", onSubmit: handleSubmit });
+
+      await chooseCampus(user);
+      await setTitle(user, "New staff ID badge");
+      await user.selectOptions(serviceSelect(), "20");
+      await user.click(nextPartButton());
+      await user.type(locationInput(), "Administration block");
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
+      await user.type(screen.getByLabelText(/asset tag/i), "ASSET-12");
+
+      await user.click(prevPartButton());
+      await user.selectOptions(serviceSelect(), "21");
+      await user.click(nextPartButton());
+
+      expect(screen.queryByLabelText(/asset tag/i)).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/start date/i)).toHaveValue("");
+      await user.click(submitButton(/submit request/i));
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
+      expect(handleSubmit.mock.calls[0][0].service_details).toEqual({});
+    }, 15_000);
+
+    it("submits a required service file field through attachments and its filename", async () => {
+      vi.restoreAllMocks();
+      installApiMock({
+        services: [
+          serviceWithFields([
+            { key: "proof", label: "Proof", type: "file" },
+          ]),
+        ],
+      });
+      const user = userEvent.setup();
+      const handleSubmit = vi
+        .fn<SubmitHandler>()
+        .mockResolvedValue("REQ-TEST-3");
+      renderForm({ mode: "service", onSubmit: handleSubmit });
+
+      await chooseCampus(user);
+      await setTitle(user, "New staff ID badge");
+      await user.selectOptions(serviceSelect(), "20");
+      await user.click(nextPartButton());
+      const proof = new File(["proof"], "proof.png", { type: "image/png" });
+      fireEvent.change(screen.getByLabelText(/proof/i), {
+        target: { files: [proof] },
+      });
+      await user.type(locationInput(), "Administration block");
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
+      await user.click(submitButton(/submit request/i));
+
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
+      expect(handleSubmit.mock.calls[0][0].service_details).toEqual({
+        proof: "proof.png",
+      });
+      expect(handleSubmit.mock.calls[0][0].attachments).toContain(proof);
+    }, 15_000);
+
+    it("shows service field errors returned by the backend next to the field", async () => {
+      vi.restoreAllMocks();
+      installApiMock({
+        services: [
+          serviceWithFields([
+            {
+              key: "quantity",
+              label: "Number of items",
+              type: "integer",
+              required: true,
+            },
+          ]),
+        ],
+      });
+      const user = userEvent.setup();
+      const handleSubmit = vi.fn<SubmitHandler>().mockRejectedValue(
+        new AxiosError(
+          "Request failed",
+          "ERR_BAD_REQUEST",
+          undefined,
+          undefined,
+          {
+            status: 400,
+            statusText: "Bad Request",
+            headers: {},
+            config: {} as never,
+            data: {
+              service_details: {
+                quantity: ["Number of items must be a whole number."],
+              },
+            },
+          }
+        )
+      );
+      renderForm({ mode: "service", onSubmit: handleSubmit });
+
+      await chooseCampus(user);
+      await setTitle(user, "New staff ID badge");
+      await user.selectOptions(serviceSelect(), "20");
+      await user.click(nextPartButton());
+      await user.type(locationInput(), "Administration block");
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
+      await user.type(screen.getByLabelText(/number of items/i), "2");
+      await user.click(submitButton(/submit request/i));
+
+      expect(
+        await screen.findByText("Number of items must be a whole number.")
+      ).toBeInTheDocument();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        /correct the service-specific fields/i
+      );
+    }, 15_000);
+
     it("keeps the service dropdown and drops the subcategory field", async () => {
       renderForm({ mode: "service" });
 

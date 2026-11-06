@@ -297,6 +297,9 @@ export async function submitServiceRequest(
   form.append("service_location", payload.service_location);
   if (payload.required_by) form.append("required_by", payload.required_by);
   form.append("description", payload.description);
+  if (payload.service_details !== undefined) {
+    form.append("service_details", JSON.stringify(payload.service_details));
+  }
   for (const file of payload.attachments ?? []) {
     form.append("attachments", file);
   }
