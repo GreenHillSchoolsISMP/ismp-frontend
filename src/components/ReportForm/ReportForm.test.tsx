@@ -6,6 +6,7 @@ import { ReportForm } from "./ReportForm";
 import type { IncidentFormData } from "./types";
 import type { Department } from "../../data/departments";
 import { installApiMock } from "../../test/apiMock";
+import { OTHER_INCIDENT_TITLE } from "./incidentTitles";
 import { Laptop } from "lucide-react";
 import { AxiosError } from "axios";
 
@@ -428,6 +429,37 @@ describe("Incident Report Form", () => {
             campus: "1",
             location: "Hallway B",
             description: "Older student pushed younger student",
+          })
+        );
+      });
+    });
+
+    it("submits the title typed under the Others option", async () => {
+      const user = userEvent.setup();
+      const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("INC-TEST-1");
+
+      renderForm({ onSubmit: handleSubmit });
+
+      await chooseCampus(user);
+      await chooseSubcategory(user, "101");
+      await user.selectOptions(titleInput(), OTHER_INCIDENT_TITLE);
+
+      const typed = screen.getByRole("textbox", {
+        name: /^your incident title$/i,
+      });
+      await user.type(typed, "Flickering lights in the science lab");
+
+      await user.click(nextPartButton());
+      await user.type(locationInput(), "Science lab");
+      await user.type(descriptionInput(), "The lights flicker every lesson");
+
+      await user.click(submitButton());
+
+      await waitFor(() => {
+        expect(handleSubmit).toHaveBeenCalledTimes(1);
+        expect(handleSubmit).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: "Flickering lights in the science lab",
           })
         );
       });

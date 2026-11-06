@@ -23,6 +23,7 @@ import type { TrackIdentity } from '../../pages/PublicReport/tracking';
 import { looksLikeTicket } from '../../pages/PublicReport/tracking';
 import { FALLBACK_ATTACHMENT_RULES } from '../../utils/attachmentRules';
 import { ReportForm } from './ReportForm';
+import { OTHER_INCIDENT_TITLE } from './incidentTitles';
 
 vi.mock('../../hooks/useCatalogue', () => ({
   useIncidentTitleOptions: vi.fn(),
@@ -280,7 +281,40 @@ describe('ReportForm', () => {
       'Select an incident title',
       'Printer jam',
       'Mouse/keyboard replacement',
+      'Others',
     ]);
+  });
+
+  it('lets the person type their own title after choosing Others', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.selectOptions(
+      screen.getByLabelText('Subcategory'),
+      SECURITY_SUBCATEGORY
+    );
+    await user.selectOptions(screen.getByLabelText('Campus'), '1');
+
+    const title = screen.getByLabelText('Incident Title');
+    expect(screen.queryByLabelText('Your incident title')).not.toBeInTheDocument();
+
+    await user.selectOptions(
+      title,
+      within(title).getByRole('option', { name: 'Others' })
+    );
+
+    const typed = screen.getByLabelText('Your incident title');
+    expect(typed).toHaveValue('');
+    await user.type(typed, 'Flickering lights in the science lab');
+
+    expect(title).toHaveValue(OTHER_INCIDENT_TITLE);
+    expect(typed).toHaveValue('Flickering lights in the science lab');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
+
+    expect(screen.getByTestId('part-one-summary')).toHaveTextContent(
+      'Flickering lights in the science lab'
+    );
   });
 
   it('changes the incident title options to match the selected subcategory', async () => {
