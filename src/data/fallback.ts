@@ -6,6 +6,7 @@ import type {
   DepartmentFaqsDto,
   GeneralFaqDto,
   HelpContentDto,
+  IncidentTitleOptionDto,
   PopularDepartmentDto,
   ServiceDto,
   SubcategoryDto,
@@ -123,83 +124,204 @@ export const FALLBACK_DEPARTMENTS: DepartmentDto[] = [
 ];
 
 /**
- * Incident types per department, used as the report form's subcategory list.
- * Keyed by the backend department id.
+ * Incident catalogue per department, keyed by the backend department id.
+ *
+ * Category (the department) -> subcategory -> incident titles. The reporter
+ * then describes the exact problem in their own words, e.g. ICT -> Individual
+ * Hardware -> "Mouse/keyboard replacement" -> "My laptop fell down and the
+ * mouse is no longer working".
  */
-const INCIDENT_TYPES: Record<number, string[]> = {
-  1: [
-    "Hardware",
-    "Software",
-    "Network",
-    "Power",
-    "Classroom Tech / A/V",
-    "Email / Account Access",
-    "Printer / Copier",
-    "Internet Connectivity",
-    "Wi-Fi",
-    "Phone / Communication",
-    "Other (ICT)",
-  ],
-  3: [
-    "Access / ID badge",
-    "Unlocked or broken door",
-    "Visitor concern",
-    "Theft",
-    "Safety hazard",
-    "CCTV issue",
-    "Other (Security)",
-  ],
-  2: [
-    "Plumbing / water leak",
-    "Electrical fault",
-    "Broken furniture",
-    "Air conditioning",
-    "Cleaning required",
-    "Building damage",
-    "Other (Facilities)",
-  ],
-  4: [
-    "Bus late / did not arrive",
-    "Route problem",
-    "Driver concern",
-    "Vehicle fault",
-    "Item left on the bus",
-    "Other (Transport)",
-  ],
-  5: [
-    "Bullying or harassment",
-    "Student welfare concern",
-    "Behaviour / discipline",
-    "Lost property",
-    "Dormitory issue",
-    "Other (Student Affairs)",
-  ],
-  7: [
-    "Payroll error",
-    "Staff welfare concern",
-    "Workplace safety",
-    "Misconduct report",
-    "Other (HR)",
-  ],
-  6: [
-    "Record / data error",
-    "Missing document",
-    "Office access issue",
-    "Other (Administration)",
-  ],
-  8: [
-    "Brand / logo misuse",
-    "Website issue",
-    "Incorrect public information",
-    "Other (Marketing)",
-  ],
-  9: [
-    "Wellbeing referral",
-    "Grief or bereavement support",
-    "Family concern",
-    "Chaplaincy request",
-    "Other (Pastoral Care)",
-  ],
+const INCIDENT_CATALOGUE: Record<number, Record<string, string[]>> = {
+  // ICT
+  1: {
+    "Campus Outage": [
+      "Entire campus internet down",
+      "Core switch failure",
+      "SIS/ERP down during exams/billing",
+    ],
+    "Classroom Tech Failure": [
+      "Smartboard offline during scheduled classes",
+      "Projector offline during scheduled classes",
+      "Teacher PC offline during scheduled classes",
+    ],
+    "Individual Hardware": [
+      "Single staff laptop faulty",
+      "Printer jam",
+      "Mouse/keyboard replacement",
+    ],
+    "Access/Software Provisioning": [
+      "Routine password reset",
+      "Standard software install",
+      "New email account setup",
+    ],
+  },
+  // Security
+  3: {
+    "Active Safety Breach": [
+      "Unauthorised intruder",
+      "Perimeter breach",
+      "Fire alarm trigger",
+    ],
+    "Electronic Access Failure": [
+      "Campus main gate barrier failure",
+      "RFID keycard system down for dorms/labs",
+    ],
+    "Parking Management": [
+      "Vehicle blocking emergency fire route",
+      "Unauthorised bus bay parking",
+      "Minor lot scrape",
+    ],
+    "Crime Scene Management": [
+      "Stolen personal or school property",
+      "Missing bike",
+      "Lost wallet review",
+    ],
+  },
+  // Facilities Management
+  2: {
+    "Critical Utility Breakdown": [
+      "Total power outage",
+      "Burst pipe flooding classrooms/labs",
+      "Sewage backup",
+    ],
+    "Health & Structural Hazard": [
+      "Broken window in classroom",
+      "AC failure in server room",
+      "Infirmary issues",
+    ],
+    "Routine Maintenance/Repair": [
+      "Blown lightbulbs in hallway",
+      "Door hinge repair",
+      "Desk/chair wobbles",
+    ],
+    "Minor Aesthetic Requests": [
+      "Wall touch-up painting",
+      "Bulletin board mounting",
+      "Non-essential furniture relocation",
+    ],
+  },
+  // Transport
+  4: {
+    "Active Transit Breakdown": [
+      "School bus breakdown with students on route",
+      "Active vehicle collision",
+    ],
+    "Scheduled Run Unavailability": [
+      "Designated route driver absent without cover",
+      "Vehicle fails morning pre-trip check",
+    ],
+    "Fleet Maintenance/Repair": [
+      "Scheduled oil change",
+      "Brake pad wear",
+      "Tire replacement",
+      "Repair on idle bus",
+    ],
+    "Route & Schedule Changes": [
+      "Parent request for bus stop alteration",
+      "Field trip bus booking for next month",
+    ],
+  },
+  // Student Affairs
+  5: {
+    "Student Health / Crisis": [
+      "Medical emergency",
+      "Missing student",
+      "Severe safeguarding or bullying disclosure",
+    ],
+    "Disciplinary & Behaviour Case": [
+      "Student conduct escalation",
+      "Parent conference scheduling for infractions",
+    ],
+    "Welfare Inquiries & Requests": [
+      "Locker allocation",
+      "Student ID replacement",
+      "General club/activity inquiries",
+    ],
+  },
+  // HR
+  7: {
+    "Payroll/Contract Blocker": [
+      "Monthly payroll run locked/failing on disbursement day",
+    ],
+    "Physical Altercation": [
+      "Corporal punishment of students",
+      "Altercation with staff",
+    ],
+    "Accidents (on/off campus)": ["Accident on campus", "Accident off campus"],
+    "Onboarding/Covering": [
+      "New teacher",
+      "Teacher absence without coverage",
+    ],
+    "Staff Disciplinary/Grievance/Lack of Compliance": [
+      "Formal workplace grievance filed",
+      "Contract variation question",
+      "Leave dispute",
+    ],
+    "Routine Inquiries & Records": [
+      "Employment verification letter",
+      "Leave balance query",
+      "Medical insurance card update",
+    ],
+  },
+  // Administration
+  6: {
+    "Core Exam/Academic Blocker": [
+      "Missing national exam papers",
+      "Critical courier failure",
+    ],
+    "Executive Meeting Logistics": [
+      "Boardroom VC system failure before trustee/board meeting",
+      "VIP event setup",
+    ],
+    "Document Processing & Records": [
+      "Official transcript request",
+      "Certifying letters",
+      "Central archiving retrieval",
+    ],
+    "General Office Supplies": [
+      "Restocking letterheads",
+      "Toner cartridge requisition",
+      "Meeting room booking",
+    ],
+  },
+  // Marketing & Communication
+  8: {
+    "Severe Brand/PR Emergency": [
+      "Viral negative social media post",
+      "Press arriving on campus regarding incident",
+      "Major media misquote",
+    ],
+    "Escalated Parent Relations": [
+      "Parents threatening legal or public action over unresolved complaints (academic, matron care, segregation)",
+    ],
+    "Digital Platform Outage": [
+      "Public website down during open enrolment week",
+      "Bulk parent SMS notification gateway offline",
+    ],
+  },
+  // Boarding & Pastoral
+  9: {
+    "Residential Emergency": [
+      "Nighttime dormitory fire",
+      "Missing boarder after curfew",
+      "Suspected outbreak of illness in dorms",
+    ],
+    "Living Condition Failure": [
+      "Complete loss of water/power in dormitories",
+      "Broken exterior dormitory security door/lock",
+      "Sewer leak",
+    ],
+    "Pastoral & Matron Care Issue": [
+      "Parent complaint regarding matron neglect",
+      "Unsanitary dorm conditions",
+      "Missing student laundry batch",
+    ],
+    "Boarder Welfare/Conflict": [
+      "Dorm room disputes",
+      "Broken bed frame",
+      "Faulty personal locker in boarding room",
+    ],
+  },
 };
 
 /**
@@ -270,10 +392,7 @@ const SERVICE_TYPES: Record<number, string[]> = {
   ],
 };
 
-/**
- * One category per department. The report form's subcategory field carries the
- * incident types, matching how the original form behaved.
- */
+/** One category per department (the "Category" column of the catalogue). */
 export const FALLBACK_CATEGORIES: CategoryDto[] = FALLBACK_DEPARTMENTS.map(
   (department) => ({
     id: department.id,
@@ -284,20 +403,56 @@ export const FALLBACK_CATEGORIES: CategoryDto[] = FALLBACK_DEPARTMENTS.map(
   })
 );
 
-/** Subcategories keyed by the (stringified) category id. */
+/**
+ * Subcategories keyed by the (stringified) category id, which equals the
+ * department id. Subcategory ids are `departmentId * 100 + n`.
+ */
 export const FALLBACK_SUBCATEGORIES: Record<string, SubcategoryDto[]> =
   Object.fromEntries(
     FALLBACK_DEPARTMENTS.map((department) => [
       String(department.id),
-      (INCIDENT_TYPES[department.id] ?? []).map((name, index) => ({
-        id: department.id * 100 + index + 1,
-        name,
-        priority: "P3",
-        sla: "24 hours",
-        description: "",
-      })),
+      Object.keys(INCIDENT_CATALOGUE[department.id] ?? {}).map(
+        (name, index) => ({
+          id: department.id * 100 + index + 1,
+          name,
+          priority: "P3",
+          sla: "24 hours",
+          description: "",
+          category: department.id,
+          category_name: department.name,
+          department: department.id,
+          department_name: department.name,
+        })
+      ),
     ])
   );
+
+/**
+ * Incident title options keyed by the (stringified) subcategory id, mirroring
+ * `GET /api/v1/incident-title-options/?subcategory=<id>`. Option ids are
+ * `subcategoryId * 100 + n`.
+ */
+export const FALLBACK_INCIDENT_TITLE_OPTIONS: Record<
+  string,
+  IncidentTitleOptionDto[]
+> = Object.fromEntries(
+  Object.values(FALLBACK_SUBCATEGORIES)
+    .flat()
+    .map((subcategory) => {
+      const titles =
+        INCIDENT_CATALOGUE[subcategory.department as number]?.[
+          subcategory.name
+        ] ?? [];
+      return [
+        String(subcategory.id),
+        titles.map((title, index) => ({
+          id: subcategory.id * 100 + index + 1,
+          title,
+          subcategory: subcategory.id,
+        })),
+      ];
+    })
+);
 
 export const FALLBACK_SERVICES: ServiceDto[] = FALLBACK_DEPARTMENTS.flatMap(
   (department) =>

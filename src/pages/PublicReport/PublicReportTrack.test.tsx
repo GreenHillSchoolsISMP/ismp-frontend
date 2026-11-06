@@ -36,7 +36,7 @@ function renderPublicReport() {
   );
 }
 
-/** The start screen's own "Track your report" button, not the sidebar's. */
+/** The start screen's own "Track your report" button. */
 function stageTrackButton(container: HTMLElement) {
   const stage = container.querySelector('.pr-stage') as HTMLElement;
   return within(stage).getByRole('button', { name: /Track your report/ });
@@ -95,35 +95,13 @@ describe('Public report tracking', () => {
     expect(await screen.findByText(TICKET_MISMATCH_MESSAGE)).toBeInTheDocument();
   });
 
-  it('opens the tracker from the sidebar as well', async () => {
-    const user = userEvent.setup();
-    renderPublicReport();
-
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    await user.click(within(nav).getByRole('button', { name: 'Track your report' }));
-
-    // The pop-up comes with the tracker; it is skipped while the check is off.
-    expect(screen.getByRole('dialog', { name: 'Confirm it’s you' })).toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', { name: 'Skip and use my ticket number' })
-    );
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(
-      screen.getByRole('heading', { name: 'Track your report' })
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
-  });
-
   it('asks who is looking only once in a visit', async () => {
     const user = userEvent.setup();
     const { container } = renderPublicReport();
 
     await openTrackWithoutDetails(user, container);
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    await user.click(within(nav).getByRole('button', { name: 'Track your report' }));
+    await user.click(screen.getByRole('button', { name: /Home/ }));
+    await user.click(stageTrackButton(container));
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();

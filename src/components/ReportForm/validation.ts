@@ -66,15 +66,17 @@ export function isRequiredFieldComplete(
 ): boolean {
   switch (field) {
     case "title":
-      return data.title.trim().length >= MIN_TITLE_LENGTH;
+      return mode === "incident"
+        ? data.title.trim().length > 0
+        : data.title.trim().length >= MIN_TITLE_LENGTH;
     case "description":
       return data.description.trim().length >= MIN_DESCRIPTION_LENGTH;
     case "location":
       return data.location.trim().length > 0;
     case "campus":
       return data.campus.length > 0;
-    // Incident mode has no separate category field: the subcategory answer
-    // fills this slot. Service mode asks for the service instead.
+    // Incident mode requires a subcategory alongside its selected title
+    // category; service mode uses the selected service instead.
     case "subcategory":
       return mode === "service"
         ? (data.category ?? "").length > 0
@@ -86,10 +88,19 @@ export function isRequiredFieldComplete(
  * The hint a field shows while it holds too little to count, or null when it is
  * empty (the required message covers that) or good enough.
  */
-export function shortFieldMessage(field: string, value: string): string | null {
+export function shortFieldMessage(
+  field: string,
+  value: string,
+  mode: FormMode = "service"
+): string | null {
   const typed = value.trim();
   if (!typed) return null;
-  if (field === "title" && typed.length < MIN_TITLE_LENGTH) return SHORT_TITLE;
+  if (
+    field === "title" &&
+    mode === "service" &&
+    typed.length < MIN_TITLE_LENGTH
+  )
+    return SHORT_TITLE;
   if (field === "description" && typed.length < MIN_DESCRIPTION_LENGTH)
     return SHORT_DESCRIPTION;
   return null;
@@ -134,11 +145,16 @@ export function collectErrors(
 /** The first bad field on a part, in the order the fields are read. */
 export function firstErrorOn(
   found: IncidentFormErrors,
-  which: 1 | 2
+  which: 1 | 2,
+  mode: FormMode = "service"
 ): keyof IncidentFormErrors | undefined {
+  // An incident is read subcategory, campus, then title (the title is a
+  // dropdown of the subcategory's titles); a service request keeps title first.
+  const partOne: (keyof IncidentFormErrors)[] =
+    mode === "incident"
+      ? ["subcategory", "campus", "title"]
+      : ["title", "category", "campus"];
   const order: (keyof IncidentFormErrors)[] =
-    which === 1
-      ? ["title", "category", "subcategory", "campus"]
-      : ["required_by", "location", "description"];
+    which === 1 ? partOne : ["required_by", "location", "description"];
   return order.find((field) => found[field]);
 }

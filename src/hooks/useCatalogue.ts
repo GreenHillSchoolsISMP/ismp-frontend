@@ -9,6 +9,8 @@ import {
   fetchDepartmentSubcategories,
   fetchDepartments,
   fetchHelpContent,
+  fetchIncidentTitleOptions,
+  incidentTitleText,
   fetchPopularDepartments,
   fetchPopularFaqs,
   fetchServiceCategories,
@@ -22,6 +24,7 @@ import type {
   CategoryDto,
   DepartmentDto,
   HelpContentDto,
+  IncidentTitleOptionDto,
   ServiceCategoryDto,
   ServiceDto,
   SubcategoryDto,
@@ -39,6 +42,7 @@ import {
   FALLBACK_FAQS,
   FALLBACK_GENERAL_FAQS,
   FALLBACK_HELP,
+  FALLBACK_INCIDENT_TITLE_OPTIONS,
   FALLBACK_POPULAR_DEPARTMENTS,
   FALLBACK_SERVICES,
   FALLBACK_SUBCATEGORIES,
@@ -61,6 +65,8 @@ export const queryKeys = {
     ["categories", departmentId ?? "all"] as const,
   subcategories: (categoryId: string | number) =>
     ["subcategories", String(categoryId)] as const,
+  incidentTitleOptions: (subcategoryId: string | number) =>
+    ["incident-title-options", String(subcategoryId)] as const,
   departmentSubcategories: (departmentId?: string | number) =>
     ["department-subcategories", departmentId ?? "none"] as const,
   services: (departmentId?: string | number) =>
@@ -432,19 +438,9 @@ export function useDepartmentSubcategories(
 
   const fallback = useMemo<SubcategoryDto[]>(() => {
     if (!enabled) return [];
-    const department = FALLBACK_DEPARTMENTS.find(
-      (item) => String(item.id) === String(departmentId)
-    );
     // The bundled catalogue keeps one category per department whose id equals
     // the department id, so the subcategory map is keyed by department id too.
-    const rows = FALLBACK_SUBCATEGORIES[String(departmentId)] ?? [];
-    return rows.map((row) => ({
-      ...row,
-      category: department?.id ?? Number(departmentId),
-      category_name: department?.name ?? "",
-      department: department?.id ?? Number(departmentId),
-      department_name: department?.name ?? "",
-    }));
+    return FALLBACK_SUBCATEGORIES[String(departmentId)] ?? [];
   }, [departmentId, enabled]);
 
   const subcategories = remoteOrFallback(
@@ -470,6 +466,53 @@ export function useDepartmentSubcategories(
     refetch: () => {
       void query.refetch();
     },
+    enabled,
+  };
+}
+
+/**
+ * The incident titles offered under one subcategory
+ * (`GET /api/v1/incident-title-options/?subcategory=<id>`). Nothing is fetched
+ * until a subcategory is chosen. `titles` is the de-duplicated list of texts.
+ */
+export function useIncidentTitleOptions(
+  subcategoryId?: string | number,
+  catalogueOptions: CatalogueOptions = {}
+) {
+  const { allowFallback = true } = catalogueOptions;
+  const enabled = subcategoryId !== undefined && subcategoryId !== "";
+
+  const query = useQuery({
+    queryKey: queryKeys.incidentTitleOptions(subcategoryId ?? "none"),
+    queryFn: () => fetchIncidentTitleOptions(subcategoryId as string | number),
+    enabled,
+  });
+
+  const fallback = useMemo<IncidentTitleOptionDto[]>(
+    () =>
+      enabled ? (FALLBACK_INCIDENT_TITLE_OPTIONS[String(subcategoryId)] ?? []) : [],
+    [enabled, subcategoryId]
+  );
+
+  const rows = remoteOrFallback(
+    query.data,
+    query.isLoading,
+    fallback,
+    allowFallback
+  );
+
+  const titles = useMemo<string[]>(
+    () => [
+      ...new Set(rows.map(incidentTitleText).filter((text) => text !== "")),
+    ],
+    [rows]
+  );
+
+  return {
+    options: rows,
+    titles,
+    isLoading: enabled && query.isLoading,
+    isError: query.isError && rows.length === 0,
     enabled,
   };
 }

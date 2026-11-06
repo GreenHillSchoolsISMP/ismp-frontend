@@ -12,6 +12,7 @@ import type {
   HelpContentDto,
   IncidentDto,
   IncidentSubmission,
+  IncidentTitleOptionDto,
   MyTicketListDto,
   NotificationDto,
   PasswordChange,
@@ -107,6 +108,25 @@ export async function fetchDepartmentSubcategories(
     `/departments/${encodeURIComponent(String(departmentId))}/subcategories/`
   );
   return data;
+}
+
+/**
+ * `GET /api/v1/incident-title-options/?subcategory=<id>` — the incident titles
+ * offered under one subcategory. The API may answer with a plain array or a
+ * paginated `{ results: [...] }` envelope; both are returned as an array.
+ */
+export async function fetchIncidentTitleOptions(
+  subcategoryId: string | number
+): Promise<IncidentTitleOptionDto[]> {
+  const { data } = await apiClient.get<
+    IncidentTitleOptionDto[] | { results?: IncidentTitleOptionDto[] }
+  >("/incident-title-options/", { params: { subcategory: subcategoryId } });
+  return Array.isArray(data) ? data : (data.results ?? []);
+}
+
+/** The display text of an incident title option, whatever field carries it. */
+export function incidentTitleText(option: IncidentTitleOptionDto): string {
+  return (option.title ?? option.name ?? option.label ?? "").trim();
 }
 
 /* ------------------------------------------------------------------ */
@@ -218,6 +238,19 @@ function incidentFormData(payload: IncidentSubmission): FormData {
     form.append("reporter_email", payload.reporter_email);
   if (payload.reporter_phone)
     form.append("reporter_phone", payload.reporter_phone);
+  if (payload.reporter_role) form.append("reporter_role", payload.reporter_role);
+  if (payload.is_anonymous !== undefined) {
+    form.append("is_anonymous", payload.is_anonymous ? "true" : "false");
+  }
+  if (payload.consent_given !== undefined) {
+    form.append("consent_given", payload.consent_given ? "true" : "false");
+  }
+  // A person never sees the honeypot, so it travels empty on every report.
+  if (payload.website !== undefined) form.append("website", payload.website);
+  if (payload.latitude !== undefined && payload.longitude !== undefined) {
+    form.append("latitude", String(payload.latitude));
+    form.append("longitude", String(payload.longitude));
+  }
 
   for (const file of payload.attachments ?? []) {
     form.append("attachments", file);
@@ -231,6 +264,22 @@ export async function submitIncident(
 ): Promise<IncidentDto> {
   const { data } = await apiClient.post<IncidentDto>(
     "/incidents/",
+    incidentFormData(payload),
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+  return data;
+}
+
+/**
+ * The same report sent through the public route, which is the one that applies
+ * the public rules: consent, the honeypot, rate limiting and the tracking code.
+ * Only the public reporting page uses it.
+ */
+export async function submitPublicIncident(
+  payload: IncidentSubmission
+): Promise<IncidentDto> {
+  const { data } = await apiClient.post<IncidentDto>(
+    "/public/incidents/",
     incidentFormData(payload),
     { headers: { "Content-Type": "multipart/form-data" } }
   );
@@ -310,8 +359,8 @@ export async function fetchPopularDepartments(): Promise<
 /* Profile                                                             */
 /* ------------------------------------------------------------------ */
 
-export async function fetchProfile(): Promise<ProfileDto> {
-  const { data } = await apiClient.get<ProfileDto>("/profile/");
+export async function fetchProfile(signal?: AbortSignal): Promise<ProfileDto> {
+  const { data } = await apiClient.get<ProfileDto>("/profile/", { signal });
   return data;
 }
 
@@ -348,8 +397,12 @@ export async function changePassword(
   return data;
 }
 
-export async function fetchProfileSessions(): Promise<UserSessionDto[]> {
-  const { data } = await apiClient.get<UserSessionDto[]>("/profile/sessions/");
+export async function fetchProfileSessions(
+  signal?: AbortSignal
+): Promise<UserSessionDto[]> {
+  const { data } = await apiClient.get<UserSessionDto[]>("/profile/sessions/", {
+    signal,
+  });
   return data;
 }
 

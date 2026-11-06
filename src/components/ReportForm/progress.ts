@@ -10,7 +10,7 @@ export type ProgressField = RequiredField;
 
 /** The two halves of the form, as the progress bar groups their details. */
 export const PROGRESS_PARTS: readonly (readonly ProgressField[])[] = [
-  ["title", "subcategory", "campus"],
+  ["subcategory", "campus", "title"],
   ["location", "description"],
 ];
 

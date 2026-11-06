@@ -113,6 +113,19 @@ export function toApiError(error: unknown): ApiError {
   };
 }
 
+/**
+ * True when a request failed only because its AbortController cancelled it.
+ * Callers must ignore such failures instead of reporting them to the user.
+ */
+export function isRequestCancelled(
+  error: unknown,
+  signal?: AbortSignal
+): boolean {
+  if (signal?.aborted) return true;
+  if (axios.isCancel(error)) return true;
+  return (error as { name?: unknown } | null | undefined)?.name === "AbortError";
+}
+
 export async function getHealth(): Promise<HealthResponse> {
   const response = await apiClient.get<HealthResponse>("/health/");
   return response.data;

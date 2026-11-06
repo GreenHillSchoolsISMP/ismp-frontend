@@ -1,0 +1,119 @@
+import { Camera, X } from 'lucide-react';
+import { useState } from 'react';
+import type { ChangeEvent } from 'react';
+import { useAttachmentRules } from '../../../hooks/useAttachmentRules';
+import {
+  checkNewAttachments,
+  describeAcceptedTypes,
+  totalSizeMb,
+} from '../../../utils/attachmentRules';
+
+interface AttachmentUploadProps {
+  files: readonly File[];
+  onChange: (files: File[]) => void;
+  /** A rejection the server sent back for these files, shown under the box. */
+  serverError?: string | null;
+  /** Called when a pick or a removal happens, so the form can drop that message. */
+  onDismissError?: () => void;
+}
+
+/**
+ * The optional photos and attachments area, shared by the staff and the public
+ * form. It shows the types and limits the backend accepts
+ * (`GET /attachments/rules/`), checks new picks against them before sending,
+ * and lists what is attached with a way to take it off again.
+ */
+export function AttachmentUpload({
+  files,
+  onChange,
+  serverError,
+  onDismissError,
+}: AttachmentUploadProps) {
+  const rules = useAttachmentRules();
+  /** What the last pick was turned down for; the server's message sits below it. */
+  const [pickError, setPickError] = useState<string | null>(null);
+  const error = pickError ?? serverError ?? null;
+
+  const add = (event: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(event.target.files ?? []);
+    const { files: accepted, error: message } = checkNewAttachments(
+      [...files],
+      picked,
+      rules
+    );
+
+    setPickError(message);
+    onDismissError?.();
+    if (accepted.length > 0) onChange([...files, ...accepted]);
+    // Clear the native input so the same file can be re-selected after removal.
+    event.target.value = '';
+  };
+
+  const remove = (index: number) => {
+    onChange(files.filter((_, i) => i !== index));
+    setPickError(null);
+    onDismissError?.();
+  };
+
+  return (
+    <div className="form-group">
+      <label htmlFor="attachments" className="form-label">
+        Photos / Attachments
+      </label>
+      <div className="file-upload-box">
+        <input
+          id="attachments"
+          type="file"
+          multiple
+          accept={rules.accept}
+          onChange={add}
+          className="file-upload-input"
+          aria-describedby="file-upload-hint"
+          data-testid="file-upload-input"
+        />
+        <div className="file-upload-icon-wrapper" data-testid="file-upload-icon">
+          <Camera size={24} aria-hidden="true" />
+        </div>
+        <div className="file-upload-copy">
+          <p className="file-upload-title">Tap to add photos or attachments</p>
+          <p className="file-upload-subtitle" id="file-upload-hint">
+            Accepted files: {describeAcceptedTypes(rules)}. Up to{" "}
+            {rules.max_attachments} files, {totalSizeMb(rules)} MB combined.
+          </p>
+          {error && (
+            <p className="error-message" role="alert">
+              {error}
+            </p>
+          )}
+          {files.length > 0 && (
+            <p className="file-upload-success" role="status">
+              {files.length === 1
+                ? '1 file attached successfully'
+                : `${files.length} files attached successfully`}
+            </p>
+          )}
+        </div>
+      </div>
+      {files.length > 0 && (
+        <ul className="file-upload-list" data-testid="file-upload-list">
+          {files.map((file, index) => (
+            <li key={`${file.name}-${index}`} className="file-upload-item">
+              <span className="file-upload-item__name" title={file.name}>
+                {file.name}
+              </span>
+              <button
+                type="button"
+                className="file-upload-remove"
+                onClick={() => remove(index)}
+                aria-label={`Remove ${file.name}`}
+                title={`Remove ${file.name}`}
+              >
+                <X size={15} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

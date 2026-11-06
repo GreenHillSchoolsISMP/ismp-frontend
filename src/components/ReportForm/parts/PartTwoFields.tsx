@@ -3,7 +3,7 @@ import type { ReportDraft } from '../../../pages/PublicReport/types';
 import type { GeolocationState } from '../../../pages/PublicReport/hooks/useGeolocation';
 import type { IncidentFormErrors } from '../types';
 import { FieldError, invalidProps } from './fieldState';
-import { FileDrop } from './FileDrop';
+import { AttachmentUpload } from './AttachmentUpload';
 import { LocationCard } from './LocationCard';
 
 /** The description box stops here, as it does for staff. */
@@ -74,7 +74,9 @@ export function PartTwoFields({
         <FieldError errors={errors} field="description" />
       </div>
 
-      <FileDrop files={files} onChange={onFiles} />
+      <div className="pr-full">
+        <AttachmentUpload files={files} onChange={onFiles} />
+      </div>
     </div>
   );
 }

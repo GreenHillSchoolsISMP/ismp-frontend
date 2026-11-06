@@ -40,6 +40,19 @@ export interface SubcategoryDto {
   department_name?: string | null;
 }
 
+/**
+ * A row of `GET /api/v1/incident-title-options/?subcategory=<id>`: one of the
+ * incident titles offered under a subcategory. The backend field holding the
+ * text is not fixed here, so readers go through `incidentTitleText()`.
+ */
+export interface IncidentTitleOptionDto {
+  id: number;
+  title?: string;
+  name?: string;
+  label?: string;
+  subcategory?: number;
+}
+
 export interface CampusDto {
   id: number;
   name: string;
@@ -195,6 +208,15 @@ export interface IncidentSubmission {
   reporter_name?: string;
   reporter_email?: string;
   reporter_phone?: string;
+  /** Only the public page asks; the backend stores it as `reporter_role`. */
+  reporter_role?: string;
+  is_anonymous?: boolean;
+  consent_given?: boolean;
+  /** Spam trap: the public page always sends it empty. */
+  website?: string;
+  /** A map pin; the backend takes both numbers or neither. */
+  latitude?: number;
+  longitude?: number;
   attachments?: File[];
 }
 

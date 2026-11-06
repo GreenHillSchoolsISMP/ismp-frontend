@@ -154,8 +154,8 @@ export function ConfirmIdentityModal({
                   name="code"
                   autoComplete="off"
                   autoCapitalize="characters"
-                  maxLength={6}
-                  placeholder="6 characters"
+                  maxLength={9}
+                  placeholder="e.g. ABCD-2345"
                   value={draft.code}
                   onChange={(event) => setText('code', event.target.value)}
                   {...invalidProps({ errors, field: 'code' })}

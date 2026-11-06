@@ -3,6 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PART_TWO_FIELDS } from '../../../pages/PublicReport/constants';
 import { PartTwoFields } from './PartTwoFields';
 
+vi.mock('../../../hooks/useAttachmentRules', async () => {
+  const { FALLBACK_ATTACHMENT_RULES } = await import(
+    '../../../utils/attachmentRules'
+  );
+  return { useAttachmentRules: () => FALLBACK_ATTACHMENT_RULES };
+});
+
 const IDLE_LOCATION = { status: 'idle' } as const;
 
 afterEach(cleanup);
@@ -41,7 +48,7 @@ describe('PartTwoFields', () => {
 
     expect(screen.getByLabelText('Location')).toBeInTheDocument();
     expect(screen.getByLabelText('Description')).toBeInTheDocument();
-    expect(screen.getByText('Add photos or files')).toBeInTheDocument();
+    expect(screen.getByLabelText('Photos / Attachments')).toBeInTheDocument();
 
     expect(container.children[0]).toHaveClass('pr-grid2');
   });
