@@ -1,15 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { confirmTicketIdentity, submitIncident, trackTicket } from "./ismp";
+import { confirmTicketIdentity, submitPublicIncident, trackTicket } from "./ismp";
 import type { IncidentDto, TrackTicketDto } from "./types";
 import {
   failureMessage,
+  submitFailure,
   submitPublicReport,
   trackPublicReport,
   type PublicReportFields,
 } from "./publicReport";
 
 vi.mock("./ismp", () => ({
-  submitIncident: vi.fn(),
+  submitPublicIncident: vi.fn(),
   trackTicket: vi.fn(),
   confirmTicketIdentity: vi.fn(),
 }));
@@ -26,6 +27,7 @@ const NAMED: PublicReportFields = {
   phone: "+256772123456",
   email: "mary@example.com",
   role: "Parent/guardian",
+  consent: true,
   anonymous: false,
 };
 
@@ -35,6 +37,7 @@ const ANONYMOUS: PublicReportFields = {
   phone: undefined,
   email: undefined,
   role: undefined,
+  consent: undefined,
   anonymous: true,
 };
 
@@ -65,7 +68,7 @@ const CREATED: IncidentDto = {
 };
 
 function incidentCreated() {
-  return vi.mocked(submitIncident).mockResolvedValue(CREATED);
+  return vi.mocked(submitPublicIncident).mockResolvedValue(CREATED);
 }
 
 /** The incident plus the tracking code the backend is expected to start sending. */
@@ -73,29 +76,29 @@ type IncidentWithCode = IncidentDto & { tracking_code?: string | null };
 
 function incidentCreatedWithCode(code: string) {
   const created: IncidentWithCode = { ...CREATED, tracking_code: code };
-  return vi.mocked(submitIncident).mockResolvedValue(created);
+  return vi.mocked(submitPublicIncident).mockResolvedValue(created);
 }
 
 /** The submission the API was handed on the one call it should have had. */
 function sent() {
-  return vi.mocked(submitIncident).mock.calls[0][0];
+  return vi.mocked(submitPublicIncident).mock.calls[0][0];
 }
 
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.mocked(submitIncident).mockReset();
+  vi.mocked(submitPublicIncident).mockReset();
   vi.mocked(trackTicket).mockReset();
   vi.mocked(confirmTicketIdentity).mockReset();
   vi.unstubAllEnvs();
 });
 
 describe("submitPublicReport", () => {
-  it("sends a named report as the incident the staff app reads", async () => {
+  it("sends a named report with the reporter fields the backend stores", async () => {
     incidentCreated();
 
     await submitPublicReport(NAMED);
 
-    expect(submitIncident).toHaveBeenCalledTimes(1);
+    expect(submitPublicIncident).toHaveBeenCalledTimes(1);
     expect(sent()).toEqual({
       department: 7,
       category: 3,
@@ -103,17 +106,14 @@ describe("submitPublicReport", () => {
       campus: 3,
       title: "Laptop missing",
       location: "GPS 0.31360, 32.58110 · Block B, Room 201",
-      description: [
-        "A laptop went missing from the desk.",
-        "",
-        "---",
-        "Reported through the public page.",
-        "Reporter type: Parent/guardian",
-        "Consent to be contacted: Yes",
-      ].join("\n"),
+      description: "A laptop went missing from the desk.",
+      is_anonymous: false,
+      website: "",
       reporter_name: "Mary Nakimuli",
       reporter_phone: "+256772123456",
       reporter_email: "mary@example.com",
+      reporter_role: "Parent/guardian",
+      consent_given: true,
     });
   });
 
@@ -123,17 +123,21 @@ describe("submitPublicReport", () => {
     await submitPublicReport(ANONYMOUS);
 
     const submission = sent();
-    expect(submission.description).toBe(
-      [
-        "A laptop went missing from the desk.",
-        "",
-        "---",
-        "Reported anonymously through the public page.",
-      ].join("\n")
-    );
+    expect(submission.is_anonymous).toBe(true);
+    expect(submission.description).toBe("A laptop went missing from the desk.");
     expect(submission).not.toHaveProperty("reporter_name");
     expect(submission).not.toHaveProperty("reporter_phone");
     expect(submission).not.toHaveProperty("reporter_email");
+    expect(submission).not.toHaveProperty("reporter_role");
+    expect(submission).not.toHaveProperty("consent_given");
+  });
+
+  it("records a refused consent box as not given, never as missing", async () => {
+    incidentCreated();
+
+    await submitPublicReport({ ...NAMED, consent: false });
+
+    expect(sent().consent_given).toBe(false);
   });
 
   it("keeps the title the reporter typed, in place of a generated one", async () => {
@@ -176,7 +180,7 @@ describe("submitPublicReport", () => {
   });
 
   it("passes on the email_sent flag only when it is true", async () => {
-    vi.mocked(submitIncident).mockResolvedValue({ ...CREATED, email_sent: true } as never);
+    vi.mocked(submitPublicIncident).mockResolvedValue({ ...CREATED, email_sent: true } as never);
 
     const receipt = await submitPublicReport(NAMED);
 
@@ -184,11 +188,11 @@ describe("submitPublicReport", () => {
   });
 
   it("passes on the tracking code once the backend mints one", async () => {
-    incidentCreatedWithCode(" K7M2QP ");
+    incidentCreatedWithCode(" K7M2-9QXA ");
 
     const receipt = await submitPublicReport(NAMED);
 
-    expect(receipt.trackingCode).toBe("K7M2QP");
+    expect(receipt.trackingCode).toBe("K7M2-9QXA");
   });
 
   it("treats a blank tracking code as none at all", async () => {
@@ -211,13 +215,35 @@ describe("submitPublicReport", () => {
   });
 
   it("passes the reason a send failed back to the caller", async () => {
-    vi.mocked(submitIncident).mockRejectedValue(
+    vi.mocked(submitPublicIncident).mockRejectedValue(
       new Error("Could not reach the server.")
     );
 
     await expect(submitPublicReport(NAMED)).rejects.toMatchObject({
       message: "Could not reach the server.",
     });
+  });
+
+  it("sends a GPS reading only when both numbers are known", async () => {
+    incidentCreated();
+
+    await submitPublicReport({
+      ...NAMED,
+      latitude: 0.3136,
+      longitude: 32.5811,
+    });
+
+    expect(sent().latitude).toBe(0.3136);
+    expect(sent().longitude).toBe(32.5811);
+  });
+
+  it("leaves a lone GPS number behind", async () => {
+    incidentCreated();
+
+    await submitPublicReport({ ...NAMED, latitude: 0.3136 });
+
+    expect(sent()).not.toHaveProperty("latitude");
+    expect(sent()).not.toHaveProperty("longitude");
   });
 });
 
@@ -341,5 +367,37 @@ describe("failureMessage", () => {
     expect(failureMessage({ message: "   " })).toBe(
       "Your report could not be sent. Check your connection and try again."
     );
+  });
+});
+
+describe("submitFailure", () => {
+  it("sends the person back to the consent box when that is what was refused", () => {
+    const failure = submitFailure({
+      status: 400,
+      message: "Please agree to be contacted, or choose to report anonymously.",
+      fields: {
+        consent_given: ["Please agree to be contacted, or choose to report anonymously."],
+      },
+    });
+
+    expect(failure).toEqual({
+      message:
+        "Please agree to be contacted, or choose to report anonymously.",
+      target: "consent",
+    });
+  });
+
+  it("keeps the review open for every other refusal", () => {
+    expect(
+      submitFailure({
+        status: 400,
+        message: "Send both latitude and longitude, or neither.",
+        fields: { latitude: ["Send both latitude and longitude, or neither."] },
+      }).target
+    ).toBe("review");
+    expect(submitFailure(new Error("Could not reach the server.")).target).toBe(
+      "review"
+    );
+    expect(submitFailure(null).target).toBe("review");
   });
 });

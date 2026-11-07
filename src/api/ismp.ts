@@ -238,6 +238,19 @@ function incidentFormData(payload: IncidentSubmission): FormData {
     form.append("reporter_email", payload.reporter_email);
   if (payload.reporter_phone)
     form.append("reporter_phone", payload.reporter_phone);
+  if (payload.reporter_role) form.append("reporter_role", payload.reporter_role);
+  if (payload.is_anonymous !== undefined) {
+    form.append("is_anonymous", payload.is_anonymous ? "true" : "false");
+  }
+  if (payload.consent_given !== undefined) {
+    form.append("consent_given", payload.consent_given ? "true" : "false");
+  }
+  // A person never sees the honeypot, so it travels empty on every report.
+  if (payload.website !== undefined) form.append("website", payload.website);
+  if (payload.latitude !== undefined && payload.longitude !== undefined) {
+    form.append("latitude", String(payload.latitude));
+    form.append("longitude", String(payload.longitude));
+  }
 
   for (const file of payload.attachments ?? []) {
     form.append("attachments", file);
@@ -251,6 +264,22 @@ export async function submitIncident(
 ): Promise<IncidentDto> {
   const { data } = await apiClient.post<IncidentDto>(
     "/incidents/",
+    incidentFormData(payload),
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+  return data;
+}
+
+/**
+ * The same report sent through the public route, which is the one that applies
+ * the public rules: consent, the honeypot, rate limiting and the tracking code.
+ * Only the public reporting page uses it.
+ */
+export async function submitPublicIncident(
+  payload: IncidentSubmission
+): Promise<IncidentDto> {
+  const { data } = await apiClient.post<IncidentDto>(
+    "/public/incidents/",
     incidentFormData(payload),
     { headers: { "Content-Type": "multipart/form-data" } }
   );

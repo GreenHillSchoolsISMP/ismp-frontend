@@ -1,12 +1,11 @@
 import { toApiError } from "./client";
-import { confirmTicketIdentity, submitIncident, trackTicket } from "./ismp";
+import { confirmTicketIdentity, submitPublicIncident, trackTicket } from "./ismp";
 import type { IncidentDto, IncidentSubmission, TrackTicketDto } from "./types";
 
 /**
- * The public reporting page reports through the same incidents endpoint the
- * staff app uses, but from outside the signed-in shell: a title and place the
- * reporter types themselves, and (for the teams that allow it) a report with
- * no contact details at all.
+ * The public reporting page reports through the backend's public route, which
+ * applies the public rules (consent, spam trap, rate limit, tracking code) to
+ * the same incident the staff app then reads.
  */
 
 /** Everything the report carries, already validated by the form. */
@@ -27,8 +26,14 @@ export interface PublicReportFields {
   name?: string;
   phone?: string;
   email?: string;
+  /** What the person does, as the backend's `reporter_role`. */
   role?: string;
+  /** True when they agreed to be contacted about this report. */
+  consent?: boolean;
   anonymous: boolean;
+  /** A GPS reading, only ever sent when both numbers are known. */
+  latitude?: number;
+  longitude?: number;
   attachments?: File[];
 }
 
@@ -59,24 +64,18 @@ type IncidentWithTrackingCode = IncidentDto & {
 };
 
 /**
- * The report as the team reads it: what happened, and how it arrived. An
- * anonymous report says so instead of naming who sent it.
+ * The report as the team reads it: exactly what the person typed. Who they are
+ * and whether they agreed to be contacted travel as their own fields, so
+ * nothing about them is repeated inside the description.
  */
 function publicDescription(fields: PublicReportFields): string {
-  const footer = fields.anonymous
-    ? ["---", "Reported anonymously through the public page."]
-    : [
-        "---",
-        "Reported through the public page.",
-        `Reporter type: ${fields.role?.trim() || "Not given"}`,
-        "Consent to be contacted: Yes",
-      ];
-  return `${fields.description.trim()}\n\n${footer.join("\n")}`;
+  return fields.description.trim();
 }
 
 /**
- * The tracking code, once the backend grows one: any non-empty text it sends
- * under `tracking_code` is the code to keep. Empty means none was minted.
+ * The tracking code the backend mints for a report it cannot match by email or
+ * phone. Any non-empty text it sends under `tracking_code` is the code to keep;
+ * empty means none was minted.
  */
 function readTrackingCode(created: IncidentWithTrackingCode): string | null {
   const code = created.tracking_code;
@@ -84,9 +83,9 @@ function readTrackingCode(created: IncidentWithTrackingCode): string | null {
 }
 
 /**
- * Sends the report through the incidents endpoint the staff app already uses,
- * and returns the ticket number it minted. Rejects with the normalised API
- * error so the caller can say what went wrong.
+ * Sends the report through the public route, with the reporter fields the
+ * backend stores, and returns the ticket number it minted. Rejects with the
+ * normalised API error so the caller can say what went wrong.
  */
 export async function submitPublicReport(
   fields: PublicReportFields
@@ -98,6 +97,9 @@ export async function submitPublicReport(
     title: fields.title,
     location: fields.location,
     description: publicDescription(fields),
+    is_anonymous: fields.anonymous,
+    // A person never sees this field; anything in it came from a bot.
+    website: "",
   };
   if (fields.category !== undefined) submission.category = fields.category;
 
@@ -106,12 +108,20 @@ export async function submitPublicReport(
     if (fields.name) submission.reporter_name = fields.name;
     if (fields.phone) submission.reporter_phone = fields.phone;
     if (fields.email) submission.reporter_email = fields.email;
+    if (fields.role) submission.reporter_role = fields.role;
+    submission.consent_given = fields.consent === true;
+  }
+
+  // A map pin needs both numbers, so a lone reading stays behind.
+  if (fields.latitude !== undefined && fields.longitude !== undefined) {
+    submission.latitude = fields.latitude;
+    submission.longitude = fields.longitude;
   }
   if (fields.attachments?.length) submission.attachments = fields.attachments;
 
   let created: IncidentWithTrackingCode;
   try {
-    created = await submitIncident(submission);
+    created = await submitPublicIncident(submission);
   } catch (error) {
     throw toApiError(error);
   }
@@ -213,4 +223,33 @@ export function failureMessage(error: unknown): string {
     if (typeof message === "string" && message.trim()) return message;
   }
   return "Your report could not be sent. Check your connection and try again.";
+}
+
+/** Where the person has to go to put a rejected report right. */
+export type PublicSubmitTarget = "consent" | "review";
+
+export interface PublicSubmitFailure {
+  /** What the backend said, ready to show. */
+  message: string;
+  /**
+   * "consent" means the report was turned down for the consent box, which only
+   * the contact pop-up can tick, so that pop-up comes back with the reason.
+   * Everything else is read in the review, which stays open.
+   */
+  target: PublicSubmitTarget;
+}
+
+/**
+ * Reads the backend's refusal: the sentence to show, and the pop-up that can
+ * put it right. Nothing is lost either way, so the same report can be sent
+ * again once it is fixed.
+ */
+export function submitFailure(error: unknown): PublicSubmitFailure {
+  const message = failureMessage(error);
+  const fields = (error as { fields?: unknown } | null | undefined)?.fields;
+  const refusedForConsent =
+    !!fields &&
+    typeof fields === "object" &&
+    Object.prototype.hasOwnProperty.call(fields, "consent_given");
+  return { message, target: refusedForConsent ? "consent" : "review" };
 }

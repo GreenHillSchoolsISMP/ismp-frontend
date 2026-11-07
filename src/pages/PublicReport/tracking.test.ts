@@ -111,17 +111,26 @@ describe('validateIdentity', () => {
 
   it('ignores the phone when the person stayed anonymous', () => {
     expect(
-      validateIdentity({ mode: 'anon', phone: '', code: 'K7P2QX' })
+      validateIdentity({ mode: 'anon', phone: '', code: 'K7M2-9QXA' })
     ).toEqual({});
   });
 
-  it('wants six letters or digits for the tracking code', () => {
+  it('wants the eight characters of a tracking code, written either way', () => {
     expect(
-      validateIdentity({ mode: 'anon', phone: '', code: 'K7P2Q' }).code
-    ).toBe('Enter the 6-character tracking code.');
+      validateIdentity({ mode: 'anon', phone: '', code: 'K7M2-9QX' }).code
+    ).toBe('Enter your tracking code, e.g. ABCD-2345.');
     expect(
-      validateIdentity({ mode: 'anon', phone: '', code: 'K7 2QX' }).code
-    ).toBe('Enter the 6-character tracking code.');
+      validateIdentity({ mode: 'anon', phone: '', code: 'K7M2-9Q' }).code
+    ).toBe('Enter your tracking code, e.g. ABCD-2345.');
+  });
+
+  it('accepts a tracking code without its hyphen, in any case', () => {
+    expect(
+      validateIdentity({ mode: 'anon', phone: '', code: 'k7m29qxa' })
+    ).toEqual({});
+    expect(
+      validateIdentity({ mode: 'anon', phone: '', code: 'K7M2 9QXA' })
+    ).toEqual({});
   });
 });
 
@@ -135,10 +144,13 @@ describe('identityFromDraft', () => {
     ).toEqual({ mode: 'named', phone: '+256772123456' });
   });
 
-  it('uppercases the tracking code', () => {
+  it('writes the tracking code the way the backend mints it', () => {
     expect(
-      identityFromDraft({ mode: 'anon', phone: '', code: 'k7p2qx' })
-    ).toEqual({ mode: 'anon', code: 'K7P2QX' });
+      identityFromDraft({ mode: 'anon', phone: '', code: 'k7m2qxa9' })
+    ).toEqual({ mode: 'anon', code: 'K7M2-QXA9' });
+    expect(
+      identityFromDraft({ mode: 'anon', phone: '', code: ' k7m2-9qxa ' })
+    ).toEqual({ mode: 'anon', code: 'K7M2-9QXA' });
   });
 });
 
@@ -163,10 +175,10 @@ describe('identityFromReceipt', () => {
   it('reuses the tracking code when the backend sent one', () => {
     expect(
       identityFromReceipt(
-        { ...NAMED_RECEIPT, anonymous: true, trackingCode: 'k7m2qp' },
+        { ...NAMED_RECEIPT, anonymous: true, trackingCode: 'k7m2-9qxa' },
         { ...CONTACT, anonymous: true }
       )
-    ).toEqual({ mode: 'anon', code: 'K7M2QP' });
+    ).toEqual({ mode: 'anon', code: 'K7M2-9QXA' });
   });
 
   it('has nothing to reuse when the phone cannot be read', () => {

@@ -12,7 +12,6 @@ import React, {
 import {
   ArrowLeft,
   Building2,
-  Camera,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -34,18 +33,13 @@ import {
   useIncidentTitleOptions,
   useServices,
 } from "../../hooks/useCatalogue";
-import { useAttachmentRules } from "../../hooks/useAttachmentRules";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import {
-  checkNewAttachments,
-  describeAcceptedTypes,
-  totalSizeMb,
-} from "../../utils/attachmentRules";
 import { toApiError } from "../../api/client";
 import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
 import { StaffLogo } from "../../components/StaffLogo";
 import { ProgressBar } from "./parts/ProgressBar";
+import { AttachmentUpload } from "./parts/AttachmentUpload";
 import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
 import { invalidProps } from "./parts/fieldState";
@@ -55,6 +49,10 @@ import {
   incidentTypesForDepartment,
   sameIncidentSubcategory,
 } from "./incidentTypes";
+import {
+  OTHER_INCIDENT_TITLE,
+  OTHER_INCIDENT_TITLE_LABEL,
+} from "./incidentTitles";
 import {
   collectErrors as collectFieldErrors,
   firstErrorOn,
@@ -180,7 +178,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   onOpenProfile,
 }) => {
   const copy = COPY[mode];
-  const attachmentRules = useAttachmentRules();
   /** Blinking is the one decoration the form skips when motion is unwelcome. */
   const calmMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
@@ -211,6 +208,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   );
 
   const [formData, setFormData] = useState<IncidentFormData>(INITIAL_DATA);
+  /** True while "Others" is chosen and the person types the title themselves. */
+  const [otherTitleChosen, setOtherTitleChosen] = useState(false);
   const [errors, setErrors] = useState<IncidentFormErrors>({});
   const [charCount, setCharCount] = useState(0);
   const [createdTicket, setCreatedTicket] = useState<string | null>(null);
@@ -341,6 +340,30 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
+    const pickingIncidentTitle =
+      mode === "incident" &&
+      name === "title" &&
+      e.target instanceof HTMLSelectElement;
+
+    // "Others" opens the free-text field instead of answering the title; the
+    // title counts once something is typed there.
+    if (pickingIncidentTitle && value === OTHER_INCIDENT_TITLE) {
+      setOtherTitleChosen(true);
+      setFormData((prev) => ({ ...prev, title: "" }));
+      setConfirmedFields((prev) => {
+        if (!prev.has("title")) return prev;
+        const next = new Set(prev);
+        next.delete("title");
+        return next;
+      });
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.title;
+        return next;
+      });
+      return;
+    }
+    if (pickingIncidentTitle) setOtherTitleChosen(false);
 
     setFormData((prev) => {
       // Choosing a subcategory also records the category it belongs to, which
@@ -363,6 +386,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     });
 
     if (mode === "incident" && name === "subcategory") {
+      if (value !== formData.subcategory) setOtherTitleChosen(false);
       setConfirmedFields((prev) => {
         if (!prev.has("title")) return prev;
         const next = new Set(prev);
@@ -419,6 +443,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
    */
   const handleDepartmentChange = (next: Department) => {
     setPickedDepartment(next);
+    setOtherTitleChosen(false);
     setFormData((prev) => ({
       ...prev,
       ...(mode === "incident" ? { title: "" } : {}),
@@ -438,33 +463,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         return nextFields;
       });
     }
-  };
-
- const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const selected = Array.from(e.target.files ?? []);
-    const { files, error } = checkNewAttachments(
-      formData.attachments,
-      selected,
-      attachmentRules
-    );
-
-    setAttachmentError(error);
-    if (files.length > 0) {
-      setFormData((prev) => ({
-        ...prev,
-        attachments: [...prev.attachments, ...files],
-      }));
-    }
-    // Clear the native input so the same file can be re-selected after removal.
-    e.target.value = "";
-  };
-
-  const handleRemoveAttachment = (index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      attachments: prev.attachments.filter((_, i) => i !== index),
-    }));
-    setAttachmentError(null);
   };
 
   /** The answers still missing on one part, keyed by field name. */
@@ -530,6 +528,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setCreatedTicket(typeof result === "string" ? result : null);
       setSuccessOpen(true);
       setFormData(INITIAL_DATA);
+      setOtherTitleChosen(false);
       setCharCount(0);
       setErrors({});
       setAttachmentError(null);
@@ -601,31 +600,64 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   {copy.titleLabel} <span className="required-asterisk">*</span>
                 </label>
                 {mode === "incident" ? (
-                  <SelectField
-                    id="title"
-                    name="title"
-                    icon={<Layers size={16} />}
-                    value={formData.title}
-                    onChange={handleChange}
-                    {...invalidProps({
-                      errors,
-                      field: "title",
-                      idPrefix: "staff-e",
-                    })}
-                  >
-                    <option value="">
-                      {subcategoriesQuery.isLoading || incidentTitles.isLoading
-                        ? "Loading…"
-                        : formData.subcategory
-                          ? titlePlaceholder
-                          : "Select a subcategory first"}
-                    </option>
-                    {titleChoices.map((text) => (
-                      <option key={text} value={text}>
-                        {text}
+                  <>
+                    <SelectField
+                      id="title"
+                      name="title"
+                      icon={<Layers size={16} />}
+                      value={
+                        otherTitleChosen ? OTHER_INCIDENT_TITLE : formData.title
+                      }
+                      onChange={handleChange}
+                      {...invalidProps({
+                        errors,
+                        field: "title",
+                        idPrefix: "staff-e",
+                      })}
+                    >
+                      <option value="">
+                        {subcategoriesQuery.isLoading || incidentTitles.isLoading
+                          ? "Loading…"
+                          : formData.subcategory
+                            ? titlePlaceholder
+                            : "Select a subcategory first"}
                       </option>
-                    ))}
-                  </SelectField>
+                      {titleChoices.map((text) => (
+                        <option key={text} value={text}>
+                          {text}
+                        </option>
+                      ))}
+                      {formData.subcategory && (
+                        <option value={OTHER_INCIDENT_TITLE}>
+                          {OTHER_INCIDENT_TITLE_LABEL}
+                        </option>
+                      )}
+                    </SelectField>
+                    {otherTitleChosen && (
+                      <div className="input-wrapper">
+                        <span className="input-icon">
+                          <FileText size={18} />
+                        </span>
+                        <input
+                          id="title-other"
+                          name="title"
+                          type="text"
+                          value={formData.title}
+                          onChange={handleChange}
+                          placeholder="Type the incident title"
+                          aria-label="Your incident title"
+                          className={`form-input ${
+                            errors.title ? "has-error" : ""
+                          }`}
+                          {...invalidProps({
+                            errors,
+                            field: "title",
+                            idPrefix: "staff-e",
+                          })}
+                        />
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <div className="input-wrapper">
                     <span className="input-icon">
@@ -1012,70 +1044,14 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 )}
               </div>
 
-              {/* File Upload */}
-              <div className="form-group">
-                <label htmlFor="attachments" className="form-label">
-                  Photos / Attachments
-                </label>
-                <div className="file-upload-box">
-                  <input
-                    id="attachments"
-                    type="file"
-                    multiple
-                    accept={attachmentRules.accept}
-                    onChange={handleFileUpload}
-                    className="file-upload-input"
-                    aria-describedby="file-upload-hint"
-                    data-testid="file-upload-input"
-                  />
-                  <div className="file-upload-icon-wrapper" data-testid="file-upload-icon">
-                    <Camera size={24} aria-hidden="true" />
-                  </div>
-                  <div className="file-upload-copy">
-                    <p className="file-upload-title">
-                      Tap to add photos or attachments
-                    </p>
-                    <p className="file-upload-subtitle" id="file-upload-hint">
-                      Accepted files: {describeAcceptedTypes(attachmentRules)}. Up to{" "}
-                      {attachmentRules.max_attachments} files,{" "}
-                      {totalSizeMb(attachmentRules)} MB combined.
-                    </p>
-                    {attachmentError && (
-                      <p className="error-message" role="alert">
-                        {attachmentError}
-                      </p>
-                    )}
-                    {formData.attachments.length > 0 && (
-                      <p className="file-upload-success" role="status">
-                        <CheckCircle2 size={14} aria-hidden="true" />{" "}
-                        {formData.attachments.length === 1
-                          ? "1 file attached successfully"
-                          : `${formData.attachments.length} files attached successfully`}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                {formData.attachments.length > 0 && (
-                  <ul className="file-upload-list" data-testid="file-upload-list">
-                    {formData.attachments.map((file, index) => (
-                      <li key={`${file.name}-${index}`} className="file-upload-item">
-                        <span className="file-upload-item__name" title={file.name}>
-                          {file.name}
-                        </span>
-                        <button
-                          type="button"
-                          className="file-upload-remove"
-                          onClick={() => handleRemoveAttachment(index)}
-                          aria-label={`Remove ${file.name}`}
-                          title={`Cancel ${file.name}`}
-                        >
-                          <X size={15} aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <AttachmentUpload
+                files={formData.attachments}
+                onChange={(attachments) =>
+                  setFormData((prev) => ({ ...prev, attachments }))
+                }
+                serverError={attachmentError}
+                onDismissError={() => setAttachmentError(null)}
+              />
             </>
           )}
 

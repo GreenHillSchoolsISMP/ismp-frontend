@@ -10,7 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { Shield } from 'lucide-react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import type { Department } from '../../data/departments';
-import { submitPublicReport } from '../../api/publicReport';
+import { submitFailure, submitPublicReport } from '../../api/publicReport';
 import {
   useCampuses,
   useDepartmentSubcategories,
@@ -21,7 +21,9 @@ import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { TrackIdentity } from '../../pages/PublicReport/tracking';
 import { looksLikeTicket } from '../../pages/PublicReport/tracking';
+import { FALLBACK_ATTACHMENT_RULES } from '../../utils/attachmentRules';
 import { ReportForm } from './ReportForm';
+import { OTHER_INCIDENT_TITLE } from './incidentTitles';
 
 vi.mock('../../hooks/useCatalogue', () => ({
   useIncidentTitleOptions: vi.fn(),
@@ -41,7 +43,21 @@ vi.mock('../../api/publicReport', () => ({
       ? error.message
       : 'Your report could not be sent. Check your connection and try again.'
   ),
+  submitFailure: vi.fn((error: unknown) => ({
+    message:
+      error instanceof Error
+        ? error.message
+        : 'Your report could not be sent. Check your connection and try again.',
+    target: 'review',
+  })),
 }));
+
+vi.mock('../../hooks/useAttachmentRules', async () => {
+  const { FALLBACK_ATTACHMENT_RULES } = await import(
+    '../../utils/attachmentRules'
+  );
+  return { useAttachmentRules: () => FALLBACK_ATTACHMENT_RULES };
+});
 
 const DEPARTMENT: Department = {
   id: '7',
@@ -265,7 +281,40 @@ describe('ReportForm', () => {
       'Select an incident title',
       'Printer jam',
       'Mouse/keyboard replacement',
+      'Others',
     ]);
+  });
+
+  it('lets the person type their own title after choosing Others', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.selectOptions(
+      screen.getByLabelText('Subcategory'),
+      SECURITY_SUBCATEGORY
+    );
+    await user.selectOptions(screen.getByLabelText('Campus'), '1');
+
+    const title = screen.getByLabelText('Incident Title');
+    expect(screen.queryByLabelText('Your incident title')).not.toBeInTheDocument();
+
+    await user.selectOptions(
+      title,
+      within(title).getByRole('option', { name: 'Others' })
+    );
+
+    const typed = screen.getByLabelText('Your incident title');
+    expect(typed).toHaveValue('');
+    await user.type(typed, 'Flickering lights in the science lab');
+
+    expect(title).toHaveValue(OTHER_INCIDENT_TITLE);
+    expect(typed).toHaveValue('Flickering lights in the science lab');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
+
+    expect(screen.getByTestId('part-one-summary')).toHaveTextContent(
+      'Flickering lights in the science lab'
+    );
   });
 
   it('changes the incident title options to match the selected subcategory', async () => {
@@ -593,7 +642,55 @@ describe("ReportForm part moves", () => {
 });
 
 describe('ReportForm part 2', () => {
-  /** Answers part 1, lets the form move on by itself and lands on part 2. */
+  /** The answers a part 1 dropdown actually offers on screen. */
+  function choicesOf(label: string) {
+    const select = screen.getByLabelText(label) as HTMLSelectElement;
+    return Array.from(select.options)
+      .map((option) => option.value)
+      .filter((value) => value !== '');
+  }
+
+  function choose(label: string, value: string) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+
+  function firstChoice(label: string) {
+    const [value] = choicesOf(label);
+    if (value === undefined) {
+      throw new Error(`"${label}" offers nothing to choose from`);
+    }
+    return value;
+  }
+
+  /**
+   * Answers part 1 with whatever the dropdowns hold, so the answers register
+   * whether the lists come from the API or from the built-in incident types.
+   * The subcategory goes first because it decides which titles are on offer.
+   */
+  function answerPartOne() {
+    for (const subcategory of choicesOf('Subcategory')) {
+      choose('Subcategory', subcategory);
+      if (choicesOf('Incident Title').length > 0) break;
+    }
+    choose('Incident Title', firstChoice('Incident Title'));
+    choose('Campus', firstChoice('Campus'));
+  }
+
+  /** The "›" arrow, so part 2 is reached on purpose and never by a timer. */
+  function pressNextPart() {
+    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
+  }
+
+  /**
+   * Waits for part 2 to be drawn instead of assuming the arrow has already
+   * been through, so a slow runner cannot query a part that is not there yet.
+   */
+  async function waitForPartTwo() {
+    expect(await screen.findByTestId('part-one-summary')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Location')).toBeInTheDocument();
+    return screen.findByTestId('file-upload-input');
+  }
+
   function tick(seconds: number) {
     for (let step = 0; step < seconds; step += 1) {
       act(() => {
@@ -602,21 +699,12 @@ describe('ReportForm part 2', () => {
     }
   }
 
+  /** Answers part 1 and takes the arrow, with no timer deciding the move. */
   function openPartTwo(department: Department = DEPARTMENT) {
     vi.useFakeTimers();
     renderForm(department);
-
-    fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: SECURITY_TITLE },
-    });
-    fireEvent.change(screen.getByLabelText('Campus'), {
-      target: { value: '1' },
-    });
-
-    tick(1);
+    answerPartOne();
+    pressNextPart();
   }
 
   function answerPartTwo() {
@@ -640,7 +728,7 @@ describe('ReportForm part 2', () => {
     );
     expect(screen.getByLabelText('Location')).toHaveAttribute('type', 'text');
     expect(screen.getByLabelText('Description').tagName).toBe('TEXTAREA');
-    expect(screen.getByText('Add photos or files')).toBeInTheDocument();
+    expect(screen.getByLabelText('Photos / Attachments')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^next$/i })).toBeNull();
     expect(
@@ -655,6 +743,42 @@ describe('ReportForm part 2', () => {
     expect(screen.getByLabelText('Location')).toHaveFocus();
   });
 
+  it('checks public attachments against the rules the backend reports', async () => {
+    // applyAccept: false mimics a user choosing "All files" in the picker.
+    // Real timers are fine here: nothing waits on the automatic move.
+    const user = userEvent.setup({ applyAccept: false });
+    renderForm();
+
+    answerPartOne();
+    // The "›" arrow moves the form on at once, so this test never races the
+    // move timer; waiting below covers a runner that draws part 2 late.
+    pressNextPart();
+
+    // useAttachmentRules is mocked at the top of this file with the rules the
+    // backend reports, so no GET /attachments/rules/ leaves this test.
+    const picker = await waitForPartTwo();
+    expect(picker).toHaveAttribute('accept', FALLBACK_ATTACHMENT_RULES.accept);
+    expect(screen.getByText(/accepted files:/i)).toHaveTextContent(
+      `${FALLBACK_ATTACHMENT_RULES.max_attachments} files`
+    );
+
+    await user.upload(picker, [
+      new File(['photo'], 'photo.png', { type: 'image/png' }),
+      new File(['MZ'], 'setup.exe', { type: 'application/octet-stream' }),
+    ]);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /"setup\.exe" is not accepted\. Accepted files: JPG, JPEG, PNG, PDF/
+    );
+    expect(screen.getByText('photo.png')).toBeInTheDocument();
+    expect(screen.queryByText('setup.exe')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /remove photo\.png/i }));
+
+    expect(screen.queryByText('photo.png')).toBeNull();
+    expect(screen.queryByTestId('file-upload-list')).toBeNull();
+  });
+
   it('goes back to part 1 with ‹ and the first field ready to type', () => {
     openPartTwo();
 
@@ -664,7 +788,7 @@ describe('ReportForm part 2', () => {
     expect(
       screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
     ).toBeInTheDocument();
-    expect(screen.queryByText('Add photos or files')).toBeNull();
+    expect(screen.queryByLabelText('Photos / Attachments')).toBeNull();
   });
 
   it('carries on with the arrows after a step back, without waiting', () => {
@@ -810,58 +934,247 @@ describe('ReportForm part 2', () => {
     expect(screen.getByLabelText('Description')).toHaveFocus();
   });
 
-  it('goes straight to the anonymous-or-details choice once both parts hold an answer', () => {
-    openPartTwo({ ...DEPARTMENT, allowAnonymous: true });
+  /** The choice pop-up, opened by pressing Submit on a complete form. */
+  function openChoice(department: Department = DEPARTMENT) {
+    openPartTwo(department);
     answerPartTwo();
-
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+    return screen.getByRole('dialog', {
+      name: 'How would you like to report?',
+    });
+  }
+
+  it('opens the choice pop-up once both parts hold an answer', () => {
+    const dialog = openChoice();
 
     expect(screen.queryByText('Location is required')).toBeNull();
-    expect(screen.queryByRole('dialog', { name: 'Form completed successfully' })).toBeNull();
+    expect(screen.queryByText('Description is required')).toBeNull();
+    expect(screen.queryByText('Form completed successfully')).toBeNull();
+
     expect(
-      screen.getByRole('dialog', { name: 'How would you like to report?' })
+      within(dialog).getByRole('radio', { name: /Share my details/ })
+    ).toBeChecked();
+    expect(
+      within(dialog).getByRole('radio', { name: /Stay anonymous/ })
+    ).not.toBeChecked();
+    expect(
+      within(dialog).getByRole('button', { name: /Continue/ })
     ).toBeInTheDocument();
   });
 
-  it('asks for the contact details of a team that takes names only', () => {
-    openPartTwo();
-    answerPartTwo();
-    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
-
+  it('greys out staying anonymous for a team that takes names only', () => {
+    const dialog = openChoice();
 
     expect(
-      screen.getByRole('dialog', { name: 'Your contact details' })
+      within(dialog).getByRole('radio', { name: /Stay anonymous/ })
+    ).toBeDisabled();
+    expect(
+      within(dialog).getByText(/Anonymous reports aren.t available for Security\./)
     ).toBeInTheDocument();
   });
 
   it('offers the choice of staying anonymous where the team allows it', () => {
-    openPartTwo({ ...DEPARTMENT, allowAnonymous: true });
-    answerPartTwo();
-    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
-
+    const dialog = openChoice({ ...DEPARTMENT, allowAnonymous: true });
 
     expect(
-      screen.getByRole('dialog', { name: 'How would you like to report?' })
-    ).toBeInTheDocument();
+      within(dialog).getByRole('radio', { name: /Stay anonymous/ })
+    ).toBeEnabled();
     expect(
-      screen.getByRole('radio', { name: /Stay anonymous/ })
-    ).toBeInTheDocument();
+      within(dialog).queryByText(/Anonymous reports aren.t available/)
+    ).toBeNull();
   });
 
-  it('keeps what was typed when the contact pop-up is closed again', () => {
-    openPartTwo({ ...DEPARTMENT, allowAnonymous: true });
-    answerPartTwo();
-    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+  it('keeps the answers where they were when the choice pop-up is closed', () => {
+    const dialog = openChoice();
 
-    fireEvent.change(screen.getByLabelText('Full name'), {
-      target: { value: 'Mary Nakimuli' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Back' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Location')).toHaveValue('Block B');
+    expect(screen.getByLabelText('Description')).toHaveValue(
+      'The socket in Block B sparked twice.'
+    );
+    expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
+  });
+
+  it('closes the choice pop-up on Escape and keeps everything typed', () => {
+    openChoice();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText('Description')).toHaveValue(
       'The socket in Block B sparked twice.'
     );
+  });
+
+  it('asks for the contact details of a team that takes names only', () => {
+    const dialog = openChoice();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Continue/ }));
+
+    expect(
+      screen.getByRole('dialog', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('radio', { name: /Stay anonymous/ })
+    ).toBeNull();
+  });
+
+  it('keeps what was typed when the contact pop-up goes back to the choice', () => {
+    const dialog = openChoice({ ...DEPARTMENT, allowAnonymous: true });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Continue/ }));
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Mary Nakimuli' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    const choice = screen.getByRole('dialog', {
+      name: 'How would you like to report?',
+    });
+    expect(
+      within(choice).getByRole('radio', { name: /Share my details/ })
+    ).toBeChecked();
+    expect(
+      screen.queryByRole('dialog', { name: 'Your contact details' })
+    ).toBeNull();
+
+    // Walking back in shows the same details, still typed in.
+    fireEvent.click(within(choice).getByRole('button', { name: /Continue/ }));
+    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+  });
+
+  it('asks for consent as soon as a contact detail is given', () => {
+    const dialog = openChoice();
+    fireEvent.click(within(dialog).getByRole('button', { name: /Continue/ }));
+
+    const contact = screen.getByRole('dialog', {
+      name: 'Your contact details',
+    });
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Mary Nakimuli' },
+    });
+    fireEvent.change(screen.getByLabelText('Phone number'), {
+      target: { value: '0772 123 456' },
+    });
+    fireEvent.change(screen.getByLabelText('I am a…'), {
+      target: { value: 'Parent/guardian' },
+    });
+    fireEvent.click(within(contact).getByRole('button', { name: 'Review' }));
+
+    expect(
+      screen.getByText('Please agree so we can contact you.')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Review your report' })
+    ).toBeNull();
+
+    fireEvent.click(document.getElementById('pr-c-consent') as HTMLElement);
+    fireEvent.click(within(contact).getByRole('button', { name: 'Review' }));
+
+    const review = screen.getByRole('dialog', { name: 'Review your report' });
+    expect(within(review).getByText('Mary Nakimuli')).toBeInTheDocument();
+    expect(within(review).getByText('+256772123456')).toBeInTheDocument();
+    expect(within(review).getByText('Parent/guardian')).toBeInTheDocument();
+    expect(
+      within(review).getByText('Agreed to be contacted')
+    ).toBeInTheDocument();
+  });
+
+  it('goes straight to the review when staying anonymous', () => {
+    const dialog = openChoice({ ...DEPARTMENT, allowAnonymous: true });
+
+    fireEvent.click(
+      within(dialog).getByRole('radio', { name: /Stay anonymous/ })
+    );
+    expect(
+      within(dialog).getByRole('radio', { name: /Stay anonymous/ })
+    ).toBeChecked();
+    fireEvent.click(within(dialog).getByRole('button', { name: /Continue/ }));
+
+    const review = screen.getByRole('dialog', { name: 'Review your report' });
+    expect(within(review).getByText(/Staying anonymous/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Your contact details' })
+    ).toBeNull();
+  });
+
+  it('reads every answer back in the review, with nothing to type in', () => {
+    const dialog = openChoice({ ...DEPARTMENT, allowAnonymous: true });
+    fireEvent.click(
+      within(dialog).getByRole('radio', { name: /Stay anonymous/ })
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: /Continue/ }));
+
+    const review = screen.getByRole('dialog', { name: 'Review your report' });
+
+    // The department and the category it files under both read "Security".
+    expect(within(review).getAllByText('Security')).toHaveLength(2);
+    expect(within(review).getByText(SECURITY_SUBCATEGORY)).toBeInTheDocument();
+    expect(within(review).getByText('GreenHill Main — Kasoa')).toBeInTheDocument();
+    expect(
+      within(review).getByText('The socket in Block B sparked twice.')
+    ).toBeInTheDocument();
+    expect(within(review).getByText('Block B')).toBeInTheDocument();
+    expect(within(review).getByText(SECURITY_TITLE)).toBeInTheDocument();
+    expect(within(review).getByText('None')).toBeInTheDocument();
+
+    expect(within(review).queryByRole('textbox')).toBeNull();
+    expect(within(review).queryByRole('combobox')).toBeNull();
+    expect(within(review).queryByRole('checkbox')).toBeNull();
+    expect(
+      within(review).getByRole('button', { name: 'Edit' })
+    ).toBeInTheDocument();
+    expect(
+      within(review).getByRole('button', { name: 'Cancel' })
+    ).toBeInTheDocument();
+    expect(
+      within(review).getByRole('button', { name: /^Submit/ })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps everything when Edit closes the review', () => {
+    const dialog = openChoice({ ...DEPARTMENT, allowAnonymous: true });
+    fireEvent.click(
+      within(dialog).getByRole('radio', { name: /Stay anonymous/ })
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: /Continue/ }));
+
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Review your report' })).getByRole(
+        'button',
+        { name: 'Edit' }
+      )
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Location')).toHaveValue('Block B');
+    expect(screen.getByLabelText('Description')).toHaveValue(
+      'The socket in Block B sparked twice.'
+    );
+  });
+
+  it('goes back to the choice pop-up when Cancel closes the review', () => {
+    const dialog = openChoice({ ...DEPARTMENT, allowAnonymous: true });
+    fireEvent.click(
+      within(dialog).getByRole('radio', { name: /Stay anonymous/ })
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: /Continue/ }));
+
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Review your report' })).getByRole(
+        'button',
+        { name: 'Cancel' }
+      )
+    );
+
+    const choice = screen.getByRole('dialog', {
+      name: 'How would you like to report?',
+    });
+    expect(
+      within(choice).getByRole('radio', { name: /Stay anonymous/ })
+    ).toBeChecked();
   });
 
   it('asks the browser for a location only when the button is pressed', () => {
@@ -933,11 +1246,11 @@ describe('ReportForm sending', () => {
 
   let onDone: () => void;
 
-  /** Answers both parts and opens the contact pop-up. */
-  function openContact(
-    department: Department = DEPARTMENT,
-    onTrack?: OnTrack
-  ) {
+  /**
+   * Answers both parts and presses Submit on the form, so the choice pop-up is
+   * on screen and nothing has been decided yet.
+   */
+  function openChoice(department: Department = DEPARTMENT, onTrack?: OnTrack) {
     onDone = vi.fn();
     vi.useFakeTimers();
     renderForm(department, onDone, onTrack);
@@ -960,6 +1273,32 @@ describe('ReportForm sending', () => {
       target: { value: 'The socket in Block B sparked twice.' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
+
+    return screen.getByRole('dialog', {
+      name: 'How would you like to report?',
+    });
+  }
+
+  /** Answers both parts and opens the contact pop-up. */
+  function openContact(
+    department: Department = DEPARTMENT,
+    onTrack?: OnTrack
+  ) {
+    const choice = openChoice(department, onTrack);
+    fireEvent.click(within(choice).getByRole('button', { name: /Continue/ }));
+  }
+
+  /** Answers both parts, stays anonymous and opens the review pop-up. */
+  function openAnonymousReview(
+    department: Department = DEPARTMENT,
+    onTrack?: OnTrack
+  ) {
+    const choice = openChoice({ ...department, allowAnonymous: true }, onTrack);
+    fireEvent.click(
+      within(choice).getByRole('radio', { name: /Stay anonymous/ })
+    );
+    fireEvent.click(within(choice).getByRole('button', { name: /Continue/ }));
+    return screen.getByRole('dialog', { name: 'Review your report' });
   }
 
   function fillContact() {
@@ -975,9 +1314,27 @@ describe('ReportForm sending', () => {
     fireEvent.click(document.getElementById('pr-c-consent') as HTMLElement);
   }
 
-  async function pressSend() {
-    fireEvent.click(screen.getByRole('button', { name: /Send report/ }));
+  /** Presses Review on the contact pop-up and lands on the read-only review. */
+  function openReviewFromContact() {
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    return screen.getByRole('dialog', { name: 'Review your report' });
+  }
+
+  /** Presses Submit (or Try again after a failure) on the review pop-up. */
+  async function pressSubmit() {
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Review your report' })).getByRole(
+        'button',
+        { name: /^(Submit|Try again)/ }
+      )
+    );
     await act(async () => {});
+  }
+
+  /** Walks a named report all the way to the review and sends it. */
+  async function pressSend() {
+    openReviewFromContact();
+    await pressSubmit();
   }
 
   afterEach(() => {
@@ -1004,9 +1361,30 @@ describe('ReportForm sending', () => {
       phone: '+256772123456',
       email: '',
       role: 'Parent/guardian',
+      consent: true,
       anonymous: false,
       attachments: [],
     });
+  });
+
+  it('sends the GPS reading the location button took, both numbers together', async () => {
+    vi.mocked(useGeolocation).mockReturnValue({
+      state: {
+        status: 'success',
+        latitude: 5.56789,
+        longitude: -0.23456,
+        accuracy: 12,
+      } satisfies GeolocationState,
+      request: REQUEST_LOCATION,
+    });
+    const submit = vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
+    openContact();
+    fillContact();
+
+    await pressSend();
+
+    expect(submit.mock.calls[0][0].latitude).toBe(5.56789);
+    expect(submit.mock.calls[0][0].longitude).toBe(-0.23456);
   });
 
   it('sends the category of the subcategory that was chosen', async () => {
@@ -1037,22 +1415,137 @@ describe('ReportForm sending', () => {
     expect(submit.mock.calls[0][0].category).toBe(4);
   });
 
-  it('sends an anonymous report with no contact details at all', async () => {
+  it('sends an anonymous report once from the review, with no contact details', async () => {
     const submit = vi.mocked(submitPublicReport).mockResolvedValue({
       ...RECEIPT,
       anonymous: true,
     });
-    openContact({ ...DEPARTMENT, allowAnonymous: true });
+    const review = openAnonymousReview();
 
-    fireEvent.click(screen.getByRole('radio', { name: /Stay anonymous/ }));
-    await pressSend();
+    fireEvent.click(within(review).getByRole('button', { name: /^Submit/ }));
+    await act(async () => {});
 
+    expect(submit).toHaveBeenCalledTimes(1);
     const sent = submit.mock.calls[0][0];
     expect(sent.anonymous).toBe(true);
     expect(sent.name).toBeUndefined();
     expect(sent.phone).toBeUndefined();
     expect(sent.email).toBeUndefined();
     expect(sent.role).toBeUndefined();
+    expect(
+      screen.getByRole('dialog', { name: 'Report sent' })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the review open with the message when the send fails', async () => {
+    vi.mocked(submitPublicReport).mockRejectedValue(
+      new Error('Could not reach the server.')
+    );
+    const review = openAnonymousReview();
+
+    fireEvent.click(within(review).getByRole('button', { name: /^Submit/ }));
+    await act(async () => {});
+
+    expect(
+      screen.getByRole('dialog', { name: 'Review your report' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Could not reach the server.'
+    );
+    expect(
+      screen.getByRole('button', { name: /Try again/ })
+    ).toBeInTheDocument();
+  });
+
+  it('brings the contact pop-up back when the consent box was the problem', async () => {
+    vi.mocked(submitPublicReport).mockRejectedValue(
+      new Error(
+        'Please agree to be contacted, or choose to report anonymously.'
+      )
+    );
+    vi.mocked(submitFailure).mockReturnValueOnce({
+      message:
+        'Please agree to be contacted, or choose to report anonymously.',
+      target: 'consent',
+    });
+    openContact();
+    fillContact();
+
+    await pressSend();
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Review your report' })
+    ).toBeNull();
+    const contact = screen.getByRole('dialog', {
+      name: 'Your contact details',
+    });
+    expect(
+      within(contact).getByText(
+        'Please agree to be contacted, or choose to report anonymously.'
+      )
+    ).toBeInTheDocument();
+    // Nothing typed was lost on the way back.
+    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+    expect(screen.getByLabelText('Phone number')).toHaveValue('0772 123 456');
+    expect(submitFailure).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes Escape on the review as Cancel and goes back to the details', () => {
+    openContact();
+    fillContact();
+    openReviewFromContact();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Review your report' })
+    ).toBeNull();
+    expect(
+      screen.getByRole('dialog', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    // Nothing typed is lost on the way back.
+    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+    expect(screen.getByLabelText('Phone number')).toHaveValue('0772 123 456');
+  });
+
+  it('cannot be closed with Escape while the report is on its way', () => {
+    vi.mocked(submitPublicReport).mockReturnValue(new Promise<never>(() => {}));
+    openContact();
+    fillContact();
+    openReviewFromContact();
+
+    fireEvent.click(
+      within(
+        screen.getByRole('dialog', { name: 'Review your report' })
+      ).getByRole('button', { name: /^Submit/ })
+    );
+    expect(screen.getByRole('button', { name: /Sending/ })).toBeDisabled();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(
+      screen.getByRole('dialog', { name: 'Review your report' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Your contact details' })
+    ).toBeNull();
+  });
+
+  it('hands the caret back to the form when Edit closes the review', () => {
+    const choice = openChoice({ ...DEPARTMENT, allowAnonymous: true });
+    fireEvent.click(
+      within(choice).getByRole('radio', { name: /Stay anonymous/ })
+    );
+    fireEvent.click(within(choice).getByRole('button', { name: /Continue/ }));
+
+    fireEvent.click(
+      within(
+        screen.getByRole('dialog', { name: 'Review your report' })
+      ).getByRole('button', { name: 'Edit' })
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Submit/ })).toHaveFocus();
   });
 
   it('sends nothing at all from a filled honeypot', async () => {
@@ -1064,29 +1557,38 @@ describe('ReportForm sending', () => {
       { target: { value: 'https://spam.example' } }
     );
 
-    await pressSend();
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    await act(async () => {});
 
     expect(submit).not.toHaveBeenCalled();
     expect(
       screen.getByRole('dialog', { name: 'Your contact details' })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Review your report' })
+    ).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Report sent' })).toBeNull();
   });
 
-  it('confirms the report and closes the details pop-up', async () => {
+  it('confirms the report and closes the review pop-up', async () => {
     vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
     openContact();
     fillContact();
 
     await pressSend();
 
-    expect(screen.queryByRole('dialog', { name: 'Your contact details' })).toBeNull();
+    expect(
+      screen.queryByRole('dialog', { name: 'Review your report' })
+    ).toBeNull();
+    expect(
+      screen.queryByRole('dialog', { name: 'Your contact details' })
+    ).toBeNull();
     const sent = screen.getByRole('dialog', { name: 'Report sent' });
     expect(within(sent).getByText('INC-20261028-0016')).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('keeps the pop-up and the typed details when the send fails', async () => {
+  it('keeps the review and the typed details when the send fails', async () => {
     vi.mocked(submitPublicReport).mockRejectedValue(
       new Error('Could not reach the server.')
     );
@@ -1096,16 +1598,26 @@ describe('ReportForm sending', () => {
     await pressSend();
 
     expect(
-      screen.getByRole('dialog', { name: 'Your contact details' })
+      screen.getByRole('dialog', { name: 'Review your report' })
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Report sent' })).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Could not reach the server.'
     );
-    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+    expect(screen.getByRole('button', { name: /Try again/ })).toBeEnabled();
+
+    // Cancel walks back to the details, still typed in.
+    fireEvent.click(
+      within(
+        screen.getByRole('dialog', { name: 'Review your report' })
+      ).getByRole('button', { name: 'Cancel' })
+    );
+
     expect(
-      screen.getByRole('button', { name: /Send report/ })
-    ).toBeEnabled();
+      screen.getByRole('dialog', { name: 'Your contact details' })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Full name')).toHaveValue('Mary Nakimuli');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('sends again after a failure', async () => {
@@ -1115,9 +1627,12 @@ describe('ReportForm sending', () => {
       .mockResolvedValue(RECEIPT);
     openContact();
     fillContact();
+    openReviewFromContact();
 
-    await pressSend();
-    await pressSend();
+    await pressSubmit();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    await pressSubmit();
 
     expect(submit).toHaveBeenCalledTimes(2);
     expect(
@@ -1189,10 +1704,10 @@ describe('ReportForm sending', () => {
       anonymous: true,
     });
     const track = vi.fn<OnTrack>();
-    openContact({ ...DEPARTMENT, allowAnonymous: true }, track);
+    openAnonymousReview(DEPARTMENT, track);
 
-    fireEvent.click(screen.getByRole('radio', { name: /Stay anonymous/ }));
-    await pressSend();
+    await pressSubmit();
+
     fireEvent.click(
       within(screen.getByRole('dialog', { name: 'Report sent' })).getByRole(
         'button',
@@ -1206,24 +1721,23 @@ describe('ReportForm sending', () => {
   it('follows an anonymous report with the code once the backend sends one', async () => {
     vi.mocked(submitPublicReport).mockResolvedValue({
       ...RECEIPT,
-      trackingCode: 'K7M2QP',
+      trackingCode: 'K7M2-9QXA',
       anonymous: true,
     });
     const track = vi.fn<OnTrack>();
-    openContact({ ...DEPARTMENT, allowAnonymous: true }, track);
+    openAnonymousReview(DEPARTMENT, track);
 
-    fireEvent.click(screen.getByRole('radio', { name: /Stay anonymous/ }));
-    await pressSend();
+    await pressSubmit();
 
     const sent = screen.getByRole('dialog', { name: 'Report sent' });
-    expect(within(sent).getByText('K7M2QP')).toBeInTheDocument();
+    expect(within(sent).getByText('K7M2-9QXA')).toBeInTheDocument();
 
     fireEvent.click(
       within(sent).getByRole('button', { name: /Track this report/ })
     );
 
     expect(track).toHaveBeenCalledWith(
-      { mode: 'anon', code: 'K7M2QP' },
+      { mode: 'anon', code: 'K7M2-9QXA' },
       'INC-20261028-0016'
     );
   });
@@ -1312,7 +1826,7 @@ describe('ReportForm category chip', () => {
     expect(chip()).toHaveFocus();
   });
 
-  it('draws the anonymous choice after the team that was picked', () => {
+  it('asks about anonymity after the team that was picked', () => {
     vi.useFakeTimers();
     const transportSubcategories = [
       {
@@ -1362,6 +1876,17 @@ describe('ReportForm category chip', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
+    const choice = screen.getByRole('dialog', {
+      name: 'How would you like to report?',
+    });
+    expect(
+      within(choice).getByRole('radio', { name: /Stay anonymous/ })
+    ).toBeDisabled();
+    expect(
+      within(choice).getByText(/Anonymous reports aren.t available for Transport\./)
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(choice).getByRole('button', { name: /Continue/ }));
 
     expect(
       screen.getByRole('dialog', { name: 'Your contact details' })

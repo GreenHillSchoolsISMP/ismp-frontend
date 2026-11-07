@@ -284,8 +284,8 @@ export function TicketSearch({
                     name="code"
                     autoComplete="off"
                     autoCapitalize="characters"
-                    maxLength={6}
-                    placeholder="6 letters or numbers"
+                    maxLength={9}
+                    placeholder="e.g. ABCD-2345"
                     value={proof.code}
                     disabled={locked}
                     onChange={(event) => {

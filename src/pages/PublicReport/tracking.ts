@@ -46,8 +46,18 @@ export const TICKET_EXAMPLE = 'INC-20261028-0016';
  */
 export const TICKET_PATTERN = /^(?:INC|REQ)-\d{8}-\d{4,}$/;
 
-/** Six letters or digits, the shape of a tracking code. */
-export const TRACKING_CODE_PATTERN = /^[A-Za-z0-9]{6}$/;
+/** What a tracking code looks like when it is written down. */
+export const TRACKING_CODE_EXAMPLE = 'ABCD-2345';
+
+/**
+ * Eight letters or digits: the code itself. The backend compares codes with
+ * the punctuation taken out, so the hyphen is the person's choice, not ours,
+ * and this is checked against {@link compactTrackingCode}.
+ */
+export const TRACKING_CODE_PATTERN = /^[A-Z0-9]{8}$/;
+
+/** What the tracking-code box asks for. */
+export const TRACKING_CODE_MESSAGE = `Enter your tracking code, e.g. ${TRACKING_CODE_EXAMPLE}.`;
 
 /** Unsuccessful searches allowed before searching pauses. */
 export const MAX_TRACK_ATTEMPTS = 5;
@@ -97,6 +107,22 @@ export function looksLikeTicket(value: string): boolean {
 }
 
 /**
+ * A tracking code as the backend compares it: letters and digits only, upper
+ * case. `k7m2 9qxa`, `K7M2-9QXA` and `k7m29qxa` all come out the same.
+ */
+export function compactTrackingCode(value: string): string {
+  return value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+}
+
+/** A tracking code written the way the backend mints it: `K7M2-9QXA`. */
+export function normaliseTrackingCode(value: string): string {
+  const compact = compactTrackingCode(value);
+  return compact.length === 8
+    ? `${compact.slice(0, 4)}-${compact.slice(4)}`
+    : compact;
+}
+
+/**
  * Checks the proof the tracking form asks for next to the ticket number. Only
  * the field the chosen way of reporting asks for is looked at: the phone number
  * given when reporting, or the tracking code for an anonymous report.
@@ -104,8 +130,8 @@ export function looksLikeTicket(value: string): boolean {
 export function validateIdentity(draft: IdentityDraft): IdentityErrors {
   const found: IdentityErrors = {};
   if (draft.mode === 'anon') {
-    if (!TRACKING_CODE_PATTERN.test(draft.code.trim())) {
-      found.code = 'Enter the 6-character tracking code.';
+    if (!TRACKING_CODE_PATTERN.test(compactTrackingCode(draft.code))) {
+      found.code = TRACKING_CODE_MESSAGE;
     }
     return found;
   }
@@ -119,7 +145,7 @@ export function validateIdentity(draft: IdentityDraft): IdentityErrors {
 /** The identity behind a set of answers that already passed validation. */
 export function identityFromDraft(draft: IdentityDraft): TrackIdentity {
   if (draft.mode === 'anon') {
-    return { mode: 'anon', code: draft.code.trim().toUpperCase() };
+    return { mode: 'anon', code: normaliseTrackingCode(draft.code) };
   }
   return {
     mode: 'named',
@@ -139,7 +165,7 @@ export function identityFromReceipt(
 ): TrackIdentity | null {
   if (receipt.anonymous) {
     return receipt.trackingCode
-      ? { mode: 'anon', code: receipt.trackingCode.toUpperCase() }
+      ? { mode: 'anon', code: normaliseTrackingCode(receipt.trackingCode) }
       : null;
   }
 

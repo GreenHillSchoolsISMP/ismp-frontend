@@ -29,7 +29,7 @@ import {
 import type { IncidentFormErrors } from './types';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import {
-  failureMessage,
+  submitFailure,
   submitPublicReport,
   type PublicReportReceipt,
 } from '../../api/publicReport';
@@ -42,9 +42,13 @@ import {
   type ContactField,
   type ContactTextField,
 } from '../../pages/PublicReport/contact';
+import { ChoiceModal } from '../../pages/PublicReport/components/modals/ChoiceModal';
 import { ContactModal } from '../../pages/PublicReport/components/modals/ContactModal';
-import { FormCompleteModal } from '../../pages/PublicReport/components/modals/FormCompleteModal';
 import { ReportSentModal } from '../../pages/PublicReport/components/modals/ReportSentModal';
+import {
+  ReviewModal,
+  type ReviewRow,
+} from '../../pages/PublicReport/components/modals/ReviewModal';
 import { PartTwoFields } from './parts/PartTwoFields';
 import { CategoryMenu } from './parts/CategoryMenu';
 import { SelectField } from './parts/SelectField';
@@ -56,6 +60,11 @@ import {
   incidentTypesForDepartment,
   sameIncidentSubcategory,
 } from './incidentTypes';
+import { UNGROUPED_SUBCATEGORIES } from './subcategoryGroups';
+import {
+  OTHER_INCIDENT_TITLE,
+  OTHER_INCIDENT_TITLE_LABEL,
+} from './incidentTitles';
 import { collectErrors, shortFieldMessage } from './validation';
 
 export interface ReportFormPublicProps {
@@ -102,6 +111,8 @@ export function ReportFormPublic({
 }: ReportFormPublicProps) {
   const calmMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
+  /** True while "Others" is chosen and the person types the title themselves. */
+  const [otherTitleChosen, setOtherTitleChosen] = useState(false);
   /** A team picked from the chip; it wins over the one the page opened with. */
   const [pickedDepartment, setPickedDepartment] = useState<Department | null>(
     null
@@ -118,7 +129,10 @@ export function ReportFormPublic({
   >(() => new Set());
   /** What the live region reads out when the form changes part. */
   const [partNotice, setPartNotice] = useState('');
-  const [completeOpen, setCompleteOpen] = useState(false);
+  const [choiceOpen, setChoiceOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  /** Which pop-up opened the review, so "Cancel" can go back to it. */
+  const [reviewFrom, setReviewFrom] = useState<'choice' | 'contact'>('choice');
   const [contactOpen, setContactOpen] = useState(false);
   const [contact, setContact] = useState<ContactDraft>(EMPTY_CONTACT);
   const [contactErrors, setContactErrors] = useState<ContactErrors>({});
@@ -135,6 +149,8 @@ export function ReportFormPublic({
   const latestDraft = useRef(draft);
   /** The pending move to part 2, so a new answer can restart the wait. */
   const moveTimer = useRef<number | null>(null);
+  /** Set by "Edit", so the caret goes back to the form once the review is gone. */
+  const backToFormAfterReview = useRef(false);
 
   const activeDepartment = pickedDepartment ?? department;
 
@@ -185,6 +201,38 @@ export function ReportFormPublic({
     options: readonly { value: string; label: string }[],
     id: string
   ) => options.find((option) => option.value === id)?.label ?? '';
+
+  /** The subcategory row behind the choice, when the list still holds it. */
+  const chosenSubcategory = useMemo(
+    () =>
+      subcategories.subcategories.find(
+        (row) => String(row.id) === draft.subcategory
+      ),
+    [subcategories.subcategories, draft.subcategory]
+  );
+
+  /** What the review pop-up reads back, read-only. */
+  const reviewPartOne: ReviewRow[] = [
+    { label: 'Department', value: activeDepartment.name },
+    {
+      label: 'Category',
+      value: chosenSubcategory?.category_name?.trim() || UNGROUPED_SUBCATEGORIES,
+    },
+    {
+      label: 'Subcategory',
+      value: chosenSubcategory?.name || 'Not chosen',
+    },
+    {
+      label: 'Campus',
+      value: label(campuses.options, draft.campus) || 'Not chosen',
+    },
+  ];
+
+  const reviewPartTwo: ReviewRow[] = [
+    { label: 'Title', value: draft.title.trim() || 'Not given' },
+    { label: 'Location', value: draft.location.trim() || 'Not given' },
+    { label: 'Description', value: draft.description.trim() },
+  ];
 
   /** The part 1 answers, read back on part 2 the way the staff form does. */
   const partOneRecap = [
@@ -282,6 +330,7 @@ export function ReportFormPublic({
 
   const chooseIncidentSubcategory = useCallback(
     (subcategoryId: string) => {
+      setOtherTitleChosen(false);
       setDraft((current) => ({
         ...current,
         // The incident titles belong to the subcategory, so a new one clears it.
@@ -304,10 +353,34 @@ export function ReportFormPublic({
 
   const chooseIncidentTitle = useCallback(
     (value: string) => {
+      if (value === OTHER_INCIDENT_TITLE) {
+        setOtherTitleChosen(true);
+        setDraft((current) => ({ ...current, title: '' }));
+        setConfirmedFields((current) => {
+          if (!current.has('title')) return current;
+          const next = new Set(current);
+          next.delete('title');
+          return next;
+        });
+        clearError('title');
+        return;
+      }
+      setOtherTitleChosen(false);
       setDraft((current) => ({ ...current, title: value }));
       confirmField('title');
       clearError('title');
       scheduleMove('dropdown');
+    },
+    [scheduleMove]
+  );
+
+  /** The title typed under "Others"; it is the title the form sends. */
+  const updateOtherIncidentTitle = useCallback(
+    (value: string) => {
+      setDraft((current) => ({ ...current, title: value }));
+      if (value.trim()) confirmField('title');
+      clearError('title');
+      scheduleMove('typing');
     },
     [scheduleMove]
   );
@@ -318,6 +391,7 @@ export function ReportFormPublic({
    */
   const changeDepartment = (next: Department) => {
     setPickedDepartment(next);
+    setOtherTitleChosen(false);
     setDraft((current) => ({
       ...current,
       title: '',
@@ -381,6 +455,14 @@ export function ReportFormPublic({
     document.getElementById(`pr-f-${target}`)?.focus();
   }, [part]);
 
+  // "Edit" closes every pop-up at once; the caret then goes back to the button
+  // that started the walk, once the dialog has handed focus back to the page.
+  useEffect(() => {
+    if (reviewOpen || !backToFormAfterReview.current) return;
+    backToFormAfterReview.current = false;
+    document.getElementById('pr-submit')?.focus();
+  }, [reviewOpen]);
+
   /** Switches parts and reads the new one out. */
   const goToPart = (next: ReportPart) => {
     focusAfterRender.current = null;
@@ -430,24 +512,68 @@ export function ReportFormPublic({
       focusField(first);
       return;
     }
-    // Straight to the "anonymous or share my details" choice.
-    openContact();
+    // Both parts hold an answer: ask the person how they would like to report.
+    setSendError(null);
+    setChoiceOpen(true);
   };
 
-  const reviewReport = () => setCompleteOpen(false);
+  /** Closing the choice pop-up leaves the form exactly as it was. */
+  const closeChoice = () => {
+    setChoiceOpen(false);
+    setSendError(null);
+  };
 
-  const openContact = () => {
-    setCompleteOpen(false);
+  /** Opens the read-only review, remembering which pop-up sent the person. */
+  const openReview = (from: 'choice' | 'contact') => {
+    setReviewFrom(from);
+    setContactOpen(false);
+    setChoiceOpen(false);
+    setReviewOpen(true);
+  };
+
+  /**
+   * "Continue" on the choice pop-up: sharing details asks for them first,
+   * staying anonymous goes straight to the review.
+   */
+  const continueFromChoice = () => {
+    setChoiceOpen(false);
+    setSendError(null);
+    if (contact.anonymous) {
+      openReview('choice');
+      return;
+    }
     setContactErrors({});
     setContactOpen(true);
   };
 
-  const backToReport = () => {
+  /** "Edit" on the review: every pop-up closes and the form keeps everything. */
+  const editReport = () => {
+    backToFormAfterReview.current = true;
+    setReviewOpen(false);
+    setContactOpen(false);
+    setChoiceOpen(false);
+  };
+
+  /** "Cancel" on the review: back to the pop-up it was opened from. */
+  const cancelReview = () => {
+    // A report already on its way cannot be taken back, so Escape and the
+    // backdrop leave the open review alone until the server answers.
+    if (sending) return;
+    setReviewOpen(false);
+    setSendError(null);
+    if (reviewFrom === 'contact') setContactOpen(true);
+    else setChoiceOpen(true);
+  };
+
+  /**
+   * "Back" on the contact pop-up: the choice comes back on top of the details
+   * that were already typed, so nothing is lost either way.
+   */
+  const closeContact = () => {
     setContactOpen(false);
     setContactErrors({});
     setSendError(null);
-    // Leaving the pop-up cancels whatever was on its way.
-    setSending(false);
+    setChoiceOpen(true);
   };
 
   const clearContactError = (field: ContactField) =>
@@ -473,18 +599,19 @@ export function ReportFormPublic({
   };
 
   const changeMode = (anonymous: boolean) => {
+    // A team that takes names only cannot be switched to anonymous.
+    if (anonymous && !activeDepartment.allowAnonymous) return;
     setContact((current) => ({ ...current, anonymous }));
     setContactErrors({});
   };
 
-  const sendReport = async (details: ContactDraft) => {
-    setContact(details);
+  /** "Submit" on the review: the report leaves with the details as they stand. */
+  const sendReport = async () => {
+    const details = contact;
     setSendError(null);
     setSending(true);
     // The category is only sent when the chosen subcategory row carries one.
-    const chosen = subcategories.subcategories.find(
-      (row) => String(row.id) === draft.subcategory
-    );
+    const chosen = chosenSubcategory;
     try {
       const sent = await submitPublicReport({
         department: Number(activeDepartment.id),
@@ -500,15 +627,28 @@ export function ReportFormPublic({
           : normalisePhone(details.phone) ?? undefined,
         email: details.anonymous ? undefined : details.email.trim(),
         role: details.anonymous ? undefined : details.role,
+        consent: details.anonymous ? undefined : details.consent,
         anonymous: details.anonymous,
+        latitude: draft.latitude,
+        longitude: draft.longitude,
         attachments: files,
       });
       setContactOpen(false);
+      setReviewOpen(false);
+      setChoiceOpen(false);
       setReceipt(sent);
     } catch (error) {
-      // The pop-up stays open with everything still typed in it, so the same
-      // Send button can be pressed again.
-      setSendError(failureMessage(error));
+      // Nothing typed is lost: a refusal for the consent box comes back with
+      // that pop-up and the reason under the box, and any other refusal stays
+      // in the review, whose Submit button can be pressed again.
+      const failure = submitFailure(error);
+      if (failure.target === 'consent') {
+        setReviewOpen(false);
+        setContactErrors({ consent: failure.message });
+        setContactOpen(true);
+      } else {
+        setSendError(failure.message);
+      }
     } finally {
       setSending(false);
     }
@@ -517,12 +657,14 @@ export function ReportFormPublic({
   const finishReport = () => {
     setReceipt(null);
     setDraft(EMPTY_REPORT_DRAFT);
+    setOtherTitleChosen(false);
     setPickedDepartment(null);
     setErrors({});
     setFiles([]);
     setPart(1);
     setPartNotice('');
-    setCompleteOpen(false);
+    setChoiceOpen(false);
+    setReviewOpen(false);
     setContactOpen(false);
     setContact(EMPTY_CONTACT);
     setContactErrors({});
@@ -686,7 +828,9 @@ export function ReportFormPublic({
                   <label htmlFor="pr-f-title">Incident Title</label>
                   <SelectField
                     id="pr-f-title"
-                    value={draft.title}
+                    value={
+                      otherTitleChosen ? OTHER_INCIDENT_TITLE : draft.title
+                    }
                     onChange={(event) => chooseIncidentTitle(event.target.value)}
                     {...invalidProps({ errors, field: 'title' })}
                   >
@@ -702,7 +846,26 @@ export function ReportFormPublic({
                         {text}
                       </option>
                     ))}
+                    {draft.subcategory && (
+                      <option value={OTHER_INCIDENT_TITLE}>
+                        {OTHER_INCIDENT_TITLE_LABEL}
+                      </option>
+                    )}
                   </SelectField>
+                  {otherTitleChosen && (
+                    <input
+                      className="pr-input"
+                      id="pr-f-title-other"
+                      type="text"
+                      placeholder="Type the incident title"
+                      value={draft.title}
+                      onChange={(event) =>
+                        updateOtherIncidentTitle(event.target.value)
+                      }
+                      aria-label="Your incident title"
+                      {...invalidProps({ errors, field: 'title' })}
+                    />
+                  )}
                   <FieldError errors={errors} field="title" />
                 </div>
               </div>
@@ -749,7 +912,7 @@ export function ReportFormPublic({
         {/* The arrows lead the way through the parts, so only part 2 sends. */}
         {part === 2 && (
           <div className="pr-panel-foot">
-            <button type="submit" className="pr-btn pr-btn-navy">
+            <button type="submit" className="pr-btn pr-btn-navy" id="pr-submit">
               Submit
               <span className="pr-arrow">
                 <ArrowRight className="pr-ico" aria-hidden="true" />
@@ -759,23 +922,51 @@ export function ReportFormPublic({
         )}
       </form>
 
-      {completeOpen && (
-        <FormCompleteModal onReview={reviewReport} onSubmit={openContact} />
+      {choiceOpen && (
+        <ChoiceModal
+          departmentName={activeDepartment.name}
+          allowAnonymous={activeDepartment.allowAnonymous}
+          anonymous={contact.anonymous}
+          onModeChange={changeMode}
+          onClose={closeChoice}
+          onContinue={continueFromChoice}
+        />
+      )}
+
+      {reviewOpen && (
+        <ReviewModal
+          partOne={reviewPartOne}
+          partTwo={reviewPartTwo}
+          attachments={files.map((file) => file.name)}
+          anonymous={contact.anonymous}
+          contact={
+            contact.anonymous
+              ? null
+              : {
+                  name: contact.name,
+                  phone: normalisePhone(contact.phone) ?? contact.phone,
+                  email: contact.email,
+                  role: contact.role,
+                  consent: contact.consent,
+                }
+          }
+          sending={sending}
+          error={sendError}
+          onSubmit={() => void sendReport()}
+          onEdit={editReport}
+          onCancel={cancelReview}
+        />
       )}
 
       {contactOpen && (
         <ContactModal
           contact={contact}
           errors={contactErrors}
-          sending={sending}
-          error={sendError}
-          allowAnonymous={activeDepartment.allowAnonymous}
           onTextChange={updateContact}
           onConsentChange={updateConsent}
-          onModeChange={changeMode}
           onErrors={setContactErrors}
-          onSend={sendReport}
-          onBack={backToReport}
+          onReview={() => openReview('contact')}
+          onBack={closeContact}
         />
       )}
 

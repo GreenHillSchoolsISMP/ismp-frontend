@@ -104,14 +104,14 @@ describe('Tracking form with the identity check connected', () => {
 
     await user.click(screen.getByRole('radio', { name: 'I stayed anonymous' }));
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
-    await user.type(screen.getByLabelText('Tracking code'), 'k7p2qx');
+    await user.type(screen.getByLabelText('Tracking code'), 'k7m29qxa');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
     expect(track).toHaveBeenCalledWith({
       ticketNumber: 'INC-20261028-0016',
-      trackingCode: 'K7P2QX',
+      trackingCode: 'K7M2-9QXA',
     });
-    expect(props.onVerified).toHaveBeenCalledWith({ mode: 'anon', code: 'K7P2QX' });
+    expect(props.onVerified).toHaveBeenCalledWith({ mode: 'anon', code: 'K7M2-9QXA' });
   });
 
   it('points at the missing proof instead of searching', async () => {
@@ -140,7 +140,7 @@ describe('Tracking form with the identity check connected', () => {
     expect(track).not.toHaveBeenCalled();
   });
 
-  it('wants six characters for the tracking code', async () => {
+  it('wants the eight characters of a tracking code', async () => {
     const user = userEvent.setup();
     open();
 
@@ -149,7 +149,7 @@ describe('Tracking form with the identity check connected', () => {
     await user.type(screen.getByLabelText('Tracking code'), 'K7P');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
-    expect(screen.getByText('Enter the 6-character tracking code.')).toBeInTheDocument();
+    expect(screen.getByText('Enter your tracking code, e.g. ABCD-2345.')).toBeInTheDocument();
     expect(track).not.toHaveBeenCalled();
   });
 

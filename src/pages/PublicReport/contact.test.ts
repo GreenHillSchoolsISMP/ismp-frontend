@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   EMPTY_CONTACT,
+  ROLE_MAX_LENGTH,
   hasTwoNames,
   normalisePhone,
   validateContact,
@@ -75,6 +76,21 @@ describe('validateContact', () => {
   it('takes a single name as not filled in', () => {
     expect(validateContact({ ...FILLED, name: 'Mary' })).toEqual({
       name: 'Enter your first and last name.',
+    });
+  });
+
+  it('keeps a role at 50 characters or fewer', () => {
+    expect(
+      validateContact({ ...FILLED, role: 'x'.repeat(ROLE_MAX_LENGTH) })
+    ).toEqual({});
+    expect(
+      validateContact({ ...FILLED, role: 'x'.repeat(ROLE_MAX_LENGTH + 1) })
+    ).toEqual({ role: 'Keep this under 50 characters.' });
+  });
+
+  it('asks for consent every time the details are shared', () => {
+    expect(validateContact({ ...FILLED, consent: false })).toEqual({
+      consent: 'Please agree so we can contact you.',
     });
   });
 });
