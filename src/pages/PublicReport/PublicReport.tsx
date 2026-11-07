@@ -15,7 +15,6 @@ import { CornerPhoto, StartScreen } from './components/StartScreen';
 import { CategoriesScreen } from './components/CategoriesScreen';
 import { ReportForm } from '../../components/ReportForm/ReportForm';
 import { TrackScreen } from './components/TrackScreen';
-import { SettingsScreen } from './components/SettingsScreen';
 import '../../styles/brand.css';
 import './PublicReport.css';
 
@@ -61,11 +60,6 @@ export default function PublicReport() {
     [goToTrack]
   );
 
-  /** Opens the settings; nothing there needs to know who is looking. */
-  const openSettings = useCallback(() => {
-    setScreen('settings');
-  }, []);
-
   // Warm the team list while the start screen is showing, so the next screen
   // does not make the visitor wait for it.
   useEffect(() => {
@@ -101,7 +95,8 @@ export default function PublicReport() {
             <StartScreen
               onReport={() => setScreen('categories')}
               onTrack={() => openTrack()}
-              onSettings={openSettings}
+              settings={settings}
+              onChange={changeSettings}
             />
           ) : null}
 
@@ -151,13 +146,6 @@ export default function PublicReport() {
             />
           ) : null}
 
-          {screen === 'settings' ? (
-            <SettingsScreen
-              settings={settings}
-              onChange={changeSettings}
-              onHome={() => setScreen('start')}
-            />
-          ) : null}
         </div>
       </main>
 

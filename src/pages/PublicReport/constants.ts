@@ -1,5 +1,5 @@
 /** Screens the public page can show. */
-export type PublicScreen = 'start' | 'categories' | 'form' | 'track' | 'settings';
+export type PublicScreen = 'start' | 'categories' | 'form' | 'track';
 
 /** The two halves of the report form. Part 1 opens first. */
 export type ReportPart = 1 | 2;
