@@ -14,7 +14,9 @@ function storageKey(key: QueryKey) {
  */
 export function persistCatalogue(
   queryClient: QueryClient,
-  keys: readonly QueryKey[]
+  keys: readonly QueryKey[],
+  /** Starter copies for a first-ever visit, used only when nothing was saved. */
+  seeds: ReadonlyArray<readonly [QueryKey, unknown]> = []
 ) {
   const wanted = new Map(keys.map((key) => [JSON.stringify(key), key]));
 
@@ -27,6 +29,12 @@ export function persistCatalogue(
       }
     } catch {
       // Storage blocked or the copy is unreadable: carry on without it.
+    }
+  }
+
+  for (const [key, data] of seeds) {
+    if (queryClient.getQueryData(key) === undefined) {
+      queryClient.setQueryData(key, data, { updatedAt: 0 });
     }
   }
 

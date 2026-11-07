@@ -1,5 +1,5 @@
 import { toApiError } from "./client";
-import { confirmTicketIdentity, submitPublicIncident, trackTicket } from "./ismp";
+import { submitPublicIncident, trackTicket, verifyAndTrackTicket } from "./ismp";
 import type { IncidentDto, IncidentSubmission, TrackTicketDto } from "./types";
 
 /**
@@ -82,6 +82,11 @@ function readTrackingCode(created: IncidentWithTrackingCode): string | null {
   return typeof code === "string" && code.trim() ? code.trim() : null;
 }
 
+/** A coordinate to five decimals, the precision the page already shows. */
+function roundCoordinate(value: number): number {
+  return Number(value.toFixed(5));
+}
+
 /**
  * Sends the report through the public route, with the reporter fields the
  * backend stores, and returns the ticket number it minted. Rejects with the
@@ -114,8 +119,10 @@ export async function submitPublicReport(
 
   // A map pin needs both numbers, so a lone reading stays behind.
   if (fields.latitude !== undefined && fields.longitude !== undefined) {
-    submission.latitude = fields.latitude;
-    submission.longitude = fields.longitude;
+    // The browser reports a dozen decimals; the backend's coordinate fields
+    // allow nine digits in all, so five decimals (about a metre) is sent.
+    submission.latitude = roundCoordinate(fields.latitude);
+    submission.longitude = roundCoordinate(fields.longitude);
   }
   if (fields.attachments?.length) submission.attachments = fields.attachments;
 
@@ -183,19 +190,15 @@ const NO_MATCH_STATUSES = [400, 401, 403, 404];
 export async function trackPublicReport(
   query: PublicTrackQuery
 ): Promise<PublicReportTicket | null> {
-  // When the page can check identity it sends the proof first (the tracking
-  // code, or name + phone); the backend answers the same way for a wrong
-  // ticket and for someone else's, and only then is the report fetched.
-  const proof: { tracking_code?: string; name?: string; phone?: string } = {};
-  if (query.trackingCode) proof.tracking_code = query.trackingCode;
-  if (query.name) proof.name = query.name;
-  if (query.phone) proof.phone = query.phone;
+  // With a proof (the tracking code, or the phone number given when
+  // reporting) the backend checks it and returns the ticket in one request.
+  // Without one the plain lookup is used, which the backend may refuse.
+  const proof = query.trackingCode || query.phone || "";
   let tracked: TrackTicketDto;
   try {
-    if (Object.keys(proof).length > 0) {
-      await confirmTicketIdentity(query.ticketNumber, proof);
-    }
-    tracked = await trackTicket(query.ticketNumber);
+    tracked = proof
+      ? await verifyAndTrackTicket(query.ticketNumber, proof)
+      : await trackTicket(query.ticketNumber);
   } catch (error) {
     const failure = toApiError(error);
     if (failure.status !== null && NO_MATCH_STATUSES.includes(failure.status)) {

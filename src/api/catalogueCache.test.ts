@@ -33,4 +33,22 @@ describe('persistCatalogue', () => {
     expect(() => persistCatalogue(client, [KEY])).not.toThrow();
     expect(client.getQueryData(KEY)).toBeUndefined();
   });
+
+  it('fills a first-ever visit from the starter copy, already stale', () => {
+    const client = new QueryClient();
+
+    persistCatalogue(client, [KEY], [[KEY, [{ id: 9 }]]]);
+
+    expect(client.getQueryData(KEY)).toEqual([{ id: 9 }]);
+    expect(client.getQueryState(KEY)?.dataUpdatedAt).toBe(0);
+  });
+
+  it('prefers what was saved over the starter copy', () => {
+    window.localStorage.setItem('ismp.catalogue.["departments"]', JSON.stringify([{ id: 2 }]));
+    const client = new QueryClient();
+
+    persistCatalogue(client, [KEY], [[KEY, [{ id: 9 }]]]);
+
+    expect(client.getQueryData(KEY)).toEqual([{ id: 2 }]);
+  });
 });

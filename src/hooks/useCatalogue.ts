@@ -29,10 +29,7 @@ import type {
   ServiceDto,
   SubcategoryDto,
 } from "../api/types";
-import {
-  allowsAnonymousReports,
-  resolveDepartmentVisual,
-} from "../data/departments";
+import { resolveDepartmentVisual } from "../data/departments";
 import type { Department, Faq, Option } from "../data/departments";
 import {
   FALLBACK_APP_INFO,
@@ -173,11 +170,9 @@ export interface DepartmentsResult {
  */
 type DepartmentRow = DepartmentDto & { allow_anonymous?: boolean };
 
-/** The backend flag wins; until it sends one, the name rules decide. */
-function allowsAnonymous(row: DepartmentRow): boolean {
-  return typeof row.allow_anonymous === "boolean"
-    ? row.allow_anonymous
-    : allowsAnonymousReports(row.name);
+/** Every team takes anonymous reports, whatever the backend flag or the name says. */
+function allowsAnonymous(_row: DepartmentRow): boolean {
+  return true;
 }
 
 /**

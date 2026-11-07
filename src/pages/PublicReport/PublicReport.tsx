@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Department } from '../../data/departments';
 import { queryClient } from '../../api/queryClient';
 import { persistCatalogue } from '../../api/catalogueCache';
+import { DEPARTMENTS_SNAPSHOT } from '../../data/departmentsSnapshot';
 import { prefetchPublicCatalogue, queryKeys } from '../../hooks/useCatalogue';
 import { CREST_IMAGE } from './publicAssets';
 import type { PublicScreen } from './constants';
@@ -20,11 +21,11 @@ import './PublicReport.css';
 
 // At import time, before the first render: last visit's lists are in the cache
 // and the fresh copies start loading immediately.
-persistCatalogue(queryClient, [
-  queryKeys.departments,
-  queryKeys.departmentFaqs,
-  queryKeys.campuses,
-]);
+persistCatalogue(
+  queryClient,
+  [queryKeys.departments, queryKeys.departmentFaqs, queryKeys.campuses],
+  [[queryKeys.departments, DEPARTMENTS_SNAPSHOT]]
+);
 prefetchPublicCatalogue(queryClient);
 
 /**

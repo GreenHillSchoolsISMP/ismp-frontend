@@ -363,7 +363,7 @@ function ChoiceStep({ name }: { name: string }) {
   );
 }
 
-describe('the anonymous choice follows the backend department', () => {
+describe('the anonymous choice is open to every department', () => {
   const SENSITIVE: BackendRow[] = [
     backendRow(1, 'Security'),
     backendRow(2, 'Student Affairs'),
@@ -390,34 +390,24 @@ describe('the anonymous choice follows the backend department', () => {
     await waitFor(() => expect(affairsRadio).toBeEnabled());
   });
 
-  it('disables it with the reason for ICT', async () => {
+  it('enables it for every team, ICT included', async () => {
     installBackend({ departments: SENSITIVE });
 
     renderWithProviders(<ChoiceStep name="ICT" />);
 
-    expect(
-      await screen.findByText(/aren.t available for ICT\./)
-    ).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Stay anonymous/ })).toBeDisabled();
+    const radio = await screen.findByRole('radio', { name: /Stay anonymous/ });
+    await waitFor(() => expect(radio).toBeEnabled());
+    expect(screen.queryByText(/aren.t available/)).toBeNull();
   });
 
-  it('uses allow_anonymous when the backend sends it', async () => {
-    installBackend({
-      departments: [backendRow(1, 'ICT', true), backendRow(2, 'Security', false)],
-    });
-
-    const ict = renderWithProviders(<ChoiceStep name="ICT" />);
-    const ictRadio = await screen.findByRole('radio', {
-      name: /Stay anonymous/,
-    });
-    await waitFor(() => expect(ictRadio).toBeEnabled());
-    ict.unmount();
+  it('enables it even when the backend sends allow_anonymous: false', async () => {
+    installBackend({ departments: [backendRow(1, 'Security', false)] });
 
     renderWithProviders(<ChoiceStep name="Security" />);
-    expect(
-      await screen.findByText(/aren.t available for Security\./)
-    ).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Stay anonymous/ })).toBeDisabled();
+
+    const radio = await screen.findByRole('radio', { name: /Stay anonymous/ });
+    await waitFor(() => expect(radio).toBeEnabled());
+    expect(screen.queryByText(/aren.t available/)).toBeNull();
   });
 
   it('keeps the choice out of the staff form', async () => {
