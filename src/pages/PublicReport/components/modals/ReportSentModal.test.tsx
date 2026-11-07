@@ -31,13 +31,14 @@ function stubClipboard(writeText: (value: string) => Promise<void>) {
 
 function renderSent(
   receipt: PublicReportReceipt = NAMED,
-  props: { departmentName?: string; onTrack?: () => void } = {}
+  props: { departmentName?: string; onTrack?: () => void; email?: string } = {}
 ) {
   const onDone = vi.fn();
   const utils = render(
     <ReportSentModal
       receipt={receipt}
       departmentName={props.departmentName ?? 'Discipline'}
+      email={props.email}
       onDone={onDone}
       onTrack={props.onTrack}
     />
@@ -124,11 +125,30 @@ describe('ReportSentModal', () => {
     ).toBeInTheDocument();
   });
 
-  it('offers no tracking code when the backend minted none', () => {
-    renderSent(ANONYMOUS);
+  it('offers no tracking code to a named report when the backend minted none', () => {
+    renderSent();
 
     expect(screen.queryByText('Tracking code')).toBeNull();
     expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(1);
+  });
+
+  it('always lists the tracking code for an anonymous report, even before one is issued', () => {
+    renderSent(ANONYMOUS);
+
+    expect(screen.getByText('Tracking code')).toBeInTheDocument();
+    expect(screen.getByText('Not issued yet')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(1);
+  });
+
+  it('asks an anonymous reporter to keep both the ticket number and the code', () => {
+    renderSent({ ...ANONYMOUS, trackingCode: 'K7M2QP' });
+
+    expect(screen.getByText('K7M2QP')).toBeInTheDocument();
+    expect(screen.getByText('INC-20261028-0016')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(2);
+    expect(
+      screen.getByText(/Keep both the ticket number and the tracking code safe/)
+    ).toBeInTheDocument();
   });
 
   it('adds the tracking code the backend minted', () => {
@@ -193,5 +213,23 @@ describe('ReportSentModal', () => {
     expect(
       screen.getByRole('button', { name: 'Copy ticket number INC-20261028-0016' })
     ).toHaveFocus();
+  });
+
+  it('offers to email the details to the address that was given', () => {
+    renderSent(WITH_CODE, { email: 'mary@example.com' });
+
+    const link = screen.getByRole('link', {
+      name: /Email these details to mary@example.com/,
+    });
+    const href = link.getAttribute('href') ?? '';
+    expect(href.startsWith('mailto:mary@example.com?')).toBe(true);
+    expect(decodeURIComponent(href)).toContain('Ticket number: INC-20261028-0016');
+    expect(decodeURIComponent(href)).toContain('Tracking code: K7M2QP');
+  });
+
+  it('offers no email link when no address was given', () => {
+    renderSent();
+
+    expect(screen.queryByRole('link', { name: /Email these details/ })).toBeNull();
   });
 });

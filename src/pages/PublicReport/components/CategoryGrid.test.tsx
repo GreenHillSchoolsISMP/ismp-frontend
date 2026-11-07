@@ -81,6 +81,22 @@ describe('CategoryGrid', () => {
     expect(container.querySelector('.pr-tag')).toBeNull();
   });
 
+  it('tells the page which team is being looked at, so its form can start loading', async () => {
+    const user = userEvent.setup();
+    const onPreview = vi.fn();
+    render(
+      <CategoryGrid departments={DEPARTMENTS} onPick={vi.fn()} onPreview={onPreview} />
+    );
+
+    await user.hover(screen.getByRole('button', { name: /Security/ }));
+    expect(onPreview).toHaveBeenLastCalledWith(DEPARTMENTS[0]);
+
+    // The keyboard counts as looking too.
+    await user.tab();
+    screen.getByRole('button', { name: /Facilities/ }).focus();
+    expect(onPreview).toHaveBeenLastCalledWith(DEPARTMENTS[1]);
+  });
+
   it('reports the chosen department', async () => {
     const user = userEvent.setup();
     const onPick = vi.fn();

@@ -24,22 +24,12 @@ describe('allowsAnonymousReports', () => {
     expect(allowsAnonymousReports(name)).toBe(true);
   });
 
-  it.each([
-    'ICT',
-    'Facilities Management',
-    'Transport',
-    'Marketing & Communications',
-    'Administration',
-    'Catering Services',
-  ])('takes no anonymous reports for %s', (name) => {
-    expect(allowsAnonymousReports(name)).toBe(false);
-  });
-
-  it('matches HR as a whole word only', () => {
-    expect(allowsAnonymousReports('Northridge')).toBe(false);
-    expect(allowsAnonymousReports('Chronicle Media')).toBe(false);
-    expect(allowsAnonymousReports('HR')).toBe(true);
-  });
+  it.each(['ICT', 'Facilities Management', 'Transport', 'Catering Services', 'Security'])(
+    'takes anonymous reports for %s',
+    (name) => {
+      expect(allowsAnonymousReports(name)).toBe(true);
+    }
+  );
 });
 
 describe('resolveDepartmentVisual', () => {
@@ -50,10 +40,10 @@ describe('resolveDepartmentVisual', () => {
     expect(visual.allowAnonymous).toBe(true);
   });
 
-  it('keeps the default artwork and no anonymous reports for an unknown team', () => {
+  it('keeps the default artwork for an unknown team, which still takes anonymous reports', () => {
     const visual = resolveDepartmentVisual('Catering Services');
 
     expect(visual.shortName).toBe('Department');
-    expect(visual.allowAnonymous).toBe(false);
+    expect(visual.allowAnonymous).toBe(true);
   });
 });

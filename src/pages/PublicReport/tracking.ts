@@ -2,7 +2,7 @@ import type {
   PublicReportReceipt,
   PublicTrackQuery,
 } from '../../api/publicReport';
-import { hasTwoNames, normalisePhone, type ContactDraft } from './contact';
+import { normalisePhone, type ContactDraft } from './contact';
 
 /**
  * Looking a report up without an account: how someone proves the report is
@@ -12,28 +12,28 @@ import { hasTwoNames, normalisePhone, type ContactDraft } from './contact';
 
 /** How someone proved the report is theirs. */
 export type TrackIdentity =
-  | { mode: 'named'; name: string; phone: string }
+  // The phone number is what proves it; the name is only carried along when it
+  // is already known, for instance from the report that was just sent.
+  | { mode: 'named'; phone: string; name?: string }
   | { mode: 'anon'; code: string };
 
 export type IdentityMode = TrackIdentity['mode'];
 
-/** What the "Confirm it's you" pop-up holds while it is being filled in. */
+/** What the tracking form holds while it is being filled in. */
 export interface IdentityDraft {
   mode: IdentityMode;
-  name: string;
   phone: string;
   code: string;
 }
 
 export const EMPTY_IDENTITY_DRAFT: IdentityDraft = {
   mode: 'named',
-  name: '',
   phone: '',
   code: '',
 };
 
-/** The controls that can be wrong, named so the modal can focus the first. */
-export type IdentityField = 'name' | 'phone' | 'code';
+/** The controls that can be wrong, named so the form can focus the first. */
+export type IdentityField = 'phone' | 'code';
 
 export type IdentityErrors = Partial<Record<IdentityField, string>>;
 
@@ -81,9 +81,24 @@ export const TRACK_LOCKED_MESSAGE =
 export const TRACK_FAILED_MESSAGE =
   'Could not reach the server. Check your connection and try again.';
 
-/** Ticket numbers are matched without spaces or lower case. */
+/**
+ * Ticket numbers are matched without spaces or lower case, and however they
+ * were copied or typed: `inc 20261028 0016`, `INC20261028-0016` and
+ * `inc_20261028_0016` all become `INC-20261028-0016`. Anything that does not
+ * fit the shape is only tidied, so the format message can still explain it.
+ */
 export function normaliseTicket(value: string): string {
-  return value.trim().toUpperCase();
+  const tidy = value.trim().toUpperCase();
+  const parts = tidy.match(/^(INC|REQ)[\s._-]*(\d{8})[\s._-]*(\d{4,})$/);
+  return parts ? `${parts[1]}-${parts[2]}-${parts[3]}` : tidy;
+}
+
+/** What is said under a failed search while only a few tries are left. */
+export function attemptsLeftNote(left: number): string {
+  if (left <= 0 || left > 3) return '';
+  return left === 1
+    ? 'You have 1 try left before searching pauses for 15 minutes.'
+    : `You have ${left} tries left before searching pauses for 15 minutes.`;
 }
 
 /** True when what was typed could be a ticket the backend knows. */
@@ -108,8 +123,9 @@ export function normaliseTrackingCode(value: string): string {
 }
 
 /**
- * Checks the answers on "Confirm it's you". Only the fields the chosen way of
- * reporting actually asks for are looked at.
+ * Checks the proof the tracking form asks for next to the ticket number. Only
+ * the field the chosen way of reporting asks for is looked at: the phone number
+ * given when reporting, or the tracking code for an anonymous report.
  */
 export function validateIdentity(draft: IdentityDraft): IdentityErrors {
   const found: IdentityErrors = {};
@@ -120,9 +136,6 @@ export function validateIdentity(draft: IdentityDraft): IdentityErrors {
     return found;
   }
 
-  if (!hasTwoNames(draft.name)) {
-    found.name = 'Enter the name you used when reporting.';
-  }
   if (!normalisePhone(draft.phone)) {
     found.phone = 'Enter the phone number you gave, e.g. 0772 123 456.';
   }
@@ -136,7 +149,6 @@ export function identityFromDraft(draft: IdentityDraft): TrackIdentity {
   }
   return {
     mode: 'named',
-    name: draft.name.trim().replace(/\s+/g, ' '),
     phone: normalisePhone(draft.phone) ?? draft.phone.trim(),
   };
 }
@@ -157,10 +169,10 @@ export function identityFromReceipt(
       : null;
   }
 
-  const name = contact.name.trim().replace(/\s+/g, ' ');
   const phone = normalisePhone(contact.phone);
-  if (!name || !phone) return null;
-  return { mode: 'named', name, phone };
+  if (!phone) return null;
+  const name = contact.name.trim().replace(/\s+/g, ' ');
+  return name ? { mode: 'named', phone, name } : { mode: 'named', phone };
 }
 
 /**
@@ -174,7 +186,11 @@ export function trackQuery(
 ): PublicTrackQuery {
   return identity.mode === 'anon'
     ? { ticketNumber, trackingCode: identity.code }
-    : { ticketNumber, name: identity.name, phone: identity.phone };
+    : {
+        ticketNumber,
+        phone: identity.phone,
+        ...(identity.name ? { name: identity.name } : {}),
+      };
 }
 
 /** The four steps every report passes through, in order. */

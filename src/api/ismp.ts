@@ -281,7 +281,12 @@ export async function submitPublicIncident(
   const { data } = await apiClient.post<IncidentDto>(
     "/public/incidents/",
     incidentFormData(payload),
-    { headers: { "Content-Type": "multipart/form-data" } }
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+      // Photos and documents travel with the report, and the server may be
+      // waking up: far longer than the 15 s that suits a plain lookup.
+      timeout: 120_000,
+    }
   );
   return data;
 }
@@ -314,6 +319,22 @@ export async function trackTicket(
 ): Promise<TrackTicketDto> {
   const { data } = await apiClient.get<TrackTicketDto>(
     `/tickets/track/${encodeURIComponent(ticketNumber)}/`
+  );
+  return data;
+}
+
+/**
+ * Checks the proof (the phone number given when reporting, or the tracking
+ * code) and, when it matches, returns the ticket in the same answer. A plain
+ * `GET /tickets/track/<ticket>/` is refused with 403 until the person is verified.
+ */
+export async function verifyAndTrackTicket(
+  ticketNumber: string,
+  proof: string
+): Promise<TrackTicketDto> {
+  const { data } = await apiClient.post<TrackTicketDto>(
+    "/tickets/track/verify/",
+    { ticket_number: ticketNumber, proof }
   );
   return data;
 }

@@ -1,35 +1,43 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_PUBLIC_SETTINGS,
   LAST_TICKET_KEY,
+  PUBLIC_APP_NAME,
+  PUBLIC_APP_VERSION,
   readStoredValue,
   type PublicSettings,
 } from '../settings';
-import { SettingsPanel } from './SettingsPanel';
+import { SettingsScreen } from './SettingsScreen';
 
-/** The panel is a controlled view, so the harness plays the page around it. */
-function renderPanel(overrides: Partial<PublicSettings> = {}) {
-  const onChange = vi.fn();
-  const start = { ...DEFAULT_PUBLIC_SETTINGS, ...overrides };
+type Props = ComponentProps<typeof SettingsScreen>;
+
+/** The screen is a controlled view, so the harness plays the page around it. */
+function renderScreen(overrides: Partial<Props> = {}) {
+  const handlers = {
+    onChange: vi.fn(),
+    onHome: vi.fn(),
+  };
+  const start = overrides.settings ?? DEFAULT_PUBLIC_SETTINGS;
 
   function Harness() {
     const [settings, setSettings] = useState<PublicSettings>(start);
     return (
-      <SettingsPanel
+      <SettingsScreen
         settings={settings}
         onChange={(patch) => {
-          onChange(patch);
+          handlers.onChange(patch);
           setSettings((current) => ({ ...current, ...patch }));
         }}
+        onHome={handlers.onHome}
       />
     );
   }
 
   render(<Harness />);
-  return onChange;
+  return handlers;
 }
 
 afterEach(() => {
@@ -39,31 +47,42 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe('SettingsPanel', () => {
-  it('holds the choices in order, without the "About" section', () => {
-    renderPanel();
+describe('SettingsScreen', () => {
+  it('heads the panel and offers the way home', async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen();
 
-    expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
-    expect(screen.queryByText('About')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Settings' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Home/ }));
+
+    expect(handlers.onHome).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds the sections in order', () => {
+    renderScreen();
+
+    const headings = screen
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent);
+    expect(headings).toEqual(['About']);
     expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Text size' })).toBeInTheDocument();
   });
 
   it('leaves out the notification and motion settings', () => {
-    renderPanel();
+    renderScreen();
 
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByText('Notifications')).toBeNull();
     expect(screen.queryByText('Data on this device')).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: 'Clear recently used categories' }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear recently used categories' })).toBeNull();
     expect(screen.queryByLabelText('Ticket number')).toBeNull();
   });
 
   it('offers Light and Navy, opening in Light', async () => {
     const user = userEvent.setup();
-    const onChange = renderPanel();
+    const handlers = renderScreen();
 
     expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Navy' })).not.toBeChecked();
@@ -71,42 +90,51 @@ describe('SettingsPanel', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Navy' }));
 
-    expect(onChange).toHaveBeenCalledWith({ appearance: 'navy' });
+    expect(handlers.onChange).toHaveBeenCalledWith({ appearance: 'navy' });
     expect(screen.getByRole('radio', { name: 'Navy' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Light' })).not.toBeChecked();
   });
 
   it('offers Standard and Large text', async () => {
     const user = userEvent.setup();
-    const onChange = renderPanel();
+    const handlers = renderScreen();
 
     expect(screen.getByRole('radio', { name: 'Standard' })).toBeChecked();
 
     await user.click(screen.getByRole('radio', { name: 'Large' }));
 
-    expect(onChange).toHaveBeenCalledWith({ textSize: 'large' });
+    expect(handlers.onChange).toHaveBeenCalledWith({ textSize: 'large' });
     expect(screen.getByRole('radio', { name: 'Large' })).toBeChecked();
   });
 
   it('moves between the answers of one section with the arrow keys', async () => {
     const user = userEvent.setup();
-    const onChange = renderPanel();
+    const handlers = renderScreen();
 
     screen.getByRole('radio', { name: 'Light' }).focus();
     await user.keyboard('{ArrowRight}');
 
-    expect(onChange).toHaveBeenCalledWith({ appearance: 'navy' });
+    expect(handlers.onChange).toHaveBeenCalledWith({ appearance: 'navy' });
     expect(screen.getByRole('radio', { name: 'Navy' })).toBeChecked();
   });
 
   it('forgets the last ticket number and says so', async () => {
     const user = userEvent.setup();
     window.localStorage.setItem(LAST_TICKET_KEY, 'INC-20261028-0016');
-    renderPanel();
+    renderScreen();
 
     await user.click(screen.getByRole('button', { name: 'Forget my last ticket number' }));
 
     expect(readStoredValue(LAST_TICKET_KEY)).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent('Last ticket number forgotten.');
+  });
+
+  it('names the app and its version, with no menu links left to open', () => {
+    renderScreen();
+
+    expect(screen.getByText(PUBLIC_APP_NAME)).toBeInTheDocument();
+    expect(screen.getByText(`Version ${PUBLIC_APP_VERSION}`)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Your privacy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Questions' })).toBeNull();
   });
 });

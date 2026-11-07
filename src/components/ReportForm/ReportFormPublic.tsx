@@ -974,6 +974,7 @@ export function ReportFormPublic({
         <ReportSentModal
           receipt={receipt}
           departmentName={department.name}
+          email={receipt.anonymous ? undefined : contact.email}
           onDone={finishReport}
           onTrack={
             onTrack
