@@ -2,24 +2,27 @@ import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { CornerPhoto, PhotoCollage, StartScreen } from './StartScreen';
+import { DEFAULT_PUBLIC_SETTINGS, LAST_TICKET_KEY, readStoredValue } from '../settings';
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  window.localStorage.clear();
 });
 
 function renderStartScreen() {
   const onReport = vi.fn();
   const onTrack = vi.fn();
-  const onSettings = vi.fn();
+  const onChange = vi.fn();
   const utils = render(
     <StartScreen
       onReport={onReport}
       onTrack={onTrack}
-      onSettings={onSettings}
+      settings={DEFAULT_PUBLIC_SETTINGS}
+      onChange={onChange}
     />
   );
-  return { ...utils, onReport, onTrack, onSettings };
+  return { ...utils, onReport, onTrack, onChange };
 }
 
 describe('StartScreen', () => {
@@ -65,31 +68,126 @@ describe('StartScreen', () => {
     expect(onReport).not.toHaveBeenCalled();
   });
 
-  it('opens the settings from a button below the other two', async () => {
-    const user = userEvent.setup();
-    const { onSettings, onReport, onTrack } = renderStartScreen();
+  it('shows the three chips in the agreed order', () => {
+    const { container } = renderStartScreen();
+    const chips = Array.from(container.querySelectorAll('.pr-chip'));
 
-    const track = screen.getByRole('button', { name: 'Track your report' });
+    expect(chips).toHaveLength(3);
+    expect(chips.map((chip) => chip.textContent?.trim())).toEqual([
+      'No account needed',
+      'About the system',
+      'Settings',
+    ]);
+  });
+
+  it('opens About in place and exposes its three expandable sections', async () => {
+    const user = userEvent.setup();
+    renderStartScreen();
+
+    const about = screen.getByRole('button', { name: 'About the system' });
+    expect(about).toHaveAttribute('aria-expanded', 'false');
+    expect(about).toHaveAttribute('aria-controls', 'pr-about-system');
+
+    await user.click(about);
+
+    expect(about).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('heading', { level: 1, name: /Report an incident/ }))
+      .toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'How it works' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: 'Questions' })).toHaveAttribute(
+      'aria-controls',
+      'pr-acc-faq'
+    );
+    expect(screen.getByRole('button', { name: 'Your privacy' })).toHaveAttribute(
+      'aria-controls',
+      'pr-acc-privacy'
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Questions' }));
+    expect(screen.getByRole('button', { name: 'Questions' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    expect(screen.getByText('Who can see my report?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'How it works' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+
+    await user.click(about);
+    expect(about).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps only one dropdown open and lets the Settings chip close it', async () => {
+    const user = userEvent.setup();
+    renderStartScreen();
+    const about = screen.getByRole('button', { name: 'About the system' });
     const settings = screen.getByRole('button', { name: 'Settings' });
-    expect(
-      track.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+
+    await user.click(about);
+    await user.click(settings);
+
+    expect(about).toHaveAttribute('aria-expanded', 'false');
+    expect(settings).toHaveAttribute('aria-expanded', 'true');
+    expect(settings).toHaveAttribute('aria-controls', 'pr-settings');
+    expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
+
+    await user.click(settings);
+    expect(settings).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('heading', { level: 1, name: /Report an incident/ }))
+      .toBeInTheDocument();
+  });
+
+  it('closes on Escape and returns focus to the chip that opened the dropdown', async () => {
+    const user = userEvent.setup();
+    renderStartScreen();
+    const settings = screen.getByRole('button', { name: 'Settings' });
+
+    settings.focus();
+    await user.keyboard('{Enter}');
+    expect(settings).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Escape}');
+
+    expect(settings).toHaveAttribute('aria-expanded', 'false');
+    expect(settings).toHaveFocus();
+
+    const about = screen.getByRole('button', { name: 'About the system' });
+    about.focus();
+    await user.keyboard(' ');
+    expect(about).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Escape}');
+
+    expect(about).toHaveAttribute('aria-expanded', 'false');
+    expect(about).toHaveFocus();
+  });
+
+  it('keeps Settings focused on appearance, text size and forgetting the last ticket', async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderStartScreen();
+    const settings = screen.getByRole('button', { name: 'Settings' });
 
     await user.click(settings);
 
-    expect(onSettings).toHaveBeenCalledTimes(1);
-    expect(onReport).not.toHaveBeenCalled();
-    expect(onTrack).not.toHaveBeenCalled();
-  });
+    expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Text size' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'About' })).toBeNull();
 
-  it('lists the reassurance chips', () => {
-    const { container } = renderStartScreen();
-    const chips = container.querySelectorAll('.pr-chip');
+    await user.click(screen.getByRole('radio', { name: 'Navy' }));
+    expect(onChange).toHaveBeenCalledWith({ appearance: 'navy' });
+    await user.click(screen.getByRole('radio', { name: 'Large' }));
+    expect(onChange).toHaveBeenCalledWith({ textSize: 'large' });
 
-    expect(chips).toHaveLength(3);
-    expect(chips[0]).toHaveTextContent('No account needed');
-    expect(chips[1]).toHaveTextContent('Anonymous option for sensitive reports');
-    expect(chips[2]).toHaveTextContent('Takes a few minutes');
+    window.localStorage.setItem(LAST_TICKET_KEY, 'INC-20261028-0016');
+    await user.click(
+      screen.getByRole('button', { name: 'Forget my last ticket number' })
+    );
+    expect(readStoredValue(LAST_TICKET_KEY)).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Last ticket number forgotten.'
+    );
   });
 });
 

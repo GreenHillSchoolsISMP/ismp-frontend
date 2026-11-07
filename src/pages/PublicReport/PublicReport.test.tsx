@@ -86,39 +86,35 @@ describe('Public report page without a sidebar', () => {
     expect(container.querySelector('.pr-scrim')).toBeNull();
   });
 
-  it('puts the Settings button below the other buttons on the start screen', () => {
+  it('shows the two primary actions and the three start-screen chips', () => {
     renderPublicReport();
 
     const report = screen.getByRole('button', { name: /^Report an incident/ });
     const track = screen.getByRole('button', { name: /Track your report/ });
-    const settings = screen.getByRole('button', { name: /^Settings$/ });
+    const chips = screen.getAllByRole('button', {
+      name: /^(About the system|Settings)$/,
+    });
 
-    // Document order: the two main actions first, then Settings.
     expect(
       report.compareDocumentPosition(track) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(
-      track.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    // It is the last of the three, spanning a row of its own below the others.
-    expect(settings).toHaveClass('pr-cta-settings');
-    expect(settings.closest('.pr-cta')?.lastElementChild).toBe(settings);
+    expect(chips.map((chip) => chip.textContent?.trim())).toEqual([
+      'About the system',
+      'Settings',
+    ]);
+    expect(document.querySelector('.pr-cta-settings')).toBeNull();
   });
 
-  it('opens the settings from the start screen', async () => {
+  it('opens Settings in place without leaving the start screen', async () => {
     const user = userEvent.setup();
     renderPublicReport();
 
-    await user.click(screen.getByRole('button', { name: /^Settings$/ }));
+    const settings = screen.getByRole('button', { name: 'Settings' });
+    await user.click(settings);
 
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Settings' })
-    ).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
-    expect(screen.queryByLabelText('Ticket number')).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: /Home/ }));
+    expect(settings).toHaveAttribute('aria-expanded', 'true');
     expect(
       screen.getByRole('heading', { level: 1, name: /Report an incident\./ })
     ).toBeInTheDocument();
@@ -130,7 +126,7 @@ describe('Public report page without a sidebar', () => {
 
     expect(screen.queryByText(/notification/i)).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: /^Settings$/ }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
 
     expect(screen.queryByText(/notification/i)).toBeNull();
     expect(screen.queryByRole('switch')).toBeNull();
@@ -140,7 +136,7 @@ describe('Public report page without a sidebar', () => {
     const user = userEvent.setup();
     const { unmount } = renderPublicReport();
 
-    await user.click(screen.getByRole('button', { name: /^Settings$/ }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
 
     await user.click(screen.getByRole('radio', { name: 'Navy' }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
@@ -149,7 +145,7 @@ describe('Public report page without a sidebar', () => {
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
 
     renderPublicReport();
-    await user.click(screen.getByRole('button', { name: /^Settings$/ }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
 
     // Remembered on this device: the page opens in Navy without asking again.
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
