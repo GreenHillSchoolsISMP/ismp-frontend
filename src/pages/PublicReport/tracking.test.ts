@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_IDENTITY_DRAFT,
+  attemptsLeftNote,
   canonicalStatus,
   identityFromDraft,
   identityFromReceipt,
@@ -31,6 +32,39 @@ describe('normaliseTicket', () => {
   it('trims and uppercases what was typed', () => {
     expect(normaliseTicket('  inc-20261028-0016 ')).toBe('INC-20261028-0016');
   });
+
+  it('puts the dashes back however the number was copied or typed', () => {
+    for (const typed of [
+      'inc 20261028 0016',
+      'INC20261028-0016',
+      'INC-202610280016',
+      'inc_20261028_0016',
+      'inc.20261028.0016',
+      'INC 20261028-0016',
+    ]) {
+      expect(normaliseTicket(typed)).toBe('INC-20261028-0016');
+    }
+    expect(normaliseTicket('req 20261025 0009')).toBe('REQ-20261025-0009');
+  });
+
+  it('only tidies what does not fit the shape, so the format message can explain it', () => {
+    expect(normaliseTicket(' nope ')).toBe('NOPE');
+    expect(looksLikeTicket(normaliseTicket('inc 2026 0016'))).toBe(false);
+  });
+});
+
+describe('attemptsLeftNote', () => {
+  it('says nothing until only a few tries are left', () => {
+    expect(attemptsLeftNote(5)).toBe('');
+    expect(attemptsLeftNote(4)).toBe('');
+    expect(attemptsLeftNote(0)).toBe('');
+  });
+
+  it('counts the last few tries down', () => {
+    expect(attemptsLeftNote(3)).toMatch(/3 tries left/);
+    expect(attemptsLeftNote(2)).toMatch(/2 tries left/);
+    expect(attemptsLeftNote(1)).toMatch(/1 try left/);
+  });
 });
 
 describe('looksLikeTicket', () => {
@@ -58,32 +92,35 @@ describe('looksLikeTicket', () => {
 });
 
 describe('validateIdentity', () => {
-  it('asks for a name and phone when details were shared', () => {
+  it('asks only for the phone number when details were shared', () => {
     const found = validateIdentity(EMPTY_IDENTITY_DRAFT);
 
-    expect(found.name).toBeTruthy();
     expect(found.phone).toBeTruthy();
     expect(found.code).toBeUndefined();
   });
 
-  it('accepts a full name and a Ugandan number', () => {
-    expect(
-      validateIdentity({ ...EMPTY_IDENTITY_DRAFT, name: 'Mary Nakimuli', phone: '0772 123 456' })
-    ).toEqual({});
+  it('accepts a Ugandan number however it was written', () => {
+    for (const phone of ['0772 123 456', '0772-123-456', '+256 772 123 456', '256772123456']) {
+      expect(validateIdentity({ ...EMPTY_IDENTITY_DRAFT, phone })).toEqual({});
+    }
   });
 
-  it('ignores the name and phone when the person stayed anonymous', () => {
+  it('rejects a number that cannot be read', () => {
+    expect(validateIdentity({ ...EMPTY_IDENTITY_DRAFT, phone: '123' }).phone).toBeTruthy();
+  });
+
+  it('ignores the phone when the person stayed anonymous', () => {
     expect(
-      validateIdentity({ mode: 'anon', name: '', phone: '', code: 'K7P2QX' })
+      validateIdentity({ mode: 'anon', phone: '', code: 'K7P2QX' })
     ).toEqual({});
   });
 
   it('wants six letters or digits for the tracking code', () => {
     expect(
-      validateIdentity({ mode: 'anon', name: '', phone: '', code: 'K7P2Q' }).code
+      validateIdentity({ mode: 'anon', phone: '', code: 'K7P2Q' }).code
     ).toBe('Enter the 6-character tracking code.');
     expect(
-      validateIdentity({ mode: 'anon', name: '', phone: '', code: 'K7 2QX' }).code
+      validateIdentity({ mode: 'anon', phone: '', code: 'K7 2QX' }).code
     ).toBe('Enter the 6-character tracking code.');
   });
 });
@@ -93,15 +130,14 @@ describe('identityFromDraft', () => {
     expect(
       identityFromDraft({
         ...EMPTY_IDENTITY_DRAFT,
-        name: 'Mary   Nakimuli',
         phone: '0772 123 456',
       })
-    ).toEqual({ mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' });
+    ).toEqual({ mode: 'named', phone: '+256772123456' });
   });
 
   it('uppercases the tracking code', () => {
     expect(
-      identityFromDraft({ mode: 'anon', name: '', phone: '', code: 'k7p2qx' })
+      identityFromDraft({ mode: 'anon', phone: '', code: 'k7p2qx' })
     ).toEqual({ mode: 'anon', code: 'K7P2QX' });
   });
 });

@@ -289,6 +289,17 @@ export async function trackTicket(
   return data;
 }
 
+/** Asks the backend whether these details belong to this ticket. */
+export async function confirmTicketIdentity(
+  ticketNumber: string,
+  proof: { tracking_code?: string; name?: string; phone?: string }
+): Promise<void> {
+  await apiClient.post(
+    `/tickets/track/${encodeURIComponent(ticketNumber)}/confirm/`,
+    proof
+  );
+}
+
 export async function fetchHelpContent(key: string): Promise<HelpContentDto> {
   const { data } = await apiClient.get<HelpContentDto>(
     `/help/${encodeURIComponent(key)}/`

@@ -163,23 +163,9 @@ const FALLBACK_VISUAL: Omit<DepartmentVisual, "pattern"> = {
   icon: Briefcase,
 };
 
-/**
- * The teams that take anonymous reports. Names come from the backend, so the
- * rules match whole words (never a fragment of a longer word), ignore case and
- * allow the usual spellings.
- */
-const ANONYMOUS_TEAM_PATTERNS: readonly RegExp[] = [
-  /\bsecurity\b/i,
-  /\bpastoral\b/i,
-  /\bboarding\b/i,
-  /\bstudent(?:s|'s)?\b/i,
-  /\bhr\b/i,
-  /\bhuman[\s-]*resources?\b/i,
-];
-
-/** Whether a report to the team with this name may leave out who sent it. */
-export function allowsAnonymousReports(name: string): boolean {
-  return ANONYMOUS_TEAM_PATTERNS.some((pattern) => pattern.test(name));
+/** Every team offers the choice between staying anonymous and sharing details. */
+export function allowsAnonymousReports(_name: string): boolean {
+  return true;
 }
 
 /** Resolve presentation metadata for a backend department by its name. */

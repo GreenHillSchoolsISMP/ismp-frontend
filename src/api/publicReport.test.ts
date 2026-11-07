@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { submitIncident, trackTicket } from "./ismp";
+import { confirmTicketIdentity, submitIncident, trackTicket } from "./ismp";
 import type { IncidentDto, TrackTicketDto } from "./types";
 import {
   failureMessage,
@@ -8,7 +8,11 @@ import {
   type PublicReportFields,
 } from "./publicReport";
 
-vi.mock("./ismp", () => ({ submitIncident: vi.fn(), trackTicket: vi.fn() }));
+vi.mock("./ismp", () => ({
+  submitIncident: vi.fn(),
+  trackTicket: vi.fn(),
+  confirmTicketIdentity: vi.fn(),
+}));
 
 const NAMED: PublicReportFields = {
   department: 7,
@@ -81,6 +85,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.mocked(submitIncident).mockReset();
   vi.mocked(trackTicket).mockReset();
+  vi.mocked(confirmTicketIdentity).mockReset();
   vi.unstubAllEnvs();
 });
 
@@ -166,7 +171,16 @@ describe("submitPublicReport", () => {
       trackingCode: null,
       departmentName: "Security",
       anonymous: false,
+      emailSent: false,
     });
+  });
+
+  it("passes on the email_sent flag only when it is true", async () => {
+    vi.mocked(submitIncident).mockResolvedValue({ ...CREATED, email_sent: true } as never);
+
+    const receipt = await submitPublicReport(NAMED);
+
+    expect(receipt.emailSent).toBe(true);
   });
 
   it("passes on the tracking code once the backend mints one", async () => {
@@ -255,7 +269,16 @@ describe("trackPublicReport", () => {
     expect(ticket).not.toHaveProperty("sla");
   });
 
-  it("sends only the ticket number until the backend can check the details", async () => {
+  it("sends only the ticket number when there are no details to check", async () => {
+    vi.mocked(trackTicket).mockResolvedValue(TRACKED);
+
+    await trackPublicReport({ ticketNumber: "INC-20261028-0016" });
+
+    expect(confirmTicketIdentity).not.toHaveBeenCalled();
+    expect(trackTicket).toHaveBeenCalledWith("INC-20261028-0016");
+  });
+
+  it("has the backend check the details before the report is fetched", async () => {
     vi.mocked(trackTicket).mockResolvedValue(TRACKED);
 
     await trackPublicReport({
@@ -264,8 +287,23 @@ describe("trackPublicReport", () => {
       phone: "+256772123456",
     });
 
+    expect(confirmTicketIdentity).toHaveBeenCalledWith("INC-20261028-0016", {
+      name: "Mary Nakimuli",
+      phone: "+256772123456",
+    });
     expect(trackTicket).toHaveBeenCalledTimes(1);
-    expect(trackTicket).toHaveBeenCalledWith("INC-20261028-0016");
+  });
+
+  it("says nothing matched when the details are refused", async () => {
+    vi.mocked(confirmTicketIdentity).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 404, data: {} },
+    });
+
+    await expect(
+      trackPublicReport({ ticketNumber: "INC-20261028-0016", trackingCode: "ZZZZZZ" })
+    ).resolves.toBeNull();
+    expect(trackTicket).not.toHaveBeenCalled();
   });
 
   it("says nothing matched when the ticket is not known", async () => {

@@ -36,21 +36,18 @@ function renderPublicReport() {
   );
 }
 
-/** The start screen's own "Track your report" button, not the sidebar's. */
+/** The start screen's "Track your report" button. */
 function stageTrackButton(container: HTMLElement) {
   const stage = container.querySelector('.pr-stage') as HTMLElement;
   return within(stage).getByRole('button', { name: /Track your report/ });
 }
 
-/** Opens the tracker and sends the pop-up out of the way. */
-async function openTrackWithoutDetails(
+/** Opens the tracker from the start screen. */
+async function openTrack(
   user: ReturnType<typeof userEvent.setup>,
   container: HTMLElement
 ) {
   await user.click(stageTrackButton(container));
-  await user.click(
-    screen.getByRole('button', { name: 'Skip and use my ticket number' })
-  );
 }
 
 afterEach(() => {
@@ -65,7 +62,7 @@ describe('Public report tracking', () => {
     vi.mocked(trackPublicReport).mockResolvedValue(TICKET);
     const { container } = renderPublicReport();
 
-    await openTrackWithoutDetails(user, container);
+    await openTrack(user, container);
 
     expect(screen.queryByRole('dialog')).toBeNull();
 
@@ -86,7 +83,7 @@ describe('Public report tracking', () => {
     vi.mocked(trackPublicReport).mockResolvedValue(null);
     const { container } = renderPublicReport();
 
-    await openTrackWithoutDetails(user, container);
+    await openTrack(user, container);
 
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-9999');
     const search = container.querySelector('.pr-searchrow') as HTMLElement;
@@ -95,62 +92,56 @@ describe('Public report tracking', () => {
     expect(await screen.findByText(TICKET_MISMATCH_MESSAGE)).toBeInTheDocument();
   });
 
-  it('opens the tracker from the sidebar as well', async () => {
-    const user = userEvent.setup();
-    renderPublicReport();
-
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    await user.click(within(nav).getByRole('button', { name: 'Track your report' }));
-
-    // The pop-up comes with the tracker; it is skipped while the check is off.
-    expect(screen.getByRole('dialog', { name: 'Confirm it’s you' })).toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', { name: 'Skip and use my ticket number' })
-    );
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(
-      screen.getByRole('heading', { name: 'Track your report' })
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
-  });
-
-  it('asks who is looking only once in a visit', async () => {
+  it('goes back and forth without ever putting a pop-up in the way', async () => {
     const user = userEvent.setup();
     const { container } = renderPublicReport();
 
-    await openTrackWithoutDetails(user, container);
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    await user.click(within(nav).getByRole('button', { name: 'Track your report' }));
+    await openTrack(user, container);
+    // Back to the start screen and into the tracker a second time.
+    await user.click(screen.getByRole('button', { name: /Home/ }));
+    await user.click(stageTrackButton(container));
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
   });
 
-  it('sends the details with the ticket number once the check is connected', async () => {
+  it('sends the phone number with the ticket number once the check is connected', async () => {
     const user = userEvent.setup();
     identitySwitch.connected = true;
     vi.mocked(trackPublicReport).mockResolvedValue(TICKET);
     const { container } = renderPublicReport();
 
     await user.click(stageTrackButton(container));
-    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
-    await user.type(within(popUp).getByLabelText('Full name'), 'Mary Nakimuli');
-    await user.type(within(popUp).getByLabelText('Phone number'), '0772 123 456');
-    await user.click(within(popUp).getByRole('button', { name: /Continue/ }));
-
-    expect(screen.getByText('Searching as Mary Nakimuli')).toBeInTheDocument();
-
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
-    const search = container.querySelector('.pr-searchrow') as HTMLElement;
-    await user.click(within(search).getByRole('button', { name: 'Track' }));
+    await user.type(screen.getByLabelText('Phone number'), '0772 123 456');
+    await user.click(screen.getByRole('button', { name: 'Track' }));
 
     expect(trackPublicReport).toHaveBeenCalledWith({
       ticketNumber: 'INC-20261028-0016',
-      name: 'Mary Nakimuli',
       phone: '+256772123456',
     });
+    expect(
+      await screen.findByRole('heading', { name: 'Theft at Block B' })
+    ).toBeInTheDocument();
+  });
+
+  it('remembers who proved it, so the next ticket in the visit needs only its number', async () => {
+    const user = userEvent.setup();
+    identitySwitch.connected = true;
+    vi.mocked(trackPublicReport).mockResolvedValue(TICKET);
+    const { container } = renderPublicReport();
+
+    await user.click(stageTrackButton(container));
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
+    await user.type(screen.getByLabelText('Phone number'), '0772 123 456');
+    await user.click(screen.getByRole('button', { name: 'Track' }));
+    await screen.findByRole('heading', { name: 'Theft at Block B' });
+
+    // Home and back in: the phone number is still there.
+    await user.click(screen.getByRole('button', { name: /Home/ }));
+    await user.click(stageTrackButton(container));
+
+    expect(screen.getByLabelText('Phone number')).toHaveValue('+256772123456');
+    expect(screen.getByText('Checked with your phone number')).toBeInTheDocument();
   });
 });

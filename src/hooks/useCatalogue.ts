@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   fetchAllHelpContent,
   fetchAppInfo,
@@ -527,25 +527,58 @@ export function usePrefetchReportData(mode: "incident" | "service") {
   const queryClient = useQueryClient();
 
   return useCallback(
-    (departmentId: string | number) => {
-      void queryClient.prefetchQuery({
-        queryKey: queryKeys.campuses,
-        queryFn: fetchCampuses,
-      });
-      if (mode === "service") {
-        void queryClient.prefetchQuery({
-          queryKey: queryKeys.services(departmentId),
-          queryFn: () => fetchServices(departmentId),
-        });
-      } else {
-        void queryClient.prefetchQuery({
-          queryKey: queryKeys.departmentSubcategories(departmentId),
-          queryFn: () => fetchDepartmentSubcategories(departmentId),
-        });
-      }
-    },
+    (departmentId: string | number) =>
+      prefetchReportData(queryClient, mode, departmentId),
     [queryClient, mode]
   );
+}
+
+/**
+ * The same prefetch without a hook, for screens that may render outside a query
+ * provider (the public page keeps no staff providers). Failures are ignored: a
+ * prefetch that misses just means the form loads its data when it opens.
+ */
+export function prefetchReportData(
+  queryClient: QueryClient,
+  mode: "incident" | "service",
+  departmentId: string | number
+) {
+  void queryClient.prefetchQuery({
+    queryKey: queryKeys.campuses,
+    queryFn: fetchCampuses,
+  });
+  if (mode === "service") {
+    void queryClient.prefetchQuery({
+      queryKey: queryKeys.services(departmentId),
+      queryFn: () => fetchServices(departmentId),
+    });
+  } else {
+    void queryClient.prefetchQuery({
+      queryKey: queryKeys.departmentSubcategories(departmentId),
+      queryFn: () => fetchDepartmentSubcategories(departmentId),
+    });
+  }
+}
+
+/**
+ * Starts loading the team list, its help content and the campuses as soon as
+ * the public page opens, while the visitor is still reading the start screen.
+ * By the time "Report an incident" is pressed the teams are already in the
+ * cache, so the next screen draws at once instead of waiting on the network.
+ */
+export function prefetchPublicCatalogue(queryClient: QueryClient) {
+  void queryClient.prefetchQuery({
+    queryKey: queryKeys.departments,
+    queryFn: fetchDepartments,
+  });
+  void queryClient.prefetchQuery({
+    queryKey: queryKeys.departmentFaqs,
+    queryFn: fetchDepartmentFaqs,
+  });
+  void queryClient.prefetchQuery({
+    queryKey: queryKeys.campuses,
+    queryFn: fetchCampuses,
+  });
 }
 
 export function useDepartmentFaqs() {

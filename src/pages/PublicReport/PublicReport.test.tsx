@@ -7,7 +7,6 @@ import App from '../../App';
 import { apiClient } from '../../api/client';
 import { installApiMock } from '../../test/apiMock';
 import PublicReport from './PublicReport';
-import { IDENTITY_SOON_NOTICE } from './components/modals/ConfirmIdentityModal';
 
 // The backend switch behind the "Confirm it's you" pop-up.
 const identitySwitch = vi.hoisted(() => ({ connected: false }));
@@ -76,73 +75,41 @@ describe('PublicReport layout shell', () => {
   });
 });
 
-describe('Public report drawer', () => {
-  it('keeps the menu closed until the top bar button is used', async () => {
-    const user = userEvent.setup();
+describe('Public report page without a sidebar', () => {
+  it('has no sidebar, menu button or drawer for visitors without an account', () => {
     const { container } = renderPublicReport();
 
-    const toggle = screen.getByRole('button', { name: 'Open menu' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).toHaveAttribute('aria-controls', 'public-report-sidebar');
-    expect(screen.getByLabelText('Menu and information')).not.toHaveClass('open');
+    expect(screen.queryByRole('button', { name: 'Open menu' })).toBeNull();
+    expect(screen.queryByLabelText('Menu and information')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    expect(container.querySelector('.pr-side')).toBeNull();
     expect(container.querySelector('.pr-scrim')).toBeNull();
-
-    await user.click(toggle);
-
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByLabelText('Menu and information')).toHaveClass('open');
-    expect(container.querySelector('.pr-scrim')).not.toBeNull();
   });
 
-  it('closes the drawer with the close button and returns focus to the menu', async () => {
-    const user = userEvent.setup();
+  it('puts the Settings button below the other buttons on the start screen', () => {
     renderPublicReport();
-    const toggle = screen.getByRole('button', { name: 'Open menu' });
 
-    await user.click(toggle);
-    await user.click(screen.getByRole('button', { name: 'Close menu' }));
+    const report = screen.getByRole('button', { name: /^Report an incident/ });
+    const track = screen.getByRole('button', { name: /Track your report/ });
+    const settings = screen.getByRole('button', { name: /^Settings$/ });
 
-    expect(screen.getByLabelText('Menu and information')).not.toHaveClass('open');
-    expect(toggle).toHaveFocus();
+    // Document order: the two main actions first, then Settings.
+    expect(
+      report.compareDocumentPosition(track) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      track.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    // It is the last of the three, spanning a row of its own below the others.
+    expect(settings).toHaveClass('pr-cta-settings');
+    expect(settings.closest('.pr-cta')?.lastElementChild).toBe(settings);
   });
 
-  it('closes the drawer with Escape and returns focus to the menu', async () => {
-    const user = userEvent.setup();
-    renderPublicReport();
-    const toggle = screen.getByRole('button', { name: 'Open menu' });
-
-    await user.click(toggle);
-    await user.keyboard('{Escape}');
-
-    expect(screen.getByLabelText('Menu and information')).not.toHaveClass('open');
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).toHaveFocus();
-  });
-
-  it('closes the drawer when a destination is chosen', async () => {
+  it('opens the settings from the start screen', async () => {
     const user = userEvent.setup();
     renderPublicReport();
 
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(within(nav).getByRole('button', { name: 'Track your report' }));
-
-    expect(screen.getByLabelText('Menu and information')).not.toHaveClass('open');
-    expect(within(nav).getByRole('button', { name: 'Track your report' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
-  });
-
-  it('opens the settings from the drawer', async () => {
-    const user = userEvent.setup();
-    renderPublicReport();
-
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(within(nav).getByRole('button', { name: 'Settings' }));
+    await user.click(screen.getByRole('button', { name: /^Settings$/ }));
 
     expect(
       screen.getByRole('heading', { level: 2, name: 'Settings' })
@@ -150,23 +117,20 @@ describe('Public report drawer', () => {
     expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
     expect(screen.queryByLabelText('Ticket number')).toBeNull();
-    expect(within(nav).getByRole('button', { name: 'Settings' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
+
+    await user.click(screen.getByRole('button', { name: /Home/ }));
+    expect(
+      screen.getByRole('heading', { level: 1, name: /Report an incident\./ })
+    ).toBeInTheDocument();
   });
 
   it('offers no notification settings anywhere on the page', async () => {
     const user = userEvent.setup();
     renderPublicReport();
 
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-
-    expect(within(nav).queryByRole('button', { name: /notification/i })).toBeNull();
     expect(screen.queryByText(/notification/i)).toBeNull();
 
-    await user.click(within(nav).getByRole('button', { name: 'Settings' }));
+    await user.click(screen.getByRole('button', { name: /^Settings$/ }));
 
     expect(screen.queryByText(/notification/i)).toBeNull();
     expect(screen.queryByRole('switch')).toBeNull();
@@ -176,8 +140,7 @@ describe('Public report drawer', () => {
     const user = userEvent.setup();
     const { unmount } = renderPublicReport();
 
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(screen.getByRole('button', { name: /^Settings$/ }));
 
     await user.click(screen.getByRole('radio', { name: 'Navy' }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
@@ -186,8 +149,7 @@ describe('Public report drawer', () => {
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
 
     renderPublicReport();
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(screen.getByRole('button', { name: /^Settings$/ }));
 
     // Remembered on this device: the page opens in Navy without asking again.
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
@@ -202,28 +164,10 @@ describe('Public report drawer', () => {
     );
 
     renderPublicReport();
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(screen.getByRole('button', { name: /^Settings$/ }));
 
     expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-  });
-
-  it('opens "Your privacy" in the menu from the About links', async () => {
-    const user = userEvent.setup();
-    renderPublicReport();
-
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
-
-    const panel = document.querySelector('.pr-panel') as HTMLElement;
-    await user.click(within(panel).getByRole('button', { name: 'Your privacy' }));
-
-    const privacy = screen
-      .getAllByRole('button', { name: 'Your privacy' })
-      .find((button) => button.getAttribute('aria-controls') === 'pr-acc-privacy');
-    expect(privacy).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/Data Protection and Privacy Act, 2019/)).toBeInTheDocument();
   });
 });
 
@@ -397,82 +341,74 @@ describe('Public report form screen', () => {
   });
 });
 
-describe('Public report identity pop-up', () => {
+describe('Public report tracking form', () => {
   function stageTrack(container: HTMLElement) {
     const stage = container.querySelector('.pr-stage') as HTMLElement;
     return within(stage).getByRole('button', { name: /Track your report/ });
   }
 
-  it('says the check is coming soon the first time tracking opens', async () => {
-    const user = userEvent.setup();
-    const { container } = renderPublicReport();
-
-    await user.click(stageTrack(container));
-
-    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
-    expect(within(popUp).getByText(IDENTITY_SOON_NOTICE)).toBeInTheDocument();
-    expect(
-      within(popUp).getByRole('button', { name: 'Skip and use my ticket number' })
-    ).toBeInTheDocument();
+  afterEach(() => {
+    window.history.replaceState({}, '', '/');
   });
 
-  it('goes on to the ticket number when the pop-up is skipped', async () => {
+  it('opens straight on the search form, with no pop-up in the way', async () => {
     const user = userEvent.setup();
     const { container } = renderPublicReport();
 
     await user.click(stageTrack(container));
-    await user.click(
-      screen.getByRole('button', { name: 'Skip and use my ticket number' })
-    );
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
+    // While the backend cannot check details, the ticket number is all it asks.
+    expect(screen.queryByLabelText('Phone number')).toBeNull();
+    expect(screen.queryByText(/Confirm it/)).toBeNull();
   });
 
-  it('goes on to the ticket number from Continue as well', async () => {
-    const user = userEvent.setup();
-    const { container } = renderPublicReport();
-
-    await user.click(stageTrack(container));
-    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
-    await user.click(within(popUp).getByRole('button', { name: /Continue/ }));
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
-    expect(screen.queryByText(/Searching as/)).toBeNull();
-  });
-
-  it('asks again when tracking is opened later in a new visit', async () => {
-    const user = userEvent.setup();
-    const { container, unmount } = renderPublicReport();
-
-    await user.click(stageTrack(container));
-    await user.click(
-      screen.getByRole('button', { name: 'Skip and use my ticket number' })
-    );
-    unmount();
-
-    const again = renderPublicReport();
-    await user.click(stageTrack(again.container));
-
-    expect(
-      screen.getByRole('dialog', { name: 'Confirm it’s you' })
-    ).toBeInTheDocument();
-  });
-
-  it('drops the notice once the backend can check the details', async () => {
+  it('asks for the ticket and one proof on the same screen once the backend can check', async () => {
     const user = userEvent.setup();
     identitySwitch.connected = true;
     const { container } = renderPublicReport();
 
     await user.click(stageTrack(container));
 
-    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
-    expect(within(popUp).queryByText(IDENTITY_SOON_NOTICE)).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
+    expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
+    // No name is asked for any more.
+    expect(screen.queryByLabelText('Full name')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Track/ })).toBeInTheDocument();
+  });
+
+  it('swaps the phone for the tracking code when the report was anonymous', async () => {
+    const user = userEvent.setup();
+    identitySwitch.connected = true;
+    const { container } = renderPublicReport();
+
+    await user.click(stageTrack(container));
+    await user.click(screen.getByRole('radio', { name: 'I stayed anonymous' }));
+
+    expect(screen.getByLabelText('Tracking code')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Phone number')).toBeNull();
+  });
+
+  it('opens a tracking link with its ticket already in the form', async () => {
+    identitySwitch.connected = true;
+    window.history.replaceState({}, '', '/report?ticket=inc-20261028-0016');
+    renderPublicReport();
+
+    expect(screen.getByLabelText('Ticket number')).toHaveValue('INC-20261028-0016');
+    expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('ignores a tracking link that is not a ticket number', () => {
+    window.history.replaceState({}, '', '/report?ticket=hello');
+    renderPublicReport();
+
     expect(
-      within(popUp).queryByRole('button', { name: 'Skip and use my ticket number' })
-    ).toBeNull();
-    expect(within(popUp).getByLabelText('Full name')).toBeInTheDocument();
+      screen.getByRole('heading', { level: 1, name: /Report an incident\./ })
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Ticket number')).toBeNull();
   });
 });
 

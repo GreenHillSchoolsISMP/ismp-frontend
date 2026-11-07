@@ -1,5 +1,5 @@
 import { toApiError } from "./client";
-import { submitIncident, trackTicket } from "./ismp";
+import { confirmTicketIdentity, submitIncident, trackTicket } from "./ismp";
 import type { IncidentDto, IncidentSubmission, TrackTicketDto } from "./types";
 
 /**
@@ -44,6 +44,8 @@ export interface PublicReportReceipt {
   departmentName: string | null;
   /** Anonymous reports can only be followed up with the ticket number. */
   anonymous: boolean;
+  /** True only when the backend says it emailed the confirmation. */
+  emailSent?: boolean;
 }
 
 /**
@@ -51,7 +53,10 @@ export interface PublicReportReceipt {
  * returning a tracking code, so it is read here rather than widening the
  * shared incident type for a field no other screen shows.
  */
-type IncidentWithTrackingCode = IncidentDto & { tracking_code?: string | null };
+type IncidentWithTrackingCode = IncidentDto & {
+  tracking_code?: string | null;
+  email_sent?: boolean;
+};
 
 /**
  * The report as the team reads it: what happened, and how it arrived. An
@@ -116,6 +121,7 @@ export async function submitPublicReport(
     trackingCode: readTrackingCode(created),
     departmentName: created.department_name || null,
     anonymous: fields.anonymous,
+    emailSent: created.email_sent === true,
   };
 }
 
@@ -167,13 +173,18 @@ const NO_MATCH_STATUSES = [400, 401, 403, 404];
 export async function trackPublicReport(
   query: PublicTrackQuery
 ): Promise<PublicReportTicket | null> {
-  // TODO: send the details as well, so the backend decides whether this person
-  // may see this report: POST /tickets/track/{number}/confirm/ (name + phone,
-  // or the tracking code) — endpoint to be confirmed with the backend.
-  // Until then only the ticket number travels, and the page never claims the
-  // details were checked.
+  // When the page can check identity it sends the proof first (the tracking
+  // code, or name + phone); the backend answers the same way for a wrong
+  // ticket and for someone else's, and only then is the report fetched.
+  const proof: { tracking_code?: string; name?: string; phone?: string } = {};
+  if (query.trackingCode) proof.tracking_code = query.trackingCode;
+  if (query.name) proof.name = query.name;
+  if (query.phone) proof.phone = query.phone;
   let tracked: TrackTicketDto;
   try {
+    if (Object.keys(proof).length > 0) {
+      await confirmTicketIdentity(query.ticketNumber, proof);
+    }
     tracked = await trackTicket(query.ticketNumber);
   } catch (error) {
     const failure = toApiError(error);

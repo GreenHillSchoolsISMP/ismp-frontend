@@ -430,7 +430,8 @@ export function ReportFormPublic({
       focusField(first);
       return;
     }
-    setCompleteOpen(true);
+    // Straight to the "anonymous or share my details" choice.
+    openContact();
   };
 
   const reviewReport = () => setCompleteOpen(false);
@@ -782,6 +783,7 @@ export function ReportFormPublic({
         <ReportSentModal
           receipt={receipt}
           departmentName={department.name}
+          email={receipt.anonymous ? undefined : contact.email}
           onDone={finishReport}
           onTrack={
             onTrack

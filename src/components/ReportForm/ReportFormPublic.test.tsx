@@ -810,44 +810,17 @@ describe('ReportForm part 2', () => {
     expect(screen.getByLabelText('Description')).toHaveFocus();
   });
 
-  it('opens the completed pop-up once both parts hold an answer', () => {
-    openPartTwo();
+  it('goes straight to the anonymous-or-details choice once both parts hold an answer', () => {
+    openPartTwo({ ...DEPARTMENT, allowAnonymous: true });
     answerPartTwo();
 
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
     expect(screen.queryByText('Location is required')).toBeNull();
-    expect(screen.queryByText('Description is required')).toBeNull();
-
-    const dialog = screen.getByRole('dialog', {
-      name: 'Form completed successfully',
-    });
+    expect(screen.queryByRole('dialog', { name: 'Form completed successfully' })).toBeNull();
     expect(
-      within(dialog).getByText(
-        'All the required details are filled in. You can submit your report now.'
-      )
+      screen.getByRole('dialog', { name: 'How would you like to report?' })
     ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole('button', { name: 'Review' })
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole('button', { name: 'Submit' })
-    ).toBeInTheDocument();
-  });
-
-  it('keeps the answers where they were when Review closes it', () => {
-    openPartTwo();
-    answerPartTwo();
-    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Location')).toHaveValue('Block B');
-    expect(screen.getByLabelText('Description')).toHaveValue(
-      'The socket in Block B sparked twice.'
-    );
-    expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
   });
 
   it('asks for the contact details of a team that takes names only', () => {
@@ -855,10 +828,6 @@ describe('ReportForm part 2', () => {
     answerPartTwo();
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
-    const done = screen.getByRole('dialog', {
-      name: 'Form completed successfully',
-    });
-    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
 
     expect(
       screen.getByRole('dialog', { name: 'Your contact details' })
@@ -870,10 +839,6 @@ describe('ReportForm part 2', () => {
     answerPartTwo();
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
-    const done = screen.getByRole('dialog', {
-      name: 'Form completed successfully',
-    });
-    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
 
     expect(
       screen.getByRole('dialog', { name: 'How would you like to report?' })
@@ -888,10 +853,6 @@ describe('ReportForm part 2', () => {
     answerPartTwo();
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
-    const done = screen.getByRole('dialog', {
-      name: 'Form completed successfully',
-    });
-    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
     fireEvent.change(screen.getByLabelText('Full name'), {
       target: { value: 'Mary Nakimuli' },
     });
@@ -999,10 +960,6 @@ describe('ReportForm sending', () => {
       target: { value: 'The socket in Block B sparked twice.' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
-    const done = screen.getByRole('dialog', {
-      name: 'Form completed successfully',
-    });
-    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
   }
 
   function fillContact() {
@@ -1405,10 +1362,6 @@ describe('ReportForm category chip', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
-    const done = screen.getByRole('dialog', {
-      name: 'Form completed successfully',
-    });
-    fireEvent.click(within(done).getByRole('button', { name: 'Submit' }));
 
     expect(
       screen.getByRole('dialog', { name: 'Your contact details' })

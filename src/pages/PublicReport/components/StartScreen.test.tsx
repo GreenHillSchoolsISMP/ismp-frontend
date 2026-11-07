@@ -11,8 +11,15 @@ afterEach(() => {
 function renderStartScreen() {
   const onReport = vi.fn();
   const onTrack = vi.fn();
-  const utils = render(<StartScreen onReport={onReport} onTrack={onTrack} />);
-  return { ...utils, onReport, onTrack };
+  const onSettings = vi.fn();
+  const utils = render(
+    <StartScreen
+      onReport={onReport}
+      onTrack={onTrack}
+      onSettings={onSettings}
+    />
+  );
+  return { ...utils, onReport, onTrack, onSettings };
 }
 
 describe('StartScreen', () => {
@@ -56,6 +63,23 @@ describe('StartScreen', () => {
 
     expect(onTrack).toHaveBeenCalledTimes(1);
     expect(onReport).not.toHaveBeenCalled();
+  });
+
+  it('opens the settings from a button below the other two', async () => {
+    const user = userEvent.setup();
+    const { onSettings, onReport, onTrack } = renderStartScreen();
+
+    const track = screen.getByRole('button', { name: 'Track your report' });
+    const settings = screen.getByRole('button', { name: 'Settings' });
+    expect(
+      track.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    await user.click(settings);
+
+    expect(onSettings).toHaveBeenCalledTimes(1);
+    expect(onReport).not.toHaveBeenCalled();
+    expect(onTrack).not.toHaveBeenCalled();
   });
 
   it('lists the reassurance chips', () => {

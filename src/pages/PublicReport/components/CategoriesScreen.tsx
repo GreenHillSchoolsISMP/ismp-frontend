@@ -1,6 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
+import { queryClient } from '../../../api/queryClient';
 import {
   LOAD_ERROR_MESSAGE,
+  prefetchReportData,
   useDepartments,
 } from '../../../hooks/useCatalogue';
 import type { Department } from '../../../data/departments';
@@ -39,9 +41,17 @@ export function CategoriesScreen({ onBack, onPick }: CategoriesScreenProps) {
 
         <div className="pr-panel-body">
           {isLoading ? (
-            <p className="pr-panel-status" role="status">
-              Loading teams…
-            </p>
+            <>
+              <p className="sr-only" role="status">
+                Loading teams…
+              </p>
+              {/* Placeholders in the shape of the cards, so the screen is not empty. */}
+              <div className="pr-cats" aria-hidden="true">
+                {Array.from({ length: 9 }, (_, index) => (
+                  <div key={index} className="pr-cat pr-cat-skeleton" />
+                ))}
+              </div>
+            </>
           ) : null}
 
           {isError ? (
@@ -60,7 +70,14 @@ export function CategoriesScreen({ onBack, onPick }: CategoriesScreenProps) {
           ) : null}
 
           {hasDepartments ? (
-            <CategoryGrid departments={departments} onPick={onPick} />
+            <CategoryGrid
+              departments={departments}
+              onPick={onPick}
+              // Start loading the form's dropdowns as soon as a team is looked at.
+              onPreview={(department) =>
+                prefetchReportData(queryClient, 'incident', department.id)
+              }
+            />
           ) : null}
         </div>
       </div>

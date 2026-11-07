@@ -1,4 +1,12 @@
-import { ArrowRight, Check, Clock, EyeOff, Search, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Clock,
+  EyeOff,
+  Search,
+  Settings,
+  ShieldCheck,
+} from 'lucide-react';
 import { READING_IMAGE, WALKING_IMAGE } from '../publicAssets';
 
 /** Overlapping photographs shown beside the welcome copy on wide screens. */
@@ -45,9 +53,14 @@ export function CornerPhoto() {
 interface StartScreenProps {
   onReport: () => void;
   onTrack: () => void;
+  onSettings: () => void;
 }
 
-export function StartScreen({ onReport, onTrack }: StartScreenProps) {
+export function StartScreen({
+  onReport,
+  onTrack,
+  onSettings,
+}: StartScreenProps) {
   return (
     <section className="pr-screen on pr-start" aria-labelledby="pr-start-heading">
       <div className="pr-start-copy">
@@ -72,6 +85,15 @@ export function StartScreen({ onReport, onTrack }: StartScreenProps) {
           <button type="button" className="pr-btn pr-btn-ghost" onClick={onTrack}>
             <Search className="pr-ico" aria-hidden="true" />
             Track your report
+          </button>
+          {/* Below the two main actions, spanning the same width. */}
+          <button
+            type="button"
+            className="pr-btn pr-btn-quiet pr-cta-settings"
+            onClick={onSettings}
+          >
+            <Settings className="pr-ico" aria-hidden="true" />
+            Settings
           </button>
         </div>
 

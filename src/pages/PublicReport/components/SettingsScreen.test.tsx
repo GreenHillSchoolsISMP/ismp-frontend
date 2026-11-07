@@ -18,7 +18,6 @@ type Props = ComponentProps<typeof SettingsScreen>;
 function renderScreen(overrides: Partial<Props> = {}) {
   const handlers = {
     onChange: vi.fn(),
-    onOpenInfo: vi.fn(),
     onHome: vi.fn(),
   };
   const start = overrides.settings ?? DEFAULT_PUBLIC_SETTINGS;
@@ -32,7 +31,6 @@ function renderScreen(overrides: Partial<Props> = {}) {
           handlers.onChange(patch);
           setSettings((current) => ({ ...current, ...patch }));
         }}
-        onOpenInfo={handlers.onOpenInfo}
         onHome={handlers.onHome}
       />
     );
@@ -131,17 +129,12 @@ describe('SettingsScreen', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Last ticket number forgotten.');
   });
 
-  it('names the app and its version, and links to the menu sections', async () => {
-    const user = userEvent.setup();
-    const handlers = renderScreen();
+  it('names the app and its version, with no menu links left to open', () => {
+    renderScreen();
 
     expect(screen.getByText(PUBLIC_APP_NAME)).toBeInTheDocument();
     expect(screen.getByText(`Version ${PUBLIC_APP_VERSION}`)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Your privacy' }));
-    expect(handlers.onOpenInfo).toHaveBeenCalledWith('privacy');
-
-    await user.click(screen.getByRole('button', { name: 'Questions' }));
-    expect(handlers.onOpenInfo).toHaveBeenCalledWith('faq');
+    expect(screen.queryByRole('button', { name: 'Your privacy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Questions' })).toBeNull();
   });
 });
