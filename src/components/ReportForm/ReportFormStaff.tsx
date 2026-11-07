@@ -40,15 +40,12 @@ import { Modal } from "../../components/Modal";
 import { StaffLogo } from "../../components/StaffLogo";
 import { ProgressBar } from "./parts/ProgressBar";
 import { AttachmentUpload } from "./parts/AttachmentUpload";
+import { ServiceFormFields } from "./parts/ServiceFormFields";
 import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
 import { invalidProps } from "./parts/fieldState";
 import { moveDelay } from "./partMove";
 import { progressFor, type ProgressField } from "./progress";
-import {
-  incidentTypesForDepartment,
-  sameIncidentSubcategory,
-} from "./incidentTypes";
 import {
   OTHER_INCIDENT_TITLE,
   OTHER_INCIDENT_TITLE_LABEL,
@@ -59,6 +56,11 @@ import {
   shortFieldMessage,
   type FormMode,
 } from "./validation";
+import {
+  collectServiceFieldErrors,
+  getServiceFormFields,
+  type ServiceDetailValue,
+} from "./serviceFields";
 
 export type { FormMode };
 
@@ -101,6 +103,7 @@ const INITIAL_DATA: IncidentFormData = {
   required_by: "",
   description: "",
   attachments: [],
+  service_details: {},
 };
 
 function focusStaffField(field: string) {
@@ -217,6 +220,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [serviceFieldErrors, setServiceFieldErrors] = useState<
+    Record<string, string>
+  >({});
+  const [serviceFieldFiles, setServiceFieldFiles] = useState<
+    Record<string, File>
+  >({});
   /** The form is asked in two parts; part 1 opens first. */
   const [part, setPart] = useState<1 | 2>(1);
   /**
@@ -243,41 +252,29 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     () => (mode === "service" ? servicesQuery.options : []),
     [mode, servicesQuery.options]
   );
+  const selectedService = servicesQuery.services.find(
+    (service) => String(service.id) === formData.category
+  );
+  const serviceFields = useMemo(
+    () => getServiceFormFields(selectedService),
+    [selectedService]
+  );
 
   const optionsLoading =
     mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
 
-  const departmentName =
-    activeDepartment?.shortName ||
-    activeDepartment?.name ||
-    subcategoriesQuery.subcategories[0]?.department_name ||
-    "";
-  const incidentTypes = incidentTypesForDepartment(departmentName);
-  // The backend's subcategories of the department (e.g. "Campus Outage"), each
-  // with its own id; the bundled incident types are matched to them by name.
+  // The chosen subcategory row comes from the backend and supplies the parent
+  // category used for submission and the part-one recap.
   const selectedIncidentSubcategory = subcategoriesQuery.subcategories.find(
     (row) => String(row.id) === formData.subcategory
   )?.name;
-  const selectedIncidentType = incidentTypes.find((type) =>
-    selectedIncidentSubcategory
-      ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
-      : false
-  );
 
-  // The incident titles the backend offers under the chosen subcategory
-  // (`GET /incident-title-options/?subcategory=<id>`). API only: the fallback
-  // ids do not exist on the server. When it has none, the bundled title for the
-  // subcategory is offered instead.
+  // Incident titles are supplied by the backend for the selected subcategory.
   const incidentTitles = useIncidentTitleOptions(
     mode === "incident" ? formData.subcategory : undefined,
     { allowFallback: false }
   );
-  const titleChoices =
-    incidentTitles.titles.length > 0
-      ? incidentTitles.titles
-      : selectedIncidentType
-        ? [selectedIncidentType.title]
-        : [];
+  const titleChoices = incidentTitles.titles;
 
   const titlePlaceholder = copy.titlePlaceholder;
 
@@ -366,6 +363,15 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     if (pickingIncidentTitle) setOtherTitleChosen(false);
 
     setFormData((prev) => {
+      if (mode === "service" && name === "category") {
+        const oldServiceFiles = new Set(Object.values(serviceFieldFiles));
+        return {
+          ...prev,
+          category: value,
+          service_details: {},
+          attachments: prev.attachments.filter((file) => !oldServiceFiles.has(file)),
+        };
+      }
       // Choosing a subcategory also records the category it belongs to, which
       // is what the API needs alongside the subcategory id.
       if (name === "subcategory") {
@@ -384,6 +390,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       }
       return { ...prev, [name]: value };
     });
+
+    if (mode === "service" && name === "category") {
+      setServiceFieldFiles({});
+      setServiceFieldErrors({});
+    }
 
     if (mode === "incident" && name === "subcategory") {
       if (value !== formData.subcategory) setOtherTitleChosen(false);
@@ -443,13 +454,21 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
    */
   const handleDepartmentChange = (next: Department) => {
     setPickedDepartment(next);
+    const oldServiceFiles = new Set(Object.values(serviceFieldFiles));
     setOtherTitleChosen(false);
     setFormData((prev) => ({
       ...prev,
       ...(mode === "incident" ? { title: "" } : {}),
       subcategory: "",
       category: "",
+      ...(mode === "service" ? { service_details: {} } : {}),
+      attachments:
+        mode === "service"
+          ? prev.attachments.filter((file) => !oldServiceFiles.has(file))
+          : prev.attachments,
     }));
+    setServiceFieldFiles({});
+    setServiceFieldErrors({});
     setErrors((prev) => ({
       ...prev,
       ...(mode === "incident" ? { title: undefined } : {}),
@@ -468,6 +487,69 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   /** The answers still missing on one part, keyed by field name. */
   const collectErrors = (which: 1 | 2, data: IncidentFormData = formData) =>
     collectFieldErrors(which, data, mode);
+
+  const handleServiceFieldChange = (
+    key: string,
+    value: ServiceDetailValue | undefined
+  ) => {
+    setFormData((previous) => {
+      const serviceDetails = { ...(previous.service_details ?? {}) };
+      if (value === undefined) delete serviceDetails[key];
+      else serviceDetails[key] = value;
+      return { ...previous, service_details: serviceDetails };
+    });
+    setServiceFieldErrors((previous) => {
+      const next = { ...previous };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const handleServiceFieldFileChange = (key: string, file: File | null) => {
+    const previousFile = serviceFieldFiles[key];
+    setServiceFieldFiles((previous) => {
+      const next = { ...previous };
+      if (file) next[key] = file;
+      else delete next[key];
+      return next;
+    });
+    setFormData((previous) => {
+      const serviceDetails = { ...(previous.service_details ?? {}) };
+      if (file) serviceDetails[key] = file.name;
+      else delete serviceDetails[key];
+      const attachments = previous.attachments.filter(
+        (item) => item !== previousFile
+      );
+      if (file) attachments.push(file);
+      return { ...previous, service_details: serviceDetails, attachments };
+    });
+    setServiceFieldErrors((previous) => {
+      const next = { ...previous };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const handleAttachmentsChange = (attachments: File[]) => {
+    const remaining = new Set(attachments);
+    const removedFieldKeys = Object.entries(serviceFieldFiles)
+      .filter(([, file]) => !remaining.has(file))
+      .map(([key]) => key);
+    if (removedFieldKeys.length > 0) {
+      setServiceFieldFiles((previous) => {
+        const next = { ...previous };
+        for (const key of removedFieldKeys) delete next[key];
+        return next;
+      });
+      setFormData((previous) => {
+        const serviceDetails = { ...(previous.service_details ?? {}) };
+        for (const key of removedFieldKeys) delete serviceDetails[key];
+        return { ...previous, service_details: serviceDetails, attachments };
+      });
+      return;
+    }
+    setFormData((previous) => ({ ...previous, attachments }));
+  };
 
   /** Switches parts and reads the new one out; the caret lands on its first field. */
   const goToPart = (next: 1 | 2) => {
@@ -522,12 +604,32 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       return;
     }
 
+    const fieldErrors =
+      mode === "service"
+        ? collectServiceFieldErrors(
+            serviceFields,
+            formData.service_details ?? {}
+          )
+        : {};
+    setServiceFieldErrors(fieldErrors);
+    const firstServiceFieldError = serviceFields.find(
+      (field) => fieldErrors[field.key]
+    );
+    if (firstServiceFieldError) {
+      focusStaffField(`service-detail-${firstServiceFieldError.key}`);
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const result = await onSubmit?.(formData);
+      const submissionData = { ...formData };
+      if (mode === "incident") delete submissionData.service_details;
+      const result = await onSubmit?.(submissionData);
       setCreatedTicket(typeof result === "string" ? result : null);
       setSuccessOpen(true);
       setFormData(INITIAL_DATA);
+      setServiceFieldFiles({});
+      setServiceFieldErrors({});
       setOtherTitleChosen(false);
       setCharCount(0);
       setErrors({});
@@ -538,6 +640,28 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     }  catch (error) {
       const apiError = toApiError(error);
       const attachmentMessages = apiError.fields?.attachments;
+      const serviceDetailPayload: unknown =
+        apiError.fields?.service_details;
+      if (
+        serviceDetailPayload &&
+        typeof serviceDetailPayload === "object" &&
+        !Array.isArray(serviceDetailPayload)
+      ) {
+        const detailErrors = Object.fromEntries(
+          Object.entries(serviceDetailPayload).flatMap(([key, messages]) =>
+            Array.isArray(messages) && typeof messages[0] === "string"
+              ? [[key, messages[0]]]
+              : []
+          )
+        );
+        if (Object.keys(detailErrors).length > 0) {
+          setServiceFieldErrors(detailErrors);
+          setSubmitError(
+            "Please correct the service-specific fields and try again."
+          );
+          return;
+        }
+      }
 
       if (Array.isArray(attachmentMessages) && attachmentMessages.length > 0) {
         // Show the server's reason beside the upload box, where the user can
@@ -618,9 +742,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                       <option value="">
                         {subcategoriesQuery.isLoading || incidentTitles.isLoading
                           ? "Loading…"
-                          : formData.subcategory
-                            ? titlePlaceholder
-                            : "Select a subcategory first"}
+                          : !formData.subcategory
+                            ? "Select a subcategory first"
+                            : titleChoices.length
+                              ? titlePlaceholder
+                              : "No incident titles available"}
                       </option>
                       {titleChoices.map((text) => (
                         <option key={text} value={text}>
@@ -684,6 +810,27 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     {errors.title}
                   </p>
                 )}
+                {mode === "incident" && incidentTitles.isError && (
+                  <div className="form-load-error" role="alert">
+                    <p>{LOAD_ERROR_MESSAGE}</p>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => incidentTitles.refetch()}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {mode === "incident" &&
+                  incidentTitles.enabled &&
+                  !incidentTitles.isLoading &&
+                  !incidentTitles.isError &&
+                  titleChoices.length === 0 && (
+                    <p className="error-message" role="status">
+                      No incident titles are available for this subcategory right now.
+                    </p>
+                  )}
               </div>
 
     </>
@@ -835,7 +982,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     {...invalidProps({ errors, field: "category", idPrefix: "staff-e" })}
                   >
                     <option value="">
-                      {optionsLoading ? "Loading…" : copy.categoryPlaceholder}
+                      {optionsLoading
+                        ? "Loading…"
+                        : options.length
+                          ? copy.categoryPlaceholder
+                          : "No services available"}
                     </option>
                     {options.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -843,6 +994,25 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                       </option>
                     ))}
                   </SelectField>
+                  {servicesQuery.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => servicesQuery.refetch()}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {!servicesQuery.isLoading &&
+                    !servicesQuery.isError &&
+                    options.length === 0 && (
+                      <p className="error-message" role="status">
+                        No services are available for this team right now.
+                      </p>
+                    )}
                   {errors.category && (
                     <p className="error-message" id="staff-e-category">
                       {errors.category}
@@ -878,7 +1048,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     <option value="">
                       {subcategoriesQuery.isLoading
                         ? "Loading…"
-                        : copy.subcategoryPlaceholder}
+                        : subcategoriesQuery.subcategories.length
+                          ? copy.subcategoryPlaceholder
+                          : "No subcategories available"}
                     </option>
                     {subcategoriesQuery.subcategories.map((row) => (
                       <option key={row.id} value={String(row.id)}>
@@ -886,6 +1058,25 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                       </option>
                     ))}
                   </SelectField>
+                  {subcategoriesQuery.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => subcategoriesQuery.refetch()}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {!subcategoriesQuery.isLoading &&
+                    !subcategoriesQuery.isError &&
+                    subcategoriesQuery.subcategories.length === 0 && (
+                      <p className="error-message" role="status">
+                        No subcategories are available for this team right now.
+                      </p>
+                    )}
                   {errors.subcategory && (
                     <p className="error-message" id="staff-e-subcategory">
                       {errors.subcategory}
@@ -931,6 +1122,13 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     </button>
                   </div>
                 )}
+                {!campusesQuery.isLoading &&
+                  !campusesQuery.isError &&
+                  campusOptions.length === 0 && (
+                    <p className="error-message" role="status">
+                      No campuses are available right now.
+                    </p>
+                  )}
                 {errors.campus && (
                   <p className="error-message" id="staff-e-campus">
                     {errors.campus}
@@ -976,6 +1174,19 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     </p>
                   )}
                 </div>
+              )}
+
+              {mode === "service" && (
+                <ServiceFormFields
+                  key={selectedService?.id ?? "no-service"}
+                  fields={serviceFields}
+                  values={formData.service_details ?? {}}
+                  errors={serviceFieldErrors}
+                  attachments={formData.attachments}
+                  filesByField={serviceFieldFiles}
+                  onChange={handleServiceFieldChange}
+                  onFileChange={handleServiceFieldFileChange}
+                />
               )}
 
               {/* Location */}
@@ -1046,9 +1257,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
               <AttachmentUpload
                 files={formData.attachments}
-                onChange={(attachments) =>
-                  setFormData((prev) => ({ ...prev, attachments }))
-                }
+                onChange={handleAttachmentsChange}
                 serverError={attachmentError}
                 onDismissError={() => setAttachmentError(null)}
               />

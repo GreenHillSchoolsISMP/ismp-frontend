@@ -168,9 +168,10 @@ export interface PublicReportTicket {
  */
 export interface PublicTrackQuery {
   ticketNumber: string;
-  /** Name and phone given when reporting; named reports only. */
+  /** Name and contact detail given when reporting; named reports only. */
   name?: string;
   phone?: string;
+  email?: string;
   /** The code handed out instead of contact details. */
   trackingCode?: string;
 }
@@ -193,7 +194,7 @@ export async function trackPublicReport(
   // With a proof (the tracking code, or the phone number given when
   // reporting) the backend checks it and returns the ticket in one request.
   // Without one the plain lookup is used, which the backend may refuse.
-  const proof = query.trackingCode || query.phone || "";
+  const proof = query.trackingCode || query.phone || query.email || "";
   let tracked: TrackTicketDto;
   try {
     tracked = proof

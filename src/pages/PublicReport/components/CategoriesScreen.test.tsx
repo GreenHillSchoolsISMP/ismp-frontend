@@ -49,6 +49,9 @@ function mockCatalogue(overrides: Partial<DepartmentsResult> = {}) {
     isLoading: false,
     isError: false,
     refetch,
+    faqIsLoading: false,
+    faqIsError: false,
+    refetchFaqs: vi.fn(),
     ...overrides,
   });
   return { refetch };

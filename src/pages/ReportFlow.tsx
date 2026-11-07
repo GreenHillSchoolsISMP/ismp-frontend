@@ -86,6 +86,10 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
           : undefined,
         description: data.description,
         attachments: data.attachments,
+        ...(data.service_details &&
+        Object.keys(data.service_details).length > 0
+          ? { service_details: data.service_details }
+          : {}),
       });
 
       recordTicket({

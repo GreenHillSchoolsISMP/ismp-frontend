@@ -1,9 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../api/client";
-import {
-  FALLBACK_ATTACHMENT_RULES,
-  type AttachmentRules,
-} from "../utils/attachmentRules";
+import type { AttachmentRules } from "../utils/attachmentRules";
 
 export const attachmentRulesQueryKey = ["attachment-rules"] as const;
 
@@ -27,16 +24,22 @@ function isUsable(rules: AttachmentRules | undefined): rules is AttachmentRules 
  * The attachment types and limits the backend accepts
  * (`GET /api/v1/attachments/rules/`).
  *
- * Always returns usable rules: the bundled fallback answers while the request
- * is loading, if the server is waking up, or if the call fails, so the form
- * never waits on this call before letting people attach files.
+ * The upload UI waits for the server-owned limits rather than validating
+ * against bundled rules that may differ from what the API accepts.
  */
-export function useAttachmentRules(): AttachmentRules {
+export function useAttachmentRules() {
   const query = useQuery({
     queryKey: attachmentRulesQueryKey,
     queryFn: fetchAttachmentRules,
     staleTime: 60 * 60 * 1000,
   });
 
-  return isUsable(query.data) ? query.data : FALLBACK_ATTACHMENT_RULES;
+  return {
+    rules: isUsable(query.data) ? query.data : undefined,
+    isLoading: query.isLoading,
+    isError: query.isError || (query.isSuccess && !isUsable(query.data)),
+    refetch: () => {
+      void query.refetch();
+    },
+  };
 }

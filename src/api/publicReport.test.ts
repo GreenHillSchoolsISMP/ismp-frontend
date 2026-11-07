@@ -330,6 +330,21 @@ describe("trackPublicReport", () => {
     expect(found?.ticketNumber).toBe(TRACKED.ticket_number);
   });
 
+  it("sends an email address as the proof for a named report", async () => {
+    vi.mocked(verifyAndTrackTicket).mockResolvedValue(TRACKED);
+
+    await trackPublicReport({
+      ticketNumber: "INC-20261028-0016",
+      email: "mary@example.com",
+    });
+
+    expect(verifyAndTrackTicket).toHaveBeenCalledWith(
+      "INC-20261028-0016",
+      "mary@example.com"
+    );
+    expect(trackTicket).not.toHaveBeenCalled();
+  });
+
   it("sends the tracking code as the proof for an anonymous report", async () => {
     vi.mocked(verifyAndTrackTicket).mockResolvedValue(TRACKED);
 

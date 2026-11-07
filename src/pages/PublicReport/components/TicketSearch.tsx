@@ -14,6 +14,7 @@ import {
   type PublicTrackQuery,
 } from '../../../api/publicReport';
 import { FieldError, invalidProps } from '../../../components/ReportForm/parts/fieldState';
+import { toApiError } from '../../../api/client';
 import {
   TICKET_FORMAT_MESSAGE,
   TICKET_MISMATCH_MESSAGE,
@@ -34,7 +35,7 @@ import {
 import { ChoiceGroup, type ChoiceOption } from './ChoiceGroup';
 
 const MODE_OPTIONS: readonly ChoiceOption<IdentityMode>[] = [
-  { value: 'named', label: 'I gave my phone number' },
+  { value: 'named', label: 'I gave my phone number or email' },
   { value: 'anon', label: 'I stayed anonymous' },
 ];
 
@@ -59,11 +60,16 @@ interface TicketSearchProps {
   onStartAgain: () => void;
   /** The backend answered, but not with a report. */
   onAttemptFailed: () => void;
+  /** The backend's attempt limit has been reached. */
+  onAttemptLocked: () => void;
   onAttemptMatched: () => void;
   /** The pause is over, so searching is allowed again. */
   onUnlock: () => void;
   /** What to show once a ticket has been matched, handed the ticket and the identity. */
-  children: (ticket: PublicReportTicket, identity: TrackIdentity | null) => ReactNode;
+  children: (
+    ticket: PublicReportTicket,
+    identity: TrackIdentity | null
+  ) => ReactNode;
 }
 
 /**
@@ -83,17 +89,18 @@ export function TicketSearch({
   onVerified,
   onStartAgain,
   onAttemptFailed,
+  onAttemptLocked,
   onAttemptMatched,
   onUnlock,
   children,
 }: TicketSearchProps) {
   const ticketId = useId();
-  const phoneId = useId();
+  const proofId = useId();
   const codeId = useId();
   const [ticket, setTicket] = useState(() => normaliseTicket(initialTicket ?? ''));
   const [proof, setProof] = useState<IdentityDraft>(() => ({
     mode: identity?.mode ?? 'named',
-    phone: identity?.mode === 'named' ? identity.phone : '',
+    proof: identity?.mode === 'named' ? identity.proof : '',
     code: identity?.mode === 'anon' ? identity.code : '',
   }));
   const [errors, setErrors] = useState<FormErrors>({});
@@ -137,15 +144,27 @@ export function TicketSearch({
         onAttemptFailed();
         setResult(null);
         setMessage(TICKET_MISMATCH_MESSAGE);
-      } catch {
-        // Never reached the backend, so this is not an attempt at the report.
+      } catch (error) {
+        // A rate limit is a backend lockout, not another failed lookup.
         setResult(null);
-        setMessage(TRACK_FAILED_MESSAGE);
+        const status =
+          error &&
+          typeof error === 'object' &&
+          'status' in error &&
+          typeof error.status === 'number'
+            ? error.status
+            : toApiError(error).status;
+        if (status === 429) {
+          onAttemptLocked();
+          setMessage(null);
+        } else {
+          setMessage(TRACK_FAILED_MESSAGE);
+        }
       } finally {
         setSearching(false);
       }
     },
-    [connected, onAttemptFailed, onAttemptMatched, onVerified]
+    [connected, onAttemptFailed, onAttemptLocked, onAttemptMatched, onVerified]
   );
 
   // A report that was just sent (or opened from a link) comes with its own
@@ -181,8 +200,8 @@ export function TicketSearch({
     setErrors(found);
     const first = found.ticket
       ? ticketId
-      : found.phone
-        ? phoneId
+      : found.proof
+        ? proofId
         : found.code
           ? codeId
           : null;
@@ -248,28 +267,28 @@ export function TicketSearch({
 
             {proof.mode === 'named' ? (
               <div className="pr-field pr-grow">
-                <label htmlFor={phoneId} className="pr-label">
-                  Phone number
+                <label htmlFor={proofId} className="pr-label">
+                  Phone number or email
                 </label>
                 <div className="pr-inp">
                   <Phone className="pr-ico" aria-hidden="true" />
                   <input
                     className="pr-input"
-                    id={phoneId}
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    placeholder="The number you gave, e.g. 0772 123 456"
-                    value={proof.phone}
+                    id={proofId}
+                    name="proof"
+                    type="text"
+                    autoComplete="off"
+                    placeholder="The number or email you gave"
+                    value={proof.proof}
                     disabled={locked}
                     onChange={(event) => {
-                      setProof((current) => ({ ...current, phone: event.target.value }));
-                      if (errors.phone) setErrors((current) => ({ ...current, phone: undefined }));
+                      setProof((current) => ({ ...current, proof: event.target.value }));
+                      if (errors.proof) setErrors((current) => ({ ...current, proof: undefined }));
                     }}
-                    {...invalidProps({ errors, field: 'phone' })}
+                    {...invalidProps({ errors, field: 'proof' })}
                   />
                 </div>
-                <FieldError errors={errors} field="phone" />
+                <FieldError errors={errors} field="proof" />
               </div>
             ) : (
               <div className="pr-field pr-grow">
@@ -322,14 +341,14 @@ export function TicketSearch({
           <span>
             {identity.mode === 'anon'
               ? `Anonymous report, tracking code ${identity.code}`
-              : 'Checked with your phone number'}
+              : 'Checked with your contact details'}
           </span>
           <span aria-hidden="true">·</span>
           <button
             type="button"
             className="pr-linkbtn"
             onClick={() => {
-              setProof({ mode: 'named', phone: '', code: '' });
+              setProof({ mode: 'named', proof: '', code: '' });
               setResult(null);
               onStartAgain();
             }}
@@ -364,5 +383,5 @@ function lastProof(proof: IdentityDraft): TrackIdentity | null {
   if (proof.mode === 'anon') {
     return proof.code ? { mode: 'anon', code: proof.code } : null;
   }
-  return proof.phone ? { mode: 'named', phone: proof.phone } : null;
+  return proof.proof ? { mode: 'named', proof: proof.proof } : null;
 }

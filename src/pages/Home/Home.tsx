@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -15,11 +15,14 @@ import {
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { Modal } from '../../components/Modal';
-import { useDepartments, useHelpContent } from '../../hooks/useCatalogue';
+import {
+  useDepartments,
+  useHelpContent,
+  usePopularFaqs,
+} from '../../hooks/useCatalogue';
 import { trackTicket as trackTicketApi } from '../../api/ismp';
 import { toApiError } from '../../api/client';
 import type { TrackTicketDto } from '../../api/types';
-import type { Faq } from '../../data/departments';
 import { useTickets } from '../../context/AppDataContext';
 import './Home.css';
 
@@ -41,6 +44,12 @@ const Home: React.FC = () => {
   const navigate = useNavigate();
   const { departments } = useDepartments();
   const { tickets } = useTickets();
+  const {
+    faqs: popularFaqs,
+    isLoading: popularFaqsLoading,
+    isError: popularFaqsError,
+    refetch: refetchPopularFaqs,
+  } = usePopularFaqs();
 
   const [ticketNumber, setTicketNumber] = useState('');
   const [lookup, setLookup] = useState<LookupState>({ status: 'idle' });
@@ -53,20 +62,6 @@ const Home: React.FC = () => {
       : infoKey === 'service'
         ? 'request-service'
         : ''
-  );
-
-  // "Popular questions" are drawn from the department FAQs stored in the
-  // backend — the first question of each department that has FAQs.
-  const popularFaqs = useMemo<Array<Faq & { departmentName: string }>>(
-    () =>
-      departments
-        .flatMap((department) =>
-          department.faqs
-            .slice(0, 1)
-            .map((faq) => ({ ...faq, departmentName: department.name }))
-        )
-        .slice(0, POPULAR_FAQ_LIMIT),
-    [departments]
   );
 
   const handleTrack = async (event: React.FormEvent) => {
@@ -299,26 +294,52 @@ const Home: React.FC = () => {
       {/* --------------------------- Popular questions --------------------- */}
       <h2 className="popular-title">Popular questions</h2>
       <div className="popular-list">
-        {popularFaqs.map((faq, index) => {
-          const isOpen = openFaq === index;
-          return (
-            <div
-              key={`${faq.departmentName}-${faq.q}`}
-              className={`popular-item${isOpen ? ' is-open' : ''}`}
+        {popularFaqsLoading && (
+          <p className="track-feedback" role="status">
+            Loading popular questions…
+          </p>
+        )}
+        {popularFaqsError && (
+          <div className="track-feedback track-feedback--error" role="alert">
+            <p>Popular questions are unavailable right now.</p>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={refetchPopularFaqs}
             >
-              <button
-                type="button"
-                className="popular-question"
-                aria-expanded={isOpen}
-                onClick={() => setOpenFaq(isOpen ? null : index)}
+              Try again
+            </button>
+          </div>
+        )}
+        {!popularFaqsLoading &&
+          !popularFaqsError &&
+          popularFaqs.length === 0 && (
+            <p className="track-feedback" role="status">
+              No popular questions are available right now.
+            </p>
+          )}
+        {!popularFaqsLoading &&
+          !popularFaqsError &&
+          popularFaqs.slice(0, POPULAR_FAQ_LIMIT).map((faq, index) => {
+            const isOpen = openFaq === index;
+            return (
+              <div
+                key={faq.id}
+                className={`popular-item${isOpen ? ' is-open' : ''}`}
               >
-                <span>{faq.q}</span>
-                <ChevronDown size={18} aria-hidden="true" />
-              </button>
-              {isOpen && <p className="popular-answer">{faq.a}</p>}
-            </div>
-          );
-        })}
+                <button
+                  type="button"
+                  className="popular-question"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenFaq(isOpen ? null : index)}
+                >
+                  <span>{faq.question}</span>
+                  <ChevronDown size={18} aria-hidden="true" />
+                </button>
+                {isOpen && <p className="popular-answer">{faq.answer}</p>}
+              </div>
+            );
+          })}
       </div>
 
       {tickets.length > 0 && (
@@ -354,10 +375,22 @@ const Home: React.FC = () => {
             </ul>
           </div>
         )}
-        {infoQuery.isError && (
-          <p className="track-feedback track-feedback--error" role="alert">
-            Help content is unavailable right now.
+        {infoQuery.isLoading && (
+          <p className="track-feedback" role="status">
+            Loading help content…
           </p>
+        )}
+        {infoQuery.isError && (
+          <div className="track-feedback track-feedback--error" role="alert">
+            <p>Help content is unavailable right now.</p>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => void infoQuery.refetch()}
+            >
+              Try again
+            </button>
+          </div>
         )}
       </Modal>
     </div>

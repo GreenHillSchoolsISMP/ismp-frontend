@@ -31,6 +31,7 @@ function open(overrides: Partial<Parameters<typeof TrackScreen>[0]> = {}) {
     onHome: vi.fn(),
     onStartAgain: vi.fn(),
     onAttemptFailed: vi.fn(),
+    onAttemptLocked: vi.fn(),
     onAttemptMatched: vi.fn(),
     onUnlock: vi.fn(),
     ...overrides,
@@ -55,7 +56,7 @@ describe('Tracking form with the identity check connected', () => {
     open();
 
     expect(screen.getByLabelText('Ticket number')).toBeEnabled();
-    expect(screen.getByLabelText('Phone number')).toBeEnabled();
+    expect(screen.getByLabelText('Phone number or email')).toBeEnabled();
     expect(screen.queryByLabelText('Full name')).toBeNull();
     expect(screen.queryByRole('button', { name: /Confirm it/ })).toBeNull();
   });
@@ -67,7 +68,7 @@ describe('Tracking form with the identity check connected', () => {
 
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
     // Typed the way people write numbers: spaces and a leading zero.
-    await user.type(screen.getByLabelText('Phone number'), '0772 123 456');
+    await user.type(screen.getByLabelText('Phone number or email'), '0772 123 456');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
     expect(track).toHaveBeenCalledWith({
@@ -78,7 +79,26 @@ describe('Tracking form with the identity check connected', () => {
     // Remembered, so the next search in this visit is quicker.
     expect(props.onVerified).toHaveBeenCalledWith({
       mode: 'named',
-      phone: '+256772123456',
+      proof: '+256772123456',
+    });
+  });
+
+  it('sends an email proof with the ticket number', async () => {
+    const user = userEvent.setup();
+    track.mockResolvedValue(TICKET);
+    const props = open();
+
+    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
+    await user.type(screen.getByLabelText('Phone number or email'), 'mary@example.com');
+    await user.click(screen.getByRole('button', { name: /Track/ }));
+
+    expect(track).toHaveBeenCalledWith({
+      ticketNumber: 'INC-20261028-0016',
+      email: 'mary@example.com',
+    });
+    expect(props.onVerified).toHaveBeenCalledWith({
+      mode: 'named',
+      proof: 'mary@example.com',
     });
   });
 
@@ -88,7 +108,7 @@ describe('Tracking form with the identity check connected', () => {
     open();
 
     await user.type(screen.getByLabelText('Ticket number'), 'inc 20261028 0016');
-    await user.type(screen.getByLabelText('Phone number'), '+256772123456');
+    await user.type(screen.getByLabelText('Phone number or email'), '+256772123456');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
     expect(track).toHaveBeenCalledWith({
@@ -121,9 +141,9 @@ describe('Tracking form with the identity check connected', () => {
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
-    expect(screen.getByText(/Enter the phone number you gave/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Phone number')).toHaveFocus();
-    expect(screen.getByLabelText('Phone number')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(/Enter the phone number or email you gave/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Phone number or email')).toHaveFocus();
+    expect(screen.getByLabelText('Phone number or email')).toHaveAttribute('aria-invalid', 'true');
     expect(track).not.toHaveBeenCalled();
   });
 
@@ -132,7 +152,7 @@ describe('Tracking form with the identity check connected', () => {
     open();
 
     await user.type(screen.getByLabelText('Ticket number'), 'nope');
-    await user.type(screen.getByLabelText('Phone number'), '0772 123 456');
+    await user.type(screen.getByLabelText('Phone number or email'), '0772 123 456');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
     expect(screen.getByText(TICKET_FORMAT_MESSAGE)).toBeInTheDocument();
@@ -156,10 +176,10 @@ describe('Tracking form with the identity check connected', () => {
   it('fills in what was proved earlier this visit', async () => {
     const user = userEvent.setup();
     track.mockResolvedValue(TICKET);
-    open({ identity: { mode: 'named', phone: '+256772123456' } });
+    open({ identity: { mode: 'named', proof: '+256772123456' } });
 
-    expect(screen.getByLabelText('Phone number')).toHaveValue('+256772123456');
-    expect(screen.getByText('Checked with your phone number')).toBeInTheDocument();
+    expect(screen.getByLabelText('Phone number or email')).toHaveValue('+256772123456');
+    expect(screen.getByText('Checked with your contact details')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
     await user.click(screen.getByRole('button', { name: /Track/ }));
@@ -172,19 +192,19 @@ describe('Tracking form with the identity check connected', () => {
 
   it('forgets the proof on "Not you? Start again"', async () => {
     const user = userEvent.setup();
-    const props = open({ identity: { mode: 'named', phone: '+256772123456' } });
+    const props = open({ identity: { mode: 'named', proof: '+256772123456' } });
 
     await user.click(screen.getByRole('button', { name: 'Not you? Start again' }));
 
     expect(props.onStartAgain).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText('Phone number')).toHaveValue('');
+    expect(screen.getByLabelText('Phone number or email')).toHaveValue('');
   });
 
   it('waits in the form for the proof when a ticket arrives without one', async () => {
     open({ initialTicket: 'INC-20261028-0016' });
 
     expect(screen.getByLabelText('Ticket number')).toHaveValue('INC-20261028-0016');
-    expect(screen.getByLabelText('Phone number')).toHaveValue('');
+    expect(screen.getByLabelText('Phone number or email')).toHaveValue('');
     await waitFor(() => expect(track).not.toHaveBeenCalled());
   });
 
@@ -192,7 +212,7 @@ describe('Tracking form with the identity check connected', () => {
     track.mockResolvedValue(TICKET);
     open({
       initialTicket: 'INC-20261028-0016',
-      identity: { mode: 'named', phone: '+256772123456', name: 'Mary Nakimuli' },
+      identity: { mode: 'named', proof: '+256772123456', name: 'Mary Nakimuli' },
     });
 
     expect(await screen.findByText('INC-20261028-0016')).toBeInTheDocument();
@@ -209,7 +229,7 @@ describe('Tracking form with the identity check connected', () => {
     open({ attemptsLeft: 2 });
 
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-9999');
-    await user.type(screen.getByLabelText('Phone number'), '0772 123 456');
+    await user.type(screen.getByLabelText('Phone number or email'), '0772 123 456');
     await user.click(screen.getByRole('button', { name: /Track/ }));
 
     expect(await screen.findByText(/2 tries left/)).toBeInTheDocument();
@@ -217,10 +237,10 @@ describe('Tracking form with the identity check connected', () => {
   });
 
   it('keeps the "Checked with" line away while the check is not connected', () => {
-    open({ connected: false, identity: { mode: 'named', phone: '+256772123456' } });
+    open({ connected: false, identity: { mode: 'named', proof: '+256772123456' } });
 
     expect(screen.queryByText(/Checked with/)).toBeNull();
-    expect(screen.queryByLabelText('Phone number')).toBeNull();
+    expect(screen.queryByLabelText('Phone number or email')).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Not you? Start again' })
     ).toBeNull();

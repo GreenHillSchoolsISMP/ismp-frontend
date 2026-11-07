@@ -15,6 +15,10 @@ export interface IncidentFormData {
   required_by: string;
   description: string;
   attachments: File[];
+  service_details?: Record<
+    string,
+    string | number | boolean | (string | number | boolean)[] | null
+  >;
 }
 
 export interface IncidentFormErrors {

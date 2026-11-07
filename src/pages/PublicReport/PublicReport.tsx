@@ -145,6 +145,7 @@ export default function PublicReport() {
                 setTicketToTrack(null);
               }}
               onAttemptFailed={track.recordFailure}
+              onAttemptLocked={track.lock}
               onAttemptMatched={track.recordSuccess}
               onUnlock={track.unlock}
             />

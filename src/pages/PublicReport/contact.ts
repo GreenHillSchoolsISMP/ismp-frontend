@@ -49,6 +49,10 @@ export function hasTwoNames(value: string): boolean {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+export function isValidEmail(value: string): boolean {
+  return EMAIL.test(value.trim());
+}
+
 /** The longest role the backend will take. */
 export const ROLE_MAX_LENGTH = 50;
 
@@ -68,7 +72,7 @@ export function validateContact(contact: ContactDraft): ContactErrors {
   if (!normalisePhone(contact.phone)) {
     found.phone = 'Enter a Ugandan phone number, e.g. 0772 123 456.';
   }
-  if (contact.email.trim() && !EMAIL.test(contact.email.trim())) {
+  if (contact.email.trim() && !isValidEmail(contact.email)) {
     found.email = 'Check the email address.';
   }
   if (!contact.role) {

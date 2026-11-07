@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicReportTicket } from '../../api/publicReport';
+import type { VerifiedPublicReportTicket } from '../../api/publicTracking';
 import type { Ticket } from '../../context/AppDataContext';
 import {
   fromPublicTrack,
@@ -95,6 +96,43 @@ describe('fromPublicTrack', () => {
     expect(view.priority).toBeUndefined();
     expect(view.description).toBeUndefined();
     expect(view.location).toBeUndefined();
+  });
+
+  it('maps verified public stage dates and the safe update timeline', () => {
+    const ticket: VerifiedPublicReportTicket = {
+      ...PUBLIC_TICKET,
+      stageDates: {
+        open: '2026-10-01T09:00:00Z',
+        in_progress: '2026-10-02T09:00:00Z',
+        pending: null,
+        pending_parts: null,
+        resolved: null,
+        closed: null,
+      },
+      updates: [
+        { label: 'Accepted by the technician', at: '2026-10-02T09:00:00Z' },
+        { label: 'Received', at: '2026-10-01T09:00:00Z' },
+      ],
+    };
+
+    const view = fromPublicTrack(ticket);
+
+    expect(view.stageDates).toEqual({
+      Reported: '2026-10-01T09:00:00Z',
+      'In progress': '2026-10-02T09:00:00Z',
+    });
+    expect(view.updates).toEqual([
+      {
+        id: 'public-0',
+        message: 'Accepted by the technician',
+        at: '2026-10-02T09:00:00Z',
+      },
+      {
+        id: 'public-1',
+        message: 'Received',
+        at: '2026-10-01T09:00:00Z',
+      },
+    ]);
   });
 
   it('ignores staff-only fields even when the response carries them', () => {

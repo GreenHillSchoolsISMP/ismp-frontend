@@ -56,10 +56,6 @@ import { FieldError, invalidProps } from './parts/fieldState';
 import { ProgressBar } from './parts/ProgressBar';
 import { moveDelay } from './partMove';
 import { progressFor, type ProgressField } from './progress';
-import {
-  incidentTypesForDepartment,
-  sameIncidentSubcategory,
-} from './incidentTypes';
 import { UNGROUPED_SUBCATEGORIES } from './subcategoryGroups';
 import {
   OTHER_INCIDENT_TITLE,
@@ -170,32 +166,11 @@ export function ReportFormPublic({
   );
   const allFilled = filled === total;
 
-  const incidentTypes = incidentTypesForDepartment(
-    activeDepartment.shortName || activeDepartment.name
-  );
-  // The backend's subcategories of the department (e.g. "Campus Outage"), each
-  // with its own id; the bundled incident types are matched to them by name.
-  const selectedIncidentSubcategory = subcategories.subcategories.find(
-    (row) => String(row.id) === draft.subcategory
-  )?.name;
-  const selectedIncidentType = incidentTypes.find((type) =>
-    selectedIncidentSubcategory
-      ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
-      : false
-  );
-
-  // The incident titles the backend offers under the chosen subcategory. API
-  // only: fallback ids are not server ids. When it has none, the bundled title
-  // for the subcategory is offered instead.
+  // Public incident titles and identifiers come only from the backend.
   const incidentTitles = useIncidentTitleOptions(draft.subcategory, {
     allowFallback: false,
   });
-  const titleChoices =
-    incidentTitles.titles.length > 0
-      ? incidentTitles.titles
-      : selectedIncidentType
-        ? [selectedIncidentType.title]
-        : [];
+  const titleChoices = incidentTitles.titles;
 
   const label = (
     options: readonly { value: string; label: string }[],
@@ -237,7 +212,7 @@ export function ReportFormPublic({
   /** The part 1 answers, read back on part 2 the way the staff form does. */
   const partOneRecap = [
     draft.title.trim(),
-    selectedIncidentSubcategory ?? '',
+    chosenSubcategory?.name ?? '',
     label(campuses.options, draft.campus),
   ]
     .filter(Boolean)
@@ -777,7 +752,9 @@ export function ReportFormPublic({
                     <option value="">
                       {subcategories.isLoading
                         ? 'Loading…'
-                        : 'Select the closest subcategory'}
+                        : subcategories.subcategories.length
+                          ? 'Select the closest subcategory'
+                          : 'No subcategories available'}
                     </option>
                     {subcategories.subcategories.map((row) => (
                       <option key={row.id} value={String(row.id)}>
@@ -785,6 +762,25 @@ export function ReportFormPublic({
                       </option>
                     ))}
                   </SelectField>
+                  {subcategories.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="pr-back"
+                        onClick={subcategories.refetch}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {!subcategories.isLoading &&
+                    !subcategories.isError &&
+                    subcategories.subcategories.length === 0 && (
+                      <p className="error-message" role="status">
+                        No subcategories are available for this team right now.
+                      </p>
+                    )}
                   <FieldError errors={errors} field="subcategory" />
                 </div>
 
@@ -821,6 +817,13 @@ export function ReportFormPublic({
                       </button>
                     </div>
                   )}
+                  {!campuses.isLoading &&
+                    !campuses.isError &&
+                    campuses.options.length === 0 && (
+                      <p className="error-message" role="status">
+                        No campuses are available right now.
+                      </p>
+                    )}
                   <FieldError errors={errors} field="campus" />
                 </div>
 
@@ -837,9 +840,11 @@ export function ReportFormPublic({
                     <option value="">
                       {subcategories.isLoading || incidentTitles.isLoading
                         ? 'Loading…'
-                        : draft.subcategory
-                          ? 'Select an incident title'
-                          : 'Select a subcategory first'}
+                        : !draft.subcategory
+                          ? 'Select a subcategory first'
+                          : titleChoices.length
+                            ? 'Select an incident title'
+                            : 'No incident titles available'}
                     </option>
                     {titleChoices.map((text) => (
                       <option key={text} value={text}>
@@ -852,6 +857,26 @@ export function ReportFormPublic({
                       </option>
                     )}
                   </SelectField>
+                  {incidentTitles.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="pr-back"
+                        onClick={incidentTitles.refetch}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {incidentTitles.enabled &&
+                    !incidentTitles.isLoading &&
+                    !incidentTitles.isError &&
+                    titleChoices.length === 0 && (
+                      <p className="error-message" role="status">
+                        No incident titles are available for this subcategory right now.
+                      </p>
+                    )}
                   {otherTitleChosen && (
                     <input
                       className="pr-input"

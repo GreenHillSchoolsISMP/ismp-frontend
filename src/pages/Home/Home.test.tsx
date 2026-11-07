@@ -1,9 +1,11 @@
 // import React from 'react';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
 import { installApiMock } from '../../test/apiMock';
+import { apiClient } from '../../api/client';
+import { queryClient } from '../../api/queryClient';
 import Home from './Home';
 
 function renderHome() {
@@ -18,12 +20,14 @@ function renderHome() {
 
 describe('Home Component', () => {
   beforeEach(() => {
+    queryClient.clear();
     installApiMock();
   });
 
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    queryClient.clear();
     window.localStorage.clear();
   });
 
@@ -68,9 +72,74 @@ describe('Home Component', () => {
   it('renders the FAQs section', async () => {
     renderHome();
     expect(screen.getByText('FAQs')).toBeInTheDocument();
-    // The popular FAQs come from GET /api/v1/faqs/
+    // The popular FAQs come from GET /api/v1/faqs/popular/
     expect(
-      await screen.findByText('How do I request ICT support?')
+      await screen.findByText('How do I report an incident?')
+    ).toBeInTheDocument();
+  });
+
+  it('shows an explicit empty state when no popular FAQs are returned', async () => {
+    vi.restoreAllMocks();
+    installApiMock({ popularFaqs: [] });
+    renderHome();
+
+    expect(
+      await screen.findByText('No popular questions are available right now.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('How do I report an incident?')).toBeNull();
+  });
+
+  it('offers retry when the popular FAQ endpoint fails', async () => {
+    vi.restoreAllMocks();
+    installApiMock({ failWith: { '/faqs/popular/': 403 } });
+    renderHome();
+
+    expect(
+      await screen.findByText('Popular questions are unavailable right now.')
+    ).toBeInTheDocument();
+    const callsBeforeRetry = vi.mocked(apiClient.get).mock.calls.filter(
+      ([url]) => url === '/faqs/popular/'
+    ).length;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('Popular questions are unavailable right now.');
+    expect(
+      vi.mocked(apiClient.get).mock.calls.filter(
+        ([url]) => url === '/faqs/popular/'
+      ).length
+    ).toBeGreaterThan(callsBeforeRetry);
+  });
+
+  it('shows a help error and retry from the Learn more modal', async () => {
+    vi.restoreAllMocks();
+    installApiMock({ failWith: { '/help/report-incident/': 403 } });
+    renderHome();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Learn more/i })[0]);
+    expect(
+      await screen.findByText('Help content is unavailable right now.')
+    ).toBeInTheDocument();
+    const callsBeforeRetry = vi.mocked(apiClient.get).mock.calls.filter(
+      ([url]) => url === '/help/report-incident/'
+    ).length;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() =>
+      expect(
+        vi.mocked(apiClient.get).mock.calls.filter(
+          ([url]) => url === '/help/report-incident/'
+        ).length
+      ).toBeGreaterThan(callsBeforeRetry)
+    );
+  });
+
+  it('displays the help content returned by the backend', async () => {
+    renderHome();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Learn more/i })[0]);
+    expect(
+      await screen.findByText('Report an Incident')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Use this option to report a problem that needs attention.')
     ).toBeInTheDocument();
   });
 

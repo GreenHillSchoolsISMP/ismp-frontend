@@ -13,7 +13,6 @@ import { TrackScreen } from './TrackScreen';
 vi.mock('../../../api/publicReport', () => ({
   trackPublicReport: vi.fn(),
 }));
-
 const track = vi.mocked(trackPublicReport);
 
 const TICKET = {
@@ -36,6 +35,7 @@ function open(overrides: Partial<Parameters<typeof TrackScreen>[0]> = {}) {
     onHome: vi.fn(),
     onStartAgain: vi.fn(),
     onAttemptFailed: vi.fn(),
+    onAttemptLocked: vi.fn(),
     onAttemptMatched: vi.fn(),
     onUnlock: vi.fn(),
     ...overrides,
