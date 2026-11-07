@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { submitPublicIncident, trackTicket } from "./ismp";
+import { submitPublicIncident, trackTicket, verifyAndTrackTicket } from "./ismp";
 import type { IncidentDto, TrackTicketDto } from "./types";
 import {
   failureMessage,
@@ -12,6 +12,7 @@ import {
 vi.mock("./ismp", () => ({
   submitPublicIncident: vi.fn(),
   trackTicket: vi.fn(),
+  verifyAndTrackTicket: vi.fn(),
 }));
 
 const NAMED: PublicReportFields = {
@@ -87,6 +88,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.mocked(submitPublicIncident).mockReset();
   vi.mocked(trackTicket).mockReset();
+  vi.mocked(verifyAndTrackTicket).mockReset();
   vi.unstubAllEnvs();
 });
 
@@ -173,7 +175,16 @@ describe("submitPublicReport", () => {
       trackingCode: null,
       departmentName: "Security",
       anonymous: false,
+      emailSent: false,
     });
+  });
+
+  it("passes on the email_sent flag only when it is true", async () => {
+    vi.mocked(submitPublicIncident).mockResolvedValue({ ...CREATED, email_sent: true } as never);
+
+    const receipt = await submitPublicReport(NAMED);
+
+    expect(receipt.emailSent).toBe(true);
   });
 
   it("passes on the tracking code once the backend mints one", async () => {
@@ -211,6 +222,19 @@ describe("submitPublicReport", () => {
     await expect(submitPublicReport(NAMED)).rejects.toMatchObject({
       message: "Could not reach the server.",
     });
+  });
+
+  it("rounds a GPS reading to five decimals so the backend accepts it", async () => {
+    incidentCreated();
+
+    await submitPublicReport({
+      ...NAMED,
+      latitude: 0.34544123456789,
+      longitude: 32.63549987654321,
+    });
+
+    expect(sent().latitude).toBe(0.34544);
+    expect(sent().longitude).toBe(32.6355);
   });
 
   it("sends a GPS reading only when both numbers are known", async () => {
@@ -284,17 +308,60 @@ describe("trackPublicReport", () => {
     expect(ticket).not.toHaveProperty("sla");
   });
 
-  it("sends only the ticket number until the backend can check the details", async () => {
+  it("uses the plain lookup when there is no proof to check", async () => {
     vi.mocked(trackTicket).mockResolvedValue(TRACKED);
 
-    await trackPublicReport({
+    await trackPublicReport({ ticketNumber: "INC-20261028-0016" });
+
+    expect(verifyAndTrackTicket).not.toHaveBeenCalled();
+    expect(trackTicket).toHaveBeenCalledWith("INC-20261028-0016");
+  });
+
+  it("sends the phone number as the proof and reads the ticket from the answer", async () => {
+    vi.mocked(verifyAndTrackTicket).mockResolvedValue(TRACKED);
+
+    const found = await trackPublicReport({
       ticketNumber: "INC-20261028-0016",
-      name: "Mary Nakimuli",
       phone: "+256772123456",
     });
 
-    expect(trackTicket).toHaveBeenCalledTimes(1);
-    expect(trackTicket).toHaveBeenCalledWith("INC-20261028-0016");
+    expect(verifyAndTrackTicket).toHaveBeenCalledWith("INC-20261028-0016", "+256772123456");
+    expect(trackTicket).not.toHaveBeenCalled();
+    expect(found?.ticketNumber).toBe(TRACKED.ticket_number);
+  });
+
+  it("sends an email address as the proof for a named report", async () => {
+    vi.mocked(verifyAndTrackTicket).mockResolvedValue(TRACKED);
+
+    await trackPublicReport({
+      ticketNumber: "INC-20261028-0016",
+      email: "mary@example.com",
+    });
+
+    expect(verifyAndTrackTicket).toHaveBeenCalledWith(
+      "INC-20261028-0016",
+      "mary@example.com"
+    );
+    expect(trackTicket).not.toHaveBeenCalled();
+  });
+
+  it("sends the tracking code as the proof for an anonymous report", async () => {
+    vi.mocked(verifyAndTrackTicket).mockResolvedValue(TRACKED);
+
+    await trackPublicReport({ ticketNumber: "INC-20261028-0016", trackingCode: "K7M2-9QXA" });
+
+    expect(verifyAndTrackTicket).toHaveBeenCalledWith("INC-20261028-0016", "K7M2-9QXA");
+  });
+
+  it("says nothing matched when the proof is refused", async () => {
+    vi.mocked(verifyAndTrackTicket).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 403, data: {} },
+    });
+
+    await expect(
+      trackPublicReport({ ticketNumber: "INC-20261028-0016", trackingCode: "ZZZZ-ZZZZ" })
+    ).resolves.toBeNull();
   });
 
   it("says nothing matched when the ticket is not known", async () => {
@@ -364,5 +431,19 @@ describe("submitFailure", () => {
       "review"
     );
     expect(submitFailure(null).target).toBe("review");
+  });
+});
+describe("a timed-out send", () => {
+  it("says the server took too long, not that it could not be reached", async () => {
+    vi.mocked(submitPublicIncident).mockRejectedValue({
+      isAxiosError: true,
+      code: "ECONNABORTED",
+      message: "timeout of 120000ms exceeded",
+    });
+
+    await expect(submitPublicReport(NAMED)).rejects.toMatchObject({
+      offline: true,
+      message: expect.stringContaining("took too long"),
+    });
   });
 });

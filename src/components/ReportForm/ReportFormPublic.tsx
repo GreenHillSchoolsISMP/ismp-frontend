@@ -57,6 +57,10 @@ import { ProgressBar } from './parts/ProgressBar';
 import { moveDelay } from './partMove';
 import { progressFor, type ProgressField } from './progress';
 import { UNGROUPED_SUBCATEGORIES } from './subcategoryGroups';
+import {
+  OTHER_INCIDENT_TITLE,
+  OTHER_INCIDENT_TITLE_LABEL,
+} from './incidentTitles';
 import { collectErrors, shortFieldMessage } from './validation';
 
 export interface ReportFormPublicProps {
@@ -103,6 +107,8 @@ export function ReportFormPublic({
 }: ReportFormPublicProps) {
   const calmMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
+  /** True while "Others" is chosen and the person types the title themselves. */
+  const [otherTitleChosen, setOtherTitleChosen] = useState(false);
   /** A team picked from the chip; it wins over the one the page opened with. */
   const [pickedDepartment, setPickedDepartment] = useState<Department | null>(
     null
@@ -299,6 +305,7 @@ export function ReportFormPublic({
 
   const chooseIncidentSubcategory = useCallback(
     (subcategoryId: string) => {
+      setOtherTitleChosen(false);
       setDraft((current) => ({
         ...current,
         // The incident titles belong to the subcategory, so a new one clears it.
@@ -321,10 +328,34 @@ export function ReportFormPublic({
 
   const chooseIncidentTitle = useCallback(
     (value: string) => {
+      if (value === OTHER_INCIDENT_TITLE) {
+        setOtherTitleChosen(true);
+        setDraft((current) => ({ ...current, title: '' }));
+        setConfirmedFields((current) => {
+          if (!current.has('title')) return current;
+          const next = new Set(current);
+          next.delete('title');
+          return next;
+        });
+        clearError('title');
+        return;
+      }
+      setOtherTitleChosen(false);
       setDraft((current) => ({ ...current, title: value }));
       confirmField('title');
       clearError('title');
       scheduleMove('dropdown');
+    },
+    [scheduleMove]
+  );
+
+  /** The title typed under "Others"; it is the title the form sends. */
+  const updateOtherIncidentTitle = useCallback(
+    (value: string) => {
+      setDraft((current) => ({ ...current, title: value }));
+      if (value.trim()) confirmField('title');
+      clearError('title');
+      scheduleMove('typing');
     },
     [scheduleMove]
   );
@@ -335,6 +366,7 @@ export function ReportFormPublic({
    */
   const changeDepartment = (next: Department) => {
     setPickedDepartment(next);
+    setOtherTitleChosen(false);
     setDraft((current) => ({
       ...current,
       title: '',
@@ -600,6 +632,7 @@ export function ReportFormPublic({
   const finishReport = () => {
     setReceipt(null);
     setDraft(EMPTY_REPORT_DRAFT);
+    setOtherTitleChosen(false);
     setPickedDepartment(null);
     setErrors({});
     setFiles([]);
@@ -798,7 +831,9 @@ export function ReportFormPublic({
                   <label htmlFor="pr-f-title">Incident Title</label>
                   <SelectField
                     id="pr-f-title"
-                    value={draft.title}
+                    value={
+                      otherTitleChosen ? OTHER_INCIDENT_TITLE : draft.title
+                    }
                     onChange={(event) => chooseIncidentTitle(event.target.value)}
                     {...invalidProps({ errors, field: 'title' })}
                   >
@@ -816,6 +851,11 @@ export function ReportFormPublic({
                         {text}
                       </option>
                     ))}
+                    {draft.subcategory && (
+                      <option value={OTHER_INCIDENT_TITLE}>
+                        {OTHER_INCIDENT_TITLE_LABEL}
+                      </option>
+                    )}
                   </SelectField>
                   {incidentTitles.isError && (
                     <div className="form-load-error" role="alert">
@@ -837,6 +877,20 @@ export function ReportFormPublic({
                         No incident titles are available for this subcategory right now.
                       </p>
                     )}
+                  {otherTitleChosen && (
+                    <input
+                      className="pr-input"
+                      id="pr-f-title-other"
+                      type="text"
+                      placeholder="Type the incident title"
+                      value={draft.title}
+                      onChange={(event) =>
+                        updateOtherIncidentTitle(event.target.value)
+                      }
+                      aria-label="Your incident title"
+                      {...invalidProps({ errors, field: 'title' })}
+                    />
+                  )}
                   <FieldError errors={errors} field="title" />
                 </div>
               </div>
@@ -945,6 +999,7 @@ export function ReportFormPublic({
         <ReportSentModal
           receipt={receipt}
           departmentName={department.name}
+          email={receipt.anonymous ? undefined : contact.email}
           onDone={finishReport}
           onTrack={
             onTrack

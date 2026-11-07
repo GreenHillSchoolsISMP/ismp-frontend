@@ -47,6 +47,10 @@ import { invalidProps } from "./parts/fieldState";
 import { moveDelay } from "./partMove";
 import { progressFor, type ProgressField } from "./progress";
 import {
+  OTHER_INCIDENT_TITLE,
+  OTHER_INCIDENT_TITLE_LABEL,
+} from "./incidentTitles";
+import {
   collectErrors as collectFieldErrors,
   firstErrorOn,
   shortFieldMessage,
@@ -207,6 +211,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   );
 
   const [formData, setFormData] = useState<IncidentFormData>(INITIAL_DATA);
+  /** True while "Others" is chosen and the person types the title themselves. */
+  const [otherTitleChosen, setOtherTitleChosen] = useState(false);
   const [errors, setErrors] = useState<IncidentFormErrors>({});
   const [charCount, setCharCount] = useState(0);
   const [createdTicket, setCreatedTicket] = useState<string | null>(null);
@@ -331,6 +337,30 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
+    const pickingIncidentTitle =
+      mode === "incident" &&
+      name === "title" &&
+      e.target instanceof HTMLSelectElement;
+
+    // "Others" opens the free-text field instead of answering the title; the
+    // title counts once something is typed there.
+    if (pickingIncidentTitle && value === OTHER_INCIDENT_TITLE) {
+      setOtherTitleChosen(true);
+      setFormData((prev) => ({ ...prev, title: "" }));
+      setConfirmedFields((prev) => {
+        if (!prev.has("title")) return prev;
+        const next = new Set(prev);
+        next.delete("title");
+        return next;
+      });
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.title;
+        return next;
+      });
+      return;
+    }
+    if (pickingIncidentTitle) setOtherTitleChosen(false);
 
     setFormData((prev) => {
       if (mode === "service" && name === "category") {
@@ -367,6 +397,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     }
 
     if (mode === "incident" && name === "subcategory") {
+      if (value !== formData.subcategory) setOtherTitleChosen(false);
       setConfirmedFields((prev) => {
         if (!prev.has("title")) return prev;
         const next = new Set(prev);
@@ -424,6 +455,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const handleDepartmentChange = (next: Department) => {
     setPickedDepartment(next);
     const oldServiceFiles = new Set(Object.values(serviceFieldFiles));
+    setOtherTitleChosen(false);
     setFormData((prev) => ({
       ...prev,
       ...(mode === "incident" ? { title: "" } : {}),
@@ -598,6 +630,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setFormData(INITIAL_DATA);
       setServiceFieldFiles({});
       setServiceFieldErrors({});
+      setOtherTitleChosen(false);
       setCharCount(0);
       setErrors({});
       setAttachmentError(null);
@@ -691,33 +724,66 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   {copy.titleLabel} <span className="required-asterisk">*</span>
                 </label>
                 {mode === "incident" ? (
-                  <SelectField
-                    id="title"
-                    name="title"
-                    icon={<Layers size={16} />}
-                    value={formData.title}
-                    onChange={handleChange}
-                    {...invalidProps({
-                      errors,
-                      field: "title",
-                      idPrefix: "staff-e",
-                    })}
-                  >
-                    <option value="">
-                      {subcategoriesQuery.isLoading || incidentTitles.isLoading
-                        ? "Loading…"
-                        : !formData.subcategory
-                          ? "Select a subcategory first"
-                          : titleChoices.length
-                            ? titlePlaceholder
-                            : "No incident titles available"}
-                    </option>
-                    {titleChoices.map((text) => (
-                      <option key={text} value={text}>
-                        {text}
+                  <>
+                    <SelectField
+                      id="title"
+                      name="title"
+                      icon={<Layers size={16} />}
+                      value={
+                        otherTitleChosen ? OTHER_INCIDENT_TITLE : formData.title
+                      }
+                      onChange={handleChange}
+                      {...invalidProps({
+                        errors,
+                        field: "title",
+                        idPrefix: "staff-e",
+                      })}
+                    >
+                      <option value="">
+                        {subcategoriesQuery.isLoading || incidentTitles.isLoading
+                          ? "Loading…"
+                          : !formData.subcategory
+                            ? "Select a subcategory first"
+                            : titleChoices.length
+                              ? titlePlaceholder
+                              : "No incident titles available"}
                       </option>
-                    ))}
-                  </SelectField>
+                      {titleChoices.map((text) => (
+                        <option key={text} value={text}>
+                          {text}
+                        </option>
+                      ))}
+                      {formData.subcategory && (
+                        <option value={OTHER_INCIDENT_TITLE}>
+                          {OTHER_INCIDENT_TITLE_LABEL}
+                        </option>
+                      )}
+                    </SelectField>
+                    {otherTitleChosen && (
+                      <div className="input-wrapper">
+                        <span className="input-icon">
+                          <FileText size={18} />
+                        </span>
+                        <input
+                          id="title-other"
+                          name="title"
+                          type="text"
+                          value={formData.title}
+                          onChange={handleChange}
+                          placeholder="Type the incident title"
+                          aria-label="Your incident title"
+                          className={`form-input ${
+                            errors.title ? "has-error" : ""
+                          }`}
+                          {...invalidProps({
+                            errors,
+                            field: "title",
+                            idPrefix: "staff-e",
+                          })}
+                        />
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <div className="input-wrapper">
                     <span className="input-icon">

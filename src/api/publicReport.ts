@@ -1,5 +1,5 @@
 import { toApiError } from "./client";
-import { submitPublicIncident, trackTicket } from "./ismp";
+import { submitPublicIncident, trackTicket, verifyAndTrackTicket } from "./ismp";
 import type { IncidentDto, IncidentSubmission, TrackTicketDto } from "./types";
 
 /**
@@ -49,6 +49,8 @@ export interface PublicReportReceipt {
   departmentName: string | null;
   /** Anonymous reports can only be followed up with the ticket number. */
   anonymous: boolean;
+  /** True only when the backend says it emailed the confirmation. */
+  emailSent?: boolean;
 }
 
 /**
@@ -56,7 +58,10 @@ export interface PublicReportReceipt {
  * returning a tracking code, so it is read here rather than widening the
  * shared incident type for a field no other screen shows.
  */
-type IncidentWithTrackingCode = IncidentDto & { tracking_code?: string | null };
+type IncidentWithTrackingCode = IncidentDto & {
+  tracking_code?: string | null;
+  email_sent?: boolean;
+};
 
 /**
  * The report as the team reads it: exactly what the person typed. Who they are
@@ -75,6 +80,11 @@ function publicDescription(fields: PublicReportFields): string {
 function readTrackingCode(created: IncidentWithTrackingCode): string | null {
   const code = created.tracking_code;
   return typeof code === "string" && code.trim() ? code.trim() : null;
+}
+
+/** A coordinate to five decimals, the precision the page already shows. */
+function roundCoordinate(value: number): number {
+  return Number(value.toFixed(5));
 }
 
 /**
@@ -109,8 +119,10 @@ export async function submitPublicReport(
 
   // A map pin needs both numbers, so a lone reading stays behind.
   if (fields.latitude !== undefined && fields.longitude !== undefined) {
-    submission.latitude = fields.latitude;
-    submission.longitude = fields.longitude;
+    // The browser reports a dozen decimals; the backend's coordinate fields
+    // allow nine digits in all, so five decimals (about a metre) is sent.
+    submission.latitude = roundCoordinate(fields.latitude);
+    submission.longitude = roundCoordinate(fields.longitude);
   }
   if (fields.attachments?.length) submission.attachments = fields.attachments;
 
@@ -126,6 +138,7 @@ export async function submitPublicReport(
     trackingCode: readTrackingCode(created),
     departmentName: created.department_name || null,
     anonymous: fields.anonymous,
+    emailSent: created.email_sent === true,
   };
 }
 
@@ -155,7 +168,7 @@ export interface PublicReportTicket {
  */
 export interface PublicTrackQuery {
   ticketNumber: string;
-  /** Name and phone given when reporting; named reports only. */
+  /** Name and contact detail given when reporting; named reports only. */
   name?: string;
   phone?: string;
   email?: string;
@@ -178,14 +191,15 @@ const NO_MATCH_STATUSES = [400, 401, 403, 404];
 export async function trackPublicReport(
   query: PublicTrackQuery
 ): Promise<PublicReportTicket | null> {
-  // TODO: send the details as well, so the backend decides whether this person
-  // may see this report: POST /tickets/track/{number}/confirm/ (name + phone,
-  // or the tracking code) — endpoint to be confirmed with the backend.
-  // Until then only the ticket number travels, and the page never claims the
-  // details were checked.
+  // With a proof (the tracking code, or the phone number given when
+  // reporting) the backend checks it and returns the ticket in one request.
+  // Without one the plain lookup is used, which the backend may refuse.
+  const proof = query.trackingCode || query.phone || query.email || "";
   let tracked: TrackTicketDto;
   try {
-    tracked = await trackTicket(query.ticketNumber);
+    tracked = proof
+      ? await verifyAndTrackTicket(query.ticketNumber, proof)
+      : await trackTicket(query.ticketNumber);
   } catch (error) {
     const failure = toApiError(error);
     if (failure.status !== null && NO_MATCH_STATUSES.includes(failure.status)) {

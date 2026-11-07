@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, Copy } from 'lucide-react';
+import { ArrowRight, Check, Copy, Mail } from 'lucide-react';
 import type { PublicReportReceipt } from '../../../../api/publicReport';
 import { Modal } from './Modal';
 
@@ -7,6 +7,8 @@ interface ReportSentModalProps {
   receipt: PublicReportReceipt;
   /** Shown when the server did not name the team itself. */
   departmentName: string;
+  /** The address the reporter gave, if any: offers to mail them the details. */
+  email?: string;
   /** Clears the form and returns to the start of the page. */
   onDone: () => void;
   /** Absent until the tracking screen exists. */
@@ -21,6 +23,7 @@ interface ReportSentModalProps {
 export function ReportSentModal({
   receipt,
   departmentName,
+  email,
   onDone,
   onTrack,
 }: ReportSentModalProps) {
@@ -41,8 +44,25 @@ export function ReportSentModal({
   const team = receipt.departmentName ?? departmentName;
   const trackingCode = receipt.trackingCode;
 
+  const address = email?.trim();
+  const mailto = address
+    ? `mailto:${encodeURIComponent(address).replace(/%40/g, '@')}?subject=${encodeURIComponent(
+        `Your GreenHill report ${receipt.ticketNumber}`
+      )}&body=${encodeURIComponent(
+        `Ticket number: ${receipt.ticketNumber}` +
+          (trackingCode ? `
+Tracking code: ${trackingCode}` : '') +
+          `
+
+Keep this to follow your report.`
+      )}`
+    : null;
+
   let note: string;
-  if (trackingCode) {
+  if (receipt.anonymous && trackingCode) {
+    note =
+      'Keep both the ticket number and the tracking code safe. You need both to track your report.';
+  } else if (trackingCode) {
     note = 'Keep this code safe. It’s the only way to track your report.';
   } else if (receipt.anonymous) {
     note =
@@ -77,6 +97,15 @@ export function ReportSentModal({
         </button>
       </div>
 
+      {receipt.anonymous && !trackingCode ? (
+        <div className="pr-refbox">
+          <span>
+            <span className="pr-refbox-label">Tracking code</span>
+            <b>Not issued yet</b>
+          </span>
+        </div>
+      ) : null}
+
       {trackingCode ? (
         <div className="pr-refbox">
           <span>
@@ -96,6 +125,19 @@ export function ReportSentModal({
       ) : null}
 
       <p className="pr-sent-note">{note}</p>
+
+      {receipt.emailSent && address ? (
+        <p className="pr-sent-note" role="status">
+          We’ve emailed these details to {address}.
+        </p>
+      ) : null}
+
+      {mailto && !receipt.emailSent ? (
+        <a className="pr-btn pr-btn-line pr-sent-mail" href={mailto}>
+          <Mail className="pr-ico" aria-hidden="true" />
+          Email these details to {address}
+        </a>
+      ) : null}
 
       <p className="pr-sent-toast" role="status">
         {copied ? `${copied} copied.` : null}

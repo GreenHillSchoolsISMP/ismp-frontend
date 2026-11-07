@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { version as packageVersion } from '../../../package.json';
 
 /**
  * The settings the public page keeps on this device: how it looks and how big
@@ -27,6 +28,11 @@ export const PUBLIC_SETTINGS_KEY = 'ismp.public-settings';
 
 /** Where the last ticket number is kept. */
 export const LAST_TICKET_KEY = 'ismp.public-last-ticket';
+
+export const PUBLIC_APP_NAME = 'GreenHill Schools ISMP';
+
+/** The number in package.json, so the About section never drifts from the build. */
+export const PUBLIC_APP_VERSION = packageVersion;
 
 /** The attributes the settings put on <html>, where the CSS picks them up. */
 export const SETTING_ATTRIBUTES = {

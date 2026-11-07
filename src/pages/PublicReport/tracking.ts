@@ -3,7 +3,6 @@ import type {
   PublicTrackQuery,
 } from '../../api/publicReport';
 import {
-  hasTwoNames,
   isValidEmail,
   normalisePhone,
   type ContactDraft,
@@ -17,28 +16,26 @@ import {
 
 /** How someone proved the report is theirs. */
 export type TrackIdentity =
-  | { mode: 'named'; name: string; proof: string }
+  | { mode: 'named'; proof: string; name?: string }
   | { mode: 'anon'; code: string };
 
 export type IdentityMode = TrackIdentity['mode'];
 
-/** What the "Confirm it's you" pop-up holds while it is being filled in. */
+/** What the tracking form holds while it is being filled in. */
 export interface IdentityDraft {
   mode: IdentityMode;
-  name: string;
   proof: string;
   code: string;
 }
 
 export const EMPTY_IDENTITY_DRAFT: IdentityDraft = {
   mode: 'named',
-  name: '',
   proof: '',
   code: '',
 };
 
-/** The controls that can be wrong, named so the modal can focus the first. */
-export type IdentityField = 'name' | 'proof' | 'code';
+/** The controls that can be wrong, named so the form can focus the first. */
+export type IdentityField = 'proof' | 'code';
 
 export type IdentityErrors = Partial<Record<IdentityField, string>>;
 
@@ -86,9 +83,24 @@ export const TRACK_LOCKED_MESSAGE =
 export const TRACK_FAILED_MESSAGE =
   'Could not reach the server. Check your connection and try again.';
 
-/** Ticket numbers are matched without spaces or lower case. */
+/**
+ * Ticket numbers are matched without spaces or lower case, and however they
+ * were copied or typed: `inc 20261028 0016`, `INC20261028-0016` and
+ * `inc_20261028_0016` all become `INC-20261028-0016`. Anything that does not
+ * fit the shape is only tidied, so the format message can still explain it.
+ */
 export function normaliseTicket(value: string): string {
-  return value.trim().toUpperCase();
+  const tidy = value.trim().toUpperCase();
+  const parts = tidy.match(/^(INC|REQ)[\s._-]*(\d{8})[\s._-]*(\d{4,})$/);
+  return parts ? `${parts[1]}-${parts[2]}-${parts[3]}` : tidy;
+}
+
+/** What is said under a failed search while only a few tries are left. */
+export function attemptsLeftNote(left: number): string {
+  if (left <= 0 || left > 3) return '';
+  return left === 1
+    ? 'You have 1 try left before searching pauses for 15 minutes.'
+    : `You have ${left} tries left before searching pauses for 15 minutes.`;
 }
 
 /** True when what was typed could be a ticket the backend knows. */
@@ -113,8 +125,9 @@ export function normaliseTrackingCode(value: string): string {
 }
 
 /**
- * Checks the answers on "Confirm it's you". Only the fields the chosen way of
- * reporting actually asks for are looked at.
+ * Checks the proof the tracking form asks for next to the ticket number. Only
+ * the field the chosen way of reporting asks for is looked at: the phone number
+ * given when reporting, or the tracking code for an anonymous report.
  */
 export function validateIdentity(draft: IdentityDraft): IdentityErrors {
   const found: IdentityErrors = {};
@@ -125,9 +138,6 @@ export function validateIdentity(draft: IdentityDraft): IdentityErrors {
     return found;
   }
 
-  if (!hasTwoNames(draft.name)) {
-    found.name = 'Enter the name you used when reporting.';
-  }
   if (!normalisePhone(draft.proof) && !isValidEmail(draft.proof)) {
     found.proof = 'Enter the phone number or email you gave when reporting.';
   }
@@ -141,7 +151,6 @@ export function identityFromDraft(draft: IdentityDraft): TrackIdentity {
   }
   return {
     mode: 'named',
-    name: draft.name.trim().replace(/\s+/g, ' '),
     proof: normalisePhone(draft.proof) ?? draft.proof.trim(),
   };
 }
@@ -162,10 +171,11 @@ export function identityFromReceipt(
       : null;
   }
 
+  const phone = normalisePhone(contact.phone);
+  const proof = phone ?? contact.email.trim();
+  if (!proof) return null;
   const name = contact.name.trim().replace(/\s+/g, ' ');
-  const proof = normalisePhone(contact.phone) ?? contact.email.trim();
-  if (!name || !proof) return null;
-  return { mode: 'named', name, proof };
+  return name ? { mode: 'named', proof, name } : { mode: 'named', proof };
 }
 
 /**
@@ -180,7 +190,8 @@ export function trackQuery(
   if (identity.mode === 'anon') {
     return { ticketNumber, trackingCode: identity.code };
   }
-  const query: PublicTrackQuery = { ticketNumber, name: identity.name };
+  const query: PublicTrackQuery = { ticketNumber };
+  if (identity.name) query.name = identity.name;
   const phone = normalisePhone(identity.proof);
   if (phone) query.phone = phone;
   else query.email = identity.proof;

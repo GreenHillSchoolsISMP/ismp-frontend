@@ -149,7 +149,8 @@ export function firstErrorOn(
   mode: FormMode = "service"
 ): keyof IncidentFormErrors | undefined {
   // An incident is read subcategory, campus, then title (the title is a
-  // dropdown of the subcategory's titles); a service request keeps title first.
+  // dropdown of the subcategory's titles, or a typed one under "Others"); a
+  // service request keeps title first.
   const partOne: (keyof IncidentFormErrors)[] =
     mode === "incident"
       ? ["subcategory", "campus", "title"]
