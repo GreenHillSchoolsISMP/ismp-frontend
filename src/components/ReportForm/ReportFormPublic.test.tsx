@@ -12,6 +12,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import type { Department } from '../../data/departments';
 import { submitFailure, submitPublicReport } from '../../api/publicReport';
 import {
+  LOAD_ERROR_MESSAGE,
   useCampuses,
   useDepartmentSubcategories,
   useDepartments,
@@ -23,8 +24,10 @@ import type { TrackIdentity } from '../../pages/PublicReport/tracking';
 import { looksLikeTicket } from '../../pages/PublicReport/tracking';
 import { FALLBACK_ATTACHMENT_RULES } from '../../utils/attachmentRules';
 import { ReportForm } from './ReportForm';
+import { OTHER_INCIDENT_TITLE } from './incidentTitles';
 
 vi.mock('../../hooks/useCatalogue', () => ({
+  LOAD_ERROR_MESSAGE: "We couldn't load this right now. Please try again.",
   useIncidentTitleOptions: vi.fn(),
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
@@ -55,7 +58,48 @@ vi.mock('../../hooks/useAttachmentRules', async () => {
   const { FALLBACK_ATTACHMENT_RULES } = await import(
     '../../utils/attachmentRules'
   );
-  return { useAttachmentRules: () => FALLBACK_ATTACHMENT_RULES };
+  return {
+    useAttachmentRules: () => ({
+      rules: FALLBACK_ATTACHMENT_RULES,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+  };
+});
+
+it('shows an explicit empty state when the backend has no subcategories', () => {
+  vi.mocked(useDepartmentSubcategories).mockReturnValue({
+    subcategories: [],
+    options: [],
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+    enabled: true,
+  });
+  renderForm();
+
+  expect(screen.getByText('No subcategories are available for this team right now.')).toBeInTheDocument();
+  expect(
+    within(screen.getByLabelText('Subcategory')).getAllByRole('option')
+  ).toHaveLength(1);
+});
+
+it('offers retry when the backend subcategory request fails', () => {
+  const refetch = vi.fn();
+  vi.mocked(useDepartmentSubcategories).mockReturnValue({
+    subcategories: [],
+    options: [],
+    isLoading: false,
+    isError: true,
+    refetch,
+    enabled: true,
+  });
+  renderForm();
+
+  expect(screen.getByRole('alert')).toHaveTextContent(LOAD_ERROR_MESSAGE);
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(refetch).toHaveBeenCalledTimes(1);
 });
 
 const DEPARTMENT: Department = {
@@ -95,21 +139,82 @@ const TRANSPORT: Department = {
   shortName: 'Transport',
 };
 
+it('shows an explicit empty state when no titles exist for a subcategory', async () => {
+  vi.mocked(useIncidentTitleOptions).mockReturnValue({
+    options: [],
+    titles: [],
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+    enabled: true,
+  });
+  renderForm();
+  fireEvent.change(screen.getByLabelText('Subcategory'), {
+    target: { value: '1' },
+  });
+
+  expect(
+    screen.getByText('No incident titles are available for this subcategory right now.')
+  ).toBeInTheDocument();
+  expect(
+    within(screen.getByLabelText('Incident Title')).getAllByRole('option')
+  ).toHaveLength(2);
+  expect(
+    within(screen.getByLabelText('Incident Title')).getByRole('option', {
+      name: 'Others',
+    })
+  ).toBeInTheDocument();
+});
+
+it('offers retry when the backend incident-title request fails', async () => {
+  const refetch = vi.fn();
+  vi.mocked(useIncidentTitleOptions).mockReturnValue({
+    options: [],
+    titles: [],
+    isLoading: false,
+    isError: true,
+    refetch,
+    enabled: true,
+  });
+  renderForm();
+  fireEvent.change(screen.getByLabelText('Subcategory'), {
+    target: { value: '1' },
+  });
+
+  expect(screen.getByRole('alert')).toHaveTextContent(LOAD_ERROR_MESSAGE);
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(refetch).toHaveBeenCalledTimes(1);
+});
+
 beforeEach(() => {
   vi.mocked(useDepartments).mockReturnValue({
     departments: [DEPARTMENT, FACILITIES, TRANSPORT],
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
+    faqIsLoading: false,
+    faqIsError: false,
+    refetchFaqs: vi.fn(),
   });
-  // The backend offers no incident titles by default, so the form falls back
-  // to the bundled title for the chosen subcategory.
-  vi.mocked(useIncidentTitleOptions).mockReturnValue({
-    options: [],
-    titles: [],
-    isLoading: false,
-    isError: false,
-    enabled: false,
+  vi.mocked(useIncidentTitleOptions).mockImplementation((subcategoryId) => {
+    const titles =
+      String(subcategoryId) === '1'
+        ? [SECURITY_TITLE]
+        : String(subcategoryId) === '2'
+          ? [SECOND_SECURITY_TITLE]
+          : String(subcategoryId) === '9'
+            ? [
+                'School bus breakdown with students on route, active vehicle collision',
+              ]
+          : [];
+    return {
+      options: [],
+      titles,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      enabled: subcategoryId !== undefined && subcategoryId !== '',
+    };
   });
   vi.mocked(useDepartmentSubcategories).mockReturnValue({
     subcategories: [
@@ -261,6 +366,7 @@ describe('ReportForm', () => {
       titles: ['Printer jam', 'Mouse/keyboard replacement'],
       isLoading: false,
       isError: false,
+      refetch: vi.fn(),
       enabled: true,
     });
     renderForm();
@@ -280,7 +386,40 @@ describe('ReportForm', () => {
       'Select an incident title',
       'Printer jam',
       'Mouse/keyboard replacement',
+      'Others',
     ]);
+  });
+
+  it('lets the person type their own title after choosing Others', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.selectOptions(
+      screen.getByLabelText('Subcategory'),
+      SECURITY_SUBCATEGORY
+    );
+    await user.selectOptions(screen.getByLabelText('Campus'), '1');
+
+    const title = screen.getByLabelText('Incident Title');
+    expect(screen.queryByLabelText('Your incident title')).not.toBeInTheDocument();
+
+    await user.selectOptions(
+      title,
+      within(title).getByRole('option', { name: 'Others' })
+    );
+
+    const typed = screen.getByLabelText('Your incident title');
+    expect(typed).toHaveValue('');
+    await user.type(typed, 'Flickering lights in the science lab');
+
+    expect(title).toHaveValue(OTHER_INCIDENT_TITLE);
+    expect(typed).toHaveValue('Flickering lights in the science lab');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
+
+    expect(screen.getByTestId('part-one-summary')).toHaveTextContent(
+      'Flickering lights in the science lab'
+    );
   });
 
   it('changes the incident title options to match the selected subcategory', async () => {
@@ -1654,7 +1793,7 @@ describe('ReportForm sending', () => {
     );
 
     expect(track).toHaveBeenCalledWith(
-      { mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' },
+      { mode: 'named', name: 'Mary Nakimuli', proof: '+256772123456' },
       'INC-20261028-0016'
     );
     // The pop-up hands over a number the tracker accepts, so following the

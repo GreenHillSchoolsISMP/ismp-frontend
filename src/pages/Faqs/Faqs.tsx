@@ -12,7 +12,7 @@ import {
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
 import type { Faq } from '../../data/departments';
-import { useDepartments } from '../../hooks/useCatalogue';
+import { LOAD_ERROR_MESSAGE, useDepartments } from '../../hooks/useCatalogue';
 import './Faqs.css';
 
 /** How many department FAQs are surfaced as "Most asked questions". */
@@ -69,7 +69,15 @@ const FaqList: React.FC<FaqListProps> = ({
 
 export const FaqsIndex: React.FC = () => {
   const navigate = useNavigate();
-  const { departments, isLoading, isError, refetch } = useDepartments();
+  const {
+    departments,
+    isLoading,
+    isError,
+    refetch,
+    faqIsLoading,
+    faqIsError,
+    refetchFaqs,
+  } = useDepartments({ allowFallback: false });
   const [query, setQuery] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
 
@@ -142,7 +150,26 @@ export const FaqsIndex: React.FC = () => {
         </div>
       )}
 
-      {!isLoading && !isError && needle ? (
+      {!isLoading && !isError && faqIsLoading && (
+        <div className="empty-state" role="status">
+          <HelpCircle size={26} aria-hidden="true" />
+          <h3>Loading FAQs…</h3>
+          <p>Fetching the latest answers from each department.</p>
+        </div>
+      )}
+
+      {!isLoading && !isError && faqIsError && (
+        <div className="empty-state" role="alert">
+          <HelpCircle size={26} aria-hidden="true" />
+          <h3>FAQs are unavailable</h3>
+          <p>{LOAD_ERROR_MESSAGE}</p>
+          <button type="button" className="btn btn-ghost" onClick={refetchFaqs}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !isError && !faqIsLoading && !faqIsError && needle ? (
         <section>
           <h2 className="faqs-section-title">
             {results.length} department{results.length === 1 ? '' : 's'} matched
@@ -187,7 +214,7 @@ export const FaqsIndex: React.FC = () => {
             </div>
           )}
         </section>
-      ) : !isLoading && !isError ? (
+      ) : !isLoading && !isError && !faqIsLoading && !faqIsError ? (
         <>
           <section>
             <h2 className="faqs-section-title">Most asked questions</h2>
@@ -197,6 +224,12 @@ export const FaqsIndex: React.FC = () => {
               openKey={openKey}
               onToggle={toggle}
             />
+            {mostAsked.length === 0 && (
+              <div className="empty-state" role="status">
+                <h3>No FAQs available yet</h3>
+                <p>The ISMP service did not return any department answers.</p>
+              </div>
+            )}
           </section>
 
           <section>
@@ -236,7 +269,15 @@ export const FaqsIndex: React.FC = () => {
 export const FaqDetail: React.FC = () => {
   const navigate = useNavigate();
   const { departmentId } = useParams<{ departmentId?: string }>();
-  const { departments, isLoading, isError } = useDepartments();
+  const {
+    departments,
+    isLoading,
+    isError,
+    refetch,
+    faqIsLoading,
+    faqIsError,
+    refetchFaqs,
+  } = useDepartments({ allowFallback: false });
   const [openKey, setOpenKey] = useState<string | null>('dept-0');
 
   const department = departments.find(
@@ -277,9 +318,12 @@ export const FaqDetail: React.FC = () => {
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => navigate('/faqs')}
+            onClick={() => {
+              if (isError) refetch();
+              else navigate('/faqs');
+            }}
           >
-            All FAQs
+            {isError ? 'Try again' : 'All FAQs'}
           </button>
         </div>
         <BottomNav />
@@ -322,12 +366,38 @@ export const FaqDetail: React.FC = () => {
       </div>
 
       <h2 className="faqs-section-title">{department.shortName} FAQs</h2>
-      <FaqList
-        items={department.faqs}
-        idPrefix="dept"
-        openKey={openKey}
-        onToggle={toggle}
-      />
+      {faqIsLoading ? (
+        <div className="empty-state" role="status">
+          <HelpCircle size={26} aria-hidden="true" />
+          <h3>Loading FAQs…</h3>
+          <p>Fetching the latest answers from this department.</p>
+        </div>
+      ) : faqIsError ? (
+        <div className="empty-state" role="alert">
+          <HelpCircle size={26} aria-hidden="true" />
+          <h3>FAQs are unavailable</h3>
+          <p>{LOAD_ERROR_MESSAGE}</p>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={refetchFaqs}
+          >
+            Try again
+          </button>
+        </div>
+      ) : department.faqs.length === 0 ? (
+        <div className="empty-state" role="status">
+          <h3>No FAQs available yet</h3>
+          <p>The ISMP service did not return answers for this department.</p>
+        </div>
+      ) : (
+        <FaqList
+          items={department.faqs}
+          idPrefix="dept"
+          openKey={openKey}
+          onToggle={toggle}
+        />
+      )}
 
       <h2 className="faqs-section-title">Other departments</h2>
       <div className="faq-other-list">

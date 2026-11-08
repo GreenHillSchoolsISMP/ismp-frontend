@@ -42,15 +42,10 @@ function Accordion({
 }
 
 interface AboutSystemPanelProps {
-  /** Id the "About the system" chip points at with aria-controls. */
   id: string;
   open: boolean;
 }
 
-/**
- * "About the system" drop-down: the three information sections the sidebar
- * used to carry, opened in place under the start screen chips.
- */
 export function AboutSystemPanel({ id, open }: AboutSystemPanelProps) {
   const [expanded, setExpanded] = useState<SectionKey | null>('how');
 
@@ -87,9 +82,7 @@ export function AboutSystemPanel({ id, open }: AboutSystemPanelProps) {
             tracker.
           </dd>
           <dt>How long will it take?</dt>
-          <dd>
-            Urgent reports are looked at first. You’ll see each step as it happens.
-          </dd>
+          <dd>Urgent reports are looked at first. You’ll see each step as it happens.</dd>
           <dt>Can I stay anonymous?</dt>
           <dd>
             Yes, for sensitive topics like safety, bullying, wellbeing and staff

@@ -98,7 +98,9 @@ export function toApiError(error: unknown): ApiError {
         extractMessage(data) ??
         (axiosError.response
           ? `Request failed with status ${status}.`
-          : "Could not reach the server. Check your connection and try again."),
+          : axiosError.code === "ECONNABORTED" || axiosError.code === "ETIMEDOUT"
+            ? "The server took too long to answer, so nothing was sent. Large files can be slow: try again, or send with fewer or smaller files."
+            : "Could not reach the server. Check your connection and try again."),
       fields,
     };
   }

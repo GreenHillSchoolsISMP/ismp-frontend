@@ -56,11 +56,11 @@ import { FieldError, invalidProps } from './parts/fieldState';
 import { ProgressBar } from './parts/ProgressBar';
 import { moveDelay } from './partMove';
 import { progressFor, type ProgressField } from './progress';
-import {
-  incidentTypesForDepartment,
-  sameIncidentSubcategory,
-} from './incidentTypes';
 import { UNGROUPED_SUBCATEGORIES } from './subcategoryGroups';
+import {
+  OTHER_INCIDENT_TITLE,
+  OTHER_INCIDENT_TITLE_LABEL,
+} from './incidentTitles';
 import { collectErrors, shortFieldMessage } from './validation';
 
 export interface ReportFormPublicProps {
@@ -107,6 +107,8 @@ export function ReportFormPublic({
 }: ReportFormPublicProps) {
   const calmMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
+  /** True while "Others" is chosen and the person types the title themselves. */
+  const [otherTitleChosen, setOtherTitleChosen] = useState(false);
   /** A team picked from the chip; it wins over the one the page opened with. */
   const [pickedDepartment, setPickedDepartment] = useState<Department | null>(
     null
@@ -164,32 +166,11 @@ export function ReportFormPublic({
   );
   const allFilled = filled === total;
 
-  const incidentTypes = incidentTypesForDepartment(
-    activeDepartment.shortName || activeDepartment.name
-  );
-  // The backend's subcategories of the department (e.g. "Campus Outage"), each
-  // with its own id; the bundled incident types are matched to them by name.
-  const selectedIncidentSubcategory = subcategories.subcategories.find(
-    (row) => String(row.id) === draft.subcategory
-  )?.name;
-  const selectedIncidentType = incidentTypes.find((type) =>
-    selectedIncidentSubcategory
-      ? sameIncidentSubcategory(type.subcategory, selectedIncidentSubcategory)
-      : false
-  );
-
-  // The incident titles the backend offers under the chosen subcategory. API
-  // only: fallback ids are not server ids. When it has none, the bundled title
-  // for the subcategory is offered instead.
+  // Public incident titles and identifiers come only from the backend.
   const incidentTitles = useIncidentTitleOptions(draft.subcategory, {
     allowFallback: false,
   });
-  const titleChoices =
-    incidentTitles.titles.length > 0
-      ? incidentTitles.titles
-      : selectedIncidentType
-        ? [selectedIncidentType.title]
-        : [];
+  const titleChoices = incidentTitles.titles;
 
   const label = (
     options: readonly { value: string; label: string }[],
@@ -231,7 +212,7 @@ export function ReportFormPublic({
   /** The part 1 answers, read back on part 2 the way the staff form does. */
   const partOneRecap = [
     draft.title.trim(),
-    selectedIncidentSubcategory ?? '',
+    chosenSubcategory?.name ?? '',
     label(campuses.options, draft.campus),
   ]
     .filter(Boolean)
@@ -324,6 +305,7 @@ export function ReportFormPublic({
 
   const chooseIncidentSubcategory = useCallback(
     (subcategoryId: string) => {
+      setOtherTitleChosen(false);
       setDraft((current) => ({
         ...current,
         // The incident titles belong to the subcategory, so a new one clears it.
@@ -346,10 +328,34 @@ export function ReportFormPublic({
 
   const chooseIncidentTitle = useCallback(
     (value: string) => {
+      if (value === OTHER_INCIDENT_TITLE) {
+        setOtherTitleChosen(true);
+        setDraft((current) => ({ ...current, title: '' }));
+        setConfirmedFields((current) => {
+          if (!current.has('title')) return current;
+          const next = new Set(current);
+          next.delete('title');
+          return next;
+        });
+        clearError('title');
+        return;
+      }
+      setOtherTitleChosen(false);
       setDraft((current) => ({ ...current, title: value }));
       confirmField('title');
       clearError('title');
       scheduleMove('dropdown');
+    },
+    [scheduleMove]
+  );
+
+  /** The title typed under "Others"; it is the title the form sends. */
+  const updateOtherIncidentTitle = useCallback(
+    (value: string) => {
+      setDraft((current) => ({ ...current, title: value }));
+      if (value.trim()) confirmField('title');
+      clearError('title');
+      scheduleMove('typing');
     },
     [scheduleMove]
   );
@@ -360,6 +366,7 @@ export function ReportFormPublic({
    */
   const changeDepartment = (next: Department) => {
     setPickedDepartment(next);
+    setOtherTitleChosen(false);
     setDraft((current) => ({
       ...current,
       title: '',
@@ -625,6 +632,7 @@ export function ReportFormPublic({
   const finishReport = () => {
     setReceipt(null);
     setDraft(EMPTY_REPORT_DRAFT);
+    setOtherTitleChosen(false);
     setPickedDepartment(null);
     setErrors({});
     setFiles([]);
@@ -744,7 +752,9 @@ export function ReportFormPublic({
                     <option value="">
                       {subcategories.isLoading
                         ? 'Loading…'
-                        : 'Select the closest subcategory'}
+                        : subcategories.subcategories.length
+                          ? 'Select the closest subcategory'
+                          : 'No subcategories available'}
                     </option>
                     {subcategories.subcategories.map((row) => (
                       <option key={row.id} value={String(row.id)}>
@@ -752,6 +762,25 @@ export function ReportFormPublic({
                       </option>
                     ))}
                   </SelectField>
+                  {subcategories.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="pr-back"
+                        onClick={subcategories.refetch}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {!subcategories.isLoading &&
+                    !subcategories.isError &&
+                    subcategories.subcategories.length === 0 && (
+                      <p className="error-message" role="status">
+                        No subcategories are available for this team right now.
+                      </p>
+                    )}
                   <FieldError errors={errors} field="subcategory" />
                 </div>
 
@@ -788,6 +817,13 @@ export function ReportFormPublic({
                       </button>
                     </div>
                   )}
+                  {!campuses.isLoading &&
+                    !campuses.isError &&
+                    campuses.options.length === 0 && (
+                      <p className="error-message" role="status">
+                        No campuses are available right now.
+                      </p>
+                    )}
                   <FieldError errors={errors} field="campus" />
                 </div>
 
@@ -795,23 +831,66 @@ export function ReportFormPublic({
                   <label htmlFor="pr-f-title">Incident Title</label>
                   <SelectField
                     id="pr-f-title"
-                    value={draft.title}
+                    value={
+                      otherTitleChosen ? OTHER_INCIDENT_TITLE : draft.title
+                    }
                     onChange={(event) => chooseIncidentTitle(event.target.value)}
                     {...invalidProps({ errors, field: 'title' })}
                   >
                     <option value="">
                       {subcategories.isLoading || incidentTitles.isLoading
                         ? 'Loading…'
-                        : draft.subcategory
-                          ? 'Select an incident title'
-                          : 'Select a subcategory first'}
+                        : !draft.subcategory
+                          ? 'Select a subcategory first'
+                          : titleChoices.length
+                            ? 'Select an incident title'
+                            : 'No incident titles available'}
                     </option>
                     {titleChoices.map((text) => (
                       <option key={text} value={text}>
                         {text}
                       </option>
                     ))}
+                    {draft.subcategory && (
+                      <option value={OTHER_INCIDENT_TITLE}>
+                        {OTHER_INCIDENT_TITLE_LABEL}
+                      </option>
+                    )}
                   </SelectField>
+                  {incidentTitles.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="pr-back"
+                        onClick={incidentTitles.refetch}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {incidentTitles.enabled &&
+                    !incidentTitles.isLoading &&
+                    !incidentTitles.isError &&
+                    titleChoices.length === 0 && (
+                      <p className="error-message" role="status">
+                        No incident titles are available for this subcategory right now.
+                      </p>
+                    )}
+                  {otherTitleChosen && (
+                    <input
+                      className="pr-input"
+                      id="pr-f-title-other"
+                      type="text"
+                      placeholder="Type the incident title"
+                      value={draft.title}
+                      onChange={(event) =>
+                        updateOtherIncidentTitle(event.target.value)
+                      }
+                      aria-label="Your incident title"
+                      {...invalidProps({ errors, field: 'title' })}
+                    />
+                  )}
                   <FieldError errors={errors} field="title" />
                 </div>
               </div>
@@ -920,6 +999,7 @@ export function ReportFormPublic({
         <ReportSentModal
           receipt={receipt}
           departmentName={department.name}
+          email={receipt.anonymous ? undefined : contact.email}
           onDone={finishReport}
           onTrack={
             onTrack

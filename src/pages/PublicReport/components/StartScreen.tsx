@@ -51,11 +51,9 @@ interface StartScreenProps {
   onReport: () => void;
   onTrack: () => void;
   settings: PublicSettings;
-  /** Applies the change straight away and remembers it on this device. */
   onChange: (patch: Partial<PublicSettings>) => void;
 }
 
-/** Ids the chips point at with aria-controls. */
 const ABOUT_PANEL_ID = 'pr-about-system';
 const SETTINGS_PANEL_ID = 'pr-settings';
 
@@ -69,7 +67,6 @@ export function StartScreen({ onReport, onTrack, settings, onChange }: StartScre
   const toggle = (panel: Exclude<OpenPanel, null>) =>
     setOpenPanel((current) => (current === panel ? null : panel));
 
-  /** Closes the drop-down and puts the caret back on the chip that opened it. */
   const close = useCallback((panel: Exclude<OpenPanel, null>) => {
     setOpenPanel(null);
     const chip = panel === 'about' ? aboutChipRef : settingsChipRef;

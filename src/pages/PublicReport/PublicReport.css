@@ -1,13 +1,14 @@
 /**
  * One-screen shell for the public reporting page: a single full-height column
- * layout that never scrolls the document.
+ * layout that never scrolls the document. There is no sidebar: visitors without
+ * an account get the page itself, with the crest in a bar along the top.
  */
 
 .pr-app {
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 1fr;
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   padding-top: env(safe-area-inset-top, 0px);
@@ -178,6 +179,34 @@
   margin: 2px 0 0;
 }
 
+/* ---------- Top bar ---------- */
+.pr-topbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  /* Lines up with the page below it, which uses the same side padding. */
+  padding: clamp(18px, 2.4vw, 28px) clamp(20px, 3.2vw, 44px) 0;
+}
+
+.pr-topbar img {
+  width: 46px;
+  height: auto;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
+}
+
+.pr-topbar b {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.15;
+}
+
+/* ---------- Sidebar ---------- */
+
+/* Campus photograph, barely visible behind the panel. */
+
 .pr-ico {
   flex-shrink: 0;
   width: 20px;
@@ -273,6 +302,17 @@
   flex-wrap: wrap;
   gap: 14px;
   margin-top: 30px;
+}
+
+/* The start screen's two primary actions sit side by side. */
+.pr-start .pr-cta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 540px;
+}
+
+.pr-start .pr-cta .pr-btn {
+  width: 100%;
 }
 
 .pr-btn {
@@ -433,6 +473,25 @@
 
 .pr-drop-card .pr-acc:last-child {
   border-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+  .pr-acc > button {
+    gap: 9px;
+    min-height: 44px;
+    padding: 11px 6px;
+    font-size: 12.5px;
+  }
+
+  .pr-acc > button .pr-ico {
+    width: 15px;
+    height: 15px;
+  }
+
+  .pr-acc-body {
+    padding: 0 6px 12px;
+    font-size: 12px;
+  }
 }
 
 @media (max-width: 540px) {
@@ -767,6 +826,35 @@
   gap: 14px;
 }
 
+/* Stand-ins for the team cards while the list loads. */
+.pr-cat.pr-cat-skeleton {
+  cursor: default;
+  border-color: transparent;
+  background: linear-gradient(
+    100deg,
+    var(--surface-3) 30%,
+    var(--surface-2) 50%,
+    var(--surface-3) 70%
+  );
+  background-size: 200% 100%;
+  animation: pr-skeleton 1.2s ease-in-out infinite;
+}
+
+@keyframes pr-skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-cat.pr-cat-skeleton {
+    animation: none;
+  }
+}
+
 .pr-cat {
   display: flex;
   align-items: flex-start;
@@ -986,6 +1074,10 @@
 }
 
 @media (max-width: 540px) {
+  .pr-start .pr-cta {
+    grid-template-columns: 1fr;
+  }
+
   .pr-sidephoto {
     top: -62px;
     right: -56px;
@@ -1020,27 +1112,9 @@
   }
 }
 
-/* ---------- Information accordions: phone sizes ----------
-   Phones only. Below tablet width the type tightens so more of the page stays
-   visible. Tablets keep the sizes above. */
-@media (max-width: 767.98px) {
-  .pr-acc > button {
-    gap: 9px;
-    min-height: 44px;
-    padding: 11px 6px;
-    font-size: 12.5px;
-  }
-
-  .pr-acc > button .pr-ico {
-    width: 15px;
-    height: 15px;
-  }
-
-  .pr-acc-body {
-    padding: 0 6px 12px;
-    font-size: 12px;
-  }
-}
+/* ---------- Sidebar: phone drawer ----------
+   Phones only. Below tablet width the panel narrows and its type tightens, so
+   more of the page stays visible behind it. Tablets keep the sizes above. */
 
 /* ---------- Category panel (responsive) ---------- */
 @media (max-width: 900px) {
@@ -1074,6 +1148,41 @@
 
   .pr-cat-text span {
     display: none;
+  }
+}
+
+/* Short laptop screens: the start screen never scrolls, so tighten it up. */
+@media (max-height: 820px) and (min-width: 901px) {
+  .pr-stage {
+    padding-top: 12px;
+    padding-bottom: 20px;
+  }
+
+  .pr-start h1 {
+    font-size: clamp(30px, 3.2vw, 46px);
+  }
+
+  .pr-start .pr-eyebrow {
+    margin-bottom: 12px;
+  }
+
+  .gh-brand .pr-start .pr-lead {
+    margin-top: 12px;
+  }
+
+  .pr-start .pr-cta {
+    margin-top: 18px;
+    gap: 10px;
+  }
+
+  .pr-start .pr-btn-gold,
+  .pr-start .pr-btn-ghost {
+    min-height: 48px;
+  }
+
+  .pr-start .pr-chips {
+    margin-top: 14px;
+    gap: 8px;
   }
 }
 
@@ -1563,6 +1672,28 @@
   flex: 0 0 auto;
 }
 
+/* The tracking form once the backend checks details: the ticket number and one
+   proof, stacked, with a single button. */
+.pr-trackform {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 520px;
+}
+
+.pr-trackform .pr-field {
+  width: 100%;
+}
+
+.pr-trackform .pr-choice {
+  margin: 0;
+}
+
+.pr-trackform > .pr-btn {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
 .pr-who {
   display: grid;
   grid-template-columns: auto minmax(0, max-content) auto auto;
@@ -1623,12 +1754,6 @@
 @media (max-width: 420px) {
   .pr-searchrow .pr-btn {
     width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pr-acc > button .pr-chevron {
-    transition: none;
   }
 }
 

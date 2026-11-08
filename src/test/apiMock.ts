@@ -1,6 +1,9 @@
 import { vi } from "vitest";
 import { apiClient } from "../api/client";
-import { FALLBACK_ATTACHMENT_RULES } from "../utils/attachmentRules";
+import {
+  FALLBACK_ATTACHMENT_RULES,
+  type AttachmentRules,
+} from "../utils/attachmentRules";
 import type {
   AppInfoDto,
   BinTicketListDto,
@@ -11,6 +14,7 @@ import type {
   GeneralFaqDto,
   HelpContentDto,
   IncidentDto,
+  IncidentTitleOptionDto,
   NotificationDto,
   PopularDepartmentDto,
   ProfileDto,
@@ -132,6 +136,29 @@ export const FIXTURES = {
       description: "Buildings",
     },
   ] as PopularDepartmentDto[],
+
+  incidentTitleOptions: {
+    100: [
+      {
+        id: 1,
+        title:
+          "Entire campus internet down, core switch failure, SIS/ERP down during exams/billing",
+      },
+    ],
+    101: [
+      {
+        id: 2,
+        title: "Smartboard, projector, or teacher PC offline during scheduled classes",
+      },
+    ],
+    102: [
+      {
+        id: 3,
+        title:
+          "Total power outage, burst pipe flooding classrooms/labs, sewage backup",
+      },
+    ],
+  } as Record<string, IncidentTitleOptionDto[]>,
 
   serviceCategories: [
     { id: 35, name: "Access Control", description: "Access and badges" },
@@ -415,13 +442,24 @@ function httpFailure(status: number, message: string) {
 export interface ApiMockOptions {
   /** Replaces the `GET /profile/` and `GET /profile/settings/` payloads. */
   profile?: unknown;
+  /** Replaces public help/FAQ/attachment catalogue responses. */
+  helpContent?: Record<string, HelpContentDto>;
+  departmentFaqs?: DepartmentFaqsDto;
+  popularFaqs?: GeneralFaqDto[];
+  attachmentRules?: AttachmentRules;
   incidentHistory?: unknown;
   serviceHistory?: unknown;
   serviceDetail?: unknown;
   /** Replaces `GET /tickets/track/<ticketNumber>/` payloads, keyed by number. */
   track?: Record<string, unknown>;
+  /** Replaces `POST /tickets/track/verify/` payloads, keyed by number. */
+  verifyTrack?: Record<string, unknown>;
   /** `GET /incident-title-options/` rows, keyed by subcategory id. */
-  incidentTitleOptions?: Record<string, { id: number; title: string }[]>;
+  incidentTitleOptions?: Record<string, IncidentTitleOptionDto[]>;
+  /** Replaces the `GET /services/` payload. */
+  services?: ServiceDto[];
+  /** Replaces the `GET /campuses/` payload. */
+  campuses?: CampusDto[];
   /** Fails these exact GET urls with the given HTTP status. */
   failWith?: Record<string, number>;
 }
@@ -438,7 +476,14 @@ function historyRows(payload: unknown): { ticket_number?: string }[] {
  */
 export function installApiMock(options: ApiMockOptions = {}) {
   const profile = options.profile ?? FIXTURES.profile;
-  const incidentTitleOptions = options.incidentTitleOptions ?? {};
+  const incidentTitleOptions =
+    options.incidentTitleOptions ?? FIXTURES.incidentTitleOptions;
+  const services = options.services ?? FIXTURES.services;
+  const campuses = options.campuses ?? FIXTURES.campuses;
+  const departmentFaqs = options.departmentFaqs ?? FIXTURES.faqs;
+  const popularFaqs = options.popularFaqs ?? FIXTURES.popularFaqs;
+  const helpContent = options.helpContent ?? FIXTURES.help;
+  const attachmentRules = options.attachmentRules ?? FIXTURES.attachmentRules;
   const incidentHistory = options.incidentHistory ?? FIXTURES.incidentHistory;
   const serviceHistory = options.serviceHistory ?? FIXTURES.serviceHistory;
   const serviceDetail = options.serviceDetail ?? FIXTURES.serviceDetail;
@@ -452,10 +497,10 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url === "/departments/") return { data: FIXTURES.departments };
     if (url === "/departments/popular/")
       return { data: FIXTURES.popularDepartments };
-    if (url === "/campuses/") return { data: FIXTURES.campuses };
-    if (url === "/attachments/rules/") return { data: FIXTURES.attachmentRules };
-    if (url === "/faqs/") return { data: FIXTURES.faqs };
-    if (url === "/faqs/popular/") return { data: FIXTURES.popularFaqs };
+    if (url === "/campuses/") return { data: campuses };
+    if (url === "/attachments/rules/") return { data: attachmentRules };
+    if (url === "/faqs/") return { data: departmentFaqs };
+    if (url === "/faqs/popular/") return { data: popularFaqs };
     if (url === "/app-info/") return { data: FIXTURES.appInfo };
     if (url === "/profile/") return { data: profile };
     if (url === "/profile/settings/") return { data: profile };
@@ -493,9 +538,8 @@ export function installApiMock(options: ApiMockOptions = {}) {
       return { data: FIXTURES.departmentSubcategories[id] ?? [] };
     }
 
-    // Incident title options: /incident-title-options/?subcategory=<id>. A test
-    // supplies them with `incidentTitleOptions`; by default the backend offers
-    // none, so the form falls back to its bundled title.
+    // Incident title options: /incident-title-options/?subcategory=<id>.
+    // Explicit fixtures model the choices returned by the backend endpoint.
     if (url === "/incident-title-options/") {
       const id = String(config?.params?.subcategory);
       return { data: incidentTitleOptions[id] ?? [] };
@@ -506,11 +550,11 @@ export function installApiMock(options: ApiMockOptions = {}) {
       return { data: FIXTURES.subcategories[id] ?? [] };
     }
 
-    if (url === "/services/") return { data: FIXTURES.services };
+    if (url === "/services/") return { data: services };
 
     if (url.startsWith("/help/")) {
       const key = decodeURIComponent(url.split("/")[2]);
-      const content = FIXTURES.help[key];
+      const content = helpContent[key];
       if (!content) throw notFound("Help content not found.");
       return { data: content };
     }
@@ -525,9 +569,38 @@ export function installApiMock(options: ApiMockOptions = {}) {
     throw new Error(`Unmocked API GET: ${url}`);
   }) as never);
 
-  vi.spyOn(apiClient, "post").mockImplementation((async (url: string) => {
+  vi.spyOn(apiClient, "post").mockImplementation((async (
+    url: string,
+    body?: { ticket_number?: string }
+  ) => {
     if (url === "/services/") return { data: FIXTURES.createdTicket };
     if (url === "/incidents/") return { data: FIXTURES.createdIncident };
+    if (url === "/tickets/track/verify/") {
+      const ticketNumber = body?.ticket_number ?? "";
+      const ticket =
+        options.verifyTrack?.[ticketNumber] ??
+        options.track?.[ticketNumber] ??
+        FIXTURES.tickets[ticketNumber];
+      if (!ticket) throw httpFailure(403, "Could not verify those details.");
+      const payload =
+        ticket && typeof ticket === "object"
+          ? (ticket as Record<string, unknown>)
+          : {};
+      return {
+        data: {
+          ...payload,
+          stage_dates: payload.stage_dates ?? {
+            open: null,
+            in_progress: null,
+            pending: null,
+            pending_parts: null,
+            resolved: null,
+            closed: null,
+          },
+          updates: payload.updates ?? [],
+        },
+      };
+    }
     if (url === "/notifications/read-all/") return { data: { updated: 1 } };
     if (url === "/notifications/clear/") return { data: undefined };
     if (url === "/profile/password/")

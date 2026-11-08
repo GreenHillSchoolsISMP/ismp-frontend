@@ -20,15 +20,9 @@ const TEXT_SIZE_OPTIONS: readonly ChoiceOption<PublicTextSize>[] = [
 
 interface SettingsPanelProps {
   settings: PublicSettings;
-  /** Applies the change straight away and remembers it on this device. */
   onChange: (patch: Partial<PublicSettings>) => void;
 }
 
-/**
- * The public settings themselves, shared by the Settings screen and the
- * "Settings" chip on the start screen. Every choice is kept on the device
- * alone and applies the moment it is made.
- */
 export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
   const [forgotten, setForgotten] = useState(false);
 

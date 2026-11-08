@@ -7,7 +7,14 @@ vi.mock('../../../hooks/useAttachmentRules', async () => {
   const { FALLBACK_ATTACHMENT_RULES } = await import(
     '../../../utils/attachmentRules'
   );
-  return { useAttachmentRules: () => FALLBACK_ATTACHMENT_RULES };
+  return {
+    useAttachmentRules: () => ({
+      rules: FALLBACK_ATTACHMENT_RULES,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+  };
 });
 
 const IDLE_LOCATION = { status: 'idle' } as const;

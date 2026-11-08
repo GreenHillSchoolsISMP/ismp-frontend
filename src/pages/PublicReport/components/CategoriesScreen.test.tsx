@@ -49,6 +49,9 @@ function mockCatalogue(overrides: Partial<DepartmentsResult> = {}) {
     isLoading: false,
     isError: false,
     refetch,
+    faqIsLoading: false,
+    faqIsError: false,
+    refetchFaqs: vi.fn(),
     ...overrides,
   });
   return { refetch };
@@ -119,6 +122,16 @@ describe('CategoriesScreen', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading teams…');
     expect(screen.queryByRole('button', { name: /Security/ })).toBeNull();
+  });
+
+  it('shows card-shaped placeholders instead of an empty screen while loading', () => {
+    mockCatalogue({ departments: [], isLoading: true });
+    const { container } = renderScreen();
+
+    const placeholders = container.querySelectorAll('.pr-cat-skeleton');
+    expect(placeholders).toHaveLength(9);
+    // Decoration only: the status line above is what screen readers hear.
+    expect(placeholders[0].closest('.pr-cats')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('offers a retry when the catalogue cannot be read', async () => {

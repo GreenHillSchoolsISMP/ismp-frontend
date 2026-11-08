@@ -6,6 +6,7 @@ import { AppProviders } from "../context/AppProviders";
 import { apiClient } from "../api/client";
 import { queryClient } from "../api/queryClient";
 import { installApiMock } from "../test/apiMock";
+import type { ServiceDto } from "../api/types";
 import App from "../App";
 import ReportFlow from "./ReportFlow";
 
@@ -22,6 +23,35 @@ describe("ReportFlow service submission", () => {
   });
 
   it("maps the form values to the backend service request fields", async () => {
+    vi.restoreAllMocks();
+    installApiMock({
+      services: [
+        {
+          id: 20,
+          name: "New ID Badge",
+          description: "Replacement badges",
+          category: 10,
+          category_name: "Access Control",
+          department: 2,
+          department_name: "Facilities Management",
+          approval_person: "Facilities Manager",
+          fulfilment_target: "3 working days",
+          requirements: "Photo",
+          eligibility: "All staff",
+          requires_purchase: false,
+          form_fields: [
+            {
+              key: "quantity",
+              label: "Number of items",
+              type: "integer",
+              required: true,
+              min: 1,
+              max: 4,
+            },
+          ],
+        } as ServiceDto,
+      ],
+    });
     const user = userEvent.setup();
     render(
       <AppProviders>
@@ -59,6 +89,7 @@ describe("ReportFlow service submission", () => {
       "20"
     );
     await user.click(screen.getByRole("button", { name: /^next part$/i }));
+    await user.type(screen.getByLabelText(/number of items/i), "2");
     await user.type(
       screen.getByRole("textbox", { name: /^location/i }),
       "Administration block"
@@ -98,6 +129,9 @@ describe("ReportFlow service submission", () => {
       new Date(requiredByValue).toISOString()
     );
     expect(body?.get("description")).toBe("Replacement for a damaged badge");
+    expect(body?.get("service_details")).toBe(
+      JSON.stringify({ quantity: 2 })
+    );
     expect(body?.get("reportedBy")).toBeNull();
 
     const successDialog = await screen.findByRole("dialog");

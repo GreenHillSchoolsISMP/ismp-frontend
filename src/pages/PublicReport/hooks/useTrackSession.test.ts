@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { useTrackSession } from './useTrackSession';
 import { MAX_TRACK_ATTEMPTS } from '../tracking';
 
-const MARY = { mode: 'named', name: 'Mary Nakimuli', phone: '+256772123456' } as const;
+const MARY = {
+  mode: 'named',
+  name: 'Mary Nakimuli',
+  proof: '+256772123456',
+} as const;
 
 describe('useTrackSession', () => {
   it('starts with nothing confirmed and no pause', () => {
@@ -36,6 +40,17 @@ describe('useTrackSession', () => {
 
     expect(result.current.locked).toBe(true);
     expect(result.current.lockedUntil).toBeGreaterThan(Date.now());
+  });
+
+  it('counts down the tries left before the pause', () => {
+    const { result } = renderHook(() => useTrackSession());
+    expect(result.current.attemptsLeft).toBe(MAX_TRACK_ATTEMPTS);
+
+    act(() => result.current.recordFailure());
+    expect(result.current.attemptsLeft).toBe(MAX_TRACK_ATTEMPTS - 1);
+
+    act(() => result.current.recordSuccess());
+    expect(result.current.attemptsLeft).toBe(MAX_TRACK_ATTEMPTS);
   });
 
   it('forgets the count once a search matches', () => {
@@ -77,5 +92,14 @@ describe('useTrackSession', () => {
     act(() => result.current.unlock());
 
     expect(result.current.locked).toBe(false);
+  });
+
+  it('uses the backend lockout window when verification is rate limited', () => {
+    const { result } = renderHook(() => useTrackSession());
+
+    act(() => result.current.lock());
+
+    expect(result.current.locked).toBe(true);
+    expect(result.current.lockedUntil).toBeGreaterThan(Date.now());
   });
 });

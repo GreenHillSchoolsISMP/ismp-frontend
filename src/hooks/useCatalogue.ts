@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   fetchAllHelpContent,
   fetchAppInfo,
@@ -29,19 +29,13 @@ import type {
   ServiceDto,
   SubcategoryDto,
 } from "../api/types";
-import {
-  allowsAnonymousReports,
-  resolveDepartmentVisual,
-} from "../data/departments";
+import { resolveDepartmentVisual } from "../data/departments";
 import type { Department, Faq, Option } from "../data/departments";
 import {
   FALLBACK_APP_INFO,
   FALLBACK_CAMPUSES,
   FALLBACK_CATEGORIES,
   FALLBACK_DEPARTMENTS,
-  FALLBACK_FAQS,
-  FALLBACK_GENERAL_FAQS,
-  FALLBACK_HELP,
   FALLBACK_INCIDENT_TITLE_OPTIONS,
   FALLBACK_POPULAR_DEPARTMENTS,
   FALLBACK_SERVICES,
@@ -53,10 +47,8 @@ import {
  * services, FAQs and help content) is owned by the Django API. These hooks are
  * the single entry point the UI uses to read it.
  *
- * Remote-first: every hook asks the API and, only when the request settles
- * without returning any rows (server down, offline, or an unseeded database),
- * serves the bundled catalogue in `src/data/fallback.ts` so the app stays
- * usable. Nothing else in the UI needs to know which source answered.
+ * Catalogue hooks may opt into bundled display data. Backend-owned FAQs, help
+ * content and upload rules are API-only and expose load failures to the UI.
  */
 export const queryKeys = {
   departments: ["departments"] as const,
@@ -150,21 +142,14 @@ function remoteOrFallback<T>(
   return allowFallback ? fallback : [];
 }
 
-/** Same as `remoteOrFallback`, for the FAQ map keyed by department name. */
-function faqsOrFallback(
-  data: DepartmentFaqsDto | undefined,
-  isLoading: boolean
-): DepartmentFaqsDto | undefined {
-  if (data && Object.keys(data).length > 0) return data;
-  if (isLoading) return undefined;
-  return FALLBACK_FAQS;
-}
-
 export interface DepartmentsResult {
   departments: Department[];
   isLoading: boolean;
   isError: boolean;
   refetch: () => void;
+  faqIsLoading: boolean;
+  faqIsError: boolean;
+  refetchFaqs: () => void;
 }
 
 /**
@@ -173,11 +158,9 @@ export interface DepartmentsResult {
  */
 type DepartmentRow = DepartmentDto & { allow_anonymous?: boolean };
 
-/** The backend flag wins; until it sends one, the name rules decide. */
-function allowsAnonymous(row: DepartmentRow): boolean {
-  return typeof row.allow_anonymous === "boolean"
-    ? row.allow_anonymous
-    : allowsAnonymousReports(row.name);
+/** Every team takes anonymous reports, whatever the backend flag or the name says. */
+function allowsAnonymous(_row: DepartmentRow): boolean {
+  return true;
 }
 
 /**
@@ -205,7 +188,7 @@ export function useDepartments(
     FALLBACK_DEPARTMENTS,
     allowFallback
   );
-  const faqsData = faqsOrFallback(faqsQuery.data, faqsQuery.isLoading);
+  const faqsData = faqsQuery.data;
 
   const departments = useMemo<Department[]>(
     () =>
@@ -237,6 +220,11 @@ export function useDepartments(
     isError: departmentsQuery.isError && departments.length === 0,
     refetch: () => {
       void departmentsQuery.refetch();
+    },
+    faqIsLoading: faqsQuery.isLoading,
+    faqIsError: faqsQuery.isError && !faqsData,
+    refetchFaqs: () => {
+      void faqsQuery.refetch();
     },
   };
 }
@@ -513,6 +501,9 @@ export function useIncidentTitleOptions(
     titles,
     isLoading: enabled && query.isLoading,
     isError: query.isError && rows.length === 0,
+    refetch: () => {
+      void query.refetch();
+    },
     enabled,
   };
 }
@@ -527,25 +518,58 @@ export function usePrefetchReportData(mode: "incident" | "service") {
   const queryClient = useQueryClient();
 
   return useCallback(
-    (departmentId: string | number) => {
-      void queryClient.prefetchQuery({
-        queryKey: queryKeys.campuses,
-        queryFn: fetchCampuses,
-      });
-      if (mode === "service") {
-        void queryClient.prefetchQuery({
-          queryKey: queryKeys.services(departmentId),
-          queryFn: () => fetchServices(departmentId),
-        });
-      } else {
-        void queryClient.prefetchQuery({
-          queryKey: queryKeys.departmentSubcategories(departmentId),
-          queryFn: () => fetchDepartmentSubcategories(departmentId),
-        });
-      }
-    },
+    (departmentId: string | number) =>
+      prefetchReportData(queryClient, mode, departmentId),
     [queryClient, mode]
   );
+}
+
+/**
+ * The same prefetch without a hook, for screens that may render outside a query
+ * provider (the public page keeps no staff providers). Failures are ignored: a
+ * prefetch that misses just means the form loads its data when it opens.
+ */
+export function prefetchReportData(
+  queryClient: QueryClient,
+  mode: "incident" | "service",
+  departmentId: string | number
+) {
+  void queryClient.prefetchQuery({
+    queryKey: queryKeys.campuses,
+    queryFn: fetchCampuses,
+  });
+  if (mode === "service") {
+    void queryClient.prefetchQuery({
+      queryKey: queryKeys.services(departmentId),
+      queryFn: () => fetchServices(departmentId),
+    });
+  } else {
+    void queryClient.prefetchQuery({
+      queryKey: queryKeys.departmentSubcategories(departmentId),
+      queryFn: () => fetchDepartmentSubcategories(departmentId),
+    });
+  }
+}
+
+/**
+ * Starts loading the team list, its help content and the campuses as soon as
+ * the public page opens, while the visitor is still reading the start screen.
+ * By the time "Report an incident" is pressed the teams are already in the
+ * cache, so the next screen draws at once instead of waiting on the network.
+ */
+export function prefetchPublicCatalogue(queryClient: QueryClient) {
+  void queryClient.prefetchQuery({
+    queryKey: queryKeys.departments,
+    queryFn: fetchDepartments,
+  });
+  void queryClient.prefetchQuery({
+    queryKey: queryKeys.departmentFaqs,
+    queryFn: fetchDepartmentFaqs,
+  });
+  void queryClient.prefetchQuery({
+    queryKey: queryKeys.campuses,
+    queryFn: fetchCampuses,
+  });
 }
 
 export function useDepartmentFaqs() {
@@ -554,9 +578,7 @@ export function useDepartmentFaqs() {
     queryFn: fetchDepartmentFaqs,
   });
 
-  const data = faqsOrFallback(query.data, query.isLoading);
-
-  return { ...query, data, isError: query.isError && !data };
+  return { ...query, data: query.data, isError: query.isError };
 }
 
 export function useHelpContent(key: string) {
@@ -566,10 +588,19 @@ export function useHelpContent(key: string) {
     enabled: Boolean(key),
   });
 
-  const fallback = key ? FALLBACK_HELP[key] : undefined;
-  const data = query.data ?? (query.isLoading ? undefined : fallback);
+  const data =
+    query.data &&
+    typeof query.data.title === "string" &&
+    typeof query.data.text === "string" &&
+    Array.isArray(query.data.sections)
+      ? query.data
+      : undefined;
 
-  return { ...query, data, isError: query.isError && !data };
+  return {
+    ...query,
+    data,
+    isError: query.isError || (query.isSuccess && !data),
+  };
 }
 
 /**
@@ -584,11 +615,14 @@ export function useAllHelpContent() {
 
   const data = useMemo<Record<string, HelpContentDto> | undefined>(() => {
     if (query.data && Object.keys(query.data).length > 0) return query.data;
-    if (query.isLoading) return undefined;
-    return FALLBACK_HELP;
-  }, [query.data, query.isLoading]);
+    return undefined;
+  }, [query.data]);
 
-  return { ...query, data, isError: query.isError && !data };
+  return {
+    ...query,
+    data,
+    isError: query.isError || (query.isSuccess && !data),
+  };
 }
 
 /** The service catalogue categories (`GET /api/v1/service-categories/`). */
@@ -636,9 +670,7 @@ export function useServiceCategories(
 }
 
 /**
- * The general/popular FAQs (`GET /api/v1/faqs/popular/`). These used to be
- * hard-coded in the frontend; the backend now owns them and the bundled copy
- * only answers when the API cannot.
+ * The general/popular FAQs (`GET /api/v1/faqs/popular/`).
  */
 export function usePopularFaqs() {
   const query = useQuery({
@@ -646,11 +678,7 @@ export function usePopularFaqs() {
     queryFn: fetchPopularFaqs,
   });
 
-  const faqs = remoteOrFallback(
-    query.data,
-    query.isLoading,
-    FALLBACK_GENERAL_FAQS
-  );
+  const faqs = query.data ?? [];
 
   return {
     faqs,
@@ -659,6 +687,10 @@ export function usePopularFaqs() {
       [faqs]
     ),
     isLoading: query.isLoading,
+    isError: query.isError,
+    refetch: () => {
+      void query.refetch();
+    },
   };
 }
 

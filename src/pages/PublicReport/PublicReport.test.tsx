@@ -7,9 +7,8 @@ import App from '../../App';
 import { apiClient } from '../../api/client';
 import { installApiMock } from '../../test/apiMock';
 import PublicReport from './PublicReport';
-import { IDENTITY_SOON_NOTICE } from './components/modals/ConfirmIdentityModal';
 
-// The backend switch behind the "Confirm it's you" pop-up.
+// The backend switch that enables checking ticket proofs.
 const identitySwitch = vi.hoisted(() => ({ connected: false }));
 vi.mock('./hooks/usePublicIdentityCheck', () => ({
   usePublicIdentityCheck: () => identitySwitch.connected,
@@ -74,15 +73,97 @@ describe('PublicReport layout shell', () => {
   it('needs no staff providers to render', () => {
     expect(() => renderPublicReport()).not.toThrow();
   });
+});
 
-  it('carries no sidebar, top bar or menu button of its own', () => {
+describe('Public report page without a sidebar', () => {
+  it('has no sidebar, menu button or drawer for visitors without an account', () => {
     const { container } = renderPublicReport();
 
     expect(screen.queryByRole('button', { name: 'Open menu' })).toBeNull();
     expect(screen.queryByLabelText('Menu and information')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
     expect(container.querySelector('.pr-side')).toBeNull();
-    expect(container.querySelector('.pr-topbar')).toBeNull();
     expect(container.querySelector('.pr-scrim')).toBeNull();
+  });
+
+  it('shows the two primary actions and the three start-screen chips', () => {
+    renderPublicReport();
+
+    const report = screen.getByRole('button', { name: /^Report an incident/ });
+    const track = screen.getByRole('button', { name: /Track your report/ });
+    const chips = screen.getAllByRole('button', {
+      name: /^(About the system|Settings)$/,
+    });
+
+    expect(
+      report.compareDocumentPosition(track) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(chips.map((chip) => chip.textContent?.trim())).toEqual([
+      'About the system',
+      'Settings',
+    ]);
+    expect(document.querySelector('.pr-cta-settings')).toBeNull();
+  });
+
+  it('opens Settings in place without leaving the start screen', async () => {
+    const user = userEvent.setup();
+    renderPublicReport();
+
+    const settings = screen.getByRole('button', { name: 'Settings' });
+    await user.click(settings);
+
+    expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
+    expect(settings).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      screen.getByRole('heading', { level: 1, name: /Report an incident\./ })
+    ).toBeInTheDocument();
+  });
+
+  it('offers no notification settings anywhere on the page', async () => {
+    const user = userEvent.setup();
+    renderPublicReport();
+
+    expect(screen.queryByText(/notification/i)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    expect(screen.queryByText(/notification/i)).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+
+  it('applies the chosen appearance to the whole page at once', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderPublicReport();
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    await user.click(screen.getByRole('radio', { name: 'Navy' }));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+    unmount();
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+
+    renderPublicReport();
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    // Remembered on this device: the page opens in Navy without asking again.
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(screen.getByRole('radio', { name: 'Navy' })).toBeChecked();
+  });
+
+  it('opens in Light again when an old "Match my device" choice was saved', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      'ismp.public-settings',
+      JSON.stringify({ appearance: 'device', textSize: 'standard', reduceMotion: true })
+    );
+
+    renderPublicReport();
+    await user.click(screen.getByRole('button', { name: /^Settings$/ }));
+
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
 });
 
@@ -256,82 +337,74 @@ describe('Public report form screen', () => {
   });
 });
 
-describe('Public report identity pop-up', () => {
+describe('Public report tracking form', () => {
   function stageTrack(container: HTMLElement) {
     const stage = container.querySelector('.pr-stage') as HTMLElement;
     return within(stage).getByRole('button', { name: /Track your report/ });
   }
 
-  it('says the check is coming soon the first time tracking opens', async () => {
-    const user = userEvent.setup();
-    const { container } = renderPublicReport();
-
-    await user.click(stageTrack(container));
-
-    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
-    expect(within(popUp).getByText(IDENTITY_SOON_NOTICE)).toBeInTheDocument();
-    expect(
-      within(popUp).getByRole('button', { name: 'Skip and use my ticket number' })
-    ).toBeInTheDocument();
+  afterEach(() => {
+    window.history.replaceState({}, '', '/');
   });
 
-  it('goes on to the ticket number when the pop-up is skipped', async () => {
+  it('opens straight on the search form, with no pop-up in the way', async () => {
     const user = userEvent.setup();
     const { container } = renderPublicReport();
 
     await user.click(stageTrack(container));
-    await user.click(
-      screen.getByRole('button', { name: 'Skip and use my ticket number' })
-    );
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
+    // While the backend cannot check details, the ticket number is all it asks.
+    expect(screen.queryByLabelText('Phone number or email')).toBeNull();
+    expect(screen.queryByText(/Confirm it/)).toBeNull();
   });
 
-  it('goes on to the ticket number from Continue as well', async () => {
-    const user = userEvent.setup();
-    const { container } = renderPublicReport();
-
-    await user.click(stageTrack(container));
-    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
-    await user.click(within(popUp).getByRole('button', { name: /Continue/ }));
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
-    expect(screen.queryByText(/Searching as/)).toBeNull();
-  });
-
-  it('asks again when tracking is opened later in a new visit', async () => {
-    const user = userEvent.setup();
-    const { container, unmount } = renderPublicReport();
-
-    await user.click(stageTrack(container));
-    await user.click(
-      screen.getByRole('button', { name: 'Skip and use my ticket number' })
-    );
-    unmount();
-
-    const again = renderPublicReport();
-    await user.click(stageTrack(again.container));
-
-    expect(
-      screen.getByRole('dialog', { name: 'Confirm it’s you' })
-    ).toBeInTheDocument();
-  });
-
-  it('drops the notice once the backend can check the details', async () => {
+  it('asks for the ticket and one proof on the same screen once the backend can check', async () => {
     const user = userEvent.setup();
     identitySwitch.connected = true;
     const { container } = renderPublicReport();
 
     await user.click(stageTrack(container));
 
-    const popUp = screen.getByRole('dialog', { name: 'Confirm it’s you' });
-    expect(within(popUp).queryByText(IDENTITY_SOON_NOTICE)).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
+    expect(screen.getByLabelText('Phone number or email')).toBeInTheDocument();
+    // No name is asked for any more.
+    expect(screen.queryByLabelText('Full name')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Track/ })).toBeInTheDocument();
+  });
+
+  it('swaps the phone for the tracking code when the report was anonymous', async () => {
+    const user = userEvent.setup();
+    identitySwitch.connected = true;
+    const { container } = renderPublicReport();
+
+    await user.click(stageTrack(container));
+    await user.click(screen.getByRole('radio', { name: 'I stayed anonymous' }));
+
+    expect(screen.getByLabelText('Tracking code')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Phone number or email')).toBeNull();
+  });
+
+  it('opens a tracking link with its ticket already in the form', async () => {
+    identitySwitch.connected = true;
+    window.history.replaceState({}, '', '/report?ticket=inc-20261028-0016');
+    renderPublicReport();
+
+    expect(screen.getByLabelText('Ticket number')).toHaveValue('INC-20261028-0016');
+    expect(screen.getByLabelText('Phone number or email')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('ignores a tracking link that is not a ticket number', () => {
+    window.history.replaceState({}, '', '/report?ticket=hello');
+    renderPublicReport();
+
     expect(
-      within(popUp).queryByRole('button', { name: 'Skip and use my ticket number' })
-    ).toBeNull();
-    expect(within(popUp).getByLabelText('Full name')).toBeInTheDocument();
+      screen.getByRole('heading', { level: 1, name: /Report an incident\./ })
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Ticket number')).toBeNull();
   });
 });
 

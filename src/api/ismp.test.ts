@@ -80,6 +80,59 @@ describe("submitServiceRequest", () => {
 
     const body = vi.mocked(apiClient.post).mock.calls[0][1] as FormData;
     expect(body.has("required_by")).toBe(false);
+    expect(body.has("service_details")).toBe(false);
+  });
+
+  it("serializes service details as the backend JSONField object", async () => {
+    vi.spyOn(apiClient, "post").mockResolvedValue({ data: {} } as never);
+    const proof = new File(["receipt"], "receipt.pdf", {
+      type: "application/pdf",
+    });
+    const serviceDetails = {
+      quantity: 2,
+      equipment: "Laptop",
+      accessories: ["Dock", "Mouse"],
+      confirmed: true,
+      proof: proof.name,
+    };
+
+    await submitServiceRequest({
+      service: 20,
+      category: 10,
+      campus: 1,
+      title: "New staff ID badge",
+      service_location: "Administration block",
+      description: "Replacement for a damaged badge",
+      attachments: [proof],
+      service_details: serviceDetails,
+    });
+
+    const body = vi.mocked(apiClient.post).mock.calls[0][1] as FormData;
+    expect(body.get("service_details")).toBe(JSON.stringify(serviceDetails));
+    expect(body.get("attachments")).toBe(proof);
+  });
+
+  it("keeps the existing multipart body unchanged without service details", async () => {
+    vi.spyOn(apiClient, "post").mockResolvedValue({ data: {} } as never);
+
+    await submitServiceRequest({
+      service: 20,
+      category: 10,
+      campus: 1,
+      title: "New staff ID badge",
+      service_location: "Administration block",
+      description: "Replacement for a damaged badge",
+    });
+
+    const body = vi.mocked(apiClient.post).mock.calls[0][1] as FormData;
+    expect(Array.from(body.keys())).toEqual([
+      "service",
+      "category",
+      "campus",
+      "title",
+      "service_location",
+      "description",
+    ]);
   });
 });
 describe("resolveTicket", () => {
