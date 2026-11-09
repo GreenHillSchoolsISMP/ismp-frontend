@@ -117,20 +117,30 @@ describe('audit log without the server endpoint', () => {
     expect(auditRows()[0]).toHaveTextContent(STATUS_TICKET);
   });
 
-  it('shows which field each change modified and the values it moved between', async () => {
+  it('shows the changed field with its before and after values', async () => {
     renderPage();
 
     await screen.findByTestId('audit-source-note');
 
-    const fields = screen
-      .getAllByTestId('audit-changed-field')
-      .map((cell) => cell.textContent);
+    const cells = (testId: string) =>
+      screen.getAllByTestId(testId).map((cell) => cell.textContent);
 
-    expect(fields).toContain('AssignmentICT→Facilities');
-    expect(fields).toContain('Status→In Progress');
+    expect(
+      cells('audit-changed-field').filter((text) => text !== '—').sort()
+    ).toEqual(['Assignment', 'Status']);
 
-    // A comment and a work note modify no ticket field.
-    expect(fields.filter((text) => text === '—')).toHaveLength(2);
+    expect(cells('audit-value-before')).toContain('ICT');
+    expect(cells('audit-value-before')).toContain('Pending');
+    expect(cells('audit-value-after')).toContain('Facilities');
+    expect(cells('audit-value-after')).toContain('In Progress');
+
+    // A comment and a work note modify no ticket field, so nothing changed.
+    expect(
+      cells('audit-value-before').filter((text) => text === '—')
+    ).toHaveLength(2);
+    expect(
+      cells('audit-value-after').filter((text) => text === '—')
+    ).toHaveLength(2);
   });
 
   it('says when a search matches nothing', async () => {
@@ -229,18 +239,34 @@ describe('audit log served by the backend', () => {
 
     const rows = await screen.findAllByTestId('audit-entry');
 
-    const status = within(rows[0]).getByTestId('audit-changed-field');
-    expect(status).toHaveTextContent('Status');
-    expect(status).toHaveTextContent('Pending');
-    expect(status).toHaveTextContent('In Progress');
+    const status = within(rows[0]);
+    expect(status.getByTestId('audit-changed-field')).toHaveTextContent('Status');
+    expect(status.getByTestId('audit-value-before')).toHaveTextContent('Pending');
+    expect(status.getByTestId('audit-value-after')).toHaveTextContent('In Progress');
 
-    const priority = within(rows[1]).getByTestId('audit-changed-field');
-    expect(priority).toHaveTextContent('Priority');
-    expect(priority).toHaveTextContent('P2');
-    expect(priority).toHaveTextContent('P1');
+    const priority = within(rows[1]);
+    expect(priority.getByTestId('audit-changed-field')).toHaveTextContent('Priority');
+    expect(priority.getByTestId('audit-value-before')).toHaveTextContent('P2');
+    expect(priority.getByTestId('audit-value-after')).toHaveTextContent('P1');
 
     // Rows with no field change still show the row.
     expect(within(rows[3]).getByTestId('audit-changed-field')).toHaveTextContent('—');
+    expect(within(rows[3]).getByTestId('audit-value-before')).toHaveTextContent('—');
+    expect(within(rows[3]).getByTestId('audit-value-after')).toHaveTextContent('—');
+  });
+
+  it('keeps only the new value when a field is set for the first time', async () => {
+    renderPage();
+
+    // The server sends `"null"` as text for a field that had no value.
+    fireEvent.change(await screen.findByTestId('audit-search'), {
+      target: { value: 'INC-20261104-0014' },
+    });
+
+    const row = auditRows()[0];
+    expect(within(row).getByTestId('audit-changed-field')).toHaveTextContent('Priority');
+    expect(within(row).getByTestId('audit-value-before')).toHaveTextContent('P2');
+    expect(within(row).getByTestId('audit-value-after')).toHaveTextContent('P1');
   });
 
   it('finds a change by the field it touched', async () => {

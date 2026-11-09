@@ -124,6 +124,8 @@ export const AuditLog: React.FC = () => {
                   <th scope="col">Ticket</th>
                   <th scope="col">Action</th>
                   <th scope="col">Changed field</th>
+                  <th scope="col">Before</th>
+                  <th scope="col">After</th>
                   <th scope="col">By</th>
                   <th scope="col">Details</th>
                 </tr>
@@ -149,28 +151,26 @@ export const AuditLog: React.FC = () => {
                     </td>
                     <td className="audit-field" data-testid="audit-changed-field">
                       {entry.changedField ? (
-                        <div className="audit-field-change">
-                          <span className="audit-field-name">
-                            {auditFieldLabel(entry.changedField)}
-                          </span>
-                          {(entry.previousValue || entry.newValue) && (
-                            <span className="audit-field-values">
-                              {entry.previousValue && (
-                                <span className="audit-field-old">
-                                  {entry.previousValue}
-                                </span>
-                              )}
-                              <span className="audit-field-arrow" aria-hidden="true">
-                                →
-                              </span>
-                              <span className="audit-field-new">
-                                {entry.newValue ?? '—'}
-                              </span>
-                            </span>
-                          )}
-                        </div>
+                        auditFieldLabel(entry.changedField)
                       ) : (
-                        <span className="audit-field-none" aria-label="No field change">
+                        <span className="audit-none" aria-label="No field change">
+                          —
+                        </span>
+                      )}
+                    </td>
+                    <td className="audit-value" data-testid="audit-value-before">
+                      {entry.previousValue ?? (
+                        <span className="audit-none" aria-label="No previous value">
+                          —
+                        </span>
+                      )}
+                    </td>
+                    <td
+                      className="audit-value audit-value--after"
+                      data-testid="audit-value-after"
+                    >
+                      {entry.newValue ?? (
+                        <span className="audit-none" aria-label="No new value">
                           —
                         </span>
                       )}

@@ -272,6 +272,7 @@ export function useDeviceAuditEntries(): AuditEntry[] {
         actor: 'Campus Action Officer',
         summary: `Status set to ${entry.status}`,
         changedField: 'Status',
+        previousValue: entry.previousStatus,
         newValue: entry.status,
         occurredAt: entry.updatedAt,
         source: 'device' as const,

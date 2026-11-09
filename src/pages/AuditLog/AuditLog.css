@@ -66,11 +66,11 @@
   font-size: 13px;
 }
 
-/* Six columns fit a desktop card comfortably; on a narrow window the card
+/* Eight columns fit a desktop card comfortably; on a narrow window the card
    scrolls sideways the same way the other dashboard tables do, rather than
    squeezing the details into a column two words wide. */
 .audit-table {
-  min-width: 960px;
+  min-width: 1080px;
 }
 
 /* The shared table keeps every column on one line; details and names may wrap
@@ -100,46 +100,29 @@
   max-width: 460px;
 }
 
-/* Which ticket field the change touched, plus the value it moved between. */
+/* Which ticket field the change touched, then the value it moved between. */
 .audit-field {
-  min-width: 150px;
-}
-
-.audit-field-change {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.audit-field-name {
+  min-width: 110px;
   color: var(--text);
   font-weight: 600;
 }
 
-.audit-field-values {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: 11px;
+/* The value that was replaced reads as the past, so it stays muted; the value
+   written by the change is the one an auditor is looking for. */
+.audit-value {
+  min-width: 100px;
+  max-width: 190px;
   color: var(--text-muted);
 }
 
-.audit-field-old {
-  text-decoration: line-through;
-  text-decoration-color: rgba(148, 163, 184, 0.7);
-}
-
-.audit-field-arrow {
-  color: var(--text-muted);
-}
-
-.audit-field-new {
+.audit-value--after {
   color: var(--text);
-  font-weight: 500;
+  font-weight: 600;
 }
 
-.audit-field-none {
+.audit-none {
   color: var(--text-muted);
+  font-weight: 400;
 }
 
 .audit-action {
