@@ -71,6 +71,12 @@ export interface AuditEntry {
   actionType: AuditActionType;
   actor: string;
   summary: string;
+  /** Ticket field the change touched, e.g. `status`, as the source named it. */
+  changedField?: string;
+  /** Field value before the change; absent when the field was newly set. */
+  previousValue?: string;
+  /** Field value the change wrote. */
+  newValue?: string;
   /** ISO-8601 timestamp of the change. */
   occurredAt: string;
   source: AuditEntrySource;
@@ -127,6 +133,46 @@ export const toAuditAction = (value: string | null | undefined): AuditActionType
 export const auditActionMeta = (actionType: AuditActionType): AuditActionMeta =>
   AUDIT_ACTIONS[actionType] ?? AUDIT_ACTIONS.other;
 
+/** Ticket fields whose names the backend and this device already agree on. */
+const FIELD_LABELS: Record<string, string> = {
+  status: 'Status',
+  priority: 'Priority',
+  assignee: 'Assignee',
+  assigned_to: 'Assignee',
+  assigned_team: 'Assigned team',
+  assignment: 'Assignment',
+  department: 'Department',
+  category: 'Category',
+  subcategory: 'Sub-category',
+  title: 'Title',
+  description: 'Description',
+  location: 'Location',
+  campus: 'Campus',
+  due_at: 'Due date',
+  due_date: 'Due date',
+  sla_due_at: 'SLA due date',
+  resolution_summary: 'Resolution summary',
+  attachment: 'Attachment',
+};
+
+/** `assigned_to` → `Assigned to`, so a raw backend key still reads as a label. */
+export function auditFieldLabel(field: string): string {
+  const key = field.trim();
+  const known = FIELD_LABELS[key.toLowerCase().replace(/[\s-]+/g, '_')];
+  if (known) return known;
+
+  const words = key.replace(/[_-]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Blank values and the stringified nulls some backends send mean "no value". */
+const cleanValue = (value: string | null | undefined): string | undefined => {
+  const trimmed = (value ?? '').trim();
+  return !trimmed || /^(null|none|undefined)$/i.test(trimmed)
+    ? undefined
+    : trimmed;
+};
+
 const timeOf = (entry: AuditEntry): number => {
   const parsed = Date.parse(entry.occurredAt);
   return Number.isNaN(parsed) ? 0 : parsed;
@@ -156,6 +202,10 @@ export function filterAuditEntries(
       entry.summary,
       auditActionMeta(entry.actionType).label,
       entry.actionType,
+      entry.changedField ?? '',
+      entry.changedField ? auditFieldLabel(entry.changedField) : '',
+      entry.previousValue ?? '',
+      entry.newValue ?? '',
     ].some((field) => field.toLowerCase().includes(needle));
   });
 }
@@ -184,6 +234,9 @@ export function useDeviceAuditEntries(): AuditEntry[] {
         summary: [`${movement.from} → ${movement.to}`, movement.reason]
           .filter(Boolean)
           .join(' — '),
+        changedField: 'Assignment',
+        previousValue: movement.from,
+        newValue: movement.to,
         occurredAt: movement.movedAt,
         source: 'device' as const,
       })),
@@ -218,6 +271,8 @@ export function useDeviceAuditEntries(): AuditEntry[] {
         actionType: 'status_changed' as AuditActionType,
         actor: 'Campus Action Officer',
         summary: `Status set to ${entry.status}`,
+        changedField: 'Status',
+        newValue: entry.status,
         occurredAt: entry.updatedAt,
         source: 'device' as const,
       })),
@@ -302,6 +357,14 @@ export function normalizeServerEntry(dto: {
   actor_name?: string | null;
   summary?: string | null;
   created_at?: string;
+  field_name?: string | null;
+  /** Older rows spell the field differently; accept both. */
+  changed_field?: string | null;
+  field?: string | null;
+  old_value?: string | null;
+  previous_value?: string | null;
+  new_value?: string | null;
+  value?: string | null;
 }): AuditEntry {
   return {
     id: `server-${dto.id}`,
@@ -310,6 +373,11 @@ export function normalizeServerEntry(dto: {
     actionType: toAuditAction(dto.action),
     actor: dto.actor_name?.trim() || 'Unknown',
     summary: dto.summary?.trim() ?? '',
+    changedField: cleanValue(
+      dto.field_name ?? dto.changed_field ?? dto.field
+    ),
+    previousValue: cleanValue(dto.old_value ?? dto.previous_value),
+    newValue: cleanValue(dto.new_value ?? dto.value),
     occurredAt: dto.created_at ?? '',
     source: 'server',
   };

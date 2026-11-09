@@ -117,6 +117,22 @@ describe('audit log without the server endpoint', () => {
     expect(auditRows()[0]).toHaveTextContent(STATUS_TICKET);
   });
 
+  it('shows which field each change modified and the values it moved between', async () => {
+    renderPage();
+
+    await screen.findByTestId('audit-source-note');
+
+    const fields = screen
+      .getAllByTestId('audit-changed-field')
+      .map((cell) => cell.textContent);
+
+    expect(fields).toContain('AssignmentICT→Facilities');
+    expect(fields).toContain('Status→In Progress');
+
+    // A comment and a work note modify no ticket field.
+    expect(fields.filter((text) => text === '—')).toHaveLength(2);
+  });
+
   it('says when a search matches nothing', async () => {
     renderPage();
 
@@ -163,6 +179,9 @@ describe('audit log served by the backend', () => {
             action: 'status_change',
             actor_name: 'Officer B',
             summary: 'Moved to In Progress',
+            field_name: 'status',
+            old_value: 'Pending',
+            new_value: 'In Progress',
             created_at: '2026-11-04T10:30:00Z',
           },
           {
@@ -171,6 +190,9 @@ describe('audit log served by the backend', () => {
             action: 'priority_changed',
             actor_name: 'Supervisor A',
             summary: 'P2 to P1',
+            field_name: 'priority',
+            old_value: 'P2',
+            new_value: 'P1',
             created_at: '2026-11-04T09:15:00Z',
           },
           {
@@ -200,6 +222,37 @@ describe('audit log served by the backend', () => {
 
     expect(screen.queryByTestId('audit-source-note')).not.toBeInTheDocument();
     expect(screen.getByTestId('audit-count')).toHaveTextContent('4 of 4 entries');
+  });
+
+  it('renders the changed field and the values it moved between', async () => {
+    renderPage();
+
+    const rows = await screen.findAllByTestId('audit-entry');
+
+    const status = within(rows[0]).getByTestId('audit-changed-field');
+    expect(status).toHaveTextContent('Status');
+    expect(status).toHaveTextContent('Pending');
+    expect(status).toHaveTextContent('In Progress');
+
+    const priority = within(rows[1]).getByTestId('audit-changed-field');
+    expect(priority).toHaveTextContent('Priority');
+    expect(priority).toHaveTextContent('P2');
+    expect(priority).toHaveTextContent('P1');
+
+    // Rows with no field change still show the row.
+    expect(within(rows[3]).getByTestId('audit-changed-field')).toHaveTextContent('—');
+  });
+
+  it('finds a change by the field it touched', async () => {
+    renderPage();
+
+    await screen.findAllByTestId('audit-entry');
+    fireEvent.change(screen.getByTestId('audit-search'), {
+      target: { value: 'priority' },
+    });
+
+    expect(auditRows()).toHaveLength(1);
+    expect(auditRows()[0]).toHaveTextContent('P1');
   });
 
   it('still searches the server trail locally', async () => {

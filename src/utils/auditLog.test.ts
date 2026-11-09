@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  auditFieldLabel,
   filterAuditEntries,
   normalizeServerEntry,
   sortAuditEntries,
@@ -91,6 +92,25 @@ describe('filterAuditEntries', () => {
     ).toEqual(['c']);
   });
 
+  it('searches the changed field and the values around it', () => {
+    const assigned = [
+      entry({
+        id: 'd',
+        changedField: 'assigned_to',
+        previousValue: 'ICT',
+        newValue: 'Facilities',
+      }),
+    ];
+
+    for (const search of ['assigned_to', 'assignee', 'facilities']) {
+      expect(
+        filterAuditEntries(assigned, { search, actionType: 'all' }).map(
+          (row) => row.id
+        )
+      ).toEqual(['d']);
+    }
+  });
+
   it('narrows by action type and combines with the search', () => {
     expect(
       filterAuditEntries(rows, { search: '', actionType: 'commented' }).map(
@@ -107,6 +127,19 @@ describe('filterAuditEntries', () => {
   });
 });
 
+describe('auditFieldLabel', () => {
+  it('names the fields the log reports', () => {
+    expect(auditFieldLabel('status')).toBe('Status');
+    expect(auditFieldLabel('assigned_to')).toBe('Assignee');
+    expect(auditFieldLabel('PRIORITY')).toBe('Priority');
+  });
+
+  it('turns an unknown key into a readable label', () => {
+    expect(auditFieldLabel('sla_breach_reason')).toBe('Sla breach reason');
+    expect(auditFieldLabel('Resolution-Summary')).toBe('Resolution summary');
+  });
+});
+
 describe('normalizeServerEntry', () => {
   it('maps a backend row onto the table shape', () => {
     expect(
@@ -117,6 +150,9 @@ describe('normalizeServerEntry', () => {
         action: 'status_change',
         actor_name: 'Officer B',
         summary: 'Moved to In Progress',
+        field_name: 'status',
+        old_value: 'Pending',
+        new_value: 'In Progress',
         created_at: '2026-11-04T10:30:00Z',
       })
     ).toEqual({
@@ -126,9 +162,26 @@ describe('normalizeServerEntry', () => {
       actionType: 'status_changed',
       actor: 'Officer B',
       summary: 'Moved to In Progress',
+      changedField: 'status',
+      previousValue: 'Pending',
+      newValue: 'In Progress',
       occurredAt: '2026-11-04T10:30:00Z',
       source: 'server',
     });
+  });
+
+  it('reads the older field spellings too', () => {
+    const row = normalizeServerEntry({
+      id: 7,
+      action: 'assigned',
+      changed_field: 'assigned_to',
+      previous_value: 'Nobody',
+      value: 'Officer B',
+    });
+
+    expect(row.changedField).toBe('assigned_to');
+    expect(row.previousValue).toBe('Nobody');
+    expect(row.newValue).toBe('Officer B');
   });
 
   it('fills in the blanks instead of dropping the row', () => {
@@ -139,5 +192,22 @@ describe('normalizeServerEntry', () => {
     expect(row.actionType).toBe('other');
     expect(row.actor).toBe('Unknown');
     expect(row.summary).toBe('');
+    expect(row.changedField).toBeUndefined();
+    expect(row.previousValue).toBeUndefined();
+    expect(row.newValue).toBeUndefined();
+  });
+
+  it('treats stringified nulls as no value', () => {
+    const row = normalizeServerEntry({
+      id: 8,
+      action: 'status_change',
+      field_name: ' ',
+      old_value: 'null',
+      new_value: 'Closed',
+    });
+
+    expect(row.changedField).toBeUndefined();
+    expect(row.previousValue).toBeUndefined();
+    expect(row.newValue).toBe('Closed');
   });
 });

@@ -4,6 +4,7 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import {
   AUDIT_ACTIONS,
   auditActionMeta,
+  auditFieldLabel,
   useAuditLog,
   type AuditActionType,
 } from '../../utils/auditLog';
@@ -63,7 +64,7 @@ export const AuditLog: React.FC = () => {
                 id="audit-search"
                 data-testid="audit-search"
                 type="search"
-                placeholder="Search ticket, action or person"
+                placeholder="Search ticket, field, action or person"
                 value={search}
                 onChange={(event) => setSearch(event.currentTarget.value)}
               />
@@ -122,6 +123,7 @@ export const AuditLog: React.FC = () => {
                   <th scope="col">When</th>
                   <th scope="col">Ticket</th>
                   <th scope="col">Action</th>
+                  <th scope="col">Changed field</th>
                   <th scope="col">By</th>
                   <th scope="col">Details</th>
                 </tr>
@@ -144,6 +146,34 @@ export const AuditLog: React.FC = () => {
                       >
                         {auditActionMeta(entry.actionType).label}
                       </span>
+                    </td>
+                    <td className="audit-field" data-testid="audit-changed-field">
+                      {entry.changedField ? (
+                        <div className="audit-field-change">
+                          <span className="audit-field-name">
+                            {auditFieldLabel(entry.changedField)}
+                          </span>
+                          {(entry.previousValue || entry.newValue) && (
+                            <span className="audit-field-values">
+                              {entry.previousValue && (
+                                <span className="audit-field-old">
+                                  {entry.previousValue}
+                                </span>
+                              )}
+                              <span className="audit-field-arrow" aria-hidden="true">
+                                →
+                              </span>
+                              <span className="audit-field-new">
+                                {entry.newValue ?? '—'}
+                              </span>
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="audit-field-none" aria-label="No field change">
+                          —
+                        </span>
+                      )}
                     </td>
                     <td>{entry.actor}</td>
                     <td className="gh-muted audit-summary">

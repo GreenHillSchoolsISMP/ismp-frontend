@@ -15,6 +15,12 @@ export interface AuditLogEntryDto {
   actor_name?: string | null;
   summary?: string | null;
   ticket_title?: string | null;
+  /** Ticket field the change touched, e.g. `status`, `assigned_to`. */
+  field_name?: string | null;
+  /** Field value before the change; empty when the field was newly set. */
+  old_value?: string | null;
+  /** Field value the change wrote. */
+  new_value?: string | null;
   /** ISO-8601 timestamp of when the change happened. */
   created_at: string;
 }

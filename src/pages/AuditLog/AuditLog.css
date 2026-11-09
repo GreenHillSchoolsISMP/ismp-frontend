@@ -66,11 +66,11 @@
   font-size: 13px;
 }
 
-/* Five columns fit a desktop card comfortably; on a narrow window the card
+/* Six columns fit a desktop card comfortably; on a narrow window the card
    scrolls sideways the same way the other dashboard tables do, rather than
    squeezing the details into a column two words wide. */
 .audit-table {
-  min-width: 820px;
+  min-width: 960px;
 }
 
 /* The shared table keeps every column on one line; details and names may wrap
@@ -96,8 +96,50 @@
 }
 
 .audit-summary {
-  min-width: 220px;
+  min-width: 200px;
   max-width: 460px;
+}
+
+/* Which ticket field the change touched, plus the value it moved between. */
+.audit-field {
+  min-width: 150px;
+}
+
+.audit-field-change {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.audit-field-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.audit-field-values {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.audit-field-old {
+  text-decoration: line-through;
+  text-decoration-color: rgba(148, 163, 184, 0.7);
+}
+
+.audit-field-arrow {
+  color: var(--text-muted);
+}
+
+.audit-field-new {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.audit-field-none {
+  color: var(--text-muted);
 }
 
 .audit-action {
