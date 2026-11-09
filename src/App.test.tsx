@@ -49,7 +49,43 @@ describe('App routes', () => {
     cleanup();
     restoreLocation();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('keeps the root path on this app while the session flow is on', async () => {
+    // With the session flow the app signs the visitor in by itself, so the root
+    // path must not hand them to the auth front end first.
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            signed_in: true,
+            user: {
+              id: 1,
+              email: 'ada@greenhill.edu',
+              name: 'Ada Lovelace',
+              role: 'Staff',
+              is_staff: true,
+            },
+          }),
+        } as Response)
+      )
+    );
+
+    renderAt('/');
+
+    expect(
+      await screen.findByText(/What do you need help with today/i)
+    ).toBeInTheDocument();
+    // The staff shell's own screen, not the redirect page.
+    expect(document.querySelector('.signin-redirect')).toBeNull();
+    expect(redirectTo).not.toHaveBeenCalled();
   });
 
   it('sends the root path to the configured sign in page', () => {
