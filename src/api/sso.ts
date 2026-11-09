@@ -1,22 +1,72 @@
 /**
  * ISMP sign-in through the GreenHill auth service (OAuth with PKCE).
- * The browser never sees ISMP's client secret: the ISMP backend swaps the
- * one-time code for a token (POST /auth/token/).
+ *
+ * The browser never holds a token. The ISMP backend swaps the one-time code,
+ * keeps the access and refresh tokens on the server and answers the browser
+ * with one HttpOnly session cookie, so everything here deals in that cookie:
+ * this file only remembers the PKCE verifier and the state for the one redirect
+ * that is in flight.
  */
 
 const VERIFIER_KEY = "ismp.pkce_verifier";
 const STATE_KEY = "ismp.pkce_state";
+/** Which kind of request produced the redirect, so /callback can answer once. */
+const PROMPT_KEY = "ismp.pkce_prompt";
+/** The page the redirect interrupted, so /callback can open it again. */
+const RETURN_KEY = "ismp.pkce_return_to";
+
+/** Where to go when the redirect did not interrupt a staff page. */
+const AFTER_SIGN_IN = "/staff";
 
 const AUTH_API_URL = (
   import.meta.env.VITE_AUTH_API_URL || "http://localhost:8000"
 ).replace(/\/$/, "");
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1"
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8001/api/v1"
 ).replace(/\/$/, "");
 const CLIENT_ID = import.meta.env.VITE_ISMP_CLIENT_ID?.trim() || "";
 
-let accessToken: string | null = null;
-let tokenExpiresAt = 0;
+/** The system scope ISMP asks auth for; access is decided on this scope. */
+const SCOPE = "openid profile email incident";
+
+/** Shown when auth says the account cannot open this system. */
+export const NO_ACCESS_MESSAGE =
+  "You don't have access to ISMP. Contact your administrator.";
+
+/** Who is signed in, as the ISMP backend reports it. Never carries a token. */
+export interface SsoUser {
+  id: number;
+  email: string;
+  name: string;
+  role: string;
+  is_staff: boolean;
+}
+
+export type SsoSession =
+  | { state: "signed-in"; user: SsoUser }
+  /** No ISMP session: the browser has to sign in (quietly, at first). */
+  | { state: "signed-out" }
+  | { state: "unreachable" }
+  /** The caller cancelled the check before the backend answered. */
+  | { state: "aborted" };
+
+export interface SignInOptions {
+  /**
+   * Ask auth quietly (`prompt=none`): it answers with a code only when the
+   * browser is already signed in there, and with `error=login_required` when it
+   * is not, so nobody sees a sign-in page they did not ask for.
+   */
+  quiet?: boolean;
+}
+
+/** What `/callback` should do with an error auth sent back instead of a code. */
+export type SignInFailure =
+  /** The account may not open ISMP: show the "no access" page. */
+  | { kind: "no-access"; message: string }
+  /** Nobody was signed in at auth: ask again, this time with a sign-in page. */
+  | { kind: "retry" }
+  | { kind: "failed"; message: string };
+
 let signInStarted = false;
 
 export function isSsoEnabled(): boolean {
@@ -30,17 +80,19 @@ export function redirectUri(): string {
   return `${window.location.origin}/callback`;
 }
 
-export function getAccessToken(): string | null {
-  if (accessToken && tokenExpiresAt && Date.now() >= tokenExpiresAt) {
-    clearAccessToken();
-  }
-  return accessToken;
-}
-
-export function clearAccessToken(): void {
-  accessToken = null;
-  tokenExpiresAt = 0;
-  signInStarted = false;
+/**
+ * The CSRF token Django planted in this page, or "" before the first request.
+ *
+ * Every POST, PUT, PATCH and DELETE echoes it back: the session cookie alone
+ * would let another site act as the signed-in person.
+ */
+export function csrfToken(): string {
+  const prefix = "csrftoken=";
+  const found = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  return found ? decodeURIComponent(found.slice(prefix.length)) : "";
 }
 
 /* ---------- PKCE helpers ---------- */
@@ -67,7 +119,36 @@ async function challengeFor(verifier: string): Promise<string> {
 
 /* ---------- step 1: send the browser to auth ---------- */
 
-export async function startSignIn(): Promise<void> {
+/**
+ * The address auth is asked to sign this browser in at.
+ *
+ * `prompt=none` makes it a quiet request: auth answers with a one-time code
+ * only when the browser is already signed in there, and with
+ * `error=login_required` when it is not, so nobody has to see a sign-in page
+ * they did not ask for.
+ */
+export function signInUrl(
+  state: string,
+  codeChallenge: string,
+  quiet: boolean
+): string {
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: CLIENT_ID,
+    redirect_uri: redirectUri(),
+    scope: SCOPE,
+    state,
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256",
+  });
+  if (quiet) params.set("prompt", "none");
+  return `${AUTH_API_URL}/o/authorize/?${params.toString()}`;
+}
+
+export async function startSignIn({
+  quiet = false,
+}: SignInOptions = {}): Promise<void> {
+  // Several failed requests can ask at once; one redirect is enough.
   if (signInStarted) return;
   if (!CLIENT_ID) {
     throw new Error("ISMP sign-in is not configured. Contact your administrator.");
@@ -75,42 +156,79 @@ export async function startSignIn(): Promise<void> {
   signInStarted = true;
 
   try {
+    rememberReturnPath();
     const verifier = randomString(64);
     const state = randomString(24);
     sessionStorage.setItem(VERIFIER_KEY, verifier);
     sessionStorage.setItem(STATE_KEY, state);
+    sessionStorage.setItem(PROMPT_KEY, quiet ? "none" : "default");
 
-    const params = new URLSearchParams({
-      response_type: "code",
-      client_id: CLIENT_ID,
-      redirect_uri: redirectUri(),
-      scope: "openid profile email incident",
-      state,
-      code_challenge: await challengeFor(verifier),
-      code_challenge_method: "S256",
-    });
-    window.location.assign(`${AUTH_API_URL}/o/authorize/?${params.toString()}`);
+    window.location.assign(signInUrl(state, await challengeFor(verifier), quiet));
   } catch (error) {
     signInStarted = false;
     throw error;
   }
 }
 
-/* ---------- step 2: back from auth, swap the code for a token ---------- */
+/**
+ * Remembers the page the redirect interrupts so /callback can open it again.
+ *
+ * The sign-in pages themselves never count: asking again from /callback must
+ * keep the page that first sent the person there, and /report is public.
+ */
+function rememberReturnPath(): void {
+  const { pathname, search, hash } = window.location;
+  if (["/callback", "/login", "/report"].includes(pathname)) return;
+  sessionStorage.setItem(RETURN_KEY, `${pathname}${search}${hash}`);
+}
 
-export async function finishSignIn(code: string, state: string): Promise<void> {
+/**
+ * The page sign-in interrupted, once, or the staff home.
+ *
+ * Only a path on this site is accepted, so a tampered entry cannot send the
+ * browser somewhere else after a successful sign-in.
+ */
+export function consumeReturnPath(): string {
+  const saved = sessionStorage.getItem(RETURN_KEY);
+  sessionStorage.removeItem(RETURN_KEY);
+  return saved && isLocalPath(saved) ? saved : AFTER_SIGN_IN;
+}
+
+function isLocalPath(path: string): boolean {
+  return path.startsWith("/") && !path.startsWith("//") && !path.includes("\\");
+}
+
+/* ---------- step 2: back from auth, swap the code for a session ---------- */
+
+/**
+ * Hands the code to the ISMP backend, which keeps the tokens and answers with
+ * the session cookie. Resolves with who is signed in; the browser never sees a
+ * token, so there is nothing here to store.
+ */
+export async function finishSignIn(
+  code: string,
+  state: string
+): Promise<SsoUser> {
   const savedState = sessionStorage.getItem(STATE_KEY);
   const verifier = sessionStorage.getItem(VERIFIER_KEY);
   sessionStorage.removeItem(STATE_KEY);
   sessionStorage.removeItem(VERIFIER_KEY);
+  sessionStorage.removeItem(PROMPT_KEY);
 
   if (!savedState || savedState !== state || !verifier) {
     throw new Error("The sign-in could not be verified. Please try again.");
   }
 
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  const csrf = csrfToken();
+  if (csrf) headers["X-CSRFToken"] = csrf;
+
   const response = await fetch(`${API_BASE_URL}/auth/token/`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    headers,
     body: JSON.stringify({
       code,
       code_verifier: verifier,
@@ -121,68 +239,147 @@ export async function finishSignIn(code: string, state: string): Promise<void> {
     throw new Error("Sign-in failed. Please try again.");
   }
 
-  const data = (await response.json()) as {
-    access_token?: unknown;
-    expires_in?: unknown;
+  // The backend answers with a cookie, not a token, so read the session back:
+  // a server without session support then fails here instead of looping.
+  const session = await fetchSession();
+  if (session.state === "signed-in") return session.user;
+  if (session.state === "signed-out") {
+    throw new Error(
+      "Sign-in is not configured correctly on the server. Contact your administrator."
+    );
+  }
+  throw new Error("Sign-in could not be confirmed. Please try again.");
+}
+
+/**
+ * Who the session cookie belongs to, straight from the ISMP backend.
+ *
+ * Pass an {@link AbortSignal} to cancel the check (for example when the screen
+ * that asked for it goes away); a cancelled check reports `aborted` rather than
+ * being mistaken for an unreachable backend.
+ */
+export async function fetchSession(
+  signal?: AbortSignal
+): Promise<SsoSession> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/session/`, {
+      // Same origin in every deployment (Caddy proxies /api/*), and the cookie
+      // is the whole of the browser's authority, so it has to travel with this.
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+      signal,
+    });
+    if (!response.ok) return { state: "unreachable" };
+
+    const data = (await response.json()) as {
+      signed_in?: unknown;
+      user?: unknown;
+    };
+    if (data.signed_in !== true) return { state: "signed-out" };
+
+    const user = readUser(data.user);
+    return user ? { state: "signed-in", user } : { state: "signed-out" };
+  } catch (error) {
+    const aborted =
+      signal?.aborted ||
+      (error instanceof Error && error.name === "AbortError");
+    return { state: aborted ? "aborted" : "unreachable" };
+  }
+}
+
+function readUser(payload: unknown): SsoUser | null {
+  if (!payload || typeof payload !== "object") return null;
+  const data = payload as Record<string, unknown>;
+  if (typeof data.email !== "string" || !data.email) return null;
+  return {
+    id: typeof data.id === "number" ? data.id : 0,
+    email: data.email,
+    name: typeof data.name === "string" ? data.name : data.email,
+    role: typeof data.role === "string" ? data.role : "",
+    is_staff: data.is_staff === true,
   };
-  if (typeof data.access_token !== "string" || !data.access_token) {
-    throw new Error("The sign-in service sent no access token.");
-  }
-
-  accessToken = data.access_token;
-  const expiresIn =
-    typeof data.expires_in === "number" ? data.expires_in : Number(data.expires_in);
-  tokenExpiresAt =
-    Number.isFinite(expiresIn) && expiresIn > 0
-      ? Date.now() + expiresIn * 1000
-      : 0;
-  signInStarted = false;
 }
 
-function postLogoutUri(): string {
-  const configured = import.meta.env.VITE_ISMP_POST_LOGOUT_URL?.trim();
-  const target = new URL(configured || `${window.location.origin}/login`);
-  if (
-    target.origin !== window.location.origin ||
-    target.username ||
-    target.password
-  ) {
-    throw new Error("The ISMP sign-out address is not allowed.");
+/**
+ * Reads an OAuth error auth sent to `/callback` and says what to do about it.
+ *
+ * `prompt=none` is what makes a quiet first check possible, and the reason the
+ * answer has to be read here: `login_required` means nobody is signed in at
+ * auth, so the next attempt may show a sign-in page -- once. A second one is
+ * reported instead of retried, which is what stops a broken deployment from
+ * bouncing between the two applications for ever.
+ */
+export function signInFailure(error: string, description = ""): SignInFailure {
+  const message = description.trim();
+  if (error === "access_denied") {
+    return { kind: "no-access", message: message || NO_ACCESS_MESSAGE };
   }
-  return target.toString();
+  if (error === "login_required" && !attemptedWithSignInPage()) {
+    return { kind: "retry" };
+  }
+  return {
+    kind: "failed",
+    message: message || "Sign-in was not completed. Please try again.",
+  };
 }
 
-export async function revokeAndLogout(): Promise<string> {
-  const token = getAccessToken();
-  const next = postLogoutUri();
+/** True when the redirect in flight already showed a sign-in page. */
+function attemptedWithSignInPage(): boolean {
+  return sessionStorage.getItem(PROMPT_KEY) === "default";
+}
+
+/* ---------- sign out here, then everywhere ---------- */
+
+/**
+ * Ends the ISMP session and says where auth ends the rest.
+ *
+ * The answer names auth's sign-out page, which is what signs the person out of
+ * every system: it revokes each application's tokens. No token travels in that
+ * address.
+ */
+export async function endSession(): Promise<string> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const csrf = csrfToken();
+  if (csrf) headers["X-CSRFToken"] = csrf;
 
-  const response = await fetch(`${AUTH_API_URL}/auth/logout/`, {
+  const response = await fetch(`${API_BASE_URL}/auth/logout/`, {
     method: "POST",
-    credentials: "include",
+    credentials: "same-origin",
     headers,
-    body: JSON.stringify({ next }),
   });
   if (!response.ok) {
-    throw new Error("Could not end the GreenHill sign-in session. Please try again.");
+    throw new Error(
+      "Could not end the GreenHill sign-in session. Please try again."
+    );
   }
 
-  const data = (await response.json()) as { redirect_to?: unknown };
-  let destination = next;
-  if (typeof data.redirect_to === "string" && data.redirect_to) {
-    const returned = new URL(data.redirect_to, window.location.origin);
-    if (
-      returned.origin === window.location.origin &&
-      !returned.username &&
-      !returned.password
-    ) {
-      destination = returned.toString();
-    }
-  }
+  const data = (await response.json()) as { logout_url?: unknown };
+  const raw = typeof data.logout_url === "string" ? data.logout_url : "";
+  return globalSignOutUrl(raw);
+}
 
-  clearAccessToken();
-  return destination;
+/**
+ * Refuses anything but auth's own sign-out page: signing out everywhere means
+ * leaving for auth, so an answer pointing anywhere else is a bug (or a tampered
+ * reply) and must not be followed.
+ */
+function globalSignOutUrl(raw: string): string {
+  let target: URL;
+  let authOrigin = "";
+  try {
+    target = new URL(raw || `${AUTH_API_URL}/o/logout/`);
+  } catch {
+    throw new Error("The GreenHill sign-out address is not allowed.");
+  }
+  try {
+    authOrigin = new URL(AUTH_API_URL).origin;
+  } catch {
+    authOrigin = "";
+  }
+  if (!/^https?:$/.test(target.protocol) || (authOrigin && target.origin !== authOrigin)) {
+    throw new Error("The GreenHill sign-out address is not allowed.");
+  }
+  return target.toString();
 }
