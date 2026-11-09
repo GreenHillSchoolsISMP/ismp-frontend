@@ -914,6 +914,8 @@
 
 .form-success__actions .btn {
   min-width: 120px;
+  /* Beats the `.gh-brand button` inherit rule so the Done label stays white. */
+  color: #fff;
 }
 
 /* --------------------------------------------------------- responsive */
