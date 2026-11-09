@@ -85,6 +85,9 @@ const AdminCatalogue = lazy(() =>
     default: m.AdminCatalogue,
   }))
 );
+const AuditLog = lazy(() =>
+  import('./pages/AuditLog/AuditLog').then((m) => ({ default: m.AuditLog }))
+);
 
 export default function App() {
   return (
@@ -134,6 +137,7 @@ function StaffApp() {
             <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
             <Route path="/admin" element={<Admindashboard />} />
             <Route path="/admin/catalogue" element={<AdminCatalogue />} />
+            <Route path="/admin/audit-log" element={<AuditLog />} />
             <Route path="/sla-configuration" element={<SlaConfigurationPage />} />
             <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
             <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />

@@ -1,0 +1,216 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
+import { addTicketCommunication } from '../../utils/ticketCommunications';
+import { addTicketMovement } from '../../utils/ticketMovements';
+import { saveTicketProgress } from '../../utils/ticketProgress';
+import { addWorkNote } from '../../utils/workNotes';
+import { AuditLog } from './AuditLog';
+
+const MOVEMENT_TICKET = 'INC-20261104-0014';
+const COMMENT_TICKET = 'INC-20261104-0019';
+const NOTE_TICKET = 'INC-20261103-0006';
+const STATUS_TICKET = 'INC-20261102-0005';
+
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <AuditLog />
+    </MemoryRouter>
+  );
+
+const auditRows = () => screen.getAllByTestId('audit-entry');
+
+beforeAll(() => {
+  window.localStorage.clear();
+  addTicketMovement({
+    ticketId: MOVEMENT_TICKET,
+    ticketTitle: 'Projector down',
+    kind: 'transfer',
+    from: 'ICT',
+    to: 'Facilities',
+    reason: 'Wrong department',
+    movedBy: 'Supervisor A',
+  });
+  addTicketCommunication({
+    ticketId: COMMENT_TICKET,
+    author: 'Supervisor',
+    type: 'action',
+    action: 'Follow-up',
+    message: 'Technician dispatched',
+  });
+  addWorkNote({
+    ticketId: NOTE_TICKET,
+    author: 'Officer B',
+    body: 'Replaced the power supply',
+  });
+  saveTicketProgress({ id: STATUS_TICKET, status: 'Pending' }, { status: 'In Progress' });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('audit log without the server endpoint', () => {
+  beforeEach(() => {
+    // The backend has no audit endpoint yet, so the page shows this device's record.
+    vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('Not found.'));
+  });
+
+  it('lists the recorded changes with ticket reference and action type', async () => {
+    renderPage();
+
+    await screen.findByTestId('audit-source-note');
+
+    expect(auditRows()).toHaveLength(4);
+
+    const trail = auditRows()
+      .map((row) => row.textContent)
+      .join(' | ');
+
+    expect(trail).toContain(MOVEMENT_TICKET);
+    expect(trail).toContain('Ticket transferred');
+    expect(trail).toContain('Comment added');
+    expect(trail).toContain('Work note added');
+    expect(trail).toContain('Status changed');
+    expect(screen.getByTestId('audit-count')).toHaveTextContent('4 of 4 entries');
+  });
+
+  it('searches by ticket reference', async () => {
+    renderPage();
+
+    await screen.findByTestId('audit-source-note');
+    fireEvent.change(screen.getByTestId('audit-search'), {
+      target: { value: COMMENT_TICKET },
+    });
+
+    expect(auditRows()).toHaveLength(1);
+    expect(auditRows()[0]).toHaveTextContent(COMMENT_TICKET);
+    expect(auditRows()[0]).toHaveTextContent('Comment added');
+    expect(screen.getByTestId('audit-count')).toHaveTextContent('1 of 4 entries');
+  });
+
+  it('searches by the person who made the change', async () => {
+    renderPage();
+
+    await screen.findByTestId('audit-source-note');
+    fireEvent.change(screen.getByTestId('audit-search'), {
+      target: { value: 'officer b' },
+    });
+
+    expect(auditRows()).toHaveLength(1);
+    expect(auditRows()[0]).toHaveTextContent('Work note added');
+  });
+
+  it('filters by action type', async () => {
+    renderPage();
+
+    await screen.findByTestId('audit-source-note');
+    fireEvent.change(screen.getByTestId('audit-action-filter'), {
+      target: { value: 'status_changed' },
+    });
+
+    expect(auditRows()).toHaveLength(1);
+    expect(auditRows()[0]).toHaveTextContent('Status changed');
+    expect(auditRows()[0]).toHaveTextContent(STATUS_TICKET);
+  });
+
+  it('says when a search matches nothing', async () => {
+    renderPage();
+
+    await screen.findByTestId('audit-source-note');
+    fireEvent.change(screen.getByTestId('audit-search'), {
+      target: { value: 'SRV-20269999-0001' },
+    });
+
+    expect(screen.queryAllByTestId('audit-entry')).toHaveLength(0);
+    expect(screen.getByTestId('audit-empty')).toHaveTextContent(
+      'No audit entries match this search.'
+    );
+  });
+
+  it('offers no way to change an entry', async () => {
+    renderPage();
+
+    await screen.findByTestId('audit-source-note');
+
+    expect(screen.getByTestId('audit-readonly')).toHaveTextContent('Read-only');
+    for (const row of auditRows()) {
+      expect(within(row).queryAllByRole('button')).toHaveLength(0);
+    }
+  });
+});
+
+describe('audit log served by the backend', () => {
+  beforeEach(() => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        count: 4,
+        results: [
+          {
+            id: 1,
+            ticket_reference: 'INC-20261104-0011',
+            action: 'created',
+            actor_name: 'Mr. Kariuki',
+            summary: 'Reported a projector failure',
+            created_at: '2026-11-04T08:00:00Z',
+          },
+          {
+            id: 2,
+            ticket_reference: 'INC-20261104-0011',
+            action: 'status_change',
+            actor_name: 'Officer B',
+            summary: 'Moved to In Progress',
+            created_at: '2026-11-04T10:30:00Z',
+          },
+          {
+            id: 3,
+            ticket_reference: 'INC-20261104-0014',
+            action: 'priority_changed',
+            actor_name: 'Supervisor A',
+            summary: 'P2 to P1',
+            created_at: '2026-11-04T09:15:00Z',
+          },
+          {
+            id: 4,
+            ticket_reference: 'INC-20261103-0006',
+            action: 'legacy_reindex',
+            actor_name: 'System',
+            summary: 'Nightly reindex',
+            created_at: '2026-11-04T07:00:00Z',
+          },
+        ],
+      },
+    } as never);
+  });
+
+  it('shows the server trail newest first and keeps the device note away', async () => {
+    renderPage();
+
+    const rows = await screen.findAllByTestId('audit-entry');
+
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveTextContent('Status changed');
+    expect(rows[0]).toHaveTextContent('Officer B');
+    expect(rows[1]).toHaveTextContent('Priority changed');
+    expect(rows[2]).toHaveTextContent('Ticket created');
+    expect(rows[3]).toHaveTextContent('Other change');
+
+    expect(screen.queryByTestId('audit-source-note')).not.toBeInTheDocument();
+    expect(screen.getByTestId('audit-count')).toHaveTextContent('4 of 4 entries');
+  });
+
+  it('still searches the server trail locally', async () => {
+    renderPage();
+
+    await screen.findAllByTestId('audit-entry');
+    fireEvent.change(screen.getByTestId('audit-search'), {
+      target: { value: 'INC-20261104-0011' },
+    });
+
+    expect(auditRows()).toHaveLength(2);
+    expect(screen.getByTestId('audit-count')).toHaveTextContent('2 of 4 entries');
+  });
+});

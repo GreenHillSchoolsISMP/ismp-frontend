@@ -5,7 +5,9 @@ import {
   ClipboardList,
   HelpCircle,
   Home as HomeIcon,
+  ScrollText,
   Settings,
+  ShieldCheck,
   User,
   Wrench,
 } from 'lucide-react';
@@ -72,6 +74,15 @@ export const SIDE_NAV_GROUPS: SideNavGroupConfig[] = [
       { to: '/profile', label: 'Profile', icon: User, end: false },
       { to: '/settings', label: 'Settings', icon: Settings, end: false },
       { to: '/faqs', label: 'Help & FAQs', icon: HelpCircle, end: false },
+    ],
+  },
+  {
+    // Tracing who changed a ticket is an administrator job, so it sits on its
+    // own instead of inside the everyday workspace entries.
+    label: 'Administration',
+    items: [
+      { to: '/admin', label: 'Admin dashboard', icon: ShieldCheck, end: true },
+      { to: '/admin/audit-log', label: 'Audit Log', icon: ScrollText, end: false },
     ],
   },
 ];
