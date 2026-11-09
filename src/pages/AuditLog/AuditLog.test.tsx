@@ -78,6 +78,25 @@ describe('audit log without the server endpoint', () => {
     expect(screen.getByTestId('audit-count')).toHaveTextContent('4 of 4 entries');
   });
 
+  it('stamps every recorded change with when it happened', async () => {
+    renderPage();
+
+    await screen.findByTestId('audit-source-note');
+
+    expect(
+      screen.getByRole('columnheader', { name: 'Timestamp' })
+    ).toBeInTheDocument();
+
+    for (const row of auditRows()) {
+      const stamp = within(row).getByTestId('audit-timestamp');
+      expect(stamp).not.toHaveTextContent('—');
+      expect(stamp.querySelector('time')).not.toBeNull();
+      expect(
+        stamp.querySelector('.audit-when__time')?.textContent
+      ).toMatch(/^\d{2}:\d{2}:\d{2}/);
+    }
+  });
+
   it('searches by ticket reference', async () => {
     renderPage();
 
@@ -267,6 +286,39 @@ describe('audit log served by the backend', () => {
     expect(within(row).getByTestId('audit-changed-field')).toHaveTextContent('Priority');
     expect(within(row).getByTestId('audit-value-before')).toHaveTextContent('P2');
     expect(within(row).getByTestId('audit-value-after')).toHaveTextContent('P1');
+  });
+
+  it('shows the exact moment the server recorded a change', async () => {
+    renderPage();
+
+    const rows = await screen.findAllByTestId('audit-entry');
+    const stamp = within(rows[0]).getByTestId('audit-timestamp');
+    const moment = stamp.querySelector('time');
+
+    expect(moment).toHaveAttribute('datetime', '2026-11-04T10:30:00Z');
+    expect(moment).toHaveAttribute('title');
+    expect(stamp.querySelector('.audit-when__date')).toHaveTextContent(
+      '04 Nov 2026'
+    );
+    expect(stamp.querySelector('.audit-when__time')?.textContent).toMatch(
+      /^\d{2}:\d{2}:\d{2}/
+    );
+  });
+
+  it('leaves the timestamp blank when the server sends none', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        count: 1,
+        results: [
+          { id: 9, ticket_reference: 'SRV-20261104-0001', action: 'created' },
+        ],
+      },
+    } as never);
+
+    renderPage();
+
+    const rows = await screen.findAllByTestId('audit-entry');
+    expect(within(rows[0]).getByTestId('audit-timestamp')).toHaveTextContent('—');
   });
 
   it('finds a change by the field it touched', async () => {

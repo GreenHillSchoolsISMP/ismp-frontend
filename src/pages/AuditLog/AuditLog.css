@@ -95,6 +95,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The date anchors the row; the exact time to the second sits under it so the
+   column stays narrow while remaining precise. */
+.audit-when__date {
+  display: block;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.audit-when__time {
+  display: block;
+  font-size: 11px;
+}
+
 .audit-summary {
   min-width: 200px;
   max-width: 460px;

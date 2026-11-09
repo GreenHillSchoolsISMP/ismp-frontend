@@ -12,14 +12,42 @@ import './AuditLog.css';
 
 const ACTION_OPTIONS = Object.keys(AUDIT_ACTIONS) as AuditActionType[];
 
-const WHEN_FORMAT = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
+const TIMESTAMP_DATE = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
 });
 
-function formatWhen(timestamp: string): string {
+const TIMESTAMP_TIME = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+  timeZoneName: 'short',
+});
+
+const TIMESTAMP_EXACT = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'full',
+  timeStyle: 'long',
+});
+
+/**
+ * An audit entry is only useful if it says exactly when something happened, so
+ * the moment is shown to the second with its zone, and the full string is kept
+ * in a tooltip for anyone who needs it spelled out.
+ */
+function formatTimestamp(timestamp: string) {
   const parsed = Date.parse(timestamp);
-  return Number.isNaN(parsed) ? '—' : WHEN_FORMAT.format(new Date(parsed));
+  if (Number.isNaN(parsed)) {
+    return null;
+  }
+
+  const moment = new Date(parsed);
+  return {
+    date: TIMESTAMP_DATE.format(moment),
+    time: TIMESTAMP_TIME.format(moment),
+    exact: TIMESTAMP_EXACT.format(moment),
+  };
 }
 
 /**
@@ -120,7 +148,7 @@ export const AuditLog: React.FC = () => {
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">When</th>
+                  <th scope="col">Timestamp</th>
                   <th scope="col">Ticket</th>
                   <th scope="col">Action</th>
                   <th scope="col">Changed field</th>
@@ -131,56 +159,90 @@ export const AuditLog: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {entries.map((entry) => (
-                  <tr key={entry.id} data-testid="audit-entry">
-                    <td className="audit-when">{formatWhen(entry.occurredAt)}</td>
-                    <td className="gh-id">
-                      {entry.ticketReference || '—'}
-                      {entry.ticketTitle && (
-                        <div className="gh-muted">{entry.ticketTitle}</div>
-                      )}
-                    </td>
-                    <td>
-                      <span
-                        className={`audit-action audit-action--${
-                          auditActionMeta(entry.actionType).tone
-                        }`}
+                {entries.map((entry) => {
+                  const recordedAt = formatTimestamp(entry.occurredAt);
+
+                  return (
+                    <tr key={entry.id} data-testid="audit-entry">
+                      <td className="audit-when" data-testid="audit-timestamp">
+                        {recordedAt ? (
+                          <time
+                            dateTime={entry.occurredAt}
+                            title={recordedAt.exact}
+                          >
+                            <span className="audit-when__date">
+                              {recordedAt.date}
+                            </span>
+                            <span className="audit-when__time">
+                              {recordedAt.time}
+                            </span>
+                          </time>
+                        ) : (
+                          <span className="audit-none" aria-label="No timestamp">
+                            —
+                          </span>
+                        )}
+                      </td>
+                      <td className="gh-id">
+                        {entry.ticketReference || '—'}
+                        {entry.ticketTitle && (
+                          <div className="gh-muted">{entry.ticketTitle}</div>
+                        )}
+                      </td>
+                      <td>
+                        <span
+                          className={`audit-action audit-action--${
+                            auditActionMeta(entry.actionType).tone
+                          }`}
+                        >
+                          {auditActionMeta(entry.actionType).label}
+                        </span>
+                      </td>
+                      <td
+                        className="audit-field"
+                        data-testid="audit-changed-field"
                       >
-                        {auditActionMeta(entry.actionType).label}
-                      </span>
-                    </td>
-                    <td className="audit-field" data-testid="audit-changed-field">
-                      {entry.changedField ? (
-                        auditFieldLabel(entry.changedField)
-                      ) : (
-                        <span className="audit-none" aria-label="No field change">
-                          —
-                        </span>
-                      )}
-                    </td>
-                    <td className="audit-value" data-testid="audit-value-before">
-                      {entry.previousValue ?? (
-                        <span className="audit-none" aria-label="No previous value">
-                          —
-                        </span>
-                      )}
-                    </td>
-                    <td
-                      className="audit-value audit-value--after"
-                      data-testid="audit-value-after"
-                    >
-                      {entry.newValue ?? (
-                        <span className="audit-none" aria-label="No new value">
-                          —
-                        </span>
-                      )}
-                    </td>
-                    <td>{entry.actor}</td>
-                    <td className="gh-muted audit-summary">
-                      {entry.summary || '—'}
-                    </td>
-                  </tr>
-                ))}
+                        {entry.changedField ? (
+                          auditFieldLabel(entry.changedField)
+                        ) : (
+                          <span
+                            className="audit-none"
+                            aria-label="No field change"
+                          >
+                            —
+                          </span>
+                        )}
+                      </td>
+                      <td
+                        className="audit-value"
+                        data-testid="audit-value-before"
+                      >
+                        {entry.previousValue ?? (
+                          <span
+                            className="audit-none"
+                            aria-label="No previous value"
+                          >
+                            —
+                          </span>
+                        )}
+                      </td>
+                      <td
+                        className="audit-value audit-value--after"
+                        data-testid="audit-value-after"
+                      >
+                        {entry.newValue ?? (
+                          <span className="audit-none" aria-label="No new value">
+                            —
+                          </span>
+                        )}
+                      </td>
+                      <td>{entry.actor}</td>
+                      <td className="gh-muted audit-summary">
+                        {entry.summary || '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
