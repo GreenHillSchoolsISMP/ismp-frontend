@@ -1,9 +1,29 @@
 import axios, { AxiosError } from "axios";
-import { getAccessToken, isSsoEnabled, startSignIn } from "./sso";
+import { csrfToken, isSsoEnabled, startSignIn } from "./sso";
 
 export type HealthResponse = {
   status: string;
 };
+
+const BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8001/api/v1";
+
+/**
+ * Cookies only travel cross-origin when the request asks for them, and a
+ * cross-origin API answers with a wildcard origin in development, which the
+ * browser then refuses alongside credentials. Every deployment is same origin
+ * (Caddy proxies /api/*), where the session cookie travels anyway.
+ */
+function sameOriginApi(): boolean {
+  try {
+    return (
+      new URL(BASE_URL, window.location.origin).origin ===
+      window.location.origin
+    );
+  } catch {
+    return true;
+  }
+}
 
 /**
  * Single HTTP client for the GreenHill ISMP backend (Django REST Framework).
@@ -11,21 +31,29 @@ export type HealthResponse = {
  * Every piece of application data (departments, categories, subcategories,
  * campuses, services, tickets, help content and FAQs) is served by this API.
  * The frontend never reads catalogue data from local constants.
+ *
+ * The browser holds no token: the session cookie identifies the person and the
+ * backend keeps the tokens, so no request adds an Authorization header.
  */
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8001/api/v1",
+  baseURL: BASE_URL,
   timeout: 15_000,
+  withCredentials: sameOriginApi(),
   headers: {
     Accept: "application/json",
   },
 });
 
-/** Attach the sign-in token to every request, when there is one. */
+/**
+ * Echo the CSRF token on unsafe requests. The session cookie alone would
+ * let another site act as the signed-in person, so the backend rejects those
+ * requests without this header.
+ */
 apiClient.interceptors.request.use((config) => {
-  const isPublicReport = window.location.pathname === "/report";
-  const token = isPublicReport ? null : getAccessToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  const method = (config.method || "get").toUpperCase();
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+    const csrf = csrfToken();
+    if (csrf) config.headers["X-CSRFToken"] = csrf;
   }
   return config;
 });
@@ -33,13 +61,16 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
+    // No session: ask auth quietly first, so a person still signed in there is
+    // renewed without seeing a page they did not ask for. /report is public and
+    // must never send anyone to sign in.
     if (
       isSsoEnabled() &&
       axios.isAxiosError(error) &&
       error.response?.status === 401 &&
       window.location.pathname !== "/report"
     ) {
-      void startSignIn().catch(() => undefined);
+      void startSignIn({ quiet: true }).catch(() => undefined);
     }
     return Promise.reject(error);
   }

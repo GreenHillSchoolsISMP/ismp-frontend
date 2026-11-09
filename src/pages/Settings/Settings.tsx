@@ -29,7 +29,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { useNotifications, useTickets } from '../../context/AppDataContext';
 import { useAppInfo } from '../../hooks/useCatalogue';
 import { formatRelative } from '../../utils/format';
-import { isSsoEnabled, revokeAndLogout } from '../../api/sso';
+import { endSession, isSsoEnabled } from '../../api/sso';
 import './Settings.css';
 
 /** `2026-07-12T09:30:00Z` → `12 Jul 2026, 09:30`. */
@@ -282,7 +282,9 @@ export const Settings: React.FC = () => {
     setLogoutError('');
     if (isSsoEnabled()) {
       try {
-        const destination = await revokeAndLogout();
+        // Ends the ISMP session, then leaves for auth, which signs out of every
+        // system. The person is not left half signed out here if auth is down.
+        const destination = await endSession();
         resetProfile();
         clearAll();
         window.location.replace(destination);

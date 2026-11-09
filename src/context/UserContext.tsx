@@ -11,14 +11,8 @@ import {
   AUTH_LOGIN_URL,
   ISMP_SYSTEM_NAME,
   fetchAuthStatus,
-  type AuthUser,
 } from '../api/auth';
-import {
-  clearAccessToken,
-  getAccessToken,
-  isSsoEnabled,
-  startSignIn,
-} from '../api/sso';
+import { fetchSession, isSsoEnabled, startSignIn } from '../api/sso';
 import { isRequestCancelled } from '../api/client';
 import {
   changePassword as changePasswordRequest,
@@ -62,7 +56,11 @@ const DEFAULT_PROFILE: UserProfile = {
 };
 
 /** What central auth is the authority on: who the person is and their role. */
-function identityFromAuth(user: AuthUser): Partial<UserProfile> {
+function identityFromAuth(user: {
+  name: string;
+  email: string;
+  role: string;
+}): Partial<UserProfile> {
   return {
     fullName: user.name,
     email: user.email,
@@ -259,7 +257,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         error as { response?: { status?: number } }
       )?.response?.status;
       if (responseStatus === 403 && isSsoEnabled()) {
-        clearAccessToken();
+        // Signed in, but the account may not open ISMP: there is no token to
+        // clear, only the notice to show, and the session stays intact.
         setAccessDenied(true);
         setIsLoggedIn(false);
         setSyncError("You don't have access to ISMP. Contact your administrator.");
@@ -284,20 +283,48 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     setAuthError(null);
 
     if (isSsoEnabled()) {
-      if (!getAccessToken()) {
-        try {
-          await startSignIn();
-        } catch (error) {
-          if (!isMounted.current) return;
-          setAuthError((error as Error).message);
-          setSyncError((error as Error).message);
+      const controller = startRequest();
+      const { signal } = controller;
+      try {
+        // The ISMP backend keeps the tokens; this only asks who they belong to,
+        // and renews the access token quietly when it is nearly spent.
+        const session = await fetchSession(signal);
+        if (session.state === 'aborted' || !isLive(signal)) return;
+
+        if (session.state === 'signed-in') {
+          authIdentity.current = identityFromAuth(session.user);
+          setProfile((prev) => ({ ...prev, ...authIdentity.current }));
+          setIsLoggedIn(true);
+          setAccessDenied(false);
           setIsAuthChecking(false);
+          // Read again now that the identity is known.
+          void refresh();
+          return;
         }
-        return;
+
+        if (session.state === 'signed-out') {
+          // Ask auth quietly: someone still signed in there is let in without a
+          // sign-in page, and auth answers so itself when nobody is.
+          try {
+            await startSignIn({ quiet: true });
+          } catch (error) {
+            if (!isMounted.current) return;
+            setAuthError((error as Error).message);
+            setSyncError((error as Error).message);
+            setIsAuthChecking(false);
+          }
+          return;
+        }
+
+        setIsLoggedIn(false);
+        setAuthError(AUTH_UNREACHABLE);
+        setSyncError(AUTH_UNREACHABLE);
+        setIsAuthChecking(false);
+        // Show whatever the backend holds, so the rest of the app still works.
+        void refresh();
+      } finally {
+        finishRequest(controller);
       }
-      setIsLoggedIn(true);
-      setIsAuthChecking(false);
-      void refresh();
       return;
     }
 

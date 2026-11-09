@@ -94,7 +94,12 @@ export default function App() {
         deployment through VITE_AUTH_LOGIN_URL. Public reporting is still served
         at /report, which keeps old links working.
       */}
-      <Route path="/" element={<SignInRedirect />} />
+      <Route
+        path="/"
+        element={
+          isSsoEnabled() ? <Navigate to="/staff" replace /> : <SignInRedirect />
+        }
+      />
       <Route path="/report" element={<PublicReportRoute />} />
 
       {/* Sign in lives in the auth front end, so /login leaves the same way. */}
