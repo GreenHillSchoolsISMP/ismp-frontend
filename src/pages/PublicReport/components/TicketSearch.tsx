@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type ReactNode,
 } from 'react';
 import { AlertCircle, ArrowRight, Hash, KeyRound, Phone, User } from 'lucide-react';
 import {
@@ -65,11 +64,8 @@ interface TicketSearchProps {
   onAttemptMatched: () => void;
   /** The pause is over, so searching is allowed again. */
   onUnlock: () => void;
-  /** What to show once a ticket has been matched, handed the ticket and the identity. */
-  children: (
-    ticket: PublicReportTicket,
-    identity: TrackIdentity | null
-  ) => ReactNode;
+  /** A ticket was matched: its own screen takes over from here. */
+  onResult?: (ticket: PublicReportTicket) => void;
 }
 
 /**
@@ -92,7 +88,7 @@ export function TicketSearch({
   onAttemptLocked,
   onAttemptMatched,
   onUnlock,
-  children,
+  onResult,
 }: TicketSearchProps) {
   const ticketId = useId();
   const proofId = useId();
@@ -104,7 +100,6 @@ export function TicketSearch({
     code: identity?.mode === 'anon' ? identity.code : '',
   }));
   const [errors, setErrors] = useState<FormErrors>({});
-  const [result, setResult] = useState<PublicReportTicket | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
 
@@ -117,7 +112,6 @@ export function TicketSearch({
       setTicket(number);
 
       if (!looksLikeTicket(number)) {
-        setResult(null);
         setErrors({ ticket: TICKET_FORMAT_MESSAGE });
         return;
       }
@@ -136,17 +130,15 @@ export function TicketSearch({
         if (found) {
           onAttemptMatched();
           if (connected && who) onVerified?.(who);
-          setResult(found);
+          onResult?.(found);
           return;
         }
 
         // Wrong ticket and wrong proof are answered the same way on purpose.
         onAttemptFailed();
-        setResult(null);
         setMessage(TICKET_MISMATCH_MESSAGE);
       } catch (error) {
         // A rate limit is a backend lockout, not another failed lookup.
-        setResult(null);
         const status =
           error &&
           typeof error === 'object' &&
@@ -164,7 +156,14 @@ export function TicketSearch({
         setSearching(false);
       }
     },
-    [connected, onAttemptFailed, onAttemptLocked, onAttemptMatched, onVerified]
+    [
+      connected,
+      onAttemptFailed,
+      onAttemptLocked,
+      onAttemptMatched,
+      onResult,
+      onVerified,
+    ]
   );
 
   // A report that was just sent (or opened from a link) comes with its own
@@ -206,7 +205,6 @@ export function TicketSearch({
           ? codeId
           : null;
     if (first) {
-      setResult(null);
       setMessage(null);
       document.getElementById(first)?.focus();
       return;
@@ -349,7 +347,6 @@ export function TicketSearch({
             className="pr-linkbtn"
             onClick={() => {
               setProof({ mode: 'named', proof: '', code: '' });
-              setResult(null);
               onStartAgain();
             }}
           >
@@ -372,16 +369,6 @@ export function TicketSearch({
           </span>
         </p>
       ) : null}
-
-      {result ? children(result, identity ?? lastProof(proof)) : null}
     </>
   );
-}
-
-/** The proof just used, for the result slot, when none was remembered yet. */
-function lastProof(proof: IdentityDraft): TrackIdentity | null {
-  if (proof.mode === 'anon') {
-    return proof.code ? { mode: 'anon', code: proof.code } : null;
-  }
-  return proof.proof ? { mode: 'named', proof: proof.proof } : null;
 }
