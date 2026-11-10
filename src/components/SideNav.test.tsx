@@ -81,6 +81,8 @@ describe('Side navigation', () => {
     expect(screen.queryByRole('link', { name: 'Campus queue' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Admin settings' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Audit Log' })).toBeNull();
+    expect(screen.queryByText('Administration')).toBeNull();
   });
 
   test('highlights the section matching the current route', () => {
@@ -188,21 +190,38 @@ describe('Side navigation', () => {
       'Campus Action Officer': ['Campus queue'],
       'Department Supervisor': ['Dashboard'],
       'Department Head': ['Dashboard'],
-      Administrator: ['Campus queue', 'Dashboard', 'Admin settings'],
+      Administrator: ['Campus queue', 'Dashboard', 'Admin settings', 'Audit Log'],
       'Unrecognized role': [],
     };
+
+    const guardedLabels = [
+      'Campus queue',
+      'Dashboard',
+      'Admin settings',
+      'Audit Log',
+    ];
 
     for (const [role, labels] of Object.entries(extraPages)) {
       test(`${role} sees only the pages it may open`, () => {
         renderNav('/staff/home', role);
 
-        for (const label of ['Campus queue', 'Dashboard', 'Admin settings']) {
+        for (const label of guardedLabels) {
           const link = screen.queryByRole('link', { name: label });
           if (labels.includes(label)) {
             expect(link).not.toBeNull();
           } else {
             expect(link).toBeNull();
           }
+        }
+
+        // The Administration group only exists for a role the page guard lets in.
+        if (labels.includes('Audit Log')) {
+          expect(
+            screen.getByRole('link', { name: 'Audit Log' })
+          ).toHaveAttribute('href', '/admin/audit-log');
+          expect(screen.getByText('Administration')).toBeInTheDocument();
+        } else {
+          expect(screen.queryByText('Administration')).toBeNull();
         }
 
         // Every role keeps Home, its own requests and the shared entries.

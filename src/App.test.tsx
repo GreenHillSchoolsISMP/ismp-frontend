@@ -314,11 +314,22 @@ describe('App routes', () => {
     ).toBeInTheDocument();
   });
 
+  it('opens the audit log for an Administrator', async () => {
+    signInAs('Administrator');
+    renderAt('/admin/audit-log');
+
+    expect(
+      await screen.findByRole('heading', { name: /Ticket audit log/i })
+    ).toBeInTheDocument();
+  });
+
   it.each([
     ['Staff', '/officer', 'the campus queue'],
     ['Staff', '/dashboard', 'the dashboard'],
     ['Staff', '/admin', 'the admin settings'],
+    ['Staff', '/admin/audit-log', 'the audit log'],
     ['Teacher', '/admin', 'the admin settings'],
+    ['Department Supervisor', '/admin/audit-log', 'the audit log'],
     ['Campus Action Officer', '/dashboard', 'the dashboard'],
     ['Campus Action Officer', '/admin', 'the admin settings'],
     ['Department Supervisor', '/officer', 'the campus queue'],

@@ -205,15 +205,14 @@ function StaffApp() {
                 </RoleGuard>
               }
             />
-            <Route path="/dashboard" element={<SupervisorDashboard />} />
-            <Route path="/officer" element={<CampusActionOfficer />} />
-            <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
-            <Route path="/admin" element={<Admindashboard />} />
-            <Route path="/admin/catalogue" element={<AdminCatalogue />} />
-            <Route path="/admin/audit-log" element={<AuditLog />} />
-            <Route path="/sla-configuration" element={<SlaConfigurationPage />} />
-            <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
-            <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
+            <Route
+              path="/admin/audit-log"
+              element={
+                <RoleGuard roles={ADMIN_PAGE_ROLES} page="the audit log">
+                  <AuditLog />
+                </RoleGuard>
+              }
+            />
             <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />
             <Route path="/incidents" element={<Incidents />} />
             <Route path="/reports" element={<Reports />} />
