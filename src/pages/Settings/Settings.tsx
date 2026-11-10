@@ -184,9 +184,7 @@ export const Settings: React.FC = () => {
   // Catalogue maintenance is an administrator-only surface; the backend still
   // enforces its own permissions on the write endpoints.
   const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
-  const [logoutStage, setLogoutStage] = useState<'confirm' | 'done' | null>(
-    null
-  );
+  const [logoutStage, setLogoutStage] = useState<'confirm' | null>(null);
   const [logoutError, setLogoutError] = useState('');
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -1008,38 +1006,12 @@ export const Settings: React.FC = () => {
       >
         {logoutError && <p role="alert">{logoutError}</p>}
         <p className="settings-dialog-text">
-          You will be signed out on this device. Your profile details go back to
-          the defaults and your notification feed is cleared.
+          {isSsoEnabled()
+            ? 'You will be signed out of every GreenHill system on this browser. Your profile details go back to the defaults and your notification feed is cleared.'
+            : 'You will be signed out on this device. Your profile details go back to the defaults and your notification feed is cleared.'}
         </p>
         <p className="settings-dialog-text">
           Tickets you already submitted stay on the school’s records.
-        </p>
-      </Modal>
-
-      {/* ------------------------------------------------------------ */}
-      {/* Signed out                                                    */}
-      {/* ------------------------------------------------------------ */}
-      <Modal
-        open={logoutStage === 'done'}
-        onClose={() => setLogoutStage(null)}
-        title="Signed out"
-        footer={
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              setLogoutStage(null);
-              navigate('/staff');
-            }}
-          >
-            <LogOut size={15} aria-hidden="true" />
-            Back to home
-          </button>
-        }
-      >
-        <p className="settings-dialog-text">
-          <CheckIcon />
-          You have been signed out of ISMP.
         </p>
       </Modal>
 
