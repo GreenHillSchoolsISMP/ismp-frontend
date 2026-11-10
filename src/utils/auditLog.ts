@@ -85,6 +85,9 @@ export interface AuditEntry {
 export interface AuditQuery {
   search: string;
   actionType: AuditActionType | 'all';
+  actor?: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 /** Unknown keys from the server fall back to "Other change" instead of vanishing. */
@@ -188,9 +191,27 @@ export function filterAuditEntries(
   query: AuditQuery
 ): AuditEntry[] {
   const needle = query.search.trim().toLowerCase();
+  const start = query.startDate
+    ? new Date(`${query.startDate}T00:00:00`)
+    : null;
+  const end = query.endDate ? new Date(`${query.endDate}T00:00:00`) : null;
+  if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime()))) {
+    return [];
+  }
+  if (end) end.setDate(end.getDate() + 1);
 
   return entries.filter((entry) => {
     if (query.actionType !== 'all' && entry.actionType !== query.actionType) {
+      return false;
+    }
+    if (query.actor && entry.actor !== query.actor) {
+      return false;
+    }
+    const timestamp = Date.parse(entry.occurredAt);
+    if (
+      (start && (!Number.isFinite(timestamp) || timestamp < start.getTime())) ||
+      (end && (!Number.isFinite(timestamp) || timestamp >= end.getTime()))
+    ) {
       return false;
     }
     if (!needle) return true;
@@ -285,6 +306,8 @@ export function useDeviceAuditEntries(): AuditEntry[] {
 
 export interface AuditLogView {
   entries: AuditEntry[];
+  /** Available actors from the unfiltered trail. */
+  actors: string[];
   /** True until the first answer (server or fallback) arrives. */
   loading: boolean;
   /** Where the rows came from, so the page can say so. */
@@ -333,20 +356,29 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
     };
   }, []);
 
-  const { search, actionType } = query;
+  const { search, actionType, actor, startDate, endDate } = query;
 
   return useMemo(() => {
     const fromServer = status === 'server' && server !== null;
     const rows = fromServer ? server.entries : deviceEntries;
 
     return {
-      entries: filterAuditEntries(rows, { search, actionType }),
+      entries: filterAuditEntries(rows, {
+        search,
+        actionType,
+        actor,
+        startDate,
+        endDate,
+      }),
+      actors: [...new Set(rows.map((entry) => entry.actor))].sort((a, b) =>
+        a.localeCompare(b)
+      ),
       loading: status === 'loading',
       source: fromServer ? 'server' : 'device',
       total: rows.length,
       truncated: fromServer ? server.total > server.entries.length : false,
     };
-  }, [status, server, deviceEntries, search, actionType]);
+  }, [status, server, deviceEntries, search, actionType, actor, startDate, endDate]);
 }
 
 /** Server rows mapped onto the shape the table renders. */

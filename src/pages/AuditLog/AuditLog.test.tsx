@@ -230,7 +230,7 @@ describe('audit log served by the backend', () => {
             action: 'legacy_reindex',
             actor_name: 'System',
             summary: 'Nightly reindex',
-            created_at: '2026-11-04T07:00:00Z',
+            created_at: '2026-11-03T07:00:00Z',
           },
         ],
       },
@@ -343,5 +343,24 @@ describe('audit log served by the backend', () => {
 
     expect(auditRows()).toHaveLength(2);
     expect(screen.getByTestId('audit-count')).toHaveTextContent('2 of 4 entries');
+  });
+
+  it('filters by actor and inclusive date range', async () => {
+    renderPage();
+
+    await screen.findAllByTestId('audit-entry');
+    fireEvent.change(screen.getByTestId('audit-actor-filter'), {
+      target: { value: 'Officer B' },
+    });
+    fireEvent.change(screen.getByTestId('audit-start-date'), {
+      target: { value: '2026-11-04' },
+    });
+    fireEvent.change(screen.getByTestId('audit-end-date'), {
+      target: { value: '2026-11-04' },
+    });
+
+    expect(auditRows()).toHaveLength(1);
+    expect(auditRows()[0]).toHaveTextContent('Officer B');
+    expect(auditRows()[0]).toHaveTextContent('Status changed');
   });
 });

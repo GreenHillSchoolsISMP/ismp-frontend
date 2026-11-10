@@ -59,11 +59,22 @@ function formatTimestamp(timestamp: string) {
 export const AuditLog: React.FC = () => {
   const [search, setSearch] = useState('');
   const [actionType, setActionType] = useState<AuditActionType | 'all'>('all');
+  const [actor, setActor] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
-  const query = useMemo(() => ({ search, actionType }), [search, actionType]);
-  const { entries, loading, source, total, truncated } = useAuditLog(query);
+  const query = useMemo(
+    () => ({ search, actionType, actor, startDate, endDate }),
+    [search, actionType, actor, startDate, endDate]
+  );
+  const { entries, actors, loading, source, total, truncated } = useAuditLog(query);
 
-  const filtered = search.trim() !== '' || actionType !== 'all';
+  const filtered =
+    search.trim() !== '' ||
+    actionType !== 'all' ||
+    actor !== '' ||
+    startDate !== '' ||
+    endDate !== '';
 
   return (
     <DashboardLayout
@@ -119,6 +130,47 @@ export const AuditLog: React.FC = () => {
                 </option>
               ))}
             </select>
+
+            <label className="gh-sr-only" htmlFor="audit-actor-filter">
+              Filter by actor
+            </label>
+            <select
+              id="audit-actor-filter"
+              data-testid="audit-actor-filter"
+              className="gh-select"
+              value={actor}
+              onChange={(event) => setActor(event.currentTarget.value)}
+            >
+              <option value="">All actors</option>
+              {actors.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+
+            <label className="audit-date">
+              From
+              <input
+                type="date"
+                aria-label="Start date"
+                data-testid="audit-start-date"
+                value={startDate}
+                max={endDate || undefined}
+                onChange={(event) => setStartDate(event.currentTarget.value)}
+              />
+            </label>
+            <label className="audit-date">
+              To
+              <input
+                type="date"
+                aria-label="End date"
+                data-testid="audit-end-date"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(event) => setEndDate(event.currentTarget.value)}
+              />
+            </label>
           </div>
         </div>
 

@@ -125,6 +125,38 @@ describe('filterAuditEntries', () => {
       })
     ).toEqual([]);
   });
+
+  it('filters by actor and inclusive date range', () => {
+    const datedRows = [
+      entry({ id: 'before', occurredAt: '2026-11-03T12:00:00Z' }),
+      entry({ id: 'start', occurredAt: '2026-11-04T12:00:00Z' }),
+      entry({
+        id: 'other-actor',
+        actor: 'Supervisor A',
+        occurredAt: '2026-11-04T15:00:00Z',
+      }),
+      entry({ id: 'end', occurredAt: '2026-11-05T12:00:00Z' }),
+    ];
+
+    expect(
+      filterAuditEntries(datedRows, {
+        search: '',
+        actionType: 'all',
+        actor: 'Officer B',
+        startDate: '2026-11-04',
+        endDate: '2026-11-04',
+      }).map((row) => row.id)
+    ).toEqual(['start']);
+  });
+
+  it('excludes entries without a valid timestamp when a date filter is set', () => {
+    expect(
+      filterAuditEntries(
+        [entry({ occurredAt: '' })],
+        { search: '', actionType: 'all', startDate: '2026-11-04' }
+      )
+    ).toEqual([]);
+  });
 });
 
 describe('auditFieldLabel', () => {
