@@ -5,12 +5,19 @@ import {
   ClipboardList,
   HelpCircle,
   Home as HomeIcon,
+  LayoutDashboard,
+  ListChecks,
   ScrollText,
   Settings,
   ShieldCheck,
   User,
   Wrench,
 } from 'lucide-react';
+import {
+  ADMIN_PAGE_ROLES,
+  DASHBOARD_PAGE_ROLES,
+  OFFICER_PAGE_ROLES,
+} from '../utils/roleAccess';
 
 export interface NavItemConfig {
   to: string;
@@ -20,11 +27,18 @@ export interface NavItemConfig {
 }
 
 /**
+ * The one address every role can open without being redirected away from it.
+ * Bare `/staff` sends a privileged role on to its own dashboard, so the Home
+ * entry points here instead.
+ */
+export const HOME_PATH = '/staff/home';
+
+/**
  * Shared between the mobile bottom navigation and the desktop navbar so the
  * two can never drift apart.
  */
 export const NAV_ITEMS: NavItemConfig[] = [
-  { to: '/staff', label: 'Home', icon: HomeIcon, end: true },
+  { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
   { to: '/requests', label: 'Requests', icon: ClipboardList, end: false },
   { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
   { to: '/profile', label: 'Profile', icon: User, end: false },
@@ -36,53 +50,92 @@ export interface SideNavGroupConfig {
 }
 
 /**
+ * Pages only one part of the organisation owns. Each entry mirrors a route
+ * guard in `App.tsx`, and the role lists come from `roleAccess.ts` so the menu
+ * and the guard can never disagree.
+ */
+const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
+  {
+    roles: OFFICER_PAGE_ROLES,
+    item: { to: '/officer', label: 'Campus queue', icon: ListChecks, end: false },
+  },
+  {
+    roles: DASHBOARD_PAGE_ROLES,
+    item: {
+      to: '/dashboard',
+      label: 'Dashboard',
+      icon: LayoutDashboard,
+      end: false,
+    },
+  },
+  {
+    roles: ADMIN_PAGE_ROLES,
+    item: { to: '/admin', label: 'Admin settings', icon: ShieldCheck, end: false },
+  },
+];
+
+/**
+ * Auditing who changed a ticket is an administrator job, so it gets its own
+ * group instead of sitting between the everyday workspace entries. The group
+ * only exists for a role the `/admin/audit-log` route guard lets through.
+ */
+const ADMIN_GROUP: SideNavGroupConfig = {
+  label: 'Administration',
+  items: [
+    {
+      to: '/admin/audit-log',
+      label: 'Audit Log',
+      icon: ScrollText,
+      end: false,
+    },
+  ],
+};
+
+/**
  * The full left-hand navigation, grouped the way the app is used: check on
  * existing requests, raise something new, then manage the account.
  *
  * Every entry points at a real route in `App.tsx`, so the rail is wired end to
- * end on both desktop and phones.
+ * end on both desktop and phones. The role-specific entries only appear for a
+ * role the matching route guard lets through.
  */
-export const SIDE_NAV_GROUPS: SideNavGroupConfig[] = [
-  {
-    label: 'Workspace',
-    items: [
-      { to: '/staff', label: 'Home', icon: HomeIcon, end: true },
-      { to: '/requests', label: 'Dashboard', icon: ClipboardList, end: false },
-      { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
-    ],
-  },
-  {
-    label: 'Raise a request',
-    items: [
-      {
-        to: '/report-incident',
-        label: 'Report an incident',
-        icon: AlertTriangle,
-        end: false,
-      },
-      {
-        to: '/request-service',
-        label: 'Request a service',
-        icon: Wrench,
-        end: false,
-      },
-    ],
-  },
-  {
-    label: 'Account',
-    items: [
-      { to: '/profile', label: 'Profile', icon: User, end: false },
-      { to: '/settings', label: 'Settings', icon: Settings, end: false },
-      { to: '/faqs', label: 'Help & FAQs', icon: HelpCircle, end: false },
-    ],
-  },
-  {
-    // Tracing who changed a ticket is an administrator job, so it sits on its
-    // own instead of inside the everyday workspace entries.
-    label: 'Administration',
-    items: [
-      { to: '/admin', label: 'Admin dashboard', icon: ShieldCheck, end: true },
-      { to: '/admin/audit-log', label: 'Audit Log', icon: ScrollText, end: false },
-    ],
-  },
-];
+export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
+  const workspace: NavItemConfig[] = [
+    { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
+    { to: '/requests', label: 'My requests', icon: ClipboardList, end: false },
+    ...WORKSPACE_ITEMS.filter((entry) => entry.roles.includes(role)).map(
+      (entry) => entry.item
+    ),
+    { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
+  ];
+
+  return [
+    { label: 'Workspace', items: workspace },
+    {
+      label: 'Raise a request',
+      items: [
+        {
+          to: '/report-incident',
+          label: 'Report an incident',
+          icon: AlertTriangle,
+          end: false,
+        },
+        {
+          to: '/request-service',
+          label: 'Request a service',
+          icon: Wrench,
+          end: false,
+        },
+      ],
+    },
+    {
+      label: 'Account',
+      items: [
+        { to: '/profile', label: 'Profile', icon: User, end: false },
+        { to: '/settings', label: 'Settings', icon: Settings, end: false },
+        { to: '/faqs', label: 'Help & FAQs', icon: HelpCircle, end: false },
+      ],
+    },
+    ...(ADMIN_PAGE_ROLES.includes(role) ? [ADMIN_GROUP] : []),
+  ];
+}

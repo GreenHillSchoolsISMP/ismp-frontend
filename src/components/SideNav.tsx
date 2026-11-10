@@ -9,7 +9,8 @@ import React, {
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { LifeBuoy, X } from 'lucide-react';
 import { useNotifications } from '../context/AppDataContext';
-import { SIDE_NAV_GROUPS } from './navItems';
+import { useUser } from '../context/UserContext';
+import { sideNavGroupsForRole } from './navItems';
 import { StaffLogo } from './StaffLogo';
 import './SideNav.css';
 
@@ -33,6 +34,11 @@ export const useSideNav = (): SideNavState => useContext(SideNavContext);
 const SideNav: React.FC = () => {
   const { isOpen, close } = useSideNav();
   const { unreadCount } = useNotifications();
+  const { profile } = useUser();
+  const groups = useMemo(
+    () => sideNavGroupsForRole(profile.role),
+    [profile.role]
+  );
 
   return (
     <>
@@ -63,7 +69,7 @@ const SideNav: React.FC = () => {
         </div>
 
         <nav className="side-nav__nav" aria-label="Sections">
-          {SIDE_NAV_GROUPS.map((group) => (
+          {groups.map((group) => (
             <div className="side-nav__group" key={group.label}>
               <p className="side-nav__group-label">{group.label}</p>
 

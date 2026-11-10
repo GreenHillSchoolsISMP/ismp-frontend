@@ -10,8 +10,14 @@ import PublicReport from './pages/PublicReport/PublicReport';
 import SignInRedirect from './pages/SignInRedirect/SignInRedirect';
 import { SideNavProvider } from './components/SideNav';
 import { RoleLanding } from './components/RoleLanding';
+import { RoleGuard } from './components/RoleGuard';
 import { useUser } from './context/UserContext';
 import { isSsoEnabled } from './api/sso';
+import {
+  ADMIN_PAGE_ROLES,
+  DASHBOARD_PAGE_ROLES,
+  OFFICER_PAGE_ROLES,
+} from './utils/roleAccess';
 
 /*
  * Staff pages are loaded on demand so the first screen only downloads the code
@@ -132,23 +138,95 @@ function StaffApp() {
             <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
             <Routes>
             <Route path="/staff" element={<StaffHome />} />
+            {/* Every role can open Home here; /staff alone is a landing only. */}
+            <Route path="/staff/home" element={<Home />} />
 
-            <Route path="/dashboard" element={<SupervisorDashboard />} />
-            <Route path="/officer" element={<CampusActionOfficer />} />
-            <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
-            <Route path="/admin" element={<Admindashboard />} />
-            <Route path="/admin/catalogue" element={<AdminCatalogue />} />
-            <Route path="/admin/audit-log" element={<AuditLog />} />
-            <Route path="/sla-configuration" element={<SlaConfigurationPage />} />
-            <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
-            <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
+            <Route
+              path="/dashboard"
+              element={
+                <RoleGuard roles={DASHBOARD_PAGE_ROLES} page="the dashboard">
+                  <SupervisorDashboard />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/officer"
+              element={
+                <RoleGuard roles={OFFICER_PAGE_ROLES} page="the campus queue">
+                  <CampusActionOfficer />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/officer/tickets/:ticketId"
+              element={
+                <RoleGuard roles={OFFICER_PAGE_ROLES} page="the campus queue">
+                  <CampusActionOfficer />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <RoleGuard roles={ADMIN_PAGE_ROLES} page="the admin settings">
+                  <Admindashboard />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/admin/catalogue"
+              element={
+                <RoleGuard roles={ADMIN_PAGE_ROLES} page="the admin settings">
+                  <AdminCatalogue />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/sla-configuration"
+              element={
+                <RoleGuard roles={ADMIN_PAGE_ROLES} page="the admin settings">
+                  <SlaConfigurationPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/incidents/:incidentId"
+              element={
+                <RoleGuard roles={DASHBOARD_PAGE_ROLES} page="the dashboard">
+                  <SupervisorDashboard />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/dashboard/tickets/:ticketId"
+              element={
+                <RoleGuard roles={DASHBOARD_PAGE_ROLES} page="the dashboard">
+                  <SupervisorDashboard />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/admin/audit-log"
+              element={
+                <RoleGuard roles={ADMIN_PAGE_ROLES} page="the audit log">
+                  <AuditLog />
+                </RoleGuard>
+              }
+            />
             <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />
             <Route path="/incidents" element={<Incidents />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/team" element={<Team />} />
             <Route path="/sla-escalations" element={<SlaEscalations />} />
             <Route path="/ticket-movements" element={<TicketMovements />} />
-            <Route path="/admin-dashboard" element={<Admindashboard />} />
+            <Route
+              path="/admin-dashboard"
+              element={
+                <RoleGuard roles={ADMIN_PAGE_ROLES} page="the admin settings">
+                  <Admindashboard />
+                </RoleGuard>
+              }
+            />
 
             {/* Category pickers */}
             <Route
