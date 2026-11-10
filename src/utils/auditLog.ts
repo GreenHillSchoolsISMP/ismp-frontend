@@ -88,6 +88,7 @@ export interface AuditQuery {
   actor?: string;
   startDate?: string;
   endDate?: string;
+  page?: number;
 }
 
 /** Unknown keys from the server fall back to "Other change" instead of vanishing. */
@@ -314,11 +315,12 @@ export interface AuditLogView {
   source: AuditEntrySource;
   /** Entries available before filtering. */
   total: number;
-  /** The server holds more entries than this page shows. */
-  truncated: boolean;
+  /** Current page and the number of pages in the full trail. */
+  page: number;
+  pageCount: number;
 }
 
-const PAGE_SIZE = 200;
+const PAGE_SIZE = 50;
 
 export function useAuditLog(query: AuditQuery): AuditLogView {
   const deviceEntries = useDeviceAuditEntries();
@@ -329,12 +331,14 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
   const [status, setStatus] = useState<'loading' | 'server' | 'device'>(
     'loading'
   );
+  const page = query.page ?? 1;
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
 
-    fetchAuditLogs({ pageSize: PAGE_SIZE, signal: controller.signal })
+    setStatus('loading');
+    fetchAuditLogs({ page, pageSize: PAGE_SIZE, signal: controller.signal })
       .then((page) => {
         if (!active) return;
         setServer({
@@ -354,13 +358,18 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
       active = false;
       controller.abort();
     };
-  }, []);
+  }, [page]);
 
   const { search, actionType, actor, startDate, endDate } = query;
 
   return useMemo(() => {
     const fromServer = status === 'server' && server !== null;
-    const rows = fromServer ? server.entries : deviceEntries;
+    const allRows = fromServer ? server.entries : deviceEntries;
+    const total = fromServer ? server.total : deviceEntries.length;
+    const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const rows = fromServer
+      ? allRows
+      : allRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     return {
       entries: filterAuditEntries(rows, {
@@ -375,10 +384,21 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
       ),
       loading: status === 'loading',
       source: fromServer ? 'server' : 'device',
-      total: rows.length,
-      truncated: fromServer ? server.total > server.entries.length : false,
+      total,
+      page,
+      pageCount,
     };
-  }, [status, server, deviceEntries, search, actionType, actor, startDate, endDate]);
+  }, [
+    status,
+    server,
+    deviceEntries,
+    search,
+    actionType,
+    actor,
+    startDate,
+    endDate,
+    page,
+  ]);
 }
 
 /** Server rows mapped onto the shape the table renders. */

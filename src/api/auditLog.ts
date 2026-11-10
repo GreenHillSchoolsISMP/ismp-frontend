@@ -50,9 +50,8 @@ function readRows(payload: unknown): AuditLogEntryDto[] {
 /**
  * `GET /audit-logs/` — the immutable ticket audit trail.
  *
- * Search and action filters are applied in the browser on the returned page so
- * the same table behaves identically when the log is served from this device.
- * Pass the query down to the server once the trail outgrows one page.
+ * The server paginates with `page` and `page_size`; search and other filters
+ * are applied in the browser to the returned page.
  */
 export async function fetchAuditLogs(
   options: { page?: number; pageSize?: number; signal?: AbortSignal } = {}

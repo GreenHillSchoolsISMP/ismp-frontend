@@ -197,6 +197,16 @@
   font-size: 12px;
 }
 
+.audit-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 @media (max-width: 640px) {
   .audit-search input {
     min-width: 0;

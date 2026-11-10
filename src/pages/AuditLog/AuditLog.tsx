@@ -62,12 +62,13 @@ export const AuditLog: React.FC = () => {
   const [actor, setActor] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [page, setPage] = useState(1);
 
   const query = useMemo(
-    () => ({ search, actionType, actor, startDate, endDate }),
-    [search, actionType, actor, startDate, endDate]
+    () => ({ search, actionType, actor, startDate, endDate, page }),
+    [search, actionType, actor, startDate, endDate, page]
   );
-  const { entries, actors, loading, source, total, truncated } = useAuditLog(query);
+  const { entries, actors, loading, source, total, pageCount } = useAuditLog(query);
 
   const filtered =
     search.trim() !== '' ||
@@ -302,8 +303,34 @@ export const AuditLog: React.FC = () => {
 
         <p className="audit-count" data-testid="audit-count">
           {entries.length} of {total} {total === 1 ? 'entry' : 'entries'}
-          {truncated && ' · most recent shown'}
         </p>
+        {pageCount > 1 && (
+          <nav className="audit-pagination" aria-label="Audit log pagination">
+            <button
+              type="button"
+              className="gh-btn-outline"
+              data-testid="audit-previous-page"
+              disabled={loading || page <= 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
+              Previous
+            </button>
+            <span data-testid="audit-page-status">
+              Page {page} of {pageCount}
+            </span>
+            <button
+              type="button"
+              className="gh-btn-outline"
+              data-testid="audit-next-page"
+              disabled={loading || page >= pageCount}
+              onClick={() =>
+                setPage((current) => Math.min(pageCount, current + 1))
+              }
+            >
+              Next
+            </button>
+          </nav>
+        )}
       </div>
     </DashboardLayout>
   );

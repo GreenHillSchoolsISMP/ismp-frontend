@@ -363,4 +363,55 @@ describe('audit log served by the backend', () => {
     expect(auditRows()[0]).toHaveTextContent('Officer B');
     expect(auditRows()[0]).toHaveTextContent('Status changed');
   });
+
+  it('fetches the next server page and disables navigation at the end', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        count: 51,
+        results: [
+          {
+            id: 'page-row',
+            ticket_reference: 'INC-20261104-0051',
+            action: 'created',
+            actor_name: 'Officer C',
+            created_at: '2026-11-04T10:30:00Z',
+          },
+        ],
+      },
+    } as never);
+
+    renderPage();
+
+    await screen.findAllByTestId('audit-entry');
+    expect(screen.getByTestId('audit-page-status')).toHaveTextContent(
+      'Page 1 of 2'
+    );
+    expect(get).toHaveBeenLastCalledWith(
+      '/audit-logs/',
+      expect.objectContaining({
+        params: { page: 1, page_size: 50 },
+        signal: expect.any(AbortSignal),
+      })
+    );
+
+    fireEvent.click(screen.getByTestId('audit-next-page'));
+
+    await screen.findByTestId('audit-page-status');
+    expect(screen.getByTestId('audit-page-status')).toHaveTextContent(
+      'Page 2 of 2'
+    );
+    expect(get).toHaveBeenLastCalledWith(
+      '/audit-logs/',
+      expect.objectContaining({
+        params: { page: 2, page_size: 50 },
+        signal: expect.any(AbortSignal),
+      })
+    );
+    expect(screen.getByTestId('audit-next-page')).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('audit-previous-page'));
+    expect(await screen.findByTestId('audit-page-status')).toHaveTextContent(
+      'Page 1 of 2'
+    );
+  });
 });
