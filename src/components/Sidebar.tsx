@@ -11,6 +11,7 @@ import {
   Inbox,
   LayoutDashboard,
   ListFilter,
+  ScrollText,
   Settings,
   TriangleAlert,
   Users,
@@ -50,6 +51,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { key: 'team',             label: 'Team',                   icon: Users,           path: '/team' },
   { key: 'sla-escalations',  label: 'SLA Escalations',        icon: FileText,        path: '/sla-escalations' },
   { key: 'ticket-movements', label: 'Ticket Movements',        icon: ArrowLeftRight,  path: '/ticket-movements' },
+  { key: 'audit-log',       label: 'Audit Log',               icon: ScrollText,      path: '/admin/audit-log' },
   { key: 'notifications',   label: 'Notifications',          icon: Bell,            path: '/notifications' },
   { key: 'settings',         label: 'Settings',               icon: Settings,        path: '/settings' },
 ];

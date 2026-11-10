@@ -9,6 +9,8 @@ import { createLocalStore, isRecord } from './localStore';
 export interface TicketProgress {
   ticketId: string;
   status: RecentTicketStatus;
+  /** Status the ticket held before the current one, for the audit trail. */
+  previousStatus?: RecentTicketStatus;
   assigneeId?: string;
   routingReason?: string;
   /** Shown to the requester once the ticket is resolved. */
@@ -22,6 +24,8 @@ const isProgress = (value: unknown): value is TicketProgress =>
   isRecord(value) &&
   typeof value.ticketId === 'string' &&
   STATUSES.includes(value.status as RecentTicketStatus) &&
+  (value.previousStatus === undefined ||
+    STATUSES.includes(value.previousStatus as RecentTicketStatus)) &&
   (value.assigneeId === undefined || typeof value.assigneeId === 'string') &&
   (value.routingReason === undefined || typeof value.routingReason === 'string') &&
   (value.resolutionSummary === undefined ||
@@ -38,12 +42,17 @@ export function saveTicketProgress(
 ): void {
   const all = store.getSnapshot();
   const current = all.find((entry) => entry.ticketId === ticket.id);
+  const statusBefore = current?.status ?? ticket.status;
+  const statusChanged =
+    patch.status !== undefined && patch.status !== statusBefore;
+
   const next: TicketProgress = {
     ticketId: ticket.id,
     status: current?.status ?? ticket.status,
     assigneeId: current?.assigneeId ?? ticket.assigneeId,
     resolutionSummary: current?.resolutionSummary,
     ...patch,
+    previousStatus: statusChanged ? statusBefore : current?.previousStatus,
     updatedAt: new Date().toISOString(),
   };
   store.save([...all.filter((entry) => entry.ticketId !== ticket.id), next]);

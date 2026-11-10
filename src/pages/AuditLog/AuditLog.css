@@ -1,0 +1,277 @@
+/* Administrator audit log: read-only table + its search controls. */
+
+.audit-toolbar {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.audit-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.audit-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text-muted);
+}
+
+.audit-search input {
+  min-width: 220px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.audit-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.audit-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.audit-date input {
+  min-width: 132px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+
+.audit-readonly {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.audit-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 12px;
+}
+
+.audit-state {
+  margin: 0;
+  padding: 20px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* Eight columns fit a desktop card comfortably; on a narrow window the card
+   scrolls sideways the same way the other dashboard tables do, rather than
+   squeezing the details into a column two words wide. */
+.audit-table {
+  min-width: 1080px;
+}
+
+/* The shared table keeps every column on one line; details and names may wrap
+   here so a long change description reads as a short paragraph. */
+.audit-table tbody td {
+  white-space: normal;
+}
+
+.audit-table tbody td.audit-when {
+  white-space: nowrap;
+}
+
+/* A ticket reference needs less room than the incident titles the shared
+   second-column minimum was sized for. */
+.audit-table tbody td:nth-child(2) {
+  min-width: 150px;
+}
+
+.audit-when {
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The date anchors the row; the exact time to the second sits under it so the
+   column stays narrow while remaining precise. */
+.audit-when__date {
+  display: block;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.audit-when__time {
+  display: block;
+  font-size: 11px;
+}
+
+.audit-summary {
+  min-width: 200px;
+  max-width: 460px;
+}
+
+.audit-view-details {
+  display: block;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary, #2563eb);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.audit-detail-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin: 0;
+}
+
+.audit-detail-list > div {
+  min-width: 0;
+}
+
+.audit-detail-list dt {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.audit-detail-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.audit-detail-secondary {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.audit-detail-list .audit-detail-summary {
+  grid-column: 1 / -1;
+}
+
+/* Which ticket field the change touched, then the value it moved between. */
+.audit-field {
+  min-width: 110px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The value that was replaced reads as the past, so it stays muted; the value
+   written by the change is the one an auditor is looking for. */
+.audit-value {
+  min-width: 100px;
+  max-width: 190px;
+  color: var(--text-muted);
+}
+
+.audit-value--after {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.audit-none {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.audit-action {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.audit-action--blue {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.audit-action--green {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.audit-action--amber {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.audit-action--rose {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.audit-action--slate {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.audit-count {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.audit-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .audit-detail-list {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-detail-list .audit-detail-summary {
+    grid-column: auto;
+  }
+
+  .audit-search input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .audit-search {
+    flex: 1 1 100%;
+  }
+}

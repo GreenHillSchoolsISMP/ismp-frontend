@@ -191,6 +191,39 @@ async function trackTicket(ticket: unknown) {
 }
 
 describe('TrackScreen result', () => {
+  it('opens the matched report on a screen of its own', async () => {
+    await trackTicket(TICKET);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Your report' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // The search is off the page while the report has it.
+    expect(
+      screen.queryByRole('heading', { name: 'Track your report' })
+    ).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Theft at Block B' })
+    ).toBeVisible();
+  });
+
+  it('goes back to the search from "Track another report"', async () => {
+    const user = await trackTicket(TICKET);
+    await screen.findByRole('heading', { name: 'Your report' });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Track another report' })
+    );
+
+    expect(screen.queryByRole('heading', { name: 'Your report' })).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Track your report' })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Ticket number')).toHaveValue(
+      'INC-20261028-0016'
+    );
+  });
+
   it('draws the matched report with the shared tracker', async () => {
     await trackTicket(TICKET);
 

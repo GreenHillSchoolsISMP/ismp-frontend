@@ -7,6 +7,7 @@ import {
   Home as HomeIcon,
   LayoutDashboard,
   ListChecks,
+  ScrollText,
   Settings,
   ShieldCheck,
   User,
@@ -70,6 +71,15 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
   {
     roles: ADMIN_PAGE_ROLES,
     item: { to: '/admin', label: 'Admin settings', icon: ShieldCheck, end: false },
+  },
+  {
+    // Tracing who changed a ticket is an administrator job, so it sits on its
+    // own instead of inside the everyday workspace entries.
+    label: 'Administration',
+    items: [
+      { to: '/admin', label: 'Admin dashboard', icon: ShieldCheck, end: true },
+      { to: '/admin/audit-log', label: 'Audit Log', icon: ScrollText, end: false },
+    ],
   },
 ];
 
