@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Callback from './Callback';
 import {
   NO_ACCESS_MESSAGE,
@@ -68,12 +68,21 @@ const arriveWith = (search: string) => {
 const renderCallback = () =>
   render(
     <MemoryRouter initialEntries={['/callback']}>
+      <CurrentPath />
       <Routes>
         <Route path="/callback" element={<Callback />} />
         <Route path="/staff" element={<p>staff home</p>} />
+        <Route path="/officer" element={<p>officer home</p>} />
+        <Route path="/dashboard" element={<p>department dashboard</p>} />
+        <Route path="/admin" element={<p>admin dashboard</p>} />
       </Routes>
     </MemoryRouter>
   );
+
+function CurrentPath() {
+  const { pathname } = useLocation();
+  return <p data-testid="current-path">{pathname}</p>;
+}
 
 describe('Callback', () => {
   beforeEach(() => {
@@ -89,13 +98,24 @@ describe('Callback', () => {
     vi.clearAllMocks();
   });
 
-  it('swaps the code for a session and opens the staff home', async () => {
-    vi.mocked(finishSignIn).mockResolvedValue(USER);
+  it.each([
+    ['Staff', '/staff', 'staff home'],
+    ['Teacher', '/staff', 'staff home'],
+    ['Student', '/staff', 'staff home'],
+    ['Parent', '/staff', 'staff home'],
+    ['Campus Action Officer', '/officer', 'officer home'],
+    ['Department Supervisor', '/dashboard', 'department dashboard'],
+    ['Department Head', '/dashboard', 'department dashboard'],
+    ['Administrator', '/admin', 'admin dashboard'],
+    ['Unrecognized role', '/staff', 'staff home'],
+  ])('sends %s to %s after sign-in', async (role, destination, page) => {
+    vi.mocked(finishSignIn).mockResolvedValue({ ...USER, role });
     arriveWith('?code=one-time&state=st-1');
 
     renderCallback();
 
-    expect(await screen.findByText('staff home')).toBeInTheDocument();
+    expect(await screen.findByText(page)).toBeInTheDocument();
+    expect(screen.getByTestId('current-path')).toHaveTextContent(destination);
     expect(finishSignIn).toHaveBeenCalledWith('one-time', 'st-1');
   });
 
@@ -120,7 +140,7 @@ describe('Callback', () => {
   });
 
   it('uses the one-time code once even when the effect runs twice', async () => {
-    vi.mocked(finishSignIn).mockResolvedValue(USER);
+    vi.mocked(finishSignIn).mockResolvedValue({ ...USER, role: 'Staff' });
     arriveWith('?code=one-time&state=st-1');
 
     render(
@@ -129,6 +149,9 @@ describe('Callback', () => {
           <Routes>
             <Route path="/callback" element={<Callback />} />
             <Route path="/staff" element={<p>staff home</p>} />
+            <Route path="/officer" element={<p>officer home</p>} />
+            <Route path="/dashboard" element={<p>department dashboard</p>} />
+            <Route path="/admin" element={<p>admin dashboard</p>} />
           </Routes>
         </MemoryRouter>
       </StrictMode>

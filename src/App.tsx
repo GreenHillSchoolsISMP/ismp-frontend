@@ -9,6 +9,7 @@ import { AppProviders } from './context/AppProviders';
 import PublicReport from './pages/PublicReport/PublicReport';
 import SignInRedirect from './pages/SignInRedirect/SignInRedirect';
 import { SideNavProvider } from './components/SideNav';
+import { RoleLanding } from './components/RoleLanding';
 import { useUser } from './context/UserContext';
 import { isSsoEnabled } from './api/sso';
 
@@ -130,7 +131,7 @@ function StaffApp() {
           <div className="app-container">
             <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
             <Routes>
-            <Route path="/staff" element={<Home />} />
+            <Route path="/staff" element={<StaffHome />} />
 
             <Route path="/dashboard" element={<SupervisorDashboard />} />
             <Route path="/officer" element={<CampusActionOfficer />} />
@@ -196,6 +197,15 @@ function StaffApp() {
         </SideNavProvider>
       </StaffAuthGate>
     </AppProviders>
+  );
+}
+
+function StaffHome() {
+  const { profile } = useUser();
+  return (
+    <RoleLanding role={profile.role}>
+      <Home />
+    </RoleLanding>
   );
 }
 
