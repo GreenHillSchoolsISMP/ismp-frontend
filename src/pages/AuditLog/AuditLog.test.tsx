@@ -176,14 +176,15 @@ describe('audit log without the server endpoint', () => {
     );
   });
 
-  it('offers no way to change an entry', async () => {
+  it('offers a details view without allowing entries to be changed', async () => {
     renderPage();
 
     await screen.findByTestId('audit-source-note');
 
     expect(screen.getByTestId('audit-readonly')).toHaveTextContent('Read-only');
     for (const row of auditRows()) {
-      expect(within(row).queryAllByRole('button')).toHaveLength(0);
+      expect(within(row).getByRole('button', { name: /view details/i })).toBeInTheDocument();
+      expect(within(row).queryByRole('button', { name: /edit|delete/i })).not.toBeInTheDocument();
     }
   });
 });
@@ -413,5 +414,26 @@ describe('audit log served by the backend', () => {
     expect(await screen.findByTestId('audit-page-status')).toHaveTextContent(
       'Page 1 of 2'
     );
+  });
+
+  it('opens a read-only detail view for an audit record', async () => {
+    renderPage();
+
+    await screen.findAllByTestId('audit-entry');
+    fireEvent.click(screen.getAllByTestId('audit-view-details')[0]);
+
+    const dialog = screen.getByRole('dialog', { name: 'Audit record details' });
+    expect(dialog).toHaveTextContent('server-2');
+    expect(dialog).toHaveTextContent('Officer B');
+    expect(dialog).toHaveTextContent('INC-20261104-0011');
+    expect(dialog).toHaveTextContent('Status changed');
+    expect(dialog).toHaveTextContent('Pending');
+    expect(dialog).toHaveTextContent('In Progress');
+    expect(dialog).toHaveTextContent('Moved to In Progress');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(
+      screen.queryByRole('dialog', { name: 'Audit record details' })
+    ).not.toBeInTheDocument();
   });
 });

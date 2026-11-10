@@ -132,6 +132,56 @@
   max-width: 460px;
 }
 
+.audit-view-details {
+  display: block;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary, #2563eb);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.audit-detail-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin: 0;
+}
+
+.audit-detail-list > div {
+  min-width: 0;
+}
+
+.audit-detail-list dt {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.audit-detail-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.audit-detail-secondary {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.audit-detail-list .audit-detail-summary {
+  grid-column: 1 / -1;
+}
+
 /* Which ticket field the change touched, then the value it moved between. */
 .audit-field {
   min-width: 110px;
@@ -208,6 +258,14 @@
 }
 
 @media (max-width: 640px) {
+  .audit-detail-list {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-detail-list .audit-detail-summary {
+    grid-column: auto;
+  }
+
   .audit-search input {
     min-width: 0;
     width: 100%;

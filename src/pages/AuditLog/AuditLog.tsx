@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Lock, Search, ShieldCheck } from 'lucide-react';
 import { DashboardLayout } from '../../components/DashboardLayout';
+import { Modal } from '../../components/Modal';
 import {
   AUDIT_ACTIONS,
   auditActionMeta,
   auditFieldLabel,
   useAuditLog,
+  type AuditEntry,
   type AuditActionType,
 } from '../../utils/auditLog';
 import './AuditLog.css';
@@ -63,6 +65,7 @@ export const AuditLog: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [page, setPage] = useState(1);
+  const [selectedEntry, setSelectedEntry] = useState<AuditEntry | null>(null);
 
   const query = useMemo(
     () => ({ search, actionType, actor, startDate, endDate, page }),
@@ -291,7 +294,16 @@ export const AuditLog: React.FC = () => {
                       </td>
                       <td>{entry.actor}</td>
                       <td className="gh-muted audit-summary">
-                        {entry.summary || '—'}
+                        <span>{entry.summary || '—'}</span>
+                        <button
+                          type="button"
+                          className="audit-view-details"
+                          data-testid="audit-view-details"
+                          aria-label={`View details for ${entry.ticketReference || 'audit record'}`}
+                          onClick={() => setSelectedEntry(entry)}
+                        >
+                          View details
+                        </button>
                       </td>
                     </tr>
                   );
@@ -332,6 +344,73 @@ export const AuditLog: React.FC = () => {
           </nav>
         )}
       </div>
+      <Modal
+        open={selectedEntry !== null}
+        onClose={() => setSelectedEntry(null)}
+        title="Audit record details"
+      >
+        {selectedEntry && (
+          <dl className="audit-detail-list" data-testid="audit-detail-view">
+            <div>
+              <dt>Record ID</dt>
+              <dd>{selectedEntry.id}</dd>
+            </div>
+            <div>
+              <dt>Source</dt>
+              <dd>{selectedEntry.source === 'server' ? 'Server' : 'This device'}</dd>
+            </div>
+            <div>
+              <dt>Timestamp</dt>
+              <dd>
+                {formatTimestamp(selectedEntry.occurredAt)?.exact ??
+                  selectedEntry.occurredAt ??
+                  '—'}
+              </dd>
+            </div>
+            <div>
+              <dt>Ticket</dt>
+              <dd>{selectedEntry.ticketReference || '—'}</dd>
+            </div>
+            <div>
+              <dt>Ticket title</dt>
+              <dd>{selectedEntry.ticketTitle || '—'}</dd>
+            </div>
+            <div>
+              <dt>Action</dt>
+              <dd>
+                {auditActionMeta(selectedEntry.actionType).label}
+                <span className="audit-detail-secondary">
+                  ({selectedEntry.actionType})
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Actor</dt>
+              <dd>{selectedEntry.actor || 'Unknown'}</dd>
+            </div>
+            <div>
+              <dt>Changed field</dt>
+              <dd>
+                {selectedEntry.changedField
+                  ? auditFieldLabel(selectedEntry.changedField)
+                  : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt>Previous value</dt>
+              <dd>{selectedEntry.previousValue ?? '—'}</dd>
+            </div>
+            <div>
+              <dt>New value</dt>
+              <dd>{selectedEntry.newValue ?? '—'}</dd>
+            </div>
+            <div className="audit-detail-summary">
+              <dt>Details</dt>
+              <dd>{selectedEntry.summary || '—'}</dd>
+            </div>
+          </dl>
+        )}
+      </Modal>
     </DashboardLayout>
   );
 };
