@@ -1746,11 +1746,6 @@
   cursor: pointer;
 }
 
-/* The matched report is drawn by the shared ticket tracker. */
-.pr-result-slot {
-  margin-top: 20px;
-}
-
 @media (max-width: 420px) {
   .pr-searchrow .pr-btn {
     width: 100%;

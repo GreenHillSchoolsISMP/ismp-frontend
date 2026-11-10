@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   consumeReturnPath,
   csrfToken,
+  dashboardPathForRole,
   endSession,
   fetchSession,
   finishSignIn,
@@ -37,6 +38,21 @@ describe("ISMP SSO session", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.resetModules();
+  });
+
+  it.each([
+    ["Staff", "/staff"],
+    ["Teacher", "/staff"],
+    ["Student", "/staff"],
+    ["Parent", "/staff"],
+    ["Campus Action Officer", "/officer"],
+    ["Department Supervisor", "/dashboard"],
+    ["Department Head", "/dashboard"],
+    ["Administrator", "/admin"],
+    ["Unrecognized role", "/staff"],
+  ])("selects %s's home page", (role, destination) => {
+    expect(dashboardPathForRole(role)).toBe(destination);
+    expect(consumeReturnPath(role)).toBe(destination);
   });
 
   it("swaps the code for a session the backend keeps, and no token stays in the browser", async () => {

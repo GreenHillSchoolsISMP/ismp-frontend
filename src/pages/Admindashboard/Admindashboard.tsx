@@ -8,6 +8,7 @@ import {
   Download,
   Search,
   ShieldCheck,
+  ScrollText,
   SlidersHorizontal,
   Tags,
   type LucideIcon,
@@ -81,6 +82,13 @@ export const Admindashboard: React.FC = () => {
               </button>
               <button className="admin-btn-secondary" onClick={() => navigate('/admin/catalogue')}>
                 <Tags size={14} /> Manage Categories
+              </button>
+              <button
+                className="admin-btn-secondary"
+                data-testid="admin-audit-log"
+                onClick={() => navigate('/admin/audit-log')}
+              >
+                <ScrollText size={14} /> Audit Log
               </button>
               <button className="admin-btn-secondary">
                 <Download size={14} /> Export Report

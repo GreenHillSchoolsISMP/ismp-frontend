@@ -293,7 +293,7 @@ describe("Staff form page chrome", () => {
       });
       expect(within(rail).getByRole("link", { name: "Home" })).toHaveAttribute(
         "href",
-        "/staff"
+        "/staff/home"
       );
       // The rail marks the form the reader is on, as on the other staff pages.
       expect(within(rail).getByRole("link", { name: navLabel })).toHaveAttribute(

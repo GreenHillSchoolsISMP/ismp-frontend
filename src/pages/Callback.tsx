@@ -55,7 +55,9 @@ export default function Callback() {
     }
 
     finishSignIn(code, state)
-      .then(() => navigate(consumeReturnPath(), { replace: true }))
+      .then((user) =>
+        navigate(consumeReturnPath(user.role), { replace: true })
+      )
       .catch((e: Error) => setError(e.message));
   }, [navigate]);
 

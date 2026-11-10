@@ -6,18 +6,21 @@ import { clearTicketMovements } from '../../utils/ticketMovements';
 import { TicketMovements } from '../TicketMovements/TicketMovements';
 import { SlaEscalations } from '../SlaEscalations/SlaEscalations';
 import { DEFAULT_CAMPUS, INITIAL_INCIDENTS, RECENT_TICKETS } from '../../data/mockData';
+import { RoleProvider } from '../../test/RoleProvider';
 
 afterEach(cleanup);
 
 const renderDashboard = () =>
   render(
     <MemoryRouter initialEntries={['/dashboard']}>
-      <Routes>
-        <Route path="/dashboard" element={<SupervisorDashboard />} />
-        <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
-        <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
-        <Route path="/sla-escalations" element={<SlaEscalations />} />
-      </Routes>
+      <RoleProvider role="Department Supervisor">
+        <Routes>
+          <Route path="/dashboard" element={<SupervisorDashboard />} />
+          <Route path="/incidents/:incidentId" element={<SupervisorDashboard />} />
+          <Route path="/dashboard/tickets/:ticketId" element={<SupervisorDashboard />} />
+          <Route path="/sla-escalations" element={<SlaEscalations />} />
+        </Routes>
+      </RoleProvider>
     </MemoryRouter>,
   );
 

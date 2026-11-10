@@ -15,8 +15,24 @@ const PROMPT_KEY = "ismp.pkce_prompt";
 /** The page the redirect interrupted, so /callback can open it again. */
 const RETURN_KEY = "ismp.pkce_return_to";
 
-/** Where to go when the redirect did not interrupt a staff page. */
-const AFTER_SIGN_IN = "/staff";
+/** The signed-in role's home page, with Staff as the safe fallback. */
+export function dashboardPathForRole(role: string): string {
+  switch (role) {
+    case "Campus Action Officer":
+      return "/officer";
+    case "Department Supervisor":
+    case "Department Head":
+      return "/dashboard";
+    case "Administrator":
+      return "/admin";
+    case "Staff":
+    case "Teacher":
+    case "Student":
+    case "Parent":
+    default:
+      return "/staff";
+  }
+}
 
 const AUTH_API_URL = (
   import.meta.env.VITE_AUTH_API_URL || "http://localhost:8000"
@@ -188,10 +204,10 @@ function rememberReturnPath(): void {
  * Only a path on this site is accepted, so a tampered entry cannot send the
  * browser somewhere else after a successful sign-in.
  */
-export function consumeReturnPath(): string {
+export function consumeReturnPath(role = ""): string {
   const saved = sessionStorage.getItem(RETURN_KEY);
   sessionStorage.removeItem(RETURN_KEY);
-  return saved && isLocalPath(saved) ? saved : AFTER_SIGN_IN;
+  return saved && isLocalPath(saved) ? saved : dashboardPathForRole(role);
 }
 
 function isLocalPath(path: string): boolean {
