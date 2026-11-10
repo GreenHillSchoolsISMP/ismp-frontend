@@ -69,7 +69,7 @@ function identityFromAuth(user: {
   };
 }
 
-interface UserContextValue {
+export interface UserContextValue {
   profile: UserProfile;
   /**
    * Raw `GET /profile/` payload. Carries the account facts the profile and
@@ -106,12 +106,14 @@ interface UserContextValue {
   revokeSession: (id: number) => Promise<boolean>;
   changePassword: (payload: PasswordChange) => Promise<PasswordChangeResult>;
   initials: string;
-  /** What the signed-in user is allowed to do (mocked for now). */
+  /** What the signed-in user may do, derived from their session role. */
   permissions: Permission[];
   can: (permission: Permission) => boolean;
 }
 
-const UserContext = createContext<UserContextValue | undefined>(undefined);
+export const UserContext = createContext<UserContextValue | undefined>(
+  undefined
+);
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -522,11 +524,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 
 /**
  * Permission check that also works outside a <UserProvider> (isolated page
- * tests), where the mock grants apply.
+ * tests). Without a provider there is no session role, so nothing is granted.
  */
 export function useCan(): (permission: Permission) => boolean {
   const context = useContext(UserContext);
-  return context?.can ?? ((permission) => permissionsFor('').includes(permission));
+  return context?.can ?? (() => false);
 }
 
 export function useUser(): UserContextValue {

@@ -9,21 +9,28 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppProviders } from '../context/AppProviders';
 import { installApiMock } from '../test/apiMock';
+import { RoleProvider } from '../test/RoleProvider';
 import { AppHeader } from './AppHeader';
 import { SideNavProvider } from './SideNav';
 
-function renderNav(path = '/requests') {
+function renderNav(path = '/requests', role = 'Staff') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AppProviders>
-        <SideNavProvider>
-          <AppHeader />
-          <Routes>
-            <Route path="/staff" element={<p>dashboard page</p>} />
-            <Route path="/requests" element={<p>requests page</p>} />
-            <Route path="/settings" element={<p>settings page</p>} />
-          </Routes>
-        </SideNavProvider>
+        <RoleProvider role={role}>
+          <SideNavProvider>
+            <AppHeader />
+            <Routes>
+              <Route path="/staff" element={<p>landing page</p>} />
+              <Route path="/staff/home" element={<p>home page</p>} />
+              <Route path="/requests" element={<p>requests page</p>} />
+              <Route path="/officer" element={<p>officer page</p>} />
+              <Route path="/dashboard" element={<p>dashboard page</p>} />
+              <Route path="/admin" element={<p>admin page</p>} />
+              <Route path="/settings" element={<p>settings page</p>} />
+            </Routes>
+          </SideNavProvider>
+        </RoleProvider>
       </AppProviders>
     </MemoryRouter>
   );
@@ -55,8 +62,8 @@ describe('Side navigation', () => {
     expect(screen.getByText('Account')).toBeInTheDocument();
 
     const expected: [string, string][] = [
-      ['Home', '/staff'],
-      ['Dashboard', '/requests'],
+      ['Home', '/staff/home'],
+      ['My requests', '/requests'],
       ['Notifications', '/notifications'],
       ['Report an incident', '/report-incident'],
       ['Request a service', '/request-service'],
@@ -69,12 +76,17 @@ describe('Side navigation', () => {
       const link = screen.getByRole('link', { name: label });
       expect(link).toHaveAttribute('href', href);
     }
+
+    // Nothing role-specific is offered to plain staff.
+    expect(screen.queryByRole('link', { name: 'Campus queue' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Admin settings' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
   });
 
   test('highlights the section matching the current route', () => {
     renderNav('/requests');
 
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveClass(
+    expect(screen.getByRole('link', { name: 'My requests' })).toHaveClass(
       'is-active'
     );
     expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass(
@@ -160,10 +172,48 @@ describe('Side navigation', () => {
     );
 
     const home = screen.getByRole('link', { name: 'Home' });
-    expect(home).toHaveAttribute('href', '/staff');
+    expect(home).toHaveAttribute('href', '/staff/home');
 
     fireEvent.click(home);
 
-    expect(screen.getByText('dashboard page')).toBeInTheDocument();
+    expect(screen.getByText('home page')).toBeInTheDocument();
+  });
+
+  describe('menu by role', () => {
+    const extraPages: Record<string, string[]> = {
+      Staff: [],
+      Teacher: [],
+      Student: [],
+      Parent: [],
+      'Campus Action Officer': ['Campus queue'],
+      'Department Supervisor': ['Dashboard'],
+      'Department Head': ['Dashboard'],
+      Administrator: ['Campus queue', 'Dashboard', 'Admin settings'],
+      'Unrecognized role': [],
+    };
+
+    for (const [role, labels] of Object.entries(extraPages)) {
+      test(`${role} sees only the pages it may open`, () => {
+        renderNav('/staff/home', role);
+
+        for (const label of ['Campus queue', 'Dashboard', 'Admin settings']) {
+          const link = screen.queryByRole('link', { name: label });
+          if (labels.includes(label)) {
+            expect(link).not.toBeNull();
+          } else {
+            expect(link).toBeNull();
+          }
+        }
+
+        // Every role keeps Home, its own requests and the shared entries.
+        expect(
+          screen.getByRole('link', { name: 'Home' })
+        ).toHaveAttribute('href', '/staff/home');
+        expect(screen.getByRole('link', { name: 'My requests' })).toHaveAttribute(
+          'href',
+          '/requests'
+        );
+      });
+    }
   });
 });

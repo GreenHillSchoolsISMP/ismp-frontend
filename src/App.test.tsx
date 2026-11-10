@@ -229,4 +229,108 @@ describe('App routes', () => {
       screen.queryByRole('heading', { name: /Report an incident/ })
     ).not.toBeInTheDocument();
   });
+
+  /*
+   * The role below comes from `GET /api/v1/auth/session/`, the same source the
+   * production app uses, so these cases cover the reported bug: every role
+   * used to land on the staff dashboard.
+   */
+  const signInAs = (role: string) => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            signed_in: true,
+            user: {
+              id: 1,
+              email: 'ada@greenhill.edu',
+              name: 'Ada Lovelace',
+              role,
+              is_staff: true,
+            },
+          }),
+        } as Response)
+      )
+    );
+  };
+
+  it.each([
+    'Staff',
+    'Teacher',
+    'Student',
+    'Parent',
+    'Campus Action Officer',
+    'Department Supervisor',
+    'Department Head',
+    'Administrator',
+    'Unrecognized role',
+  ])('keeps Home reachable for %s at /staff/home', async (role) => {
+    signInAs(role);
+    renderAt('/staff/home');
+
+    expect(
+      await screen.findByText(/What do you need help with today/i)
+    ).toBeInTheDocument();
+  });
+
+  it('sends a signed-in officer on from the bare /staff landing', async () => {
+    signInAs('Campus Action Officer');
+    renderAt('/staff');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Action Queue' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/What do you need help with today/i)
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens the campus queue for a Campus Action Officer', async () => {
+    signInAs('Campus Action Officer');
+    renderAt('/officer');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Action Queue' })
+    ).toBeInTheDocument();
+  });
+
+  it('opens the dashboard for a Department Head', async () => {
+    signInAs('Department Head');
+    renderAt('/dashboard');
+
+    expect(await screen.findByText('Active Tickets')).toBeInTheDocument();
+  });
+
+  it('opens the admin settings for an Administrator', async () => {
+    signInAs('Administrator');
+    renderAt('/admin');
+
+    expect(
+      await screen.findByRole('heading', { name: /Admin Dashboard/i })
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Staff', '/officer', 'the campus queue'],
+    ['Staff', '/dashboard', 'the dashboard'],
+    ['Staff', '/admin', 'the admin settings'],
+    ['Teacher', '/admin', 'the admin settings'],
+    ['Campus Action Officer', '/dashboard', 'the dashboard'],
+    ['Campus Action Officer', '/admin', 'the admin settings'],
+    ['Department Supervisor', '/officer', 'the campus queue'],
+    ['Department Supervisor', '/admin', 'the admin settings'],
+    ['Department Head', '/officer', 'the campus queue'],
+    ['Department Head', '/admin', 'the admin settings'],
+  ])('refuses %s the page at %s', async (role, path, page) => {
+    signInAs(role);
+    renderAt(path);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/No access/i);
+    expect(alert).toHaveTextContent(page);
+  });
 });

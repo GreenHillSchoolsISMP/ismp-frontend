@@ -14,12 +14,17 @@ vi.mock('../../api/ismp', () => ({
 
 const renderAt = async (path: string) => {
   const { CampusActionOfficer } = await import('./CampusActionOfficer');
+  // Imported after `vi.resetModules()` so the page and this provider share the
+  // same UserContext instance the page reads.
+  const { RoleProvider } = await import('../../test/RoleProvider');
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/officer" element={<CampusActionOfficer />} />
-        <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
-      </Routes>
+      <RoleProvider role="Campus Action Officer">
+        <Routes>
+          <Route path="/officer" element={<CampusActionOfficer />} />
+          <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
+        </Routes>
+      </RoleProvider>
     </MemoryRouter>
   );
 };
