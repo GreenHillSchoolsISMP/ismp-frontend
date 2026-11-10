@@ -59,6 +59,17 @@ describe('audit log without the server endpoint', () => {
     vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('Not found.'));
   });
 
+  it('shows a loading state while the audit request is pending', () => {
+    vi.spyOn(apiClient, 'get').mockReturnValue(new Promise(() => {}));
+
+    renderPage();
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading audit entries…'
+    );
+    expect(screen.queryByTestId('audit-entry')).not.toBeInTheDocument();
+  });
+
   it('lists the recorded changes with ticket reference and action type', async () => {
     renderPage();
 
@@ -176,6 +187,18 @@ describe('audit log without the server endpoint', () => {
     );
   });
 
+  it('shows an explicit error when falling back to device entries', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Unable to load the server audit log'
+    );
+    expect(screen.getByTestId('audit-source-note')).toHaveTextContent(
+      'Showing changes recorded on this device instead.'
+    );
+    expect(auditRows()).toHaveLength(4);
+  });
+
   it('offers a details view without allowing entries to be changed', async () => {
     renderPage();
 
@@ -252,6 +275,19 @@ describe('audit log served by the backend', () => {
 
     expect(screen.queryByTestId('audit-source-note')).not.toBeInTheDocument();
     expect(screen.getByTestId('audit-count')).toHaveTextContent('4 of 4 entries');
+  });
+
+  it('shows an empty state when the server has no audit records', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { count: 0, results: [] },
+    } as never);
+
+    renderPage();
+
+    expect(await screen.findByTestId('audit-empty')).toHaveTextContent(
+      'No ticket changes have been recorded yet.'
+    );
+    expect(screen.queryByTestId('audit-entry')).not.toBeInTheDocument();
   });
 
   it('renders the changed field and the values it moved between', async () => {

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Lock, Search, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Lock, Search } from 'lucide-react';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { Modal } from '../../components/Modal';
 import {
@@ -179,10 +179,10 @@ export const AuditLog: React.FC = () => {
         </div>
 
         {!loading && source === 'device' && (
-          <p className="audit-note" role="status" data-testid="audit-source-note">
-            <ShieldCheck size={14} aria-hidden="true" />
-            The server log is not reachable yet, so this shows the changes already
-            recorded on this device.
+          <p className="audit-error" role="alert" data-testid="audit-source-note">
+            <AlertCircle size={14} aria-hidden="true" />
+            Unable to load the server audit log. Showing changes recorded on this
+            device instead.
           </p>
         )}
 
