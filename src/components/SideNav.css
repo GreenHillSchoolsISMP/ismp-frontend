@@ -368,7 +368,8 @@
   /* The rail is fixed, so every page wrapper reserves its footprint. */
   body .page-shell,
   body .home-wrapper,
-  body .form-page {
+  body .form-page,
+  body .gh-dashboard {
     padding-left: calc(var(--side-nav-space) + 24px);
   }
 

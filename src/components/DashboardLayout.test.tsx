@@ -1,103 +1,75 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import { DashboardLayout, activeKeyForPath } from './DashboardLayout';
+import { AppProviders } from '../context/AppProviders';
+import { installApiMock } from '../test/apiMock';
+import { RoleProvider } from '../test/RoleProvider';
+import { DashboardLayout } from './DashboardLayout';
+import { SideNavProvider } from './SideNav';
 
-afterEach(cleanup);
+const renderLayout = () =>
+  render(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <AppProviders>
+        <RoleProvider role="Department Supervisor">
+          <SideNavProvider>
+            <DashboardLayout title="Dashboard">
+              <p>content</p>
+            </DashboardLayout>
+          </SideNavProvider>
+        </RoleProvider>
+      </AppProviders>
+    </MemoryRouter>
+  );
+
+const sharedDrawer = () => document.getElementById('side-nav') as HTMLElement;
 
 describe('DashboardLayout', () => {
-  it('maps the staff home to the home sidebar item', () => {
-    expect(activeKeyForPath('/staff')).toBe('home');
-    expect(activeKeyForPath('/dashboard')).toBe('dashboard');
-    expect(activeKeyForPath('/requests/123')).toBe('my-requests');
+  beforeEach(() => {
+    installApiMock();
   });
 
-  it('links the sidebar Home item to the staff home', () => {
-    render(
-      <MemoryRouter initialEntries={['/staff']}>
-        <DashboardLayout>
-          <p>content</p>
-        </DashboardLayout>
-      </MemoryRouter>
-    );
-
-    const home = screen.getByTestId('nav-home');
-    expect(home).toHaveAttribute('href', '/staff');
-    expect(home).toHaveAttribute('aria-current', 'page');
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+    document.body.style.overflow = '';
   });
-});
 
-describe('DashboardLayout phone navigation drawer', () => {
-  const renderLayout = () =>
-    render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <DashboardLayout>
-          <p>content</p>
-        </DashboardLayout>
-      </MemoryRouter>
-    );
+  it('keeps its own header and content but draws no second sidebar', () => {
+    renderLayout();
 
-  const drawer = () => document.getElementById('gh-sidebar') as HTMLElement;
-  const backdrop = () => document.querySelector('.gh-sidebar-backdrop') as HTMLElement;
-  const openMenu = () => fireEvent.click(screen.getByTestId('menu-btn'));
+    expect(
+      screen.getByRole('heading', { name: 'Dashboard' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('content')).toBeInTheDocument();
+    expect(document.getElementById('gh-sidebar')).toBeNull();
+    expect(document.querySelector('.gh-sidebar')).toBeNull();
+  });
 
-  it('starts closed and the hamburger controls the drawer', () => {
+  it('shows exactly one navigation: the shared side navigation', () => {
+    renderLayout();
+
+    const navs = screen.getAllByRole('navigation', { name: 'Sections' });
+    expect(navs).toHaveLength(1);
+    expect(sharedDrawer()).toContainElement(navs[0]);
+  });
+
+  it('opens and closes the shared drawer from the header menu button', () => {
     renderLayout();
 
     const button = screen.getByTestId('menu-btn');
-    expect(button).toHaveAttribute('aria-label', 'Open navigation');
-    expect(button).toHaveAttribute('aria-controls', 'gh-sidebar');
+    expect(button).toHaveAttribute('aria-controls', 'side-nav');
     expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(drawer()).not.toHaveClass('is-open');
-  });
+    expect(button).toHaveAttribute('aria-label', 'Open navigation');
 
-  it('opens from the hamburger and stops the page behind it scrolling', () => {
-    renderLayout();
-    openMenu();
+    fireEvent.click(button);
+    expect(sharedDrawer()).toHaveClass('is-open');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveAttribute('aria-label', 'Close navigation');
 
-    expect(drawer()).toHaveClass('is-open');
-    expect(backdrop()).toHaveClass('is-open');
-    expect(screen.getByTestId('menu-btn')).toHaveAttribute('aria-expanded', 'true');
-    expect(document.body.style.overflow).toBe('hidden');
-  });
-
-  it('closes with the close button and restores page scrolling', () => {
-    renderLayout();
-    openMenu();
-    fireEvent.click(screen.getByRole('button', { name: 'Close navigation' }));
-
-    expect(drawer()).not.toHaveClass('is-open');
-    expect(document.body.style.overflow).toBe('');
-  });
-
-  it('closes on Escape', () => {
-    renderLayout();
-    openMenu();
     fireEvent.keyDown(document, { key: 'Escape' });
-
-    expect(drawer()).not.toHaveClass('is-open');
-  });
-
-  it('closes when the backdrop is tapped', () => {
-    renderLayout();
-    openMenu();
-    fireEvent.click(backdrop());
-
-    expect(drawer()).not.toHaveClass('is-open');
-  });
-
-  it('closes after choosing a link', () => {
-    renderLayout();
-    openMenu();
-    fireEvent.click(screen.getByTestId('nav-incidents'));
-
-    expect(drawer()).not.toHaveClass('is-open');
-  });
-
-  it('keeps every navigation link available inside the drawer', () => {
-    renderLayout();
-
-    expect(screen.getByTestId('nav-dashboard')).toHaveAttribute('href', '/dashboard');
-    expect(screen.getByTestId('nav-settings')).toHaveAttribute('href', '/settings');
+    expect(sharedDrawer()).not.toHaveClass('is-open');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 });

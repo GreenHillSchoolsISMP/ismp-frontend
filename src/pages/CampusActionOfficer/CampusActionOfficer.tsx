@@ -14,19 +14,21 @@ import {
 } from 'lucide-react';
 import './campusActionOfficer.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
+import { ApiNotice } from '../../components/ApiNotice';
 import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
-import { useCan } from '../../context/UserContext';
-import { resolveTicket } from '../../api/ismp';
+import { useCan, useUser } from '../../context/UserContext';
+import { isSsoEnabled } from '../../api/sso';
+import { acceptTicket, claimTicket, updateOfficerTicketStatus } from '../../api/officer';
 import { toApiError } from '../../api/client';
-import { CAMPUS_QUEUE_TICKETS, CURRENT_OFFICER, TECHNICIANS } from '../../data/mockData';
 import type { Priority, RecentTicketStatus } from '../../types';
-import { addTicketCommunication, useTicketCommunications } from '../../utils/ticketCommunications';
-import { saveTicketProgress, useTicketProgress, withProgress, type OfficerTicket } from '../../utils/ticketProgress';
-import { routeCampusTickets } from '../../utils/ticketRouting';
-import { addWorkNote, useWorkNotes } from '../../utils/workNotes';
-import { DEFAULT_STATUS_MESSAGE, statusClass, statusLabel } from './officerStatus';
+import type { TicketRoutingSummary } from '../../utils/ticketRouting';
+import type { OfficerQueueRow } from './officerQueue';
+import { officerRouting, withAssignment, withStatusResult } from './officerQueue';
+import { backendStatusFor, statusClass, statusLabel } from './officerStatus';
 import { TicketWorkPage } from './TicketWorkPage';
+import { useOfficerQueue } from './useOfficerQueue';
+import { useTicketNotes } from './useTicketNotes';
 
 type QueueView = 'all' | 'unassigned' | 'mine' | 'resolved';
 
@@ -37,10 +39,10 @@ const VIEWS: { key: QueueView; label: string }[] = [
   { key: 'resolved', label: 'Resolved' },
 ];
 
-const MATCHES: Record<QueueView, (ticket: OfficerTicket) => boolean> = {
+const MATCHES: Record<QueueView, (ticket: OfficerQueueRow, mine: boolean) => boolean> = {
   all: () => true,
   unassigned: (ticket) => !ticket.assigneeId,
-  mine: (ticket) => ticket.assigneeId === CURRENT_OFFICER.id && ticket.status !== 'Resolved',
+  mine: (ticket, mine) => mine && ticket.status !== 'Resolved',
   resolved: (ticket) => ticket.status === 'Resolved',
 };
 
@@ -56,7 +58,7 @@ type QueueFilters = {
 const PRIORITY_ORDER: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
 const STATUS_ORDER: RecentTicketStatus[] = ['Pending', 'In Progress', 'Resolved'];
 
-function reportedAt(ticket: OfficerTicket): number | null {
+function reportedAt(ticket: OfficerQueueRow): number | null {
   const match = ticket.reportedOn.trim().toLowerCase().match(/^(\d+)\s*(m|min|minutes?|h|hours?|d|days?)\s*ago$/);
   if (!match) return null;
   const amount = Number(match[1]);
@@ -66,20 +68,20 @@ function reportedAt(ticket: OfficerTicket): number | null {
 }
 
 function compareTickets(
-  a: OfficerTicket,
-  b: OfficerTicket,
+  a: OfficerQueueRow,
+  b: OfficerQueueRow,
   key: SortKey,
-  routing: ReturnType<typeof routeCampusTickets>
+  routing: Map<string, TicketRoutingSummary>
 ): number {
-  const assigneeA = routing.get(a.id)?.resolverName ?? 'Unassigned';
-  const assigneeB = routing.get(b.id)?.resolverName ?? 'Unassigned';
+  const assigneeA = routing.get(a.id)?.resolverName || 'Unassigned';
+  const assigneeB = routing.get(b.id)?.resolverName || 'Unassigned';
   switch (key) {
     case 'id':
       return a.id.localeCompare(b.id);
     case 'title':
       return a.title.trim().localeCompare(b.title.trim());
     case 'priority':
-      return PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority);
+      return PRIORITY_ORDER.indexOf(a.priority ?? 'Low') - PRIORITY_ORDER.indexOf(b.priority ?? 'Low');
     case 'status':
       return STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status);
     case 'reportedBy':
@@ -97,8 +99,15 @@ function compareTickets(
   return 0;
 }
 
-const errorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
+/** Backend field errors first, then the message of the failure. */
+function failureMessage(error: unknown, fields: string[] = []): string {
+  const apiError = toApiError(error);
+  for (const field of fields) {
+    const errors = apiError.fields?.[field];
+    if (Array.isArray(errors) && errors.length > 0) return errors.join(' ');
+  }
+  return apiError.message;
+}
 
 interface StatTileProps {
   title: string;
@@ -122,17 +131,17 @@ const StatTile = ({ title, value, icon: Icon, tone }: StatTileProps) => (
 /**
  * Level 2 workspace: the Campus Action Officer's department queue for their
  * campus, where they assign and accept tickets, move them between In Progress,
- * Pending and Resolved, and keep internal work notes.
+ * Pending and Resolved, and keep internal work notes. Every row and every
+ * action comes from the ticket API, so nothing here is invented on the client.
  */
 export const CampusActionOfficer = () => {
   const can = useCan();
   const navigate = useNavigate();
   const { ticketId } = useParams<{ ticketId: string }>();
   const { toasts, pushToast } = useToasts();
-  const progress = useTicketProgress();
-  const communications = useTicketCommunications();
-  const workNotes = useWorkNotes();
+  const { profile, dto } = useUser();
   const [view, setView] = useState<QueueView>('all');
+  const [busyTicketId, setBusyTicketId] = useState<string>();
   const [filters, setFilters] = useState<QueueFilters>({
     search: '',
     status: 'all',
@@ -144,128 +153,175 @@ export const CampusActionOfficer = () => {
     direction: 'asc',
   });
 
-  const queue = useMemo(
-    () =>
-      CAMPUS_QUEUE_TICKETS.filter(
-        (ticket) =>
-          ticket.campus === CURRENT_OFFICER.campus &&
-          ticket.department === CURRENT_OFFICER.department
-      ).map((ticket) => withProgress(ticket, progress)),
-    [progress]
+  const ssoEnabled = isSsoEnabled();
+  /** The backend scopes a queue by the campus and department of the account. */
+  const scopeIsSet = Boolean(profile.campus && profile.department);
+  const queue = useOfficerQueue(ssoEnabled && scopeIsSet);
+  const ticketNotes = useTicketNotes(ticketId);
+
+  const myId = dto ? String(dto.id) : undefined;
+  /** Falls back to the account name when the profile payload is unavailable. */
+  const isMine = (ticket: OfficerQueueRow) =>
+    myId
+      ? ticket.assigneeId === myId
+      : Boolean(ticket.assigneeName && ticket.assigneeName === profile.fullName);
+
+  const routing = useMemo(
+    () => new Map(queue.rows.map((row) => [row.id, officerRouting(row)])),
+    [queue.rows]
   );
-  const routing = useMemo(() => routeCampusTickets(queue, TECHNICIANS), [queue]);
 
   const backToQueue = () => navigate('/officer');
 
-  const assignToMe = (ticket: OfficerTicket) => {
-    if (ticket.assigneeId) {
-      pushToast('This ticket is already assigned.', 'error');
-      return;
-    }
+  const claim = async (ticket: OfficerQueueRow) => {
+    setBusyTicketId(ticket.id);
     try {
-      saveTicketProgress(ticket, {
-        assigneeId: CURRENT_OFFICER.id,
-        routingReason: `Self-assigned by ${CURRENT_OFFICER.name} from the ${ticket.campus} · ${ticket.department} queue.`,
-      });
-      addTicketCommunication({
-        ticketId: ticket.id,
-        author: 'Campus Action Officer',
-        type: 'action',
-        action: 'Ticket assigned',
-        message: `${CURRENT_OFFICER.name} assigned this ticket to themselves.`,
-      });
+      queue.applyRow(withAssignment(ticket, await claimTicket(ticket.id)));
       pushToast(`${ticket.id} assigned to you`, 'success');
     } catch (error) {
-      pushToast(errorMessage(error, 'Could not assign this ticket.'), 'error');
+      pushToast(failureMessage(error), 'error');
+    } finally {
+      setBusyTicketId(undefined);
     }
   };
 
-  const accept = (ticket: OfficerTicket) => {
+  const accept = async (ticket: OfficerQueueRow) => {
+    setBusyTicketId(ticket.id);
     try {
-      if (ticket.assigneeId !== CURRENT_OFFICER.id || ticket.status !== 'Pending') {
-        pushToast('Only tickets assigned to you and awaiting acceptance can be accepted.', 'error');
-        return;
-      }
-      saveTicketProgress(ticket, { status: 'In Progress' });
-      addTicketCommunication({
-        ticketId: ticket.id,
-        author: 'Campus Action Officer',
-        type: 'action',
-        action: 'Ticket accepted',
-        message: `${CURRENT_OFFICER.name} accepted this ticket and is working on it.`,
-      });
+      queue.applyRow(withAssignment(ticket, await acceptTicket(ticket.id)));
       pushToast(`${ticket.id} accepted`, 'success');
     } catch (error) {
-      pushToast(errorMessage(error, 'Could not accept this ticket.'), 'error');
+      pushToast(failureMessage(error), 'error');
+    } finally {
+      setBusyTicketId(undefined);
     }
-  };
-
-  /** Backend validation errors for the resolution text, else the general message. */
-  const resolutionError = (error: unknown) => {
-    const apiError = toApiError(error);
-    const fieldErrors = apiError.fields?.resolution_summary;
-    return Array.isArray(fieldErrors) && fieldErrors.length > 0
-      ? fieldErrors.join(' ')
-      : apiError.message;
   };
 
   /** Resolves with an error message to show beside the form, or null on success. */
   const updateStatus = async (
-    ticket: OfficerTicket,
+    ticket: OfficerQueueRow,
     status: RecentTicketStatus,
     message: string
   ): Promise<string | null> => {
+    setBusyTicketId(ticket.id);
     try {
-      if (status === 'Resolved') {
-        try {
-          await resolveTicket(ticket.id, message);
-        } catch (error) {
-          return resolutionError(error);
-        }
-      }
-      saveTicketProgress(ticket, {
-        status,
+      const answer = await updateOfficerTicketStatus(ticket.id, {
+        status: backendStatusFor(status),
         resolutionSummary: status === 'Resolved' ? message : undefined,
+        holdReason: status === 'Pending' ? message : undefined,
       });
-      addTicketCommunication({
-        ticketId: ticket.id,
-        author: 'Campus Action Officer',
-        type: 'action',
-        action: status === 'Resolved' ? 'Resolved' : `Status changed to ${status}`,
-        message: message || DEFAULT_STATUS_MESSAGE[status],
-      });
+      queue.applyRow(withStatusResult(ticket, answer));
       pushToast(`${ticket.id} marked ${statusLabel(status)}`, 'success');
       return null;
     } catch (error) {
-      return errorMessage(error, 'Could not update the status.');
+      return failureMessage(error, ['resolution_summary', 'hold_reason']);
+    } finally {
+      setBusyTicketId(undefined);
     }
   };
 
-  const addNote = (ticket: OfficerTicket, body: string): boolean => {
-    try {
-      addWorkNote({ ticketId: ticket.id, author: CURRENT_OFFICER.name, body });
-      pushToast('Internal note added', 'info');
-      return true;
-    } catch (error) {
-      pushToast(errorMessage(error, 'Could not save the work note.'), 'error');
-      return false;
-    }
+  const addNote = async (_ticket: OfficerQueueRow, body: string): Promise<boolean> => {
+    const saved = await ticketNotes.add(body);
+    pushToast(
+      saved ? 'Internal note added' : 'Could not save the work note.',
+      saved ? 'info' : 'error'
+    );
+    return saved;
   };
+
+  const notices = (() => {
+    if (!scopeIsSet) {
+      return (
+        <ApiNotice
+          title="Your campus and department are missing"
+          message="Ask your administrator to set your campus and department"
+          testId="officer-missing-scope"
+        />
+      );
+    }
+    if (!ssoEnabled) {
+      return (
+        <ApiNotice
+          title="Sign-in required"
+          message="The action queue is read from the ticket service, which needs a signed-in session. Ask your administrator to turn on single sign-on for ISMP."
+          testId="officer-sign-in-required"
+        />
+      );
+    }
+    const failure = queue.failure;
+    if (!failure) return null;
+    if (failure.status === 401) {
+      return (
+        <ApiNotice
+          title="Sign-in required"
+          message="Your session is missing or has expired. Sign in again to load the queue."
+          onRetry={queue.reload}
+          testId="officer-sign-in-required"
+        />
+      );
+    }
+    if (failure.status === 403) {
+      return (
+        <ApiNotice
+          title="No access to this queue"
+          message={failure.message}
+          onRetry={queue.reload}
+          testId="officer-no-access"
+        />
+      );
+    }
+    return (
+      <ApiNotice
+        title="Could not load the queue"
+        message={failure.message}
+        onRetry={queue.reload}
+        testId="officer-load-error"
+      />
+    );
+  })();
+
+  if (notices) {
+    return (
+      <DashboardLayout title="Action Queue" subtitle="Campus Action Officer">
+        <div className="co-page" />
+        {notices}
+        <ToastStack toasts={toasts} />
+      </DashboardLayout>
+    );
+  }
+
+  if (queue.loading) {
+    return (
+      <DashboardLayout title="Action Queue" subtitle="Campus Action Officer">
+        <div className="co-page" />
+        <p className="gh-empty" data-testid="officer-queue-loading">
+          Loading your queue...
+        </p>
+      </DashboardLayout>
+    );
+  }
+
+  const rows = queue.rows;
 
   if (ticketId) {
+    const ticket = rows.find((row) => row.id === ticketId) ?? null;
     return (
       <TicketWorkPage
-        ticket={queue.find((ticket) => ticket.id === ticketId) ?? null}
-        routing={routing.get(ticketId) ?? null}
-        officerId={CURRENT_OFFICER.id}
-        updates={communications.filter((entry) => entry.ticketId === ticketId)}
-        notes={workNotes.filter((note) => note.ticketId === ticketId)}
+        ticket={ticket}
+        routing={ticket ? routing.get(ticket.id) ?? null : null}
+        heldByMe={ticket ? isMine(ticket) : false}
+        awaitingAcceptance={
+          ticket ? isMine(ticket) && Boolean(ticket.assigneeId) && !ticket.acceptedAt : false
+        }
+        notes={ticketNotes.notes}
+        notesLoading={ticketNotes.loading}
+        notesError={ticketNotes.error}
         toasts={toasts}
         canAccept={can('ticket:self-assign')}
         canUpdateStatus={can('ticket:update-status')}
         canAddNotes={can('ticket:work-notes')}
         onBack={backToQueue}
-        onAssignToMe={assignToMe}
+        onAssignToMe={claim}
         onAccept={accept}
         onUpdate={updateStatus}
         onAddNote={addNote}
@@ -273,37 +329,48 @@ export const CampusActionOfficer = () => {
     );
   }
 
-  const count = (key: QueueView) => queue.filter(MATCHES[key]).length;
-  const visibleQueue = useMemo(() => queue.filter(MATCHES[view]), [queue, view]);
-  const rows = useMemo(() => {
-    const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean);
-    return visibleQueue
-      .filter((ticket) => {
-        if (filters.status !== 'all' && ticket.status !== filters.status) return false;
-        if (filters.priority !== 'all' && ticket.priority !== filters.priority) return false;
-        if (filters.assignee === 'unassigned' && ticket.assigneeId) return false;
-        if (
-          filters.assignee !== 'all' &&
-          filters.assignee !== 'unassigned' &&
-          ticket.assigneeId !== filters.assignee
-        ) return false;
-        const resolver = routing.get(ticket.id)?.resolverName ?? 'Unassigned';
-        const searchable = [
-          ticket.id,
-          ticket.title,
-          ticket.description,
-          ticket.reportedBy,
-          ticket.status,
-          ticket.priority,
-          resolver,
-        ].join(' ').toLowerCase();
-        return words.every((word) => searchable.includes(word));
-      })
-      .sort((a, b) => {
-        const comparison = compareTickets(a, b, sort.key, routing);
-        return (sort.direction === 'asc' ? comparison : -comparison) || a.id.localeCompare(b.id);
-      });
-  }, [filters, routing, sort, visibleQueue]);
+  const count = (key: QueueView) =>
+    rows.filter((ticket) => MATCHES[key](ticket, isMine(ticket))).length;
+  const visibleQueue = rows.filter((ticket) => MATCHES[view](ticket, isMine(ticket)));
+  const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = visibleQueue
+    .filter((ticket) => {
+      if (filters.status !== 'all' && ticket.status !== filters.status) return false;
+      if (filters.priority !== 'all' && ticket.priority !== filters.priority) return false;
+      if (filters.assignee === 'unassigned' && ticket.assigneeId) return false;
+      if (
+        filters.assignee !== 'all' &&
+        filters.assignee !== 'unassigned' &&
+        ticket.assigneeId !== filters.assignee
+      ) return false;
+      const resolver = routing.get(ticket.id)?.resolverName || 'Unassigned';
+      const searchable = [
+        ticket.id,
+        ticket.title,
+        ticket.reportedBy,
+        ticket.status,
+        ticket.priority,
+        resolver,
+      ].join(' ').toLowerCase();
+      return words.every((word) => searchable.includes(word));
+    })
+    .sort((a, b) => {
+      const comparison = compareTickets(a, b, sort.key, routing);
+      return (sort.direction === 'asc' ? comparison : -comparison) || a.id.localeCompare(b.id);
+    });
+
+  /** Only the resolvers the queue actually mentions can be filtered on. */
+  const assignees = [
+    ...new Map(
+      rows
+        .filter((ticket) => Boolean(ticket.assigneeId))
+        .map((ticket) => [
+          ticket.assigneeId as string,
+          isMine(ticket) ? 'Assigned to me' : ticket.assigneeName || (ticket.assigneeId as string),
+        ])
+    ).entries(),
+  ];
+
   const openTicket = (id: string) => navigate(`/officer/tickets/${encodeURIComponent(id)}`);
   const canAccept = can('ticket:self-assign');
   const updateFilter = <K extends keyof QueueFilters>(key: K, value: QueueFilters[K]) => {
@@ -341,11 +408,12 @@ export const CampusActionOfficer = () => {
     </th>
   );
 
+  const scopeLabel = queue.scope
+    ? `${queue.scope.campus ?? profile.campus} · ${queue.scope.department ?? profile.department}`
+    : `${profile.campus} · ${profile.department}`;
+
   return (
-    <DashboardLayout
-      title="Action Queue"
-      subtitle={`Campus Action Officer | ${CURRENT_OFFICER.campus} · ${CURRENT_OFFICER.department}`}
-    >
+    <DashboardLayout title="Action Queue" subtitle={`Campus Action Officer | ${scopeLabel}`}>
       <div className="co-page" />
       <div className="gh-section-head">
         <h2>Your campus department queue</h2>
@@ -355,13 +423,13 @@ export const CampusActionOfficer = () => {
         <StatTile title="Unassigned" value={count('unassigned')} icon={Inbox} tone="rose" />
         <StatTile
           title="In progress"
-          value={queue.filter((t) => t.assigneeId === CURRENT_OFFICER.id && t.status === 'In Progress').length}
+          value={rows.filter((row) => isMine(row) && row.status === 'In Progress').length}
           icon={Play}
           tone="blue"
         />
         <StatTile
           title="Pending"
-          value={queue.filter((t) => t.assigneeId === CURRENT_OFFICER.id && t.status === 'Pending').length}
+          value={rows.filter((row) => isMine(row) && row.status === 'Pending').length}
           icon={Pause}
           tone="amber"
         />
@@ -372,7 +440,8 @@ export const CampusActionOfficer = () => {
         <div className="gh-table-head">
           <h2>Tickets</h2>
           <span className="gh-muted" data-testid="officer-ticket-count">
-            {rows.length} of {visibleQueue.length}
+            {queue.reloading ? 'Refreshing... ' : ''}
+            {filtered.length} of {visibleQueue.length}
           </span>
         </div>
 
@@ -434,10 +503,8 @@ export const CampusActionOfficer = () => {
             >
               <option value="all">All assignees</option>
               <option value="unassigned">Unassigned</option>
-              {TECHNICIANS.map((technician) => (
-                <option key={technician.id} value={technician.id}>
-                  {technician.id === CURRENT_OFFICER.id ? 'Assigned to me' : technician.name}
-                </option>
+              {assignees.map(([id, name]) => (
+                <option key={id} value={id}>{name}</option>
               ))}
             </select>
             <button
@@ -472,78 +539,83 @@ export const CampusActionOfficer = () => {
               </tr>
             </thead>
             <tbody>
-              {rows.map((ticket) => (
-                <tr key={ticket.id} data-testid={`officer-row-${ticket.id}`}>
-                  <td className="gh-id">{ticket.id}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="gh-ticket-link gh-ticket-link-title"
-                      onClick={() => openTicket(ticket.id)}
-                    >
-                      {ticket.title}
-                    </button>
-                  </td>
-                  <td>
-                    <span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span>
-                  </td>
-                  <td>
-                    <span className={statusClass(ticket.status)} data-testid={`officer-status-${ticket.id}`}>
-                      {statusLabel(ticket.status)}
-                    </span>
-                  </td>
-                  <td className="gh-reporter">{ticket.reportedBy}</td>
-                  <td className="gh-muted">{ticket.reportedOn}</td>
-                  <td className="gh-assignee">
-                    <strong>{routing.get(ticket.id)?.resolverName ?? 'No eligible resolver'}</strong>
-                    <span className="co-routing-state">
-                      {routing.get(ticket.id)?.state === 'Suggested' ? 'Suggested' :
-                        routing.get(ticket.id)?.state === 'Assigned' ? 'Assigned' : 'Unassigned'}
-                    </span>
-                    <small className="co-routing-reason">{routing.get(ticket.id)?.reason}</small>
-                  </td>
-                  <td className="gh-row-actions">
-                    {canAccept && !ticket.assigneeId && (
+              {filtered.map((ticket) => {
+                const rowRouting = routing.get(ticket.id);
+                const busy = busyTicketId === ticket.id;
+                return (
+                  <tr key={ticket.id} data-testid={`officer-row-${ticket.id}`}>
+                    <td className="gh-id">{ticket.id}</td>
+                    <td>
                       <button
                         type="button"
-                        className="gh-btn-primary"
-                        data-testid={`queue-assign-${ticket.id}`}
-                        aria-label={`Assign ticket ${ticket.id} to me`}
-                        onClick={() => assignToMe(ticket)}
+                        className="gh-ticket-link gh-ticket-link-title"
+                        onClick={() => openTicket(ticket.id)}
                       >
-                        <UserRoundPlus size={13} aria-hidden="true" /> Assign to me
+                        {ticket.title}
                       </button>
-                    )}
-                    {canAccept &&
-                      ticket.assigneeId === CURRENT_OFFICER.id &&
-                      ticket.status === 'Pending' && (
+                    </td>
+                    <td>
+                      {ticket.priority ? (
+                        <span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span>
+                      ) : (
+                        <span className="gh-muted">Service request</span>
+                      )}
+                    </td>
+                    <td>
+                      <span className={statusClass(ticket.status)} data-testid={`officer-status-${ticket.id}`}>
+                        {statusLabel(ticket.status, ticket.closed)}
+                      </span>
+                    </td>
+                    <td className="gh-reporter">{ticket.reportedBy}</td>
+                    <td className="gh-muted">{ticket.reportedOn}</td>
+                    <td className="gh-assignee">
+                      <strong>{rowRouting?.resolverName || 'No eligible resolver'}</strong>
+                      <span className="co-routing-state">{rowRouting?.state ?? 'Unassigned'}</span>
+                      <small className="co-routing-reason">{rowRouting?.reason}</small>
+                    </td>
+                    <td className="gh-row-actions">
+                      {canAccept && !ticket.assigneeId && (
+                        <button
+                          type="button"
+                          className="gh-btn-primary"
+                          data-testid={`queue-assign-${ticket.id}`}
+                          aria-label={`Assign ticket ${ticket.id} to me`}
+                          disabled={busy}
+                          onClick={() => claim(ticket)}
+                        >
+                          <UserRoundPlus size={13} aria-hidden="true" /> {busy ? 'Assigning...' : 'Assign to me'}
+                        </button>
+                      )}
+                      {canAccept && isMine(ticket) && Boolean(ticket.assigneeId) && !ticket.acceptedAt && (
                         <button
                           type="button"
                           className="gh-btn-primary"
                           data-testid={`queue-accept-${ticket.id}`}
                           aria-label={`Accept ticket ${ticket.id}`}
+                          disabled={busy}
                           onClick={() => accept(ticket)}
                         >
-                          <Hand size={13} aria-hidden="true" /> Accept
+                          <Hand size={13} aria-hidden="true" /> {busy ? 'Accepting...' : 'Accept'}
                         </button>
                       )}
-                    <button
-                      type="button"
-                      className="gh-btn-outline"
-                      data-testid={`queue-open-${ticket.id}`}
-                      aria-label={`Open ticket ${ticket.id}`}
-                      onClick={() => openTicket(ticket.id)}
-                    >
-                      Open
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                      <button
+                        type="button"
+                        className="gh-btn-outline"
+                        data-testid={`queue-open-${ticket.id}`}
+                        aria-label={`Open ticket ${ticket.id}`}
+                        onClick={() => openTicket(ticket.id)}
+                      >
+                        Open
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
 
-        {rows.length === 0 && <p className="gh-empty">No tickets match these filters.</p>}
+        {filtered.length === 0 && <p className="gh-empty">No tickets match these filters.</p>}
       </div>
 
       <ToastStack toasts={toasts} />
