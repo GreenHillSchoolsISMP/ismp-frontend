@@ -261,6 +261,7 @@
 .side-nav__user-text {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-width: 0;
   line-height: 1.25;
 }
@@ -289,6 +290,117 @@
   font-size: 9.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The three-dots account menu, anchored to the user block's bottom corner. */
+
+.side-nav__account {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.side-nav__account-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.side-nav__account-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.side-nav__account-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+
+.side-nav__account-popup {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.side-nav__account-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 176px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(5, 15, 35, 0.35);
+}
+
+.side-nav__account-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #16305c;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-nav__account-item:hover {
+  background: #eef3fb;
+}
+
+.side-nav__account-item:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: -2px;
+}
+
+.side-nav__account-item:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.side-nav__account-item--danger {
+  color: #b42318;
+}
+
+.side-nav__account-icon {
+  display: inline-flex;
+  flex: none;
+  color: currentColor;
+}
+
+.side-nav__account-divider {
+  height: 1px;
+  margin: 5px 8px;
+  background: #e3e9f2;
+}
+
+.side-nav__account-error {
+  width: 210px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 /* --------------------------------------------------------------------------

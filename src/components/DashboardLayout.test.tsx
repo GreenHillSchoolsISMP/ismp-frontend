@@ -116,4 +116,23 @@ describe('DashboardLayout', () => {
       'Greenhill Kibuli · Administration'
     );
   });
+
+  it('has exactly one account menu, inside the shared sidebar', async () => {
+    renderLayout();
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Account options' })
+      ).toBeInTheDocument()
+    );
+
+    const triggers = screen.getAllByRole('button', {
+      name: 'Account options',
+    });
+    expect(triggers).toHaveLength(1);
+    expect(sharedDrawer()).toContainElement(triggers[0]);
+    expect(
+      screen.queryByRole('button', { name: 'More options' })
+    ).not.toBeInTheDocument();
+  });
 });

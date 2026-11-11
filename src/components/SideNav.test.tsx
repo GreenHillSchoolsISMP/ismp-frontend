@@ -200,6 +200,22 @@ describe('Side navigation', () => {
     );
   });
 
+  test('carries the one account menu, in the user block', () => {
+    renderNav();
+
+    const rail = drawer();
+    const trigger = within(rail).getByRole('button', {
+      name: 'Account options',
+    });
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    // No other three-dots menu is left anywhere in the page chrome.
+    expect(
+      screen.queryByRole('button', { name: 'More options' })
+    ).not.toBeInTheDocument();
+  });
+
   describe('menu by role', () => {
     const extraPages: Record<string, string[]> = {
       Staff: [],

@@ -26,10 +26,11 @@ import { Modal } from '../../components/Modal';
 import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import { useSettings } from '../../context/SettingsContext';
-import { useNotifications, useTickets } from '../../context/AppDataContext';
+import { useTickets } from '../../context/AppDataContext';
 import { useAppInfo } from '../../hooks/useCatalogue';
+import { useSignOut } from '../../hooks/useSignOut';
 import { formatRelative } from '../../utils/format';
-import { endSession, isSsoEnabled } from '../../api/sso';
+import { isSsoEnabled } from '../../api/sso';
 import './Settings.css';
 
 /** `2026-07-12T09:30:00Z` → `12 Jul 2026, 09:30`. */
@@ -168,12 +169,11 @@ export const Settings: React.FC = () => {
     sessions,
     isLoading: isUserLoading,
     refresh: refreshUser,
-    resetProfile,
     changePassword,
     revokeSession,
   } = useUser();
   const { settings, updateSettings, resetSettings } = useSettings();
-  const { clearAll } = useNotifications();
+  const { signOut, error: logoutError } = useSignOut();
   // The bin is restore-only: the API has no permanent-delete endpoint.
   const { tickets, deletedTickets, restoreTicket, syncError } = useTickets();
   // Version, build, support address and the legal links live on the API.
@@ -185,7 +185,6 @@ export const Settings: React.FC = () => {
   // enforces its own permissions on the write endpoints.
   const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
   const [logoutStage, setLogoutStage] = useState<'confirm' | null>(null);
-  const [logoutError, setLogoutError] = useState('');
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -277,36 +276,7 @@ export const Settings: React.FC = () => {
   };
 
   const handleLogout = async () => {
-    setLogoutError('');
-    if (isSsoEnabled()) {
-      try {
-        // Ends the ISMP session, then leaves for auth, which signs out of every
-        // system. The person is not left half signed out here if auth is down.
-        const destination = await endSession();
-        resetProfile();
-        clearAll();
-        window.location.replace(destination);
-      } catch (error) {
-        setLogoutError(
-          error instanceof Error
-            ? error.message
-            : 'Could not end the GreenHill sign-in session. Please try again.'
-        );
-      }
-      return;
-    }
-
-    resetProfile();
-    clearAll();
-    try {
-      await fetch(`${import.meta.env.VITE_AUTH_API_URL}/auth/logout/`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-    } catch {
-      // The legacy sign-out still leaves ISMP if the auth service is offline.
-    }
-    window.location.href = import.meta.env.VITE_AUTH_LOGIN_URL;
+    await signOut();
   };
 
   const handleRestoreDefaults = () => {
@@ -853,7 +823,6 @@ export const Settings: React.FC = () => {
             type="button"
             className="btn btn-danger settings-inline-action"
             onClick={() => {
-              setLogoutError('');
               setLogoutStage('confirm');
             }}
           >

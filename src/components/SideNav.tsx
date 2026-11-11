@@ -12,6 +12,7 @@ import { useNotifications } from '../context/AppDataContext';
 import { useIdentity } from '../hooks/useIdentity';
 import { useUser } from '../context/UserContext';
 import { sideNavGroupsForRole } from './navItems';
+import { SideNavAccountMenu } from './SideNavAccountMenu';
 import { StaffLogo } from './StaffLogo';
 import './SideNav.css';
 
@@ -116,6 +117,7 @@ const SideNav: React.FC = () => {
                 {identity.scope}
               </small>
             </span>
+            <SideNavAccountMenu onNavigate={close} />
           </div>
 
           <Link to="/faqs" className="side-nav__footer" onClick={close}>

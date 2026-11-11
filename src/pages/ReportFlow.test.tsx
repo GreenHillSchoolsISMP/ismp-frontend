@@ -211,9 +211,8 @@ describe("Staff form page chrome", () => {
   });
 
   it.each(FORM_PAGES)(
-    "shows the staff top bar with only the ⋮ menu on the $mode page",
+    "keeps the staff top bar bare on the $mode page",
     async ({ mode, heading }) => {
-      const user = userEvent.setup();
       renderFlowPage(mode);
 
       expect(
@@ -222,20 +221,13 @@ describe("Staff form page chrome", () => {
 
       const header = document.querySelector(".app-header") as HTMLElement;
       expect(header).not.toBeNull();
-      const buttons = within(header).getAllByRole("button");
-      expect(buttons).toHaveLength(1);
-      expect(buttons[0]).toHaveAccessibleName("More options");
+      // The account menu now lives in the sidebar, so nothing is left in the
+      // trimmed bar on these two pages.
+      expect(within(header).queryAllByRole("button")).toHaveLength(0);
       expect(header.querySelector(".staff-logo")).toBeNull();
       expect(within(header).queryByText("GreenHill Schools")).toBeNull();
       expect(within(header).queryByText("ISMP")).toBeNull();
       expect(within(header).queryByRole("link")).toBeNull();
-
-      // The same ⋮ menu as the staff home, and it opens.
-      await user.click(buttons[0]);
-      expect(screen.getByRole("menu")).toBeInTheDocument();
-      expect(
-        screen.getByRole("menuitem", { name: "Settings" })
-      ).toBeInTheDocument();
     }
   );
 
@@ -301,9 +293,9 @@ describe("Staff form page chrome", () => {
         "page"
       );
 
-      // Inside the staff shell the top bar still carries only the ⋮ menu.
+      // Inside the staff shell the trimmed top bar has nothing left in it.
       const header = document.querySelector(".app-header") as HTMLElement;
-      expect(within(header).getAllByRole("button")).toHaveLength(1);
+      expect(within(header).queryAllByRole("button")).toHaveLength(0);
     }
   );
 
@@ -325,8 +317,9 @@ describe("Staff form page chrome", () => {
     expect(header.querySelector(".app-header__logo")).not.toBeNull();
     expect(within(header).getByText("GreenHill Schools")).toBeInTheDocument();
     expect(within(header).getByText("ISMP")).toBeInTheDocument();
+    // The only account menu is the sidebar's, so the bar has no ⋮ of its own.
     expect(
-      within(header).getByRole("button", { name: "More options" })
-    ).toBeInTheDocument();
+      within(header).queryByRole("button", { name: "More options" })
+    ).not.toBeInTheDocument();
   });
 });

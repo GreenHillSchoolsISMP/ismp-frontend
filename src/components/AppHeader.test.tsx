@@ -30,7 +30,8 @@ describe('AppHeader', () => {
 
     const header = document.querySelector('.app-header') as HTMLElement;
     expect(header).not.toBeNull();
-    // Drawer menu, brand, logo, profile and the ⋮ menu are all still there.
+    // Drawer menu, brand, logo and the profile chip are all still there. The
+    // account menu itself now lives in the sidebar, so the bar has no ⋮.
     expect(
       within(header).getByRole('button', { name: 'Open navigation' })
     ).toBeInTheDocument();
@@ -39,8 +40,8 @@ describe('AppHeader', () => {
     expect(within(header).getByText('ISMP')).toBeInTheDocument();
     expect(header.querySelector('.app-header__account')).not.toBeNull();
     expect(
-      within(header).getByRole('button', { name: 'More options' })
-    ).toBeInTheDocument();
+      within(header).queryByRole('button', { name: 'More options' })
+    ).not.toBeInTheDocument();
   });
 
   it('still offers the back arrow when a page asks for it', () => {
@@ -51,15 +52,12 @@ describe('AppHeader', () => {
     ).toBeInTheDocument();
   });
 
-  it('can hide the leading buttons and the brand but keep the ⋮ menu', () => {
+  it('can hide the leading buttons, the brand and the profile chip', () => {
     renderHeader(<AppHeader hideBrand hideLeading showAvatar={false} />);
 
     const header = document.querySelector('.app-header') as HTMLElement;
     expect(header).not.toBeNull();
-    expect(within(header).getAllByRole('button')).toHaveLength(1);
-    expect(
-      within(header).getByRole('button', { name: 'More options' })
-    ).toBeInTheDocument();
+    expect(within(header).queryAllByRole('button')).toHaveLength(0);
     expect(
       within(header).queryByRole('button', { name: /navigation/i })
     ).not.toBeInTheDocument();

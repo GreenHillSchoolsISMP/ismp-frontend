@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, HelpCircle, Menu, UserRound } from 'lucide-react';
-import { MoreMenu } from './MoreMenu';
+import { ArrowLeft, Menu, UserRound } from 'lucide-react';
 import { StaffLogo } from './StaffLogo';
 import { useSideNav } from './SideNav';
 import { useUser } from '../context/UserContext';
@@ -111,25 +110,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               )}
             </Link>
           )}
-
-          <MoreMenu
-            onSettingsSelect={() => navigate('/settings')}
-            items={[
-              {
-                label: 'Profile',
-                icon: <UserRound size={17} />,
-                onSelect: () => navigate('/profile'),
-              },
-              {
-                label: 'Help & FAQs',
-                icon: <HelpCircle size={17} />,
-                onSelect: () => navigate('/faqs'),
-              },
-            ]}
-          />
         </div>
       </header>
-
     </>
   );
 };
