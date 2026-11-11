@@ -1,0 +1,121 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { isRequestCancelled, toApiError } from '../../api/client';
+import { fetchOfficerQueue } from '../../api/officer';
+import { fetchSlaEscalations } from '../../api/escalations';
+import {
+  fromQueueItem,
+  fromSlaEscalation,
+  sortEscalations,
+  type EscalationRow,
+} from './escalationRows';
+
+/** Which endpoint answers the signed-in role's escalations. */
+export type EscalationSource = 'sla' | 'queue';
+
+/**
+ * Only a Department Supervisor may read `/technician/sla-escalations/`. A
+ * Department Head and an Administrator read the department queue instead,
+ * which is scoped to their department (or to everything, for an
+ * administrator), and keep the tickets that carry an escalation tier.
+ */
+export const escalationSourceForRole = (role: string): EscalationSource =>
+  role === 'Department Supervisor' ? 'sla' : 'queue';
+
+/**
+ * Whether the role's endpoint needs a campus and department to answer with
+ * anything. A supervisor is scoped by both, a head by its department, and an
+ * administrator is not scoped at all.
+ */
+export const scopeIsComplete = (role: string, campus: string, department: string) => {
+  if (role === 'Department Supervisor') return Boolean(campus && department);
+  if (role === 'Department Head') return Boolean(department);
+  return true;
+};
+
+export interface EscalationFailure {
+  message: string;
+  status?: number | null;
+  offline: boolean;
+}
+
+export interface UseEscalationsResult {
+  rows: EscalationRow[];
+  loading: boolean;
+  /** True while a reload runs on top of data already on screen. */
+  reloading: boolean;
+  failure: EscalationFailure | null;
+  reload: () => void;
+  /** Records the backend's answer after a successful acknowledge. */
+  markAcknowledged: (key: string) => void;
+}
+
+/**
+ * The escalations addressed to the signed-in role, straight from the backend.
+ * Nothing is loaded while `enabled` is false, so the caller can hold the
+ * request back until the session is signed in and its scope is known.
+ */
+export const useEscalations = (
+  enabled: boolean,
+  source: EscalationSource
+): UseEscalationsResult => {
+  const [rows, setRows] = useState<EscalationRow[]>([]);
+  const [loading, setLoading] = useState(enabled);
+  const [reloading, setReloading] = useState(false);
+  const [failure, setFailure] = useState<EscalationFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const loadedOnce = useRef(false);
+
+  const reload = useCallback(() => setAttempt((current) => current + 1), []);
+
+  useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setFailure(null);
+    if (loadedOnce.current) setReloading(true);
+    else setLoading(true);
+
+    const request =
+      source === 'sla'
+        ? fetchSlaEscalations(controller.signal).then((answer) =>
+            answer.results.map(fromSlaEscalation)
+          )
+        : fetchOfficerQueue({}, controller.signal).then((answer) =>
+            answer.results
+              .map(fromQueueItem)
+              .filter((row): row is EscalationRow => row !== null)
+          );
+
+    request
+      .then((answered) => {
+        setRows(sortEscalations(answered));
+        loadedOnce.current = true;
+      })
+      .catch((error: unknown) => {
+        if (isRequestCancelled(error, controller.signal)) return;
+        const apiError = toApiError(error);
+        setFailure({
+          message: apiError.message,
+          status: apiError.status,
+          offline: Boolean(apiError.offline),
+        });
+      })
+      .finally(() => {
+        if (controller.signal.aborted) return;
+        setLoading(false);
+        setReloading(false);
+      });
+
+    return () => controller.abort();
+  }, [attempt, enabled, source]);
+
+  const markAcknowledged = useCallback((key: string) => {
+    setRows((current) =>
+      current.map((row) => (row.key === key ? { ...row, acknowledged: true } : row))
+    );
+  }, []);
+
+  return { rows, loading, reloading, failure, reload, markAcknowledged };
+};

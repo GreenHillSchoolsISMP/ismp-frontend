@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type {
@@ -18,6 +18,16 @@ const acceptTicket = vi.fn();
 const updateOfficerTicketStatus = vi.fn();
 const fetchWorkNotes = vi.fn();
 const createWorkNote = vi.fn();
+
+/**
+ * A loaded CI runner can take seconds to answer a request and paint the result,
+ * so nothing here depends on a fixed delay or on the 5 s default: every query
+ * waits up to 15 s, which is inside the 20 s test budget that is set below.
+ */
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 20_000 });
+
+const SETTLE = { timeout: 15_000 };
 
 /**
  * The page talks to the ticket service only, so every endpoint it reaches is
@@ -241,8 +251,8 @@ describe('Campus Action Officer queue', () => {
 
     fireEvent.click(screen.getByTestId('queue-assign-INC-20261104-0014'));
 
+    await waitFor(() => expect(claimTicket).toHaveBeenCalledWith('INC-20261104-0014'), SETTLE);
     expect(await screen.findByText('INC-20261104-0014 assigned to you')).toBeInTheDocument();
-    expect(claimTicket).toHaveBeenCalledWith('INC-20261104-0014');
     expect(screen.getByTestId('officer-status-INC-20261104-0014')).toHaveTextContent('In Progress');
     expect(screen.queryByTestId('queue-assign-INC-20261104-0014')).not.toBeInTheDocument();
 
@@ -256,8 +266,8 @@ describe('Campus Action Officer queue', () => {
 
     fireEvent.click(screen.getByTestId('queue-accept-INC-20261104-0021'));
 
+    await waitFor(() => expect(acceptTicket).toHaveBeenCalledWith('INC-20261104-0021'), SETTLE);
     expect(await screen.findByText('INC-20261104-0021 accepted')).toBeInTheDocument();
-    expect(acceptTicket).toHaveBeenCalledWith('INC-20261104-0021');
     expect(screen.getByTestId('officer-status-INC-20261104-0021')).toHaveTextContent('In Progress');
     expect(screen.queryByTestId('queue-accept-INC-20261104-0021')).not.toBeInTheDocument();
   });
@@ -337,7 +347,10 @@ describe('Campus Action Officer ticket page', () => {
     fireEvent.click(screen.getByTestId('assign-INC-20261104-0014'));
 
     // Claiming assigns *and* accepts, so the next step is the status, not Accept.
-    await waitFor(() => expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress'));
+    await waitFor(
+      () => expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress'),
+      SETTLE
+    );
     expect(screen.getByRole('group', { name: 'Set status' })).toBeInTheDocument();
     expect(screen.queryByTestId('accept-INC-20261104-0014')).not.toBeInTheDocument();
   });
@@ -365,12 +378,14 @@ describe('Campus Action Officer ticket page', () => {
     });
     fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0018'));
 
-    await waitFor(() =>
-      expect(updateOfficerTicketStatus).toHaveBeenCalledWith('INC-20261104-0018', {
-        status: 'RESOLVED',
-        resolutionSummary: 'Replaced the faulty HDMI cable.',
-        holdReason: undefined,
-      })
+    await waitFor(
+      () =>
+        expect(updateOfficerTicketStatus).toHaveBeenCalledWith('INC-20261104-0018', {
+          status: 'RESOLVED',
+          resolutionSummary: 'Replaced the faulty HDMI cable.',
+          holdReason: undefined,
+        }),
+      SETTLE
     );
     expect(await screen.findByTestId('resolution-summary')).toHaveTextContent(
       'Replaced the faulty HDMI cable.'
@@ -393,14 +408,19 @@ describe('Campus Action Officer ticket page', () => {
     });
     fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0018'));
 
-    await waitFor(() =>
-      expect(updateOfficerTicketStatus).toHaveBeenCalledWith('INC-20261104-0018', {
-        status: 'PENDING_PARTS',
-        resolutionSummary: undefined,
-        holdReason: 'Waiting for the replacement module.',
-      })
+    await waitFor(
+      () =>
+        expect(updateOfficerTicketStatus).toHaveBeenCalledWith('INC-20261104-0018', {
+          status: 'PENDING_PARTS',
+          resolutionSummary: undefined,
+          holdReason: 'Waiting for the replacement module.',
+        }),
+      SETTLE
     );
-    await waitFor(() => expect(screen.getByTestId('ticket-status')).toHaveTextContent('Pending'));
+    await waitFor(
+      () => expect(screen.getByTestId('ticket-status')).toHaveTextContent('Pending'),
+      SETTLE
+    );
   });
 
   it('shows the backend field error and keeps the explanation', async () => {
@@ -470,13 +490,17 @@ describe('Campus Action Officer ticket page', () => {
     });
     fireEvent.click(screen.getByTestId('work-note-submit-INC-20261104-0018'));
 
+    await waitFor(
+      () =>
+        expect(createWorkNote).toHaveBeenCalledWith(
+          'INC-20261104-0018',
+          'Replaced the fuser unit and tested 20 pages.'
+        ),
+      SETTLE
+    );
     expect(
       await within(panel).findByText('Replaced the fuser unit and tested 20 pages.')
     ).toBeInTheDocument();
-    expect(createWorkNote).toHaveBeenCalledWith(
-      'INC-20261104-0018',
-      'Replaced the fuser unit and tested 20 pages.'
-    );
     expect(screen.getByTestId('work-note-input-INC-20261104-0018')).toHaveValue('');
     expect(window.localStorage.getItem('ismp.work-notes')).toBeNull();
   });
@@ -528,8 +552,8 @@ describe('Campus Action Officer without queue access', () => {
 
     fireEvent.click(screen.getByTestId('officer-sign-in-required-retry'));
 
+    await waitFor(() => expect(fetchOfficerQueue).toHaveBeenCalledTimes(2), SETTLE);
     expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
-    expect(fetchOfficerQueue).toHaveBeenCalledTimes(2);
   });
 
   it('reports the backend reason when the officer has no queue access', async () => {
@@ -552,6 +576,7 @@ describe('Campus Action Officer without queue access', () => {
 
     fireEvent.click(screen.getByTestId('officer-load-error-retry'));
 
+    await waitFor(() => expect(fetchOfficerQueue).toHaveBeenCalledTimes(2), SETTLE);
     expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
   });
 });

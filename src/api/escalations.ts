@@ -1,0 +1,82 @@
+import { apiClient } from "./client";
+
+/**
+ * The Department Supervisor escalation endpoints. Both are scoped by the
+ * signed-in user's own profile, so no request carries a campus, department or
+ * incident filter.
+ *
+ * Only a Department Supervisor may call them: a Department Head and an
+ * Administrator read the same escalations from the department queue
+ * (`api/officer.ts`), which scopes them by department or by nothing at all.
+ */
+
+/** One row of `GET /api/v1/technician/sla-escalations/`. */
+export interface SlaEscalationDto {
+  id: number;
+  incident_ticket_number: string;
+  incident_title: string;
+  /** Machine code, e.g. `SLA_BREACH`. */
+  event_type: string;
+  /** Human label for `event_type`, ready to display. */
+  reason: string;
+  tier: number;
+  episode: number;
+  created_at: string;
+  notifications_sent_at: string | null;
+  sla_due_at: string | null;
+  incident_status: string;
+  acknowledged: boolean;
+  acknowledged_at: string | null;
+  acknowledged_by_id: number | null;
+}
+
+/** The paginated envelope of the escalation queue. */
+export interface SlaEscalationPageDto {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: SlaEscalationDto[];
+}
+
+/** The answer of `POST /api/v1/technician/sla-escalations/<pk>/acknowledge/`. */
+export interface SlaEscalationAckDto {
+  id: number;
+  incident_ticket_number: string;
+  event_type: string;
+  reason: string;
+  tier: number;
+  acknowledged: boolean;
+  acknowledged_at: string | null;
+  acknowledged_by_id: number | null;
+}
+
+const PAGE_SIZE = 100;
+
+/** `GET /api/v1/technician/sla-escalations/` */
+export async function fetchSlaEscalations(
+  signal?: AbortSignal
+): Promise<SlaEscalationPageDto> {
+  const { data } = await apiClient.get<SlaEscalationPageDto>(
+    "/technician/sla-escalations/",
+    { params: { page_size: PAGE_SIZE }, signal }
+  );
+  return data;
+}
+
+/**
+ * `POST /api/v1/technician/sla-escalations/<pk>/acknowledge/`
+ *
+ * Records that the supervisor has seen the escalation. A second attempt
+ * answers 409.
+ */
+export async function acknowledgeSlaEscalation(
+  id: number,
+  signal?: AbortSignal
+): Promise<SlaEscalationAckDto> {
+  const { data } = await apiClient.post<SlaEscalationAckDto>(
+    `/technician/sla-escalations/${id}/acknowledge/`,
+    undefined,
+    { signal }
+  );
+  return data;
+}

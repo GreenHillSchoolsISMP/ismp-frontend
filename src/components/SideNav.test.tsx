@@ -81,6 +81,7 @@ describe('Side navigation', () => {
     expect(screen.queryByRole('link', { name: 'Campus queue' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Admin settings' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Escalated to me' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Audit Log' })).toBeNull();
     expect(screen.queryByText('Administration')).toBeNull();
   });
@@ -188,18 +189,34 @@ describe('Side navigation', () => {
       Student: [],
       Parent: [],
       'Campus Action Officer': ['Campus queue'],
-      'Department Supervisor': ['Dashboard'],
-      'Department Head': ['Dashboard'],
-      Administrator: ['Campus queue', 'Dashboard', 'Admin settings', 'Audit Log'],
+      'Department Supervisor': ['Dashboard', 'Escalated to me'],
+      'Department Head': ['Dashboard', 'Escalated to me'],
+      Administrator: [
+        'Campus queue',
+        'Dashboard',
+        'Escalated to me',
+        'Admin settings',
+        'Audit Log',
+      ],
       'Unrecognized role': [],
     };
 
     const guardedLabels = [
       'Campus queue',
       'Dashboard',
+      'Escalated to me',
       'Admin settings',
       'Audit Log',
     ];
+
+    /** Every guarded entry, so the menu and the route guard cannot drift apart. */
+    const guardedHrefs: Record<string, string> = {
+      'Campus queue': '/officer',
+      Dashboard: '/dashboard',
+      'Escalated to me': '/escalations',
+      'Admin settings': '/admin',
+      'Audit Log': '/admin/audit-log',
+    };
 
     for (const [role, labels] of Object.entries(extraPages)) {
       test(`${role} sees only the pages it may open`, () => {
@@ -209,6 +226,7 @@ describe('Side navigation', () => {
           const link = screen.queryByRole('link', { name: label });
           if (labels.includes(label)) {
             expect(link).not.toBeNull();
+            expect(link).toHaveAttribute('href', guardedHrefs[label]);
           } else {
             expect(link).toBeNull();
           }
@@ -216,9 +234,6 @@ describe('Side navigation', () => {
 
         // The Administration group only exists for a role the page guard lets in.
         if (labels.includes('Audit Log')) {
-          expect(
-            screen.getByRole('link', { name: 'Audit Log' })
-          ).toHaveAttribute('href', '/admin/audit-log');
           expect(screen.getByText('Administration')).toBeInTheDocument();
         } else {
           expect(screen.queryByText('Administration')).toBeNull();
