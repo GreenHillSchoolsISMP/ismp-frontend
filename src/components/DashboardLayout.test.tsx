@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { AppProviders } from '../context/AppProviders';
@@ -7,13 +7,13 @@ import { RoleProvider } from '../test/RoleProvider';
 import { DashboardLayout } from './DashboardLayout';
 import { SideNavProvider } from './SideNav';
 
-const renderLayout = () =>
+const renderLayout = (note?: string) =>
   render(
     <MemoryRouter initialEntries={['/dashboard']}>
       <AppProviders>
         <RoleProvider role="Department Supervisor">
           <SideNavProvider>
-            <DashboardLayout title="Dashboard">
+            <DashboardLayout title="Dashboard" note={note}>
               <p>content</p>
             </DashboardLayout>
           </SideNavProvider>
@@ -71,5 +71,49 @@ describe('DashboardLayout', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(sharedDrawer()).not.toHaveClass('is-open');
     expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('shows the signed-in user in the header instead of a placeholder person', async () => {
+    renderLayout();
+    const header = screen.getByRole('banner');
+
+    await waitFor(() =>
+      expect(within(header).getByText('Okello John')).toBeInTheDocument()
+    );
+
+    expect(
+      within(header).getByText('Department Supervisor | Greenhill Kibuli · Administration')
+    ).toBeInTheDocument();
+    expect(within(header).getByText('OJ')).toBeInTheDocument();
+    expect(header).not.toHaveTextContent('Campus Lead');
+    expect(header).not.toHaveTextContent('Tier 2 Dispatcher');
+  });
+
+  it('adds a page note after the signed-in role', async () => {
+    renderLayout('Breach Queue');
+    const header = screen.getByRole('banner');
+
+    await waitFor(() =>
+      expect(
+        within(header).getByText('Department Supervisor | Breach Queue')
+      ).toBeInTheDocument()
+    );
+  });
+
+  it('shows the signed-in user in the shared sidebar', async () => {
+    renderLayout();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('side-nav-user-name')).toHaveTextContent(
+        'Okello John'
+      )
+    );
+
+    expect(screen.getByTestId('side-nav-user-role')).toHaveTextContent(
+      'Department Supervisor'
+    );
+    expect(screen.getByTestId('side-nav-user-scope')).toHaveTextContent(
+      'Greenhill Kibuli · Administration'
+    );
   });
 });

@@ -3,6 +3,7 @@ import {
   screen,
   cleanup,
   fireEvent,
+  waitFor,
   within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -180,6 +181,23 @@ describe('Side navigation', () => {
     fireEvent.click(home);
 
     expect(screen.getByText('home page')).toBeInTheDocument();
+  });
+
+  test('shows the signed-in user in its bottom corner', async () => {
+    renderNav('/admin', 'Administrator');
+
+    await waitFor(() =>
+      expect(screen.getByTestId('side-nav-user-name')).toHaveTextContent(
+        'Okello John'
+      )
+    );
+
+    expect(screen.getByTestId('side-nav-user-role')).toHaveTextContent(
+      'Administrator'
+    );
+    expect(screen.getByTestId('side-nav-user-scope')).toHaveTextContent(
+      'Greenhill Kibuli · Administration'
+    );
   });
 
   describe('menu by role', () => {

@@ -282,7 +282,7 @@ export const CampusActionOfficer = () => {
 
   if (notices) {
     return (
-      <DashboardLayout title="Action Queue" subtitle="Campus Action Officer">
+      <DashboardLayout title="Action Queue">
         <div className="co-page" />
         {notices}
         <ToastStack toasts={toasts} />
@@ -292,7 +292,7 @@ export const CampusActionOfficer = () => {
 
   if (queue.loading) {
     return (
-      <DashboardLayout title="Action Queue" subtitle="Campus Action Officer">
+      <DashboardLayout title="Action Queue">
         <div className="co-page" />
         <p className="gh-empty" data-testid="officer-queue-loading">
           Loading your queue...
@@ -408,12 +408,8 @@ export const CampusActionOfficer = () => {
     </th>
   );
 
-  const scopeLabel = queue.scope
-    ? `${queue.scope.campus ?? profile.campus} · ${queue.scope.department ?? profile.department}`
-    : `${profile.campus} · ${profile.department}`;
-
   return (
-    <DashboardLayout title="Action Queue" subtitle={`Campus Action Officer | ${scopeLabel}`}>
+    <DashboardLayout title="Action Queue">
       <div className="co-page" />
       <div className="gh-section-head">
         <h2>Your campus department queue</h2>

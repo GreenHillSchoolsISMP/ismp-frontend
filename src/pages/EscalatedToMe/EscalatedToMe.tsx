@@ -108,10 +108,8 @@ export const EscalatedToMe = () => {
     );
   })();
 
-  const scopeLabel = [profile.campus, profile.department].filter(Boolean).join(' · ');
-
-  const shell = (body: ReactNode, subtitle: string) => (
-    <DashboardLayout title="Escalated to me" subtitle={subtitle}>
+  const shell = (body: ReactNode) => (
+    <DashboardLayout title="Escalated to me">
       <div className="etm-page" />
       {body}
       <ToastStack toasts={toasts} />
@@ -119,15 +117,14 @@ export const EscalatedToMe = () => {
   );
 
   if (notices) {
-    return shell(notices, `${role}${scopeLabel ? ` | ${scopeLabel}` : ''}`);
+    return shell(notices);
   }
 
   if (escalations.loading) {
     return shell(
       <p className="gh-empty" data-testid="escalations-loading">
         Loading your escalations...
-      </p>,
-      `${role}${scopeLabel ? ` | ${scopeLabel}` : ''}`
+      </p>
     );
   }
 
@@ -215,8 +212,7 @@ export const EscalatedToMe = () => {
         <CircleArrowUp size={14} aria-hidden="true" /> An escalation is raised automatically when a
         ticket passes its response or resolution target.
       </p>
-    </>,
-    `${role}${scopeLabel ? ` | ${scopeLabel}` : ''}`
+    </>
   );
 };
 

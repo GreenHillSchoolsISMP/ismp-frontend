@@ -1,21 +1,29 @@
 ﻿import React from 'react';
 import { BellRing, Menu } from 'lucide-react';
+import { useIdentity } from '../hooks/useIdentity';
+import { withRole } from '../utils/identity';
 import { useSideNav } from './SideNav';
 
 interface TopBarProps {
   title?: string;
+  /** A full line that replaces the signed-in user's role and scope. */
   subtitle?: string;
+  /** A page note shown after the role, e.g. `Transfers and reassignments`. */
+  note?: string;
   onSearch?: (v: string) => void;
   onOpenNotifications?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
   title = 'Dashboard',
-  subtitle = 'Tier 2 Dispatcher | Main Campus Operations',
+  subtitle,
+  note,
   onSearch,
   onOpenNotifications,
 }) => {
   const { isOpen, toggle } = useSideNav();
+  const identity = useIdentity();
+  const line = subtitle ?? (note ? withRole(identity, note) : identity.line);
 
   return (
     <header className="gh-topbar">
@@ -33,7 +41,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
         <div className="gh-topbar-title">
           <h1>{title}</h1>
-          <p>{subtitle}</p>
+          <p>{line}</p>
         </div>
       </div>
       <div className="gh-topbar-actions">
@@ -55,10 +63,12 @@ export const TopBar: React.FC<TopBarProps> = ({
           <span className="gh-bell-dot" />
         </button>
         <div className="gh-user">
-          <div className="gh-avatar">SP</div>
+          <div className="gh-avatar" aria-hidden="true">
+            {identity.initials}
+          </div>
           <div className="gh-user-text">
-            <strong>Supervisor</strong>
-            <small>Campus Lead</small>
+            <strong>{identity.name}</strong>
+            <small>{identity.role}</small>
           </div>
         </div>
       </div>

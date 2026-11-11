@@ -5,7 +5,10 @@ import './dashboardPolish.css';
 
 interface DashboardLayoutProps {
   title?: string;
+  /** A full line that replaces the signed-in user's role and scope. */
   subtitle?: string;
+  /** A page note shown after the role, e.g. `Breach Queue`. */
+  note?: string;
   onSearch?: (value: string) => void;
   onOpenNotifications?: () => void;
   children: React.ReactNode;
@@ -19,6 +22,7 @@ interface DashboardLayoutProps {
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   title,
   subtitle,
+  note,
   onSearch,
   onOpenNotifications,
   children,
@@ -28,6 +32,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       <TopBar
         title={title}
         subtitle={subtitle}
+        note={note}
         onSearch={onSearch}
         onOpenNotifications={onOpenNotifications}
       />

@@ -51,7 +51,7 @@ export const TicketWorkPage = ({
 }: TicketWorkPageProps) => {
   if (!ticket) {
     return (
-      <DashboardLayout title="Ticket not found" subtitle="Campus Action Officer | Action queue">
+      <DashboardLayout title="Ticket not found" note="Action queue">
         <div className="co-page" />
         <div className="gh-card">
           <p className="gh-empty">This ticket is not in your campus department queue.</p>
@@ -68,7 +68,7 @@ export const TicketWorkPage = ({
   const assigneeName = ticket.assigneeName;
 
   return (
-    <DashboardLayout title="Ticket details" subtitle="Campus Action Officer | Ticket view">
+    <DashboardLayout title="Ticket details" note="Ticket view">
       <div className="co-page" />
       <div className="gh-section-head">
         <h2>Ticket details</h2>

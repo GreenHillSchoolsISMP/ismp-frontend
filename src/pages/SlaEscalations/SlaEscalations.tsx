@@ -22,7 +22,7 @@ export const SlaEscalations: React.FC = () => {
   return (
     <DashboardLayout
       title="SLA Escalations"
-      subtitle="Tier 2 Dispatcher | Breach Queue"
+      note="Breach Queue"
       onOpenNotifications={() => pushToast('3 new escalations', 'warning')}
     >
       <div className="gh-section-head">

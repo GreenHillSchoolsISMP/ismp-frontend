@@ -21,7 +21,7 @@ export const ChangeTicketPriority: React.FC = () => {
   return (
     <DashboardLayout
       title="Change Ticket Priority"
-      subtitle="Tier 2 Dispatcher | Priority Review"
+      note="Priority Review"
       onSearch={(value) => value && pushToast(`Searching: ${value}`, 'info')}
       onOpenNotifications={() => pushToast('3 new escalations', 'warning')}
     >

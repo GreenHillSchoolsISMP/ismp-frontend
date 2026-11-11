@@ -9,6 +9,7 @@ import React, {
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { LifeBuoy, X } from 'lucide-react';
 import { useNotifications } from '../context/AppDataContext';
+import { useIdentity } from '../hooks/useIdentity';
 import { useUser } from '../context/UserContext';
 import { sideNavGroupsForRole } from './navItems';
 import { StaffLogo } from './StaffLogo';
@@ -35,6 +36,7 @@ const SideNav: React.FC = () => {
   const { isOpen, close } = useSideNav();
   const { unreadCount } = useNotifications();
   const { profile } = useUser();
+  const identity = useIdentity();
   const groups = useMemo(
     () => sideNavGroupsForRole(profile.role),
     [profile.role]
@@ -98,13 +100,32 @@ const SideNav: React.FC = () => {
           ))}
         </nav>
 
-        <Link to="/faqs" className="side-nav__footer" onClick={close}>
-          <LifeBuoy size={18} strokeWidth={1.9} aria-hidden="true" />
-          <span className="side-nav__footer-text">
-            <strong>Need a hand?</strong>
-            <small>Browse help &amp; FAQs</small>
-          </span>
-        </Link>
+        <div className="side-nav__bottom">
+          <div className="side-nav__user">
+            <span className="side-nav__avatar" aria-hidden="true">
+              {identity.initials}
+            </span>
+            <span className="side-nav__user-text">
+              <strong className="side-nav__user-name" data-testid="side-nav-user-name">
+                {identity.name}
+              </strong>
+              <small className="side-nav__user-role" data-testid="side-nav-user-role">
+                {identity.role}
+              </small>
+              <small className="side-nav__user-scope" data-testid="side-nav-user-scope">
+                {identity.scope}
+              </small>
+            </span>
+          </div>
+
+          <Link to="/faqs" className="side-nav__footer" onClick={close}>
+            <LifeBuoy size={18} strokeWidth={1.9} aria-hidden="true" />
+            <span className="side-nav__footer-text">
+              <strong>Need a hand?</strong>
+              <small>Browse help &amp; FAQs</small>
+            </span>
+          </Link>
+        </div>
       </aside>
     </>
   );
