@@ -61,8 +61,13 @@
   color: #fff;
   background: linear-gradient(180deg, #173565 0%, #112850 55%, #0c1e3e 100%);
   box-shadow: 0 24px 48px rgba(8, 22, 46, 0.4);
+  /* A drawer on phones, so it scrolls: the rail itself is the scroller and
+     its height tracks the visible viewport (dvh ignores the collapsing
+     browser toolbars) between the safe-area insets. */
+  max-height: calc(100dvh - 20px - var(--safe-top) - var(--safe-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   /* Scrolls, but the scrollbar itself stays out of sight. */
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -89,6 +94,7 @@
 
 .side-nav__head {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
   gap: 16px;
@@ -142,6 +148,7 @@
 
 .side-nav__nav {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: 16px;
 }
@@ -230,6 +237,7 @@
 
 .side-nav__bottom {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: 10px;
   margin-top: auto;

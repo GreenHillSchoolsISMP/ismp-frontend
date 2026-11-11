@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
@@ -38,10 +39,19 @@ const SideNav: React.FC = () => {
   const { unreadCount } = useNotifications();
   const { profile } = useUser();
   const identity = useIdentity();
+  const closeRef = useRef<HTMLButtonElement>(null);
   const groups = useMemo(
     () => sideNavGroupsForRole(profile.role),
     [profile.role]
   );
+
+  // On phones the drawer covers the page, so opening it moves focus inside.
+  // The permanent desktop rail must never steal focus.
+  useEffect(() => {
+    if (!isOpen) return;
+    if (window.matchMedia?.('(min-width: 1024px)').matches) return;
+    closeRef.current?.focus();
+  }, [isOpen]);
 
   return (
     <>
@@ -59,6 +69,7 @@ const SideNav: React.FC = () => {
         <div className="side-nav__head">
           <button
             type="button"
+            ref={closeRef}
             className="side-nav__close"
             aria-label="Close navigation"
             onClick={close}
@@ -117,7 +128,10 @@ const SideNav: React.FC = () => {
                 {identity.scope}
               </small>
             </span>
-            <SideNavAccountMenu onNavigate={close} />
+            <SideNavAccountMenu
+              key={isOpen ? 'drawer-open' : 'drawer-closed'}
+              onNavigate={close}
+            />
           </div>
 
           <Link to="/faqs" className="side-nav__footer" onClick={close}>
@@ -145,10 +159,43 @@ export const SideNavProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const { pathname, search } = useLocation();
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
 
-  const open = useCallback(() => setIsOpen(true), []);
+  // Whatever opened the drawer gets focus back when it closes.
+  const rememberOpener = useCallback(() => {
+    const active = typeof document === 'undefined' ? null : document.activeElement;
+    openerRef.current =
+      active instanceof HTMLElement && active !== document.body ? active : null;
+  }, []);
+
+  const open = useCallback(() => {
+    rememberOpener();
+    setIsOpen(true);
+  }, [rememberOpener]);
   const close = useCallback(() => setIsOpen(false), []);
-  const toggle = useCallback(() => setIsOpen((value) => !value), []);
+  const toggle = useCallback(() => {
+    if (isOpen) {
+      setIsOpen(false);
+      return;
+    }
+    rememberOpener();
+    setIsOpen(true);
+  }, [isOpen, rememberOpener]);
+
+  // Focus returns to the menu button once the drawer is dismissed.
+  useEffect(() => {
+    if (isOpen) {
+      wasOpen.current = true;
+      return;
+    }
+    if (!wasOpen.current) return;
+
+    wasOpen.current = false;
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener?.isConnected) opener.focus();
+  }, [isOpen]);
 
   // Navigating always dismisses the phone drawer.
   useEffect(() => {
@@ -168,13 +215,19 @@ export const SideNavProvider: React.FC<{ children: React.ReactNode }> = ({
       if (wideScreen.matches) setIsOpen(false);
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // The page behind the drawer must not scroll while it is open.
+    const body = document.body;
+    const html = document.documentElement;
+    const previousBodyOverflow = body.style.overflow;
+    const previousHtmlOverflow = html.style.overflow;
+    body.style.overflow = 'hidden';
+    html.style.overflow = 'hidden';
     document.addEventListener('keydown', onKeyDown);
     wideScreen.addEventListener('change', closeWhenWide);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      body.style.overflow = previousBodyOverflow;
+      html.style.overflow = previousHtmlOverflow;
       document.removeEventListener('keydown', onKeyDown);
       wideScreen.removeEventListener('change', closeWhenWide);
     };
