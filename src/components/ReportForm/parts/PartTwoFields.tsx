@@ -20,42 +20,56 @@ interface PartTwoFieldsProps {
   onFiles: (files: File[]) => void;
 }
 
-/**
- * The body of part 2: where it happened, what happened and the optional
- * attachments. The part 1 recap and the "Completed" pill sit above it, so the
- * two variants read the same.
- */
-export function PartTwoFields({
+type PlaceProps = Pick<
+  PartTwoFieldsProps,
+  'draft' | 'errors' | 'locationState' | 'onRequestLocation' | 'onLocation'
+>;
+
+type StoryProps = Pick<
+  PartTwoFieldsProps,
+  'draft' | 'errors' | 'files' | 'onDescription' | 'onFiles'
+>;
+
+/** Where it happened: the place, with the GPS reading that fills it. */
+export function PlaceFields({
   draft,
   errors,
-  files,
   locationState,
   onRequestLocation,
   onLocation,
+}: PlaceProps) {
+  return (
+    <div className="pr-field pr-full">
+      <label htmlFor="pr-f-location">Location</label>
+      <div className="pr-inp">
+        <MapPin className="pr-ico" aria-hidden="true" />
+        <input
+          className="pr-input"
+          id="pr-f-location"
+          type="text"
+          placeholder="e.g. Classroom 2A, Playground, Main Office..."
+          value={draft.location}
+          onChange={(event) => onLocation(event.target.value)}
+          {...invalidProps({ errors, field: 'location' })}
+        />
+      </div>
+      <FieldError errors={errors} field="location" />
+      {/* The GPS reading fills the same field, so it sits with it. */}
+      <LocationCard state={locationState} onRequest={onRequestLocation} />
+    </div>
+  );
+}
+
+/** What happened, in words, plus the optional attachments. */
+export function StoryFields({
+  draft,
+  errors,
+  files,
   onDescription,
   onFiles,
-}: PartTwoFieldsProps) {
+}: StoryProps) {
   return (
-    <div className="pr-grid2">
-      <div className="pr-field pr-full">
-        <label htmlFor="pr-f-location">Location</label>
-        <div className="pr-inp">
-          <MapPin className="pr-ico" aria-hidden="true" />
-          <input
-            className="pr-input"
-            id="pr-f-location"
-            type="text"
-            placeholder="e.g. Classroom 2A, Playground, Main Office..."
-            value={draft.location}
-            onChange={(event) => onLocation(event.target.value)}
-            {...invalidProps({ errors, field: 'location' })}
-          />
-        </div>
-        <FieldError errors={errors} field="location" />
-        {/* The GPS reading fills the same field, so it sits with it. */}
-        <LocationCard state={locationState} onRequest={onRequestLocation} />
-      </div>
-
+    <>
       <div className="pr-field pr-full">
         <label htmlFor="pr-f-description">Description</label>
         <textarea
@@ -77,6 +91,16 @@ export function PartTwoFields({
       <div className="pr-full">
         <AttachmentUpload files={files} onChange={onFiles} />
       </div>
+    </>
+  );
+}
+
+/** Both halves together, as the old second part showed them. */
+export function PartTwoFields(props: PartTwoFieldsProps) {
+  return (
+    <div className="pr-grid2">
+      <PlaceFields {...props} />
+      <StoryFields {...props} />
     </div>
   );
 }

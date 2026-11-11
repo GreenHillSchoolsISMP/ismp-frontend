@@ -93,75 +93,7 @@
   pointer-events: none;
 }
 
-/* ---------- Report form (part 1) ---------- */
-.pr-pbar {
-  flex-shrink: 0;
-  padding: 14px 30px 12px;
-  overflow: hidden;
-  max-height: 120px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
-  transition:
-    opacity 0.4s ease,
-    max-height 0.45s ease,
-    padding 0.45s ease;
-}
-
-.pr-pbar-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-  color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.pr-pbar-top b {
-  color: var(--ink);
-}
-
-.pr-pbar-track {
-  position: relative;
-  height: 12px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--surface-3);
-}
-
-.pr-pbar-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: var(--radius-pill);
-  transition:
-    width 0.45s ease,
-    background 0.45s ease;
-}
-
-.pr-pbar-p1 {
-  background: linear-gradient(90deg, var(--navy-800), var(--blue-500));
-}
-
-.pr-pbar-p2 {
-  background: linear-gradient(
-    90deg,
-    var(--blue-500) 0%,
-    var(--blue-500) 40%,
-    var(--gold) 100%
-  );
-}
-
-.pr-pbar-full {
-  background: linear-gradient(90deg, #17803d, #34b263);
-}
-
-.pr-pbar-mid {
-  position: absolute;
-  inset: 0 auto 0 50%;
-  width: 3px;
-  background: var(--surface-2);
-}
-
+/* ---------- Report form ---------- */
 .pr-loc {
   display: flex;
   align-items: center;
@@ -253,12 +185,243 @@ textarea.pr-input {
 
 /* ---------- Report form parts (responsive) ---------- */
 @media (max-width: 900px) {
-  .pr-pbar {
-    padding-left: 18px;
-    padding-right: 18px;
-  }
-
   .pr-grid2 {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Step trail and Back / Next ---------- */
+
+.fs {
+  flex-shrink: 0;
+  padding: 14px 0 6px;
+}
+
+.fs-list {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-item {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The line that joins a step to the one before it. */
+.fs-item + .fs-item::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  right: 50%;
+  left: -50%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--line);
+  transition: background 0.3s ease;
+}
+
+.fs-item.fs-done::before,
+.fs-item.fs-current::before {
+  background: linear-gradient(90deg, var(--blue-500), var(--gold));
+}
+
+.fs-btn-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: default;
+}
+
+button.fs-btn-step {
+  cursor: pointer;
+}
+
+button.fs-btn-step:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+.fs-dot {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-2);
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.fs-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.fs-current .fs-dot {
+  border-color: var(--blue-500);
+  background: var(--blue-500);
+  color: #fff;
+  box-shadow: 0 0 0 5px rgba(44, 91, 224, 0.18);
+  transform: scale(1.06);
+}
+
+.fs-current .fs-label {
+  color: var(--ink);
+}
+
+.fs-done .fs-dot {
+  border-color: #17803d;
+  background: #17803d;
+  color: #fff;
+}
+
+button.fs-btn-step:hover .fs-dot {
+  transform: translateY(-2px);
+}
+
+.fs-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.fs-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 10px 22px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.fs-nav-back:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--ink-3);
+}
+
+.fs-nav-back:disabled {
+  visibility: hidden;
+}
+
+.fs-nav-next {
+  margin-left: auto;
+  min-width: 140px;
+  border-color: transparent;
+  background: var(--navy-800, #0b1f5c);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(8, 18, 48, 0.2);
+}
+
+.fs-nav-next:hover:not(:disabled) {
+  background: var(--navy-700, #14307f);
+  transform: translateY(-1px);
+}
+
+.fs-nav-next:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.fs-nav-send {
+  background: linear-gradient(90deg, var(--blue-500), var(--navy-800, #0b1f5c));
+}
+
+.fs-nav-next:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.fs-nav-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* A step slides in so moving on feels like turning a page. */
+.fs-step {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: fs-in 0.28s ease both;
+}
+
+@keyframes fs-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .fs-label {
+    font-size: 11.5px;
+  }
+
+  .fs-nav-btn {
+    flex: 1 1 0;
+    padding-inline: 14px;
+  }
+
+  .fs-nav-next {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-step {
+    animation: none;
+  }
+
+  .fs-dot,
+  .fs-nav-btn,
+  .fs-item + .fs-item::before {
+    transition: none;
+  }
+
+  .fs-current .fs-dot,
+  button.fs-btn-step:hover .fs-dot,
+  .fs-nav-next:hover:not(:disabled) {
+    transform: none;
   }
 }

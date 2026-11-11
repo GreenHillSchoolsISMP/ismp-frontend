@@ -294,6 +294,48 @@ function renderForm(
   return { ...utils, onBack };
 }
 
+const next = () => screen.getByRole('button', { name: 'Next' });
+const back = () => screen.getByRole('button', { name: 'Back' });
+
+function answerStepOne(subcategory = '1', title = SECURITY_TITLE) {
+  fireEvent.change(screen.getByLabelText('Subcategory'), {
+    target: { value: subcategory },
+  });
+  fireEvent.change(screen.getByLabelText('Incident Title'), {
+    target: { value: title },
+  });
+}
+
+function answerStepTwo(campus = '1', location = 'Block B') {
+  fireEvent.change(screen.getByLabelText('Campus'), {
+    target: { value: campus },
+  });
+  fireEvent.change(screen.getByLabelText('Location'), {
+    target: { value: location },
+  });
+}
+
+function answerStory(
+  description = 'The socket in Block B sparked twice.'
+) {
+  fireEvent.change(screen.getByLabelText('Description'), {
+    target: { value: description },
+  });
+}
+
+/** Answers step 1 and presses Next, so step 2 is on screen. */
+function reachStepTwo() {
+  answerStepOne();
+  fireEvent.click(next());
+}
+
+/** Answers steps 1 and 2 and presses Next twice, so step 3 is on screen. */
+function reachStepThree() {
+  reachStepTwo();
+  answerStepTwo();
+  fireEvent.click(next());
+}
+
 describe('ReportForm', () => {
   it('heads the form the way the staff form does', () => {
     const { container } = renderForm();
@@ -318,14 +360,30 @@ describe('ReportForm', () => {
     );
   });
 
-  it('offers no Next button and no part 1 notice', () => {
+  it('opens on step 1 of 3 with Back out of the way', () => {
     renderForm();
 
-    expect(screen.queryByRole('button', { name: /^next$/i })).toBeNull();
-    expect(screen.queryByRole('dialog')).toBeNull();
     expect(
-      screen.getByRole('button', { name: 'Next part' })
-    ).toHaveAttribute('aria-disabled', 'true');
+      screen.getByRole('navigation', { name: 'Form steps' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
+    expect(
+      screen.getByRole('listitem', { current: 'step' })
+    ).toHaveTextContent('What happened');
+    expect(back()).toBeDisabled();
+    expect(next()).toBeEnabled();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('asks only for the subcategory and title on step 1', () => {
+    renderForm();
+
+    expect(screen.getByLabelText('Subcategory')).toBeInTheDocument();
+    expect(screen.getByLabelText('Incident Title')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Campus')).toBeNull();
+    expect(screen.queryByLabelText('Location')).toBeNull();
+    expect(screen.queryByLabelText('Description')).toBeNull();
   });
 
   it('reads incident subcategories for the chosen team and the campus list', () => {
@@ -340,6 +398,9 @@ describe('ReportForm', () => {
         name: SECOND_SECURITY_SUBCATEGORY,
       })
     ).toBeInTheDocument();
+
+    answerStepOne();
+    fireEvent.click(next());
     expect(
       screen.getByRole('option', { name: 'GreenHill City — Accra' })
     ).toBeInTheDocument();
@@ -398,7 +459,6 @@ describe('ReportForm', () => {
       screen.getByLabelText('Subcategory'),
       SECURITY_SUBCATEGORY
     );
-    await user.selectOptions(screen.getByLabelText('Campus'), '1');
 
     const title = screen.getByLabelText('Incident Title');
     expect(screen.queryByLabelText('Your incident title')).not.toBeInTheDocument();
@@ -415,11 +475,11 @@ describe('ReportForm', () => {
     expect(title).toHaveValue(OTHER_INCIDENT_TITLE);
     expect(typed).toHaveValue('Flickering lights in the science lab');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
+    fireEvent.click(next());
 
-    expect(screen.getByTestId('part-one-summary')).toHaveTextContent(
-      'Flickering lights in the science lab'
-    );
+    // Step 2 opens, so the typed title was accepted.
+    expect(screen.getByLabelText('Campus')).toBeInTheDocument();
+    expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
   });
 
   it('changes the incident title options to match the selected subcategory', async () => {
@@ -462,49 +522,14 @@ describe('ReportForm', () => {
 
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+});
 
-  it('starts the progress bar at zero of five', () => {
-    renderForm();
-
-    expect(screen.getByRole('progressbar')).toHaveAttribute(
-      'aria-valuenow',
-      '0'
-    );
-    expect(
-      screen.getByText('Part 1 of 2 · 0 of 5 fields complete')
-    ).toBeInTheDocument();
-    expect(screen.getByText('0%')).toBeInTheDocument();
-  });
-
-  it('counts each of the three part 1 fields as they are filled in', async () => {
+describe('ReportForm steps', () => {
+  it('blocks Next until the subcategory and title are answered', async () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.selectOptions(
-      screen.getByLabelText('Subcategory'),
-      SECURITY_SUBCATEGORY
-    );
-    expect(
-      screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
-    ).toBeInTheDocument();
-    expect(screen.getByText('20%')).toBeInTheDocument();
-
-    await user.selectOptions(screen.getByLabelText('Incident Title'), SECURITY_TITLE);
-    await user.selectOptions(screen.getByLabelText('Campus'), '2');
-
-    expect(screen.getByRole('progressbar')).toHaveAttribute(
-      'aria-valuenow', '60'
-    );
-    expect(
-      screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
-    ).toBeInTheDocument();
-  });
-
-  it('blocks the way on until every part 1 field is answered', async () => {
-    const user = userEvent.setup();
-    renderForm();
-
-    await user.click(screen.getByRole('button', { name: 'Next part' }));
+    await user.click(next());
 
     expect(screen.getByLabelText('Incident Title')).toHaveAttribute(
       'aria-invalid',
@@ -514,354 +539,122 @@ describe('ReportForm', () => {
       'aria-invalid',
       'true'
     );
-    expect(screen.getByLabelText('Campus')).toHaveAttribute(
-      'aria-invalid',
-      'true'
-    );
     expect(screen.getByText('Incident title is required')).toBeInTheDocument();
-    expect(
-      screen.getByText('Please select a subcategory')
-    ).toBeInTheDocument();
-    expect(screen.getByText('Please select a campus')).toBeInTheDocument();
+    expect(screen.getByText('Please select a subcategory')).toBeInTheDocument();
+    // The campus belongs to step 2, so it is not asked about yet.
+    expect(screen.queryByText('Please select a campus')).toBeNull();
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
     // The subcategory is the first field to answer, so it takes the focus.
     expect(screen.getByLabelText('Subcategory')).toHaveFocus();
-  });
-
-  it('treats a blank title as not yet answered', async () => {
-    const user = userEvent.setup();
-    renderForm();
-
-    await user.click(screen.getByRole('button', { name: 'Next part' }));
-
-    expect(screen.getByText('Incident title is required')).toBeInTheDocument();
   });
 
   it('clears an error as soon as the field is answered', async () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.click(screen.getByRole('button', { name: 'Next part' }));
-    expect(screen.getByText('Please select a campus')).toBeInTheDocument();
-
-    await user.selectOptions(screen.getByLabelText('Campus'), '1');
-
-    expect(screen.queryByText('Please select a campus')).toBeNull();
-    expect(screen.getByLabelText('Campus')).not.toHaveAttribute(
-      'aria-invalid'
-    );
-  });
-
-  it('accepts a complete part 1 without reporting problems', async () => {
-    const user = userEvent.setup();
-    renderForm();
+    await user.click(next());
+    expect(screen.getByText('Please select a subcategory')).toBeInTheDocument();
 
     await user.selectOptions(
       screen.getByLabelText('Subcategory'),
       SECOND_SECURITY_SUBCATEGORY
     );
-    await user.selectOptions(
-      screen.getByLabelText('Incident Title'),
-      SECOND_SECURITY_TITLE
-    );
-    await user.selectOptions(screen.getByLabelText('Campus'), '1');
-    await user.click(screen.getByRole('button', { name: 'Next part' }));
 
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.queryByText('Please select a campus')).toBeNull();
-    expect(
-      screen.getByText('Part 2 of 2 \u00b7 3 of 5 fields complete')
-    ).toBeInTheDocument();
-  });
-});
-
-describe("ReportForm part moves", () => {
-  /** Fills part 1 without the timers user-event would need. */
-  function fillPartOne() {
-    fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: SECURITY_TITLE },
-    });
-    fireEvent.change(screen.getByLabelText("Campus"), {
-      target: { value: "1" },
-    });
-  }
-
-  function tick(seconds: number) {
-    for (let step = 0; step < seconds; step += 1) {
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
-    }
-  }
-
-  const nextPart = () => screen.getByRole("button", { name: "Next part" });
-  const prevPart = () => screen.getByRole("button", { name: "Previous part" });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("moves to part 2 by itself once part 1 is answered and left alone", () => {
-    vi.useFakeTimers();
-    renderForm();
-
-    fillPartOne();
-    expect(
-      screen.getByText("Part 1 of 2 \u00b7 3 of 5 fields complete")
-    ).toBeInTheDocument();
-
-    tick(1);
-    expect(
-      screen.getByText("Part 2 of 2 \u00b7 3 of 5 fields complete")
-    ).toBeInTheDocument();
-    // Screen readers are told which part is on screen now.
-    expect(screen.getByTestId("part-announcement")).toHaveTextContent(
-      "Part 2 of 2"
+    expect(screen.queryByText('Please select a subcategory')).toBeNull();
+    expect(screen.getByLabelText('Subcategory')).not.toHaveAttribute(
+      'aria-invalid'
     );
   });
 
-  it("waits while part 1 is still unanswered", () => {
-    vi.useFakeTimers();
-    renderForm();
-
-    fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: '1' },
-    });
-    tick(5);
-
-    expect(
-      screen.getByText("Part 1 of 2 \u00b7 1 of 5 fields complete")
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText("Location")).toBeNull();
-  });
-
-  it("moves on a moment after the last dropdown is answered", () => {
-    vi.useFakeTimers();
-    renderForm();
-
-    fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: SECURITY_TITLE },
-    });
-    // The campus is the last answer and it comes from a dropdown.
-    fireEvent.change(screen.getByLabelText("Campus"), {
-      target: { value: "1" },
-    });
-
-    act(() => {
-      vi.advanceTimersByTime(299);
-    });
-    expect(screen.queryByLabelText("Location")).toBeNull();
-
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(screen.getByLabelText("Location")).toBeInTheDocument();
-  });
-
-  it("moves after the incident title dropdown is answered last", () => {
-    vi.useFakeTimers();
-    renderForm();
-
-    fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText("Campus"), {
-      target: { value: "1" },
-    });
-    tick(2);
-    expect(screen.queryByLabelText("Location")).toBeNull();
-
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: SECURITY_TITLE },
-    });
-
-    act(() => {
-      vi.advanceTimersByTime(299);
-    });
-    expect(screen.queryByLabelText("Location")).toBeNull();
-
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(screen.getByLabelText("Location")).toBeInTheDocument();
-  });
-
-  it("moves by itself only once and leaves the arrows in charge", () => {
-    vi.useFakeTimers();
-    renderForm();
-
-    fillPartOne();
-    tick(1);
-    expect(screen.getByLabelText("Location")).toBeInTheDocument();
-
-    fireEvent.click(prevPart());
-    fireEvent.change(screen.getByLabelText("Subcategory"), {
-      target: { value: '2' },
-    });
-    fireEvent.change(screen.getByLabelText("Incident Title"), {
-      target: { value: SECOND_SECURITY_TITLE },
-    });
-    tick(5);
-
-    expect(
-      screen.getByText("Part 1 of 2 \u00b7 3 of 5 fields complete")
-    ).toBeInTheDocument();
-
-    fireEvent.click(nextPart());
-    expect(screen.getByLabelText("Location")).toBeInTheDocument();
-  });
-
-  it("walks both parts with the arrows and keeps the ends closed", () => {
-    renderForm();
-
-    expect(prevPart()).toBeDisabled();
-
-    fillPartOne();
-    fireEvent.click(nextPart());
-    expect(screen.getByLabelText("Location")).toBeInTheDocument();
-    expect(nextPart()).toBeDisabled();
-
-    fireEvent.click(prevPart());
-    expect(
-      screen.getByText("Part 1 of 2 \u00b7 3 of 5 fields complete")
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("Incident Title")).toHaveValue(SECURITY_TITLE);
-  });
-
-  it("keeps part 1 open when the arrow finds a gap", async () => {
+  it('moves to step 2 and reads it out, with the caret in the campus', async () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.click(screen.getByRole("button", { name: "Next part" }));
+    answerStepOne();
+    await user.click(next());
 
-    expect(
-      screen.getByText("Part 1 of 2 \u00b7 0 of 5 fields complete")
-    ).toBeInTheDocument();
-    expect(screen.getByText("Incident title is required")).toBeInTheDocument();
-  });
-});
-
-describe('ReportForm part 2', () => {
-  /** The answers a part 1 dropdown actually offers on screen. */
-  function choicesOf(label: string) {
-    const select = screen.getByLabelText(label) as HTMLSelectElement;
-    return Array.from(select.options)
-      .map((option) => option.value)
-      .filter((value) => value !== '');
-  }
-
-  function choose(label: string, value: string) {
-    fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  }
-
-  function firstChoice(label: string) {
-    const [value] = choicesOf(label);
-    if (value === undefined) {
-      throw new Error(`"${label}" offers nothing to choose from`);
-    }
-    return value;
-  }
-
-  /**
-   * Answers part 1 with whatever the dropdowns hold, so the answers register
-   * whether the lists come from the API or from the built-in incident types.
-   * The subcategory goes first because it decides which titles are on offer.
-   */
-  function answerPartOne() {
-    for (const subcategory of choicesOf('Subcategory')) {
-      choose('Subcategory', subcategory);
-      if (choicesOf('Incident Title').length > 0) break;
-    }
-    choose('Incident Title', firstChoice('Incident Title'));
-    choose('Campus', firstChoice('Campus'));
-  }
-
-  /** The "›" arrow, so part 2 is reached on purpose and never by a timer. */
-  function pressNextPart() {
-    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
-  }
-
-  /**
-   * Waits for part 2 to be drawn instead of assuming the arrow has already
-   * been through, so a slow runner cannot query a part that is not there yet.
-   */
-  async function waitForPartTwo() {
-    expect(await screen.findByTestId('part-one-summary')).toBeInTheDocument();
-    expect(await screen.findByLabelText('Location')).toBeInTheDocument();
-    return screen.findByTestId('file-upload-input');
-  }
-
-  function tick(seconds: number) {
-    for (let step = 0; step < seconds; step += 1) {
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
-    }
-  }
-
-  /** Answers part 1 and takes the arrow, with no timer deciding the move. */
-  function openPartTwo(department: Department = DEPARTMENT) {
-    vi.useFakeTimers();
-    renderForm(department);
-    answerPartOne();
-    pressNextPart();
-  }
-
-  function answerPartTwo() {
-    fireEvent.change(screen.getByLabelText('Location'), {
-      target: { value: 'Block B' },
-    });
-    fireEvent.change(screen.getByLabelText('Description'), {
-      target: { value: 'The socket in Block B sparked twice.' },
-    });
-  }
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('recaps part 1 and asks the two remaining questions', () => {
-    openPartTwo();
-
-    expect(screen.getByTestId('part-one-summary')).toHaveTextContent(
-      `Part 1: ${SECURITY_TITLE} · ${SECURITY_SUBCATEGORY} · GreenHill Main — Kasoa`
+    expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
+    expect(screen.getByTestId('step-announcement')).toHaveTextContent(
+      'Step 2 of 3: Where'
     );
-    expect(screen.getByLabelText('Location')).toHaveAttribute('type', 'text');
+    expect(screen.getByLabelText('Campus')).toHaveFocus();
+    expect(screen.getByLabelText('Location')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Subcategory')).toBeNull();
+    expect(back()).toBeEnabled();
+  });
+
+  it('blocks Next on step 2 until the campus and location are answered', () => {
+    renderForm();
+    reachStepTwo();
+
+    fireEvent.click(next());
+
+    expect(screen.getByText('Please select a campus')).toBeInTheDocument();
+    expect(screen.getByText('Location is required')).toBeInTheDocument();
+    expect(screen.getByLabelText('Campus')).toHaveFocus();
+    expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
+  });
+
+  it('shows step 3 with the story and the attachments, and a Submit button', () => {
+    renderForm();
+    reachStepThree();
+
+    expect(screen.getByText('Step 3 of 3')).toBeInTheDocument();
     expect(screen.getByLabelText('Description').tagName).toBe('TEXTAREA');
     expect(screen.getByLabelText('Photos / Attachments')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^next$/i })).toBeNull();
-    expect(
-      screen.getByRole('button', { name: 'Previous part' })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next part' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    expect(screen.getByLabelText('Description')).toHaveFocus();
   });
 
-  it('opens part 2 with the caret in its first field', () => {
-    openPartTwo();
+  it('goes back a step with Back and keeps the answers', () => {
+    renderForm();
+    reachStepThree();
 
-    expect(screen.getByLabelText('Location')).toHaveFocus();
+    fireEvent.click(back());
+    expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
+    expect(screen.getByLabelText('Location')).toHaveValue('Block B');
+
+    fireEvent.click(back());
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
+    expect(screen.getByLabelText('Incident Title')).toHaveValue(SECURITY_TITLE);
+    expect(screen.getByLabelText('Subcategory')).toHaveFocus();
+  });
+
+  it('jumps back to a finished step from the trail', () => {
+    renderForm();
+    reachStepThree();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Step 1: What happened, done/ })
+    );
+
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
+    expect(screen.getByLabelText('Subcategory')).toHaveValue('1');
+    // Steps still ahead are not buttons.
+    expect(screen.queryByRole('button', { name: /Step 3/ })).toBeNull();
+  });
+
+  it('marks finished steps as done in the trail', () => {
+    renderForm();
+    reachStepThree();
+
+    const items = screen.getAllByRole('listitem');
+    expect(items[0]).toHaveClass('fs-done');
+    expect(items[1]).toHaveClass('fs-done');
+    expect(items[2]).toHaveClass('fs-current');
   });
 
   it('checks public attachments against the rules the backend reports', async () => {
     // applyAccept: false mimics a user choosing "All files" in the picker.
-    // Real timers are fine here: nothing waits on the automatic move.
     const user = userEvent.setup({ applyAccept: false });
     renderForm();
 
-    answerPartOne();
-    // The "›" arrow moves the form on at once, so this test never races the
-    // move timer; waiting below covers a runner that draws part 2 late.
-    pressNextPart();
+    reachStepThree();
 
     // useAttachmentRules is mocked at the top of this file with the rules the
     // backend reports, so no GET /attachments/rules/ leaves this test.
-    const picker = await waitForPartTwo();
+    const picker = await screen.findByTestId('file-upload-input');
     expect(picker).toHaveAttribute('accept', FALLBACK_ATTACHMENT_RULES.accept);
     expect(screen.getByText(/accepted files:/i)).toHaveTextContent(
       `${FALLBACK_ATTACHMENT_RULES.max_attachments} files`
@@ -884,152 +677,32 @@ describe('ReportForm part 2', () => {
     expect(screen.queryByTestId('file-upload-list')).toBeNull();
   });
 
-  it('goes back to part 1 with ‹ and the first field ready to type', () => {
-    openPartTwo();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Previous part' }));
-
-    expect(screen.getByLabelText('Subcategory')).toHaveFocus();
-    expect(
-      screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText('Photos / Attachments')).toBeNull();
-  });
-
-  it('carries on with the arrows after a step back, without waiting', () => {
-    openPartTwo();
-    fireEvent.click(screen.getByRole('button', { name: 'Previous part' }));
-
-    tick(5);
-    expect(
-      screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
-
-    expect(
-      screen.getByText('Part 2 of 2 · 3 of 5 fields complete')
-    ).toBeInTheDocument();
-  });
-
-  it('counts the two answers on the bar until the pill takes over', () => {
-    openPartTwo();
-
-    fireEvent.change(screen.getByLabelText('Location'), {
-      target: { value: 'Block B' },
-    });
-
-    expect(
-      screen.getByText('Part 2 of 2 · 4 of 5 fields complete')
-    ).toBeInTheDocument();
-    expect(screen.getByText('80%')).toBeInTheDocument();
-    expect(screen.queryByTestId('completed-pill')).toBeNull();
-
-    answerPartTwo();
-
-    expect(screen.getByTestId('completed-pill')).toHaveTextContent(
-      /completed/i
-    );
-    expect(screen.queryByRole('progressbar')).toBeNull();
-  });
-
-  it('brings the bar back when a detail is taken away again', () => {
-    openPartTwo();
-    answerPartTwo();
-
-    fireEvent.change(screen.getByLabelText('Description'), {
-      target: { value: '' },
-    });
-
-    expect(screen.queryByTestId('completed-pill')).toBeNull();
-    expect(
-      screen.getByText('Part 2 of 2 · 4 of 5 fields complete')
-    ).toBeInTheDocument();
-  });
-
-  it('does not count an empty incident title', () => {
-    vi.useFakeTimers();
+  it('holds Submit back until the description is long enough', () => {
     renderForm();
-
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: '' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Next part' }));
-
-    expect(
-      screen.getByText('Part 1 of 2 · 0 of 5 fields complete')
-    ).toBeInTheDocument();
-    expect(screen.getByText('0%')).toBeInTheDocument();
-    expect(screen.getByText('Incident title is required')).toBeInTheDocument();
-  });
-
-  it('counts the chosen incident subcategory', () => {
-    vi.useFakeTimers();
-    renderForm();
-
-    fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: '1' },
-    });
-
-    expect(
-      screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
-    ).toBeInTheDocument();
-  });
-
-  it('reaches 100% only once every required answer in both parts holds', () => {
-    openPartTwo();
-
-    // Part 1 is answered, but part 2 is still empty.
-    expect(
-      screen.getByText('Part 2 of 2 · 3 of 5 fields complete')
-    ).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('Location'), {
-      target: { value: 'Block B' },
-    });
-    expect(screen.getByText('80%')).toBeInTheDocument();
-    expect(screen.queryByTestId('completed-pill')).toBeNull();
-
-    // A description that is too short does not finish the form either.
-    fireEvent.change(screen.getByLabelText('Description'), {
-      target: { value: 'Sparks' },
-    });
-    expect(
-      screen.getByText('Part 2 of 2 · 4 of 5 fields complete')
-    ).toBeInTheDocument();
-    expect(screen.getByText('At least 10 characters')).toBeInTheDocument();
-    expect(screen.queryByTestId('completed-pill')).toBeNull();
-
-    fireEvent.change(screen.getByLabelText('Description'), {
-      target: { value: 'The socket in Block B sparked twice.' },
-    });
-    expect(screen.getByTestId('completed-pill')).toHaveTextContent(
-      /completed/i
-    );
-    expect(screen.queryByRole('progressbar')).toBeNull();
-  });
-
-  it('blocks Submit until both part 2 answers hold', () => {
-    openPartTwo();
+    reachStepThree();
 
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
-
-    expect(screen.getByText('Location is required')).toBeInTheDocument();
     expect(screen.getByText('Description is required')).toBeInTheDocument();
-    expect(screen.getByLabelText('Location')).toHaveAttribute(
+    expect(screen.getByLabelText('Description')).toHaveAttribute(
       'aria-invalid',
       'true'
     );
-    expect(screen.getByLabelText('Location')).toHaveFocus();
+    expect(screen.getByLabelText('Description')).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // A description that is too short does not pass either.
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'Sparks' },
+    });
+    expect(screen.getByText('At least 10 characters')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('takes a blank description as still unanswered', () => {
-    openPartTwo();
+    renderForm();
+    reachStepThree();
 
-    fireEvent.change(screen.getByLabelText('Location'), {
-      target: { value: 'Block B' },
-    });
     fireEvent.change(screen.getByLabelText('Description'), {
       target: { value: '   ' },
     });
@@ -1039,22 +712,47 @@ describe('ReportForm part 2', () => {
     expect(screen.getByLabelText('Description')).toHaveFocus();
   });
 
+  it('sends the person back to an earlier step that was emptied', () => {
+    renderForm();
+    reachStepThree();
+    answerStory();
+
+    // Going back and clearing the location leaves step 2 incomplete.
+    fireEvent.click(back());
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: '' },
+    });
+    fireEvent.click(next());
+
+    expect(screen.getByText('Location is required')).toBeInTheDocument();
+    expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
+  });
+
+  it('moves on with Enter inside a field, like the Next button', () => {
+    renderForm();
+    answerStepOne();
+
+    fireEvent.submit(screen.getByLabelText('Incident Title').closest('form')!);
+
+    expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
+  });
+
   /** The choice pop-up, opened by pressing Submit on a complete form. */
   function openChoice(department: Department = DEPARTMENT) {
-    openPartTwo(department);
-    answerPartTwo();
+    renderForm(department);
+    reachStepThree();
+    answerStory();
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
     return screen.getByRole('dialog', {
       name: 'How would you like to report?',
     });
   }
 
-  it('opens the choice pop-up once both parts hold an answer', () => {
+  it('opens the choice pop-up once every step holds an answer', () => {
     const dialog = openChoice();
 
     expect(screen.queryByText('Location is required')).toBeNull();
     expect(screen.queryByText('Description is required')).toBeNull();
-    expect(screen.queryByText('Form completed successfully')).toBeNull();
 
     expect(
       within(dialog).getByRole('radio', { name: /Share my details/ })
@@ -1095,11 +793,12 @@ describe('ReportForm part 2', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Back' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Location')).toHaveValue('Block B');
     expect(screen.getByLabelText('Description')).toHaveValue(
       'The socket in Block B sparked twice.'
     );
     expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
+    fireEvent.click(back());
+    expect(screen.getByLabelText('Location')).toHaveValue('Block B');
   });
 
   it('closes the choice pop-up on Escape and keeps everything typed', () => {
@@ -1133,7 +832,11 @@ describe('ReportForm part 2', () => {
     fireEvent.change(screen.getByLabelText('Full name'), {
       target: { value: 'Mary Nakimuli' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(
+      within(
+        screen.getByRole('dialog', { name: 'Your contact details' })
+      ).getByRole('button', { name: 'Back' })
+    );
 
     const choice = screen.getByRole('dialog', {
       name: 'How would you like to report?',
@@ -1254,10 +957,11 @@ describe('ReportForm part 2', () => {
     );
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Location')).toHaveValue('Block B');
     expect(screen.getByLabelText('Description')).toHaveValue(
       'The socket in Block B sparked twice.'
     );
+    fireEvent.click(back());
+    expect(screen.getByLabelText('Location')).toHaveValue('Block B');
   });
 
   it('goes back to the choice pop-up when Cancel closes the review', () => {
@@ -1283,7 +987,8 @@ describe('ReportForm part 2', () => {
   });
 
   it('asks the browser for a location only when the button is pressed', () => {
-    openPartTwo();
+    renderForm();
+    reachStepTwo();
 
     expect(REQUEST_LOCATION).not.toHaveBeenCalled();
 
@@ -1302,8 +1007,8 @@ describe('ReportForm part 2', () => {
       } satisfies GeolocationState,
       request: REQUEST_LOCATION,
     });
-    openPartTwo();
-    tick(1);
+    renderForm();
+    reachStepTwo();
 
     expect(screen.getByLabelText('Location')).toHaveValue(
       'GPS 5.56789, -0.23456 · '
@@ -1320,7 +1025,8 @@ describe('ReportForm part 2', () => {
       },
       request: REQUEST_LOCATION,
     });
-    openPartTwo();
+    renderForm();
+    reachStepTwo();
 
     fireEvent.change(screen.getByLabelText('Location'), {
       target: { value: 'Block B' },
@@ -1341,14 +1047,6 @@ describe('ReportForm sending', () => {
     anonymous: false,
   };
 
-  function tick(seconds: number) {
-    for (let step = 0; step < seconds; step += 1) {
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
-    }
-  }
-
   let onDone: () => void;
 
   /**
@@ -1360,23 +1058,8 @@ describe('ReportForm sending', () => {
     vi.useFakeTimers();
     renderForm(department, onDone, onTrack);
 
-    fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: SECURITY_TITLE },
-    });
-    fireEvent.change(screen.getByLabelText('Campus'), {
-      target: { value: '1' },
-    });
-    tick(1);
-
-    fireEvent.change(screen.getByLabelText('Location'), {
-      target: { value: 'Block B' },
-    });
-    fireEvent.change(screen.getByLabelText('Description'), {
-      target: { value: 'The socket in Block B sparked twice.' },
-    });
+    reachStepThree();
+    answerStory();
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
     return screen.getByRole('dialog', {
@@ -1883,18 +1566,8 @@ describe('ReportForm category chip', () => {
   it('reloads the subcategories and clears department-specific choices', () => {
     renderForm();
 
-    fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: '1' },
-    });
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: { value: SECURITY_TITLE },
-    });
-    fireEvent.change(screen.getByLabelText('Campus'), {
-      target: { value: '1' },
-    });
-    expect(
-      screen.getByText('Part 1 of 2 · 3 of 5 fields complete')
-    ).toBeInTheDocument();
+    answerStepOne();
+    expect(screen.getByLabelText('Subcategory')).toHaveValue('1');
 
     pickDepartment('Facilities Management');
 
@@ -1903,11 +1576,18 @@ describe('ReportForm category chip', () => {
     });
     expect(screen.getByLabelText('Subcategory')).toHaveValue('');
     expect(screen.getByLabelText('Incident Title')).toHaveValue('');
-    expect(screen.getByLabelText('Campus')).toHaveValue('1');
-    expect(
-      screen.getByText('Part 1 of 2 · 1 of 5 fields complete')
-    ).toBeInTheDocument();
     expect(chip()).toHaveTextContent('Facilities Management');
+  });
+
+  it('keeps the campus and location when another team is picked', () => {
+    renderForm();
+    reachStepTwo();
+    answerStepTwo('2', 'Gate 3');
+
+    pickDepartment('Facilities Management');
+
+    expect(screen.getByLabelText('Campus')).toHaveValue('2');
+    expect(screen.getByLabelText('Location')).toHaveValue('Gate 3');
   });
 
   it('walks the list with the keyboard and closes it with Escape', () => {
@@ -1958,27 +1638,14 @@ describe('ReportForm category chip', () => {
     renderForm(FACILITIES);
     pickDepartment('Transport');
 
-    fireEvent.change(screen.getByLabelText('Subcategory'), {
-      target: { value: '9' },
-    });
-    fireEvent.change(screen.getByLabelText('Incident Title'), {
-      target: {
-        value: 'School bus breakdown with students on route, active vehicle collision',
-      },
-    });
-    fireEvent.change(screen.getByLabelText('Campus'), {
-      target: { value: '1' },
-    });
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-
-    fireEvent.change(screen.getByLabelText('Location'), {
-      target: { value: 'Block B' },
-    });
-    fireEvent.change(screen.getByLabelText('Description'), {
-      target: { value: 'The socket in Block B sparked twice.' },
-    });
+    answerStepOne(
+      '9',
+      'School bus breakdown with students on route, active vehicle collision'
+    );
+    fireEvent.click(next());
+    answerStepTwo();
+    fireEvent.click(next());
+    answerStory();
     fireEvent.click(screen.getByRole('button', { name: /Submit/ }));
 
     const choice = screen.getByRole('dialog', {
@@ -2014,17 +1681,20 @@ describe('ReportForm dropdowns', () => {
     return selects;
   }
 
-  it('draws subcategory, campus and incident title with the shared select', () => {
+  it('draws subcategory, incident title and campus with the shared select', () => {
     renderForm();
 
-    const [subcategory, campus, title] = expectSharedSelects(3);
+    const [subcategory, title] = expectSharedSelects(2);
     expect(subcategory).toBe(
       screen.getByRole('combobox', { name: 'Subcategory' })
     );
-    expect(campus).toBe(screen.getByRole('combobox', { name: 'Campus' }));
     expect(title).toBe(
       screen.getByRole('combobox', { name: 'Incident Title' })
     );
+
+    reachStepTwo();
+    const [campus] = expectSharedSelects(1);
+    expect(campus).toBe(screen.getByRole('combobox', { name: 'Campus' }));
   });
 
   it('keeps the category chip out of the native dropdowns', () => {

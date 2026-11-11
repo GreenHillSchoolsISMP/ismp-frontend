@@ -159,3 +159,57 @@ export function firstErrorOn(
     which === 1 ? partOne : ["required_by", "location", "description"];
   return order.find((field) => found[field]);
 }
+
+/** The three steps both forms are asked in. */
+export type FormStep = 1 | 2 | 3;
+
+/**
+ * The fields each step asks for, in reading order. An incident reads what
+ * happened, then where, then the story; a service request reads what is
+ * needed, then where and when, then the details.
+ */
+export const STEP_FIELDS: Record<
+  FormMode,
+  readonly (readonly (keyof IncidentFormErrors)[])[]
+> = {
+  incident: [["subcategory", "title"], ["campus", "location"], ["description"]],
+  service: [
+    ["title", "category"],
+    ["campus", "location", "required_by"],
+    ["description"],
+  ],
+};
+
+/** What is still missing on one step, keyed by field name. */
+export function collectStepErrors(
+  step: FormStep,
+  data: ReportValues,
+  mode: FormMode = "incident"
+): IncidentFormErrors {
+  const all = { ...collectErrors(1, data, mode), ...collectErrors(2, data, mode) };
+  const found: IncidentFormErrors = {};
+  for (const field of STEP_FIELDS[mode][step - 1]) {
+    if (all[field]) found[field] = all[field];
+  }
+  return found;
+}
+
+/** The first step (from 1) that still has something missing, if any. */
+export function firstIncompleteStep(
+  data: ReportValues,
+  mode: FormMode = "incident"
+): FormStep | null {
+  for (const step of [1, 2, 3] as const) {
+    if (Object.keys(collectStepErrors(step, data, mode)).length > 0) return step;
+  }
+  return null;
+}
+
+/** The first bad field on a step, in the order the step reads them. */
+export function firstErrorInStep(
+  found: IncidentFormErrors,
+  step: FormStep,
+  mode: FormMode = "incident"
+): keyof IncidentFormErrors | undefined {
+  return STEP_FIELDS[mode][step - 1].find((field) => found[field]);
+}

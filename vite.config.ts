@@ -1,13 +1,27 @@
 // vite.config.ts
 import { defineConfig } from "vitest/config";
+import { loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  // `npm run dev` forwards /api/* to this backend, so the page and the API
+  // share one origin, exactly as Caddy does on the droplet. Point it at a
+  // local backend with VITE_DEV_PROXY_TARGET=http://localhost:8000 in .env.local.
+  const backend =
+    env.VITE_DEV_PROXY_TARGET || "https://165.232.50.141.sslip.io";
+
+  return {
   plugins: [
     react(),
     tailwindcss(),
   ],
+  server: {
+    proxy: {
+      "/api": { target: backend, changeOrigin: true, secure: false },
+    },
+  },
   build: {
     rollupOptions: {
       output: {
@@ -29,4 +43,5 @@ export default defineConfig({
     setupFiles: ["./src/setupTests.ts"],
     restoreMocks: true,
   },
+  };
 });

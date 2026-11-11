@@ -53,13 +53,8 @@ describe("ReportForm variants", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Report Incident" })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Previous part" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Next part" })
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^next$/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
     expect(
       screen.queryByText("Only the team handling your report sees it.")
     ).not.toBeInTheDocument();
@@ -84,7 +79,7 @@ describe("ReportForm variants", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("walks both variants with the same arrows and no part 1 notice", () => {
+  it("walks both variants with the same steps and Back / Next buttons", () => {
     for (const variant of ["staff", "public"] as const) {
       const { unmount } = renderWithQueryClient(
         variant === "staff" ? (
@@ -98,9 +93,9 @@ describe("ReportForm variants", () => {
         )
       );
 
-      expect(screen.getByRole("button", { name: "Previous part" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Next part" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /^next$/i })).toBeNull();
+      expect(screen.getByText("Step 1 of 3")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
       expect(screen.queryByRole("dialog")).toBeNull();
 
       unmount();

@@ -89,6 +89,8 @@ interface BackendOptions {
   failCampuses?: boolean;
   failPopular?: boolean;
   departments?: DepartmentDto[];
+  /** Serves one subcategory so a form can get past its first step. */
+  withSubcategory?: boolean;
 }
 
 function installBackend(options: BackendOptions = {}) {
@@ -107,10 +109,39 @@ function installBackend(options: BackendOptions = {}) {
     }
     if (url === '/faqs/' || url === '/faqs/popular/') return { data: {} };
     if (url.startsWith('/departments/') && url.endsWith('/subcategories/')) {
-      return { data: [] };
+      return {
+        data: options.withSubcategory
+          ? [
+              {
+                id: 5,
+                name: 'Power cut',
+                category: 2,
+                category_name: 'Utilities',
+                department: 1,
+                department_name: 'Alpha',
+                priority: 'P2',
+                sla: '24 hours',
+                description: '',
+              },
+            ]
+          : [],
+      };
     }
+    if (url === '/incident-title-options/') return { data: [] };
     throw new Error(`Unmocked API GET: ${url}`);
   }) as never);
+}
+
+/** Answers step 1 of a form with a typed title and presses Next. */
+async function reachCampusStep(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByRole('option', { name: 'Power cut' });
+  await user.selectOptions(screen.getByLabelText(/Subcategory/), '5');
+  await user.selectOptions(screen.getByLabelText(/Incident Title/), 'Others');
+  await user.type(
+    screen.getByLabelText('Your incident title'),
+    'Power cut in the hall'
+  );
+  await user.click(screen.getByRole('button', { name: 'Next' }));
 }
 
 function renderWithProviders(element: ReactElement) {
@@ -220,8 +251,10 @@ describe('department lists come from the backend', () => {
 
 describe('campus dropdowns come from the backend', () => {
   it('shows every campus in the staff form', async () => {
-    installBackend();
+    const user = userEvent.setup();
+    installBackend({ withSubcategory: true });
     renderWithProviders(<ReportForm departmentId="1" />);
+    await reachCampusStep(user);
 
     await screen.findByRole('option', { name: 'North Campus — Ntinda' });
 
@@ -237,7 +270,8 @@ describe('campus dropdowns come from the backend', () => {
   });
 
   it('shows every campus in the public form', async () => {
-    installBackend();
+    const user = userEvent.setup();
+    installBackend({ withSubcategory: true });
     renderWithProviders(
       <ReportForm
         variant="public"
@@ -245,6 +279,7 @@ describe('campus dropdowns come from the backend', () => {
         onBack={vi.fn()}
       />
     );
+    await reachCampusStep(user);
 
     await screen.findByRole('option', { name: 'West Campus — Lubowa' });
 
@@ -313,8 +348,10 @@ describe('failed requests show a retry instead of sample data', () => {
   });
 
   it('offers a retry instead of fallback campuses in the staff form', async () => {
-    installBackend({ failCampuses: true });
+    const user = userEvent.setup();
+    installBackend({ failCampuses: true, withSubcategory: true });
     renderWithProviders(<ReportForm departmentId="1" />);
+    await reachCampusStep(user);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       LOAD_ERROR_MESSAGE
