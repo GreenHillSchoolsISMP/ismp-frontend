@@ -16,6 +16,7 @@ import { isSsoEnabled } from './api/sso';
 import {
   ADMIN_PAGE_ROLES,
   DASHBOARD_PAGE_ROLES,
+  ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
 } from './utils/roleAccess';
 
@@ -53,6 +54,7 @@ const CampusActionOfficer = lazy(() =>
     default: m.CampusActionOfficer,
   }))
 );
+const EscalatedToMe = lazy(() => import('./pages/EscalatedToMe/EscalatedToMe'));
 const Incidents = lazy(() =>
   import('./pages/Incidents/Incidents').then((m) => ({ default: m.Incidents }))
 );
@@ -166,6 +168,14 @@ function StaffApp() {
               }
             />
             <Route
+              path="/escalations"
+              element={
+                <RoleGuard roles={ESCALATION_PAGE_ROLES} page="the escalations">
+                  <EscalatedToMe />
+                </RoleGuard>
+              }
+            />
+            <Route
               path="/admin"
               element={
                 <RoleGuard roles={ADMIN_PAGE_ROLES} page="the admin settings">
@@ -217,7 +227,14 @@ function StaffApp() {
             <Route path="/incidents" element={<Incidents />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/team" element={<Team />} />
-            <Route path="/sla-escalations" element={<SlaEscalations />} />
+            <Route
+              path="/sla-escalations"
+              element={
+                <RoleGuard roles={ESCALATION_PAGE_ROLES} page="the escalations">
+                  <SlaEscalations />
+                </RoleGuard>
+              }
+            />
             <Route path="/ticket-movements" element={<TicketMovements />} />
             <Route
               path="/admin-dashboard"

@@ -538,3 +538,8 @@ export function useUser(): UserContextValue {
   }
   return context;
 }
+
+/** For chrome that may also be rendered without a session, such as the header. */
+export function useOptionalUser(): UserContextValue | null {
+  return useContext(UserContext) ?? null;
+}

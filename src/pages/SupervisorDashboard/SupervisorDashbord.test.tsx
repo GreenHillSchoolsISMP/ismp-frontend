@@ -265,30 +265,6 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
   });
 
 
-  // Sidebar navigation: every item points at its own route
-  it('navigates to the page linked from a sidebar item', async () => {
-    render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <Routes>
-          <Route path="/dashboard" element={<SupervisorDashboard />} />
-          <Route path="/incidents" element={<h1>Incident Queue page</h1>} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(screen.getByTestId('nav-incidents'));
-
-    expect(await screen.findByRole('heading', { name: 'Incident Queue page' })).toBeInTheDocument();
-  });
-
-  it('marks the sidebar item matching the current route as active', () => {
-    renderDashboard();
-
-    expect(screen.getByTestId('nav-dashboard')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('nav-incidents')).not.toHaveAttribute('aria-current');
-    expect(screen.getByTestId('nav-incidents')).toHaveAttribute('href', '/incidents');
-  });
-
   describe('transferring a ticket', () => {
     const openTransfer = () => {
       renderDashboard();

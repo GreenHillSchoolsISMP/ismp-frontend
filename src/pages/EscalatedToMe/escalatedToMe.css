@@ -1,0 +1,19 @@
+/* The "Escalated to me" page. The table, badges and buttons keep the shared
+   dashboard styling; only the small footnote is page specific. */
+
+.etm-page {
+  display: contents;
+}
+
+.etm-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.etm-hint svg {
+  flex: none;
+  color: var(--navy, #1f2a44);
+}

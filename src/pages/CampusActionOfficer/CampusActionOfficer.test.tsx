@@ -1,347 +1,582 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type {
+  OfficerAssignmentDto,
+  OfficerQueueDto,
+  OfficerQueueItemDto,
+  OfficerStatusResultDto,
+  WorkNoteDto,
+} from '../../api/officer';
+import { UserContext, type UserContextValue } from '../../context/UserContext';
 import { permissionsFor } from '../../utils/permissions';
+import { CampusActionOfficer } from './CampusActionOfficer';
+
+const fetchOfficerQueue = vi.fn();
+const claimTicket = vi.fn();
+const acceptTicket = vi.fn();
+const updateOfficerTicketStatus = vi.fn();
+const fetchWorkNotes = vi.fn();
+const createWorkNote = vi.fn();
 
 /**
- * The progress and note stores cache in memory, so each test loads a fresh
- * copy of the page along with empty storage.
+ * A loaded CI runner can take seconds to answer a request and paint the result,
+ * so nothing here depends on a fixed delay or on the 5 s default: every query
+ * waits up to 15 s, which is inside the 20 s test budget that is set below.
  */
-const resolveTicket = vi.fn();
-vi.mock('../../api/ismp', () => ({
-  resolveTicket: (...args: unknown[]) => resolveTicket(...args),
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 20_000 });
+
+const SETTLE = { timeout: 15_000 };
+
+/**
+ * The page talks to the ticket service only, so every endpoint it reaches is
+ * replaced here: nothing is served from sample data.
+ */
+vi.mock('../../api/officer', () => ({
+  fetchOfficerQueue: (...args: unknown[]) => fetchOfficerQueue(...args),
+  claimTicket: (...args: unknown[]) => claimTicket(...args),
+  acceptTicket: (...args: unknown[]) => acceptTicket(...args),
+  updateOfficerTicketStatus: (...args: unknown[]) => updateOfficerTicketStatus(...args),
+  fetchWorkNotes: (...args: unknown[]) => fetchWorkNotes(...args),
+  createWorkNote: (...args: unknown[]) => createWorkNote(...args),
 }));
 
-const renderAt = async (path: string) => {
-  const { CampusActionOfficer } = await import('./CampusActionOfficer');
-  // Imported after `vi.resetModules()` so the page and this provider share the
-  // same UserContext instance the page reads.
-  const { RoleProvider } = await import('../../test/RoleProvider');
+const ME = 21;
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
+const ticket = (overrides: Partial<OfficerQueueItemDto> = {}): OfficerQueueItemDto => ({
+  ticket_number: 'INC-20261104-0014',
+  kind: 'incident',
+  title: 'Printer on the third floor is offline',
+  status: 'OPEN',
+  state: 'OPEN',
+  state_label: 'Open',
+  priority: 'P2',
+  sla: null,
+  required_by: null,
+  category: 'Hardware',
+  subcategory: 'Printer',
+  location: 'Block B, Room 12',
+  campus_id: 1,
+  campus: 'Main Campus',
+  department_id: 4,
+  department: 'ICT',
+  reported_by: 'Mary W.',
+  assigned_to_id: null,
+  assigned_to_name: '',
+  accepted_at: null,
+  auto_assigned: false,
+  routing_reason: 'Lowest active workload (0 tickets) in Main Campus · ICT',
+  picked_up: false,
+  suggested_for_me: false,
+  suggested_for: [{ id: 31, name: 'Sharon M.' }],
+  was_reopened: false,
+  created_at: hoursAgo(2),
+  age_days: 0,
+  current_escalation_tier: null,
+  ...overrides,
+});
+
+/** One unassigned ticket, one waiting to be accepted, one already accepted. */
+const QUEUE: OfficerQueueDto = {
+  count: 3,
+  scope: { role: 'Campus Action Officer', campus: 'Main Campus', department: 'ICT' },
+  results: [
+    ticket(),
+    ticket({
+      ticket_number: 'INC-20261104-0021',
+      title: 'Payroll client crashes on startup',
+      priority: 'P3',
+      assigned_to_id: ME,
+      assigned_to_name: 'Grace Achieng',
+      routing_reason: 'Assigned to the officer on duty for ICT.',
+      created_at: hoursAgo(30),
+      age_days: 1,
+    }),
+    ticket({
+      ticket_number: 'INC-20261104-0018',
+      title: 'Projector in the main hall has no signal',
+      status: 'IN_PROGRESS',
+      state: 'IN_PROGRESS',
+      state_label: 'In progress',
+      priority: 'P1',
+      assigned_to_id: ME,
+      assigned_to_name: 'Grace Achieng',
+      accepted_at: hoursAgo(4),
+      picked_up: true,
+      routing_reason: 'Accepted into the Main Campus · ICT queue.',
+      created_at: hoursAgo(26),
+      age_days: 1,
+    }),
+  ],
+};
+
+const assignment = (overrides: Partial<OfficerAssignmentDto> = {}): OfficerAssignmentDto => ({
+  ticket_number: 'INC-20261104-0014',
+  kind: 'incident',
+  status: 'IN_PROGRESS',
+  assigned_to_id: ME,
+  assigned_to_name: 'Grace Achieng',
+  accepted_at: hoursAgo(0),
+  last_updated: hoursAgo(0),
+  ...overrides,
+});
+
+const statusResult = (
+  overrides: Partial<OfficerStatusResultDto> = {}
+): OfficerStatusResultDto => ({
+  ticket_number: 'INC-20261104-0018',
+  kind: 'incident',
+  status: 'RESOLVED',
+  status_label: 'Resolved',
+  resolution_summary: '',
+  resolved_at: hoursAgo(0),
+  closure_deadline_at: null,
+  last_updated: hoursAgo(0),
+  ...overrides,
+});
+
+const note = (overrides: Partial<WorkNoteDto> = {}): WorkNoteDto => ({
+  id: 7,
+  body: 'Ordered a new fuser unit.',
+  author_id: ME,
+  author_name: 'Grace Achieng',
+  created_at: hoursAgo(5),
+  ...overrides,
+});
+
+const httpError = (status: number, data: unknown) =>
+  Object.assign(new Error(`Request failed with status ${status}`), {
+    isAxiosError: true,
+    response: { status, data },
+  });
+
+interface RenderOptions {
+  campus?: string;
+  department?: string;
+}
+
+const renderAt = (path = '/officer', options: RenderOptions = {}) => {
+  const permissions = permissionsFor('Campus Action Officer');
+  const value = {
+    profile: {
+      fullName: 'Grace Achieng',
+      username: 'gachieng',
+      email: 'grace.achieng@greenhill.ac.ke',
+      phone: '',
+      campus: options.campus ?? 'Main Campus',
+      department: options.department ?? 'ICT',
+      role: 'Campus Action Officer',
+      bio: '',
+      avatar: '',
+    },
+    dto: { id: ME },
+    permissions,
+    can: (permission: string) => permissions.includes(permission as never),
+  } as unknown as UserContextValue;
+
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <RoleProvider role="Campus Action Officer">
+      <UserContext.Provider value={value}>
         <Routes>
           <Route path="/officer" element={<CampusActionOfficer />} />
           <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
         </Routes>
-      </RoleProvider>
+      </UserContext.Provider>
     </MemoryRouter>
   );
 };
 
+const rowIds = () =>
+  screen
+    .getAllByTestId(/^officer-row-/)
+    .map((row) => within(row).getByText(/^INC-/).textContent);
+
 beforeEach(() => {
-  window.localStorage.clear();
-  vi.resetModules();
-  resolveTicket.mockReset();
-  resolveTicket.mockResolvedValue({});
+  vi.stubEnv('VITE_SSO_ENABLED', 'true');
+  fetchOfficerQueue.mockReset().mockResolvedValue(QUEUE);
+  claimTicket.mockReset().mockResolvedValue(assignment());
+  acceptTicket.mockReset().mockResolvedValue(assignment({ ticket_number: 'INC-20261104-0021' }));
+  updateOfficerTicketStatus.mockReset().mockResolvedValue(statusResult());
+  fetchWorkNotes.mockReset().mockResolvedValue([]);
+  createWorkNote.mockReset();
 });
-afterEach(cleanup);
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 describe('Campus Action Officer queue', () => {
-  it('lists only tickets for the officer campus and department', async () => {
-    await renderAt('/officer');
+  it('lists the queue the ticket service answers with', async () => {
+    renderAt();
 
-    expect(screen.getByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
-    // Another campus, and another department on the same campus.
-    expect(screen.queryByTestId('officer-row-INC-20261104-0011')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('officer-row-INC-20261104-0015')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-row-INC-20261104-0021')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-row-INC-20261104-0018')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-ticket-count')).toHaveTextContent('3 of 3');
+    expect(fetchOfficerQueue).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a workload-balanced resolver recommendation and its reason on the queue', async () => {
-    await renderAt('/officer');
+  it('shows the backend resolver, or the suggestion when nobody holds the ticket', async () => {
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
 
-    const row = screen.getByTestId('officer-row-INC-20261104-0014');
-    expect(within(row).getByText('Sharon M.')).toBeInTheDocument();
-    expect(within(row).getByText('Suggested')).toBeInTheDocument();
-    expect(within(row).getByText(/Lowest active workload \(0 tickets\) in .* · ICT/))
-      .toBeInTheDocument();
+    const suggested = screen.getByTestId('officer-row-INC-20261104-0014');
+    expect(within(suggested).getByText('Sharon M.')).toBeInTheDocument();
+    expect(within(suggested).getByText('Suggested')).toBeInTheDocument();
+    expect(within(suggested).getByText(/Lowest active workload \(0 tickets\)/)).toBeInTheDocument();
+
+    const held = screen.getByTestId('officer-row-INC-20261104-0018');
+    expect(within(held).getByText('Grace Achieng')).toBeInTheDocument();
+    expect(within(held).getByText('Assigned')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-status-INC-20261104-0018')).toHaveTextContent('In Progress');
   });
 
-  it('lets the officer assign an unassigned ticket to themselves', async () => {
-    await renderAt('/officer');
+  it('offers Assign on an unassigned ticket and Accept on one waiting to be accepted', async () => {
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
 
-    expect(screen.getByTestId('officer-status-INC-20261104-0014')).toHaveTextContent('Pending');
+    expect(screen.getByTestId('queue-assign-INC-20261104-0014')).toBeInTheDocument();
+    expect(screen.queryByTestId('queue-accept-INC-20261104-0014')).not.toBeInTheDocument();
+    expect(screen.getByTestId('queue-accept-INC-20261104-0021')).toBeInTheDocument();
+    // Already accepted: neither action is offered again.
+    expect(screen.queryByTestId('queue-accept-INC-20261104-0018')).not.toBeInTheDocument();
+  });
+
+  it('claims an unassigned ticket for the officer', async () => {
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
     fireEvent.click(screen.getByTestId('queue-assign-INC-20261104-0014'));
+
+    await waitFor(() => expect(claimTicket).toHaveBeenCalledWith('INC-20261104-0014'), SETTLE);
+    expect(await screen.findByText('INC-20261104-0014 assigned to you')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-status-INC-20261104-0014')).toHaveTextContent('In Progress');
+    expect(screen.queryByTestId('queue-assign-INC-20261104-0014')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('queue-view-mine'));
     expect(screen.getByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
-    expect(screen.getByTestId('officer-row-INC-20261104-0021')).toBeInTheDocument();
-    expect(screen.getByTestId('officer-status-INC-20261104-0014')).toHaveTextContent('Pending');
-    expect(screen.queryByTestId('queue-assign-INC-20261104-0014')).not.toBeInTheDocument();
   });
 
-  it('lets the officer accept a ticket already assigned to them', async () => {
-    await renderAt('/officer');
+  it('accepts a ticket that was already assigned to the officer', async () => {
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0021');
 
-    expect(screen.getByTestId('officer-status-INC-20261104-0021')).toHaveTextContent('Pending');
     fireEvent.click(screen.getByTestId('queue-accept-INC-20261104-0021'));
 
+    await waitFor(() => expect(acceptTicket).toHaveBeenCalledWith('INC-20261104-0021'), SETTLE);
+    expect(await screen.findByText('INC-20261104-0021 accepted')).toBeInTheDocument();
     expect(screen.getByTestId('officer-status-INC-20261104-0021')).toHaveTextContent('In Progress');
     expect(screen.queryByTestId('queue-accept-INC-20261104-0021')).not.toBeInTheDocument();
   });
 
-  it('filters to tickets awaiting acceptance', async () => {
-    await renderAt('/officer');
+  it('reports why a ticket could not be claimed', async () => {
+    claimTicket.mockRejectedValue(
+      httpError(409, { detail: 'This ticket is already assigned to someone else.' })
+    );
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
 
-    fireEvent.click(screen.getByTestId('queue-view-unassigned'));
+    fireEvent.click(screen.getByTestId('queue-assign-INC-20261104-0014'));
 
-    expect(screen.getByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
-    expect(screen.queryByTestId('officer-row-INC-20261104-0019')).not.toBeInTheDocument();
+    expect(
+      await screen.findByText('This ticket is already assigned to someone else.')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('queue-assign-INC-20261104-0014')).toBeInTheDocument();
   });
 
   it('filters the queue by search, status, priority, and assignee', async () => {
-    await renderAt('/officer');
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
 
-    fireEvent.change(screen.getByTestId('queue-filter-search'), {
-      target: { value: 'printer' },
-    });
-    expect(screen.getByTestId('officer-row-INC-20261104-0021')).toBeInTheDocument();
-    expect(screen.queryByTestId('officer-row-INC-20261104-0014')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('queue-filter-search'), { target: { value: 'printer' } });
+    expect(rowIds()).toEqual(['INC-20261104-0014']);
 
     fireEvent.click(screen.getByTestId('queue-filter-clear'));
-    fireEvent.change(screen.getByTestId('queue-filter-status'), {
-      target: { value: 'Pending' },
-    });
-    fireEvent.change(screen.getByTestId('queue-filter-priority'), {
-      target: { value: 'High' },
-    });
-    expect(screen.getByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
-    expect(screen.queryByTestId('officer-row-INC-20261104-0021')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('queue-filter-status'), { target: { value: 'In Progress' } });
+    expect(rowIds()).toEqual(['INC-20261104-0018']);
 
     fireEvent.click(screen.getByTestId('queue-filter-clear'));
-    fireEvent.change(screen.getByTestId('queue-filter-assignee'), {
-      target: { value: 'unassigned' },
-    });
-    expect(screen.getByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
-    expect(screen.getByTestId('officer-row-INC-20261104-0018')).toBeInTheDocument();
-    expect(screen.queryByTestId('officer-row-INC-20261104-0021')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('queue-filter-priority'), { target: { value: 'Critical' } });
+    expect(rowIds()).toEqual(['INC-20261104-0018']);
 
-    fireEvent.change(screen.getByTestId('queue-filter-assignee'), {
-      target: { value: 't1' },
-    });
-    expect(screen.getByTestId('officer-row-INC-20261103-0006')).toBeInTheDocument();
-    expect(screen.getByTestId('officer-row-INC-20261104-0021')).toBeInTheDocument();
-    expect(screen.queryByTestId('officer-row-INC-20261104-0014')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('queue-filter-clear'));
+    fireEvent.change(screen.getByTestId('queue-filter-assignee'), { target: { value: 'unassigned' } });
+    expect(rowIds()).toEqual(['INC-20261104-0014']);
   });
 
   it('sorts tickets by a selected column in either direction', async () => {
-    await renderAt('/officer');
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
 
     const idHeader = screen.getByTestId('queue-sort-id').closest('th');
     expect(idHeader).toHaveAttribute('aria-sort', 'ascending');
+    expect(rowIds()).toEqual([
+      'INC-20261104-0014',
+      'INC-20261104-0018',
+      'INC-20261104-0021',
+    ]);
+
     fireEvent.click(screen.getByTestId('queue-sort-id'));
     expect(idHeader).toHaveAttribute('aria-sort', 'descending');
-
-    const ids = screen.getAllByTestId(/^officer-row-/).map((row) =>
-      within(row).getByText(/^INC-/).textContent
-    );
-    expect(ids[0]).toBe('INC-20261104-0021');
-    expect(ids.at(-1)).toBe('INC-20261103-0006');
-  });
-
-  it('sorts relative report times chronologically', async () => {
-    await renderAt('/officer');
-    fireEvent.click(screen.getByTestId('queue-sort-reportedOn'));
-
-    const ids = screen.getAllByTestId(/^officer-row-/).map((row) =>
-      within(row).getByText(/^INC-/).textContent
-    );
-    expect(ids[0]).toBe('INC-20261103-0006');
-    expect(ids.at(-1)).toBe('INC-20261104-0021');
+    expect(rowIds()[0]).toBe('INC-20261104-0021');
+    expect(rowIds().at(-1)).toBe('INC-20261104-0014');
   });
 });
 
-describe('Status controls', () => {
-  it('offers Assign to me, and no status buttons, on an unassigned ticket', async () => {
-    await renderAt('/officer/tickets/INC-20261104-0014');
+describe('Campus Action Officer ticket page', () => {
+  it('shows the queue suggestion and offers to claim the ticket', async () => {
+    renderAt('/officer/tickets/INC-20261104-0014');
 
+    expect(await screen.findByTestId('officer-ticket-page')).toBeInTheDocument();
     expect(screen.getByTestId('ticket-resolver-INC-20261104-0014')).toHaveTextContent('Sharon M.');
     expect(screen.getByTestId('ticket-resolver-INC-20261104-0014')).toHaveTextContent('Suggested');
     expect(screen.getByTestId('ticket-routing-reason-INC-20261104-0014')).toHaveTextContent(
-      /Lowest active workload \(0 tickets\) in .* · ICT\./
+      /Lowest active workload \(0 tickets\)/
     );
     expect(screen.getByTestId('assign-INC-20261104-0014')).toBeInTheDocument();
-    expect(screen.queryByTestId('accept-INC-20261104-0014')).not.toBeInTheDocument();
     expect(screen.queryByTestId('status-INC-20261104-0014-resolved')).not.toBeInTheDocument();
   });
 
-  it('offers Accept after the officer assigns the ticket to themselves', async () => {
-    await renderAt('/officer/tickets/INC-20261104-0014');
+  it('gives the officer the status controls once they claim the ticket', async () => {
+    renderAt('/officer/tickets/INC-20261104-0014');
+    await screen.findByTestId('officer-ticket-page');
+
     fireEvent.click(screen.getByTestId('assign-INC-20261104-0014'));
 
-    expect(screen.getByTestId('ticket-status')).toHaveTextContent('Pending');
-    fireEvent.click(screen.getByTestId('accept-INC-20261104-0014'));
-    expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress');
+    // Claiming assigns *and* accepts, so the next step is the status, not Accept.
+    await waitFor(
+      () => expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress'),
+      SETTLE
+    );
+    expect(screen.getByRole('group', { name: 'Set status' })).toBeInTheDocument();
+    expect(screen.queryByTestId('accept-INC-20261104-0014')).not.toBeInTheDocument();
   });
 
-  it('shows only the permitted statuses other than the current one after acceptance', async () => {
-    await renderAt('/officer/tickets/INC-20261104-0021');
-    fireEvent.click(screen.getByTestId('accept-INC-20261104-0021'));
+  it('offers only the statuses other than the current one', async () => {
+    renderAt('/officer/tickets/INC-20261104-0018');
+    await screen.findByTestId('officer-ticket-page');
 
     const group = screen.getByRole('group', { name: 'Set status' });
-    expect(within(group).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
-      'Pending',
-      'Resolved',
-    ]);
+    expect(within(group).getAllByRole('button').map((button) => button.textContent?.trim())).toEqual(
+      ['Pending', 'Resolved']
+    );
   });
 
-  it('does not let the officer change a ticket held by someone else', async () => {
-    await renderAt('/officer/tickets/INC-20261104-0019');
+  it('sends the resolution summary to the status endpoint', async () => {
+    updateOfficerTicketStatus.mockResolvedValue(
+      statusResult({ resolution_summary: 'Replaced the faulty HDMI cable.' })
+    );
+    renderAt('/officer/tickets/INC-20261104-0018');
+    await screen.findByTestId('officer-ticket-page');
 
-    expect(screen.getByText('Grace K. is working on this ticket.')).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Set status' })).not.toBeInTheDocument();
-  });
-
-  it('requires a resolution explanation before resolving', async () => {
-    await renderAt('/officer/tickets/INC-20261104-0021');
-    fireEvent.click(screen.getByTestId('accept-INC-20261104-0021'));
-    fireEvent.click(screen.getByTestId('status-INC-20261104-0021-resolved'));
-    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0021'));
-
-    expect(screen.getByRole('alert')).toHaveTextContent(/at least 10 characters/i);
-    expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress');
-
-    fireEvent.change(screen.getByTestId('status-message-INC-20261104-0021'), {
-      target: { value: 'Re-seated the network cable and rebooted the PC.' },
+    fireEvent.click(screen.getByTestId('status-INC-20261104-0018-resolved'));
+    fireEvent.change(screen.getByTestId('status-message-INC-20261104-0018'), {
+      target: { value: 'Replaced the faulty HDMI cable.' },
     });
-    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0021'));
+    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0018'));
 
-    await waitFor(() =>
-      expect(screen.getByTestId('ticket-status')).toHaveTextContent(
-        'Resolved – Awaiting Confirmation'
-      )
+    await waitFor(
+      () =>
+        expect(updateOfficerTicketStatus).toHaveBeenCalledWith('INC-20261104-0018', {
+          status: 'RESOLVED',
+          resolutionSummary: 'Replaced the faulty HDMI cable.',
+          holdReason: undefined,
+        }),
+      SETTLE
     );
-    expect(resolveTicket).toHaveBeenCalledWith(
-      'INC-20261104-0021',
-      'Re-seated the network cable and rebooted the PC.'
+    expect(await screen.findByTestId('resolution-summary')).toHaveTextContent(
+      'Replaced the faulty HDMI cable.'
     );
-    expect(screen.getByTestId('resolution-summary')).toHaveTextContent(
-      'Re-seated the network cable and rebooted the PC.'
+    expect(screen.getByTestId('ticket-status')).toHaveTextContent(
+      'Resolved – Awaiting Confirmation'
     );
   });
 
-  it('shows backend validation errors and keeps the ticket unresolved', async () => {
-    resolveTicket.mockRejectedValue(
-      Object.assign(new Error('Request failed'), {
-        isAxiosError: true,
-        response: { status: 400, data: { resolution_summary: ['Explain what was done in more detail.'] } },
-      })
+  it('sends the hold reason when the ticket is put on hold', async () => {
+    updateOfficerTicketStatus.mockResolvedValue(
+      statusResult({ status: 'PENDING_PARTS', status_label: 'Pending parts' })
     );
-    await renderAt('/officer/tickets/INC-20261104-0021');
-    fireEvent.click(screen.getByTestId('accept-INC-20261104-0021'));
-    fireEvent.click(screen.getByTestId('status-INC-20261104-0021-resolved'));
-    fireEvent.change(screen.getByTestId('status-message-INC-20261104-0021'), {
-      target: { value: 'Replaced the faulty cable.' },
+    renderAt('/officer/tickets/INC-20261104-0018');
+    await screen.findByTestId('officer-ticket-page');
+
+    fireEvent.click(screen.getByTestId('status-INC-20261104-0018-pending'));
+    fireEvent.change(screen.getByTestId('status-message-INC-20261104-0018'), {
+      target: { value: 'Waiting for the replacement module.' },
     });
-    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0021'));
+    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0018'));
+
+    await waitFor(
+      () =>
+        expect(updateOfficerTicketStatus).toHaveBeenCalledWith('INC-20261104-0018', {
+          status: 'PENDING_PARTS',
+          resolutionSummary: undefined,
+          holdReason: 'Waiting for the replacement module.',
+        }),
+      SETTLE
+    );
+    await waitFor(
+      () => expect(screen.getByTestId('ticket-status')).toHaveTextContent('Pending'),
+      SETTLE
+    );
+  });
+
+  it('shows the backend field error and keeps the explanation', async () => {
+    updateOfficerTicketStatus.mockRejectedValue(
+      httpError(400, { resolution_summary: ['Explain what was done in more detail.'] })
+    );
+    renderAt('/officer/tickets/INC-20261104-0018');
+    await screen.findByTestId('officer-ticket-page');
+
+    fireEvent.click(screen.getByTestId('status-INC-20261104-0018-resolved'));
+    fireEvent.change(screen.getByTestId('status-message-INC-20261104-0018'), {
+      target: { value: 'Fixed it somehow.' },
+    });
+    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0018'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Explain what was done in more detail.'
     );
-    expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress');
-    expect(screen.queryByTestId('resolution-summary')).not.toBeInTheDocument();
-  });
-
-  it('shows a general message when the server cannot be reached', async () => {
-    resolveTicket.mockRejectedValue(
-      Object.assign(new Error('Network Error'), { isAxiosError: true })
-    );
-    await renderAt('/officer/tickets/INC-20261104-0021');
-    fireEvent.click(screen.getByTestId('accept-INC-20261104-0021'));
-    fireEvent.click(screen.getByTestId('status-INC-20261104-0021-resolved'));
-    fireEvent.change(screen.getByTestId('status-message-INC-20261104-0021'), {
-      target: { value: 'Replaced the faulty cable.' },
-    });
-    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0021'));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not reach the server/i);
+    expect(screen.getByTestId('status-message-INC-20261104-0018')).toHaveValue('Fixed it somehow.');
     expect(screen.getByTestId('ticket-status')).toHaveTextContent('In Progress');
   });
 
-  it('resolves after a rejected attempt is corrected and logs it for the requester', async () => {
-    resolveTicket
-      .mockRejectedValueOnce(
-        Object.assign(new Error('Request failed'), {
-          isAxiosError: true,
-          response: { status: 400, data: { resolution_summary: ['Too vague.'] } },
-        })
-      )
-      .mockResolvedValueOnce({});
-    await renderAt('/officer/tickets/INC-20261104-0021');
-    fireEvent.click(screen.getByTestId('accept-INC-20261104-0021'));
-    fireEvent.click(screen.getByTestId('status-INC-20261104-0021-resolved'));
-    fireEvent.change(screen.getByTestId('status-message-INC-20261104-0021'), {
-      target: { value: 'Fixed it somehow.' },
+  it('does not let the officer change a ticket held by someone else', async () => {
+    fetchOfficerQueue.mockResolvedValue({
+      ...QUEUE,
+      results: [
+        ...QUEUE.results,
+        ticket({
+          ticket_number: 'INC-20261104-0019',
+          title: 'Badge reader rejects every card',
+          assigned_to_id: 44,
+          assigned_to_name: 'Grace K.',
+          accepted_at: hoursAgo(3),
+          picked_up: true,
+        }),
+      ],
     });
-    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0021'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Too vague.');
+    renderAt('/officer/tickets/INC-20261104-0019');
 
-    fireEvent.change(screen.getByTestId('status-message-INC-20261104-0021'), {
-      target: { value: 'Replaced the jammed paper roller.' },
-    });
-    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0021'));
-
-    await waitFor(() =>
-      expect(screen.getByTestId('ticket-status')).toHaveTextContent(
-        'Resolved – Awaiting Confirmation'
-      )
-    );
-    expect(resolveTicket).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId('resolution-summary')).toHaveTextContent(
-      'Replaced the jammed paper roller.'
-    );
-    expect(screen.getByRole('region', { name: 'Progress updates' })).toHaveTextContent(
-      'Replaced the jammed paper roller.'
-    );
+    expect(await screen.findByText('Grace K. is working on this ticket.')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Set status' })).not.toBeInTheDocument();
   });
 
-  it('does not call the backend for statuses other than Resolved', async () => {
-    await renderAt('/officer/tickets/INC-20261104-0021');
-    fireEvent.click(screen.getByTestId('accept-INC-20261104-0021'));
-    fireEvent.click(screen.getByTestId('status-INC-20261104-0021-pending'));
-    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0021'));
+  it('explains that a ticket outside the queue is not available', async () => {
+    renderAt('/officer/tickets/INC-20260101-0001');
 
-    await waitFor(() => expect(screen.getByTestId('ticket-status')).toHaveTextContent('Pending'));
-    expect(resolveTicket).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText('This ticket is not in your campus department queue.')
+    ).toBeInTheDocument();
   });
 
-  it('publishes progress to the requester-visible updates', async () => {
-    await renderAt('/officer/tickets/INC-20261104-0021');
-    fireEvent.click(screen.getByTestId('accept-INC-20261104-0021'));
-
-    const updates = screen.getByRole('region', { name: 'Progress updates' });
-    expect(updates).toHaveTextContent('Ticket accepted');
-    expect(updates).toHaveTextContent('Visible to requesters');
-  });
-});
-
-describe('Work notes', () => {
-  it('is labelled Internal and keeps notes out of requester-visible data', async () => {
-    await renderAt('/officer/tickets/INC-20261104-0014');
+  it('labels work notes internal and stores them on the server', async () => {
+    fetchWorkNotes.mockResolvedValue([note()]);
+    createWorkNote.mockImplementation((_ticketNumber: string, body: string) =>
+      Promise.resolve(note({ id: 8, body }))
+    );
+    renderAt('/officer/tickets/INC-20261104-0018');
+    await screen.findByTestId('officer-ticket-page');
 
     const panel = screen.getByTestId('work-notes');
     expect(within(panel).getByText('Internal')).toBeInTheDocument();
-    expect(screen.getByTestId('work-note-input-INC-20261104-0014')).not.toHaveAttribute('placeholder');
+    expect(await within(panel).findByText('Ordered a new fuser unit.')).toBeInTheDocument();
+    expect(fetchWorkNotes).toHaveBeenCalledWith('INC-20261104-0018', expect.anything());
 
-    fireEvent.change(screen.getByTestId('work-note-input-INC-20261104-0014'), {
-      target: { value: 'Switch port 14 flapping, replaced patch lead.' },
+    fireEvent.change(screen.getByTestId('work-note-input-INC-20261104-0018'), {
+      target: { value: 'Replaced the fuser unit and tested 20 pages.' },
     });
-    fireEvent.click(screen.getByTestId('work-note-submit-INC-20261104-0014'));
+    fireEvent.click(screen.getByTestId('work-note-submit-INC-20261104-0018'));
 
-    expect(within(panel).getByText('Switch port 14 flapping, replaced patch lead.')).toBeInTheDocument();
-    expect(window.localStorage.getItem('ismp.ticket-communications') ?? '').not.toContain('port 14');
-    // The public thread does not show it either.
+    await waitFor(
+      () =>
+        expect(createWorkNote).toHaveBeenCalledWith(
+          'INC-20261104-0018',
+          'Replaced the fuser unit and tested 20 pages.'
+        ),
+      SETTLE
+    );
     expect(
-      within(screen.getByRole('region', { name: 'Progress updates' })).queryByText(/port 14/)
-    ).not.toBeInTheDocument();
+      await within(panel).findByText('Replaced the fuser unit and tested 20 pages.')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('work-note-input-INC-20261104-0018')).toHaveValue('');
+    expect(window.localStorage.getItem('ismp.work-notes')).toBeNull();
   });
 
-  it('does not offer the form without the permission', () => {
-    expect(permissionsFor('Staff', [])).not.toContain('ticket:work-notes');
-    expect(permissionsFor('Campus Action Officer', [])).toEqual([
-      'ticket:self-assign',
-      'ticket:update-status',
-      'ticket:work-notes',
-    ]);
+  it('reports why the work notes could not be loaded', async () => {
+    fetchWorkNotes.mockRejectedValue(httpError(404, { detail: 'Not found.' }));
+    renderAt('/officer/tickets/INC-20261104-0018');
+    await screen.findByTestId('officer-ticket-page');
+
+    expect(await within(screen.getByTestId('work-notes')).findByRole('alert')).toHaveTextContent(
+      'Not found.'
+    );
+  });
+});
+
+describe('Campus Action Officer without queue access', () => {
+  it('asks for a campus and department when the profile has none', async () => {
+    renderAt('/officer', { campus: '', department: '' });
+
+    expect(await screen.findByTestId('officer-missing-scope')).toHaveTextContent(
+      'Ask your administrator to set your campus and department'
+    );
+    expect(fetchOfficerQueue).not.toHaveBeenCalled();
+  });
+
+  it('asks for a campus and department when only the department is missing', async () => {
+    renderAt('/officer', { department: '' });
+
+    expect(await screen.findByTestId('officer-missing-scope')).toBeInTheDocument();
+    expect(fetchOfficerQueue).not.toHaveBeenCalled();
+  });
+
+  it('asks the officer to sign in when single sign-on is off', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'false');
+    renderAt();
+
+    const notice = await screen.findByTestId('officer-sign-in-required');
+    expect(notice).toHaveTextContent('Sign-in required');
+    expect(screen.queryByTestId('officer-sign-in-required-retry')).not.toBeInTheDocument();
+    expect(fetchOfficerQueue).not.toHaveBeenCalled();
+  });
+
+  it('asks for a new session when the queue answers 401, then loads on retry', async () => {
+    fetchOfficerQueue.mockRejectedValueOnce(httpError(401, { detail: 'Authentication required.' }));
+    renderAt();
+
+    const notice = await screen.findByTestId('officer-sign-in-required');
+    expect(notice).toHaveTextContent('Your session is missing or has expired.');
+
+    fireEvent.click(screen.getByTestId('officer-sign-in-required-retry'));
+
+    await waitFor(() => expect(fetchOfficerQueue).toHaveBeenCalledTimes(2), SETTLE);
+    expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
+  });
+
+  it('reports the backend reason when the officer has no queue access', async () => {
+    fetchOfficerQueue.mockRejectedValue(
+      httpError(403, { detail: 'You do not have access to a campus department queue.' })
+    );
+    renderAt();
+
+    const notice = await screen.findByTestId('officer-no-access');
+    expect(notice).toHaveTextContent('You do not have access to a campus department queue.');
+    expect(screen.getByTestId('officer-no-access-retry')).toBeInTheDocument();
+  });
+
+  it('shows a load error with a retry for any other failure', async () => {
+    fetchOfficerQueue.mockRejectedValueOnce(new Error('Network down'));
+    renderAt();
+
+    const notice = await screen.findByTestId('officer-load-error');
+    expect(notice).toHaveTextContent('Network down');
+
+    fireEvent.click(screen.getByTestId('officer-load-error-retry'));
+
+    await waitFor(() => expect(fetchOfficerQueue).toHaveBeenCalledTimes(2), SETTLE);
+    expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
   });
 });

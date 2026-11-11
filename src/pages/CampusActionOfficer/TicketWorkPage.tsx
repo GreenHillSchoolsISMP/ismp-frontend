@@ -1,43 +1,44 @@
 import { ArrowLeft } from 'lucide-react';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
-import { TECHNICIANS } from '../../data/mockData';
 import type { RecentTicketStatus, Toast } from '../../types';
-import type { OfficerTicket } from '../../utils/ticketProgress';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
-import type { TicketCommunication } from '../../utils/ticketCommunications';
-import type { WorkNote } from '../../utils/workNotes';
+import type { OfficerQueueRow, OfficerWorkNote } from './officerQueue';
 import { statusClass, statusLabel } from './officerStatus';
 import { StatusControls } from './StatusControls';
 import { WorkNotesPanel } from './WorkNotesPanel';
 
 interface TicketWorkPageProps {
-  ticket: OfficerTicket | null;
+  ticket: OfficerQueueRow | null;
   routing: TicketRoutingSummary | null;
-  officerId: string;
-  updates: TicketCommunication[];
-  notes: WorkNote[];
+  heldByMe: boolean;
+  awaitingAcceptance: boolean;
+  notes: OfficerWorkNote[];
+  notesLoading: boolean;
+  notesError?: string;
   toasts: Toast[];
   canAccept: boolean;
   canUpdateStatus: boolean;
   canAddNotes: boolean;
   onBack: () => void;
-  onAssignToMe: (ticket: OfficerTicket) => void;
-  onAccept: (ticket: OfficerTicket) => void;
+  onAssignToMe: (ticket: OfficerQueueRow) => void;
+  onAccept: (ticket: OfficerQueueRow) => void;
   onUpdate: (
-    ticket: OfficerTicket,
+    ticket: OfficerQueueRow,
     status: RecentTicketStatus,
     message: string
   ) => Promise<string | null>;
-  onAddNote: (ticket: OfficerTicket, body: string) => boolean;
+  onAddNote: (ticket: OfficerQueueRow, body: string) => Promise<boolean>;
 }
 
 export const TicketWorkPage = ({
   ticket,
   routing,
-  officerId,
-  updates,
+  heldByMe,
+  awaitingAcceptance,
   notes,
+  notesLoading,
+  notesError,
   toasts,
   canAccept,
   canUpdateStatus,
@@ -50,7 +51,7 @@ export const TicketWorkPage = ({
 }: TicketWorkPageProps) => {
   if (!ticket) {
     return (
-      <DashboardLayout title="Ticket not found" subtitle="Campus Action Officer | Action queue">
+      <DashboardLayout title="Ticket not found" note="Action queue">
         <div className="co-page" />
         <div className="gh-card">
           <p className="gh-empty">This ticket is not in your campus department queue.</p>
@@ -64,10 +65,10 @@ export const TicketWorkPage = ({
     );
   }
 
-  const assigneeName = TECHNICIANS.find((t) => t.id === ticket.assigneeId)?.name;
+  const assigneeName = ticket.assigneeName;
 
   return (
-    <DashboardLayout title="Ticket details" subtitle="Campus Action Officer | Ticket view">
+    <DashboardLayout title="Ticket details" note="Ticket view">
       <div className="co-page" />
       <div className="gh-section-head">
         <h2>Ticket details</h2>
@@ -92,19 +93,36 @@ export const TicketWorkPage = ({
           <div><dt>Campus</dt><dd>{ticket.campus}</dd></div>
           <div>
             <dt>Priority</dt>
-            <dd><span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span></dd>
+            <dd>
+              {ticket.priority ? (
+                <span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span>
+              ) : (
+                <span className="gh-muted">Service request</span>
+              )}
+            </dd>
           </div>
           <div>
             <dt>Status</dt>
-            <dd><span className={statusClass(ticket.status)} data-testid="ticket-status">{statusLabel(ticket.status)}</span></dd>
+            <dd>
+              <span className={statusClass(ticket.status)} data-testid="ticket-status">
+                {statusLabel(ticket.status, ticket.closed)}
+              </span>
+            </dd>
           </div>
           <div><dt>Reported By</dt><dd>{ticket.reportedBy}</dd></div>
           <div><dt>Reported On</dt><dd>{ticket.reportedOn}</dd></div>
+          <div><dt>Location</dt><dd>{ticket.location || 'Not recorded'}</dd></div>
+          <div>
+            <dt>Category</dt>
+            <dd>{[ticket.category, ticket.subcategory].filter(Boolean).join(' · ') || 'Not recorded'}</dd>
+          </div>
           <div>
             <dt>Assigned or suggested resolver</dt>
             <dd data-testid={`ticket-resolver-${ticket.id}`}>
               {routing?.resolverName ?? assigneeName ?? 'No eligible resolver'}
-              {routing && <span className={`co-routing-state ${routing.state.toLowerCase()}`}>{routing.state}</span>}
+              {routing && routing.resolverName && (
+                <span className={`co-routing-state ${routing.state.toLowerCase()}`}>{routing.state}</span>
+              )}
             </dd>
           </div>
           <div className="co-routing-reason-field">
@@ -115,12 +133,14 @@ export const TicketWorkPage = ({
           </div>
         </dl>
 
-        <section className="gh-ticket-description" aria-label="Ticket description">
-          <h4>Description</h4>
-          <p>{ticket.description}</p>
-        </section>
+        {ticket.description && (
+          <section className="gh-ticket-description" aria-label="Ticket description">
+            <h4>Description</h4>
+            <p>{ticket.description}</p>
+          </section>
+        )}
 
-        {ticket.status === 'Resolved' && ticket.resolutionSummary && (
+        {ticket.resolutionSummary && (
           <section className="co-resolution" aria-label="Resolution summary">
             <h4>How this was resolved</h4>
             <p data-testid="resolution-summary">{ticket.resolutionSummary}</p>
@@ -128,11 +148,12 @@ export const TicketWorkPage = ({
         )}
 
         <StatusControls
-          key={`${ticket.id}-${ticket.status}-${ticket.assigneeId ?? ''}`}
+          key={`${ticket.id}-${ticket.status}-${ticket.assigneeId ?? ''}-${awaitingAcceptance}`}
           ticketId={ticket.id}
           status={ticket.status}
           assigneeName={assigneeName}
-          heldByMe={ticket.assigneeId === officerId}
+          heldByMe={heldByMe}
+          awaitingAcceptance={awaitingAcceptance}
           canAccept={canAccept}
           canUpdateStatus={canUpdateStatus}
           onAssignToMe={() => onAssignToMe(ticket)}
@@ -140,27 +161,12 @@ export const TicketWorkPage = ({
           onUpdate={(status, message) => onUpdate(ticket, status, message)}
         />
 
-        <section className="gh-action-history" aria-label="Progress updates">
-          <h4>Progress updates <span className="co-visibility">Visible to requesters</span></h4>
-          {updates.length === 0 ? (
-            <p>No updates yet.</p>
-          ) : (
-            <ul>
-              {updates.map((entry) => (
-                <li key={entry.id}>
-                  <strong>{entry.author} · {entry.action}</strong>
-                  <p>{entry.message}</p>
-                  <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
         <WorkNotesPanel
           ticketId={ticket.id}
           notes={notes}
           canAdd={canAddNotes}
+          loading={notesLoading}
+          error={notesError}
           onAdd={(body) => onAddNote(ticket, body)}
         />
       </article>

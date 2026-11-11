@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import './Admindashboard.css';
 import { NavMenuButton } from '../../components/NavMenuButton';
+import { useIdentity } from '../../hooks/useIdentity';
 import { CAMPUS_QUEUE_TICKETS, TECHNICIANS } from '../../data/mockData';
 import { escalationForTicket, useTicketEscalations } from '../../utils/ticketEscalations';
 import { useTicketProgress, withProgress } from '../../utils/ticketProgress';
@@ -27,6 +28,7 @@ import {
 
 export const Admindashboard: React.FC = () => {
   const navigate = useNavigate();
+  const identity = useIdentity();
   const [incidentFilter, setIncidentFilter] = useState('All');
   const [serviceFilter, setServiceFilter] = useState('All');
   const progress = useTicketProgress();
@@ -54,15 +56,15 @@ export const Admindashboard: React.FC = () => {
             <NavMenuButton />
             <div className="admin-topbar-heading">
               <h1 className="admin-topbar-title">ISMP Admin Dashboard</h1>
-              <p className="admin-topbar-sub">Tier 3 oversight across every campus</p>
+              <p className="admin-topbar-sub">{identity.line}</p>
             </div>
           </div>
           <div className="admin-topbar-right">
             <Bell size={18} className="admin-topbar-bell" onClick={() => navigate('/notifications')} />
             <div className="admin-user-pill">
-              <span className="admin-user-name">John P</span>
-              <span className="admin-user-role">System Admin</span>
-              <div className="admin-user-avatar">JP</div>
+              <span className="admin-user-name">{identity.name}</span>
+              <span className="admin-user-role">{identity.role}</span>
+              <div className="admin-user-avatar" aria-hidden="true">{identity.initials}</div>
               <ChevronDown size={14} className="admin-user-chevron" />
             </div>
           </div>

@@ -1,0 +1,326 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import type { SlaEscalationDto } from '../../api/escalations';
+import type { OfficerQueueDto, OfficerQueueItemDto } from '../../api/officer';
+import { UserContext, type UserContextValue } from '../../context/UserContext';
+import { permissionsFor } from '../../utils/permissions';
+import { formatMoment } from './escalationRows';
+import { EscalatedToMe } from './EscalatedToMe';
+
+const fetchSlaEscalations = vi.fn();
+const acknowledgeSlaEscalation = vi.fn();
+const fetchOfficerQueue = vi.fn();
+
+/**
+ * The page reads two backend endpoints and nothing else: the supervisor's
+ * escalation queue and the department queue. Both are mocked here so no test
+ * depends on sample data or on a running backend.
+ */
+vi.mock('../../api/escalations', () => ({
+  fetchSlaEscalations: (...args: unknown[]) => fetchSlaEscalations(...args),
+  acknowledgeSlaEscalation: (...args: unknown[]) => acknowledgeSlaEscalation(...args),
+}));
+
+vi.mock('../../api/officer', () => ({
+  fetchOfficerQueue: (...args: unknown[]) => fetchOfficerQueue(...args),
+}));
+
+/** Longer than the default so a loaded CI runner cannot fail on speed. */
+const SETTLE = { timeout: 15_000 };
+
+// Every wait in this file is allowed to be slow; the default 5 s is too tight on
+// a loaded CI runner.
+vi.setConfig({ testTimeout: 20_000 });
+
+const escalation = (overrides: Partial<SlaEscalationDto> = {}): SlaEscalationDto => ({
+  id: 12,
+  incident_ticket_number: 'INC-20261104-0014',
+  incident_title: 'Printer on the third floor is offline',
+  event_type: 'SLA_BREACH',
+  reason: 'Response time breached',
+  tier: 2,
+  episode: 1,
+  created_at: '2026-11-04T08:15:00Z',
+  notifications_sent_at: '2026-11-04T08:16:00Z',
+  sla_due_at: '2026-11-04T07:00:00Z',
+  incident_status: 'OPEN',
+  acknowledged: false,
+  acknowledged_at: null,
+  acknowledged_by_id: null,
+  ...overrides,
+});
+
+const ticket = (overrides: Partial<OfficerQueueItemDto> = {}): OfficerQueueItemDto => ({
+  ticket_number: 'INC-20261105-0007',
+  kind: 'incident',
+  title: 'Badge reader rejects every card',
+  status: 'IN_PROGRESS',
+  state: 'IN_PROGRESS',
+  state_label: 'In progress',
+  priority: 'P1',
+  sla: null,
+  required_by: '2026-11-05T12:00:00Z',
+  category: 'Access',
+  subcategory: 'Badge reader',
+  location: 'Block A, Gate 2',
+  campus_id: 1,
+  campus: 'Main Campus',
+  department_id: 4,
+  department: 'ICT',
+  reported_by: 'Mary W.',
+  assigned_to_id: 22,
+  assigned_to_name: 'Grace K.',
+  accepted_at: '2026-11-05T06:00:00Z',
+  auto_assigned: false,
+  routing_reason: 'Assigned to the campus department queue',
+  picked_up: true,
+  suggested_for_me: false,
+  suggested_for: [],
+  was_reopened: false,
+  created_at: '2026-11-05T05:00:00Z',
+  age_days: 1,
+  current_escalation_tier: 1,
+  escalation_history: [
+    {
+      id: 3,
+      event_type: 'SLA_BREACH',
+      reason: 'Resolution time breached',
+      tier: 1,
+      episode: 1,
+      created_at: '2026-11-05T09:00:00Z',
+    },
+  ],
+  ...overrides,
+});
+
+const queue = (results: OfficerQueueItemDto[]): OfficerQueueDto => ({
+  count: results.length,
+  scope: { role: 'Department Head', campus: null, department: 'ICT' },
+  results,
+});
+
+const httpError = (status: number, data: unknown) =>
+  Object.assign(new Error(`Request failed with status ${status}`), {
+    isAxiosError: true,
+    response: { status, data },
+  });
+
+const renderPage = (role: string, campus = 'Main Campus', department = 'ICT') => {
+  const permissions = permissionsFor(role);
+  const value = {
+    profile: {
+      fullName: 'Grace Achieng',
+      username: 'gachieng',
+      email: 'grace.achieng@greenhill.ac.ke',
+      phone: '',
+      campus,
+      department,
+      role,
+      bio: '',
+      avatar: '',
+    },
+    dto: { id: 21 },
+    permissions,
+    can: (permission: string) => permissions.includes(permission as never),
+  } as unknown as UserContextValue;
+
+  return render(
+    <MemoryRouter initialEntries={['/escalations']}>
+      <UserContext.Provider value={value}>
+        <EscalatedToMe />
+      </UserContext.Provider>
+    </MemoryRouter>
+  );
+};
+
+/** Waits for the first render after both the request and React have settled. */
+const waitForQueue = () =>
+  waitFor(() => expect(fetchSlaEscalations).toHaveBeenCalled(), SETTLE);
+
+const waitForTicketQueue = () =>
+  waitFor(() => expect(fetchOfficerQueue).toHaveBeenCalled(), SETTLE);
+
+beforeEach(() => {
+  vi.stubEnv('VITE_SSO_ENABLED', 'true');
+  fetchSlaEscalations
+    .mockReset()
+    .mockResolvedValue({ count: 1, next: null, previous: null, results: [escalation()] });
+  acknowledgeSlaEscalation
+    .mockReset()
+    .mockResolvedValue({
+      id: 12,
+      incident_ticket_number: 'INC-20261104-0014',
+      event_type: 'SLA_BREACH',
+      reason: 'Response time breached',
+      tier: 2,
+      acknowledged: true,
+      acknowledged_at: '2026-11-04T09:00:00Z',
+      acknowledged_by_id: 21,
+    });
+  fetchOfficerQueue.mockReset().mockResolvedValue(queue([ticket()]));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
+
+describe('Escalated to me: Department Supervisor', () => {
+  it('lists the escalations the backend answers with', async () => {
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    const row = await screen.findByTestId('escalation-row-INC-20261104-0014');
+    expect(within(row).getByText('Printer on the third floor is offline')).toBeInTheDocument();
+    expect(within(row).getByText('Response time breached')).toBeInTheDocument();
+    expect(within(row).getByText('Tier 2')).toBeInTheDocument();
+    expect(within(row).getByText(formatMoment('2026-11-04T08:15:00Z'))).toBeInTheDocument();
+    expect(within(row).getByText(formatMoment('2026-11-04T07:00:00Z'))).toBeInTheDocument();
+    expect(screen.getByTestId('escalation-count')).toHaveTextContent('1 escalation');
+    // A supervisor reads the escalation queue, never the department queue.
+    expect(fetchOfficerQueue).not.toHaveBeenCalled();
+  });
+
+  it('acknowledges an escalation and reports it', async () => {
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    fireEvent.click(await screen.findByTestId('escalation-ack-INC-20261104-0014'));
+
+    await waitFor(
+      () => expect(acknowledgeSlaEscalation).toHaveBeenCalledWith(12),
+      SETTLE
+    );
+    await waitFor(
+      () =>
+        expect(
+          screen.getByTestId('escalation-ack-state-INC-20261104-0014')
+        ).toHaveTextContent('Acknowledged'),
+      SETTLE
+    );
+    expect(screen.getByText('INC-20261104-0014 acknowledged')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('escalation-ack-INC-20261104-0014')
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the acknowledge button and explains when the backend refuses', async () => {
+    acknowledgeSlaEscalation.mockRejectedValue(
+      httpError(409, { detail: 'This escalation is already acknowledged.' })
+    );
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    fireEvent.click(await screen.findByTestId('escalation-ack-INC-20261104-0014'));
+
+    expect(
+      await screen.findByText('This escalation is already acknowledged.')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('escalation-ack-INC-20261104-0014')).toBeInTheDocument();
+  });
+
+  it('does not offer to acknowledge one that is already acknowledged', async () => {
+    fetchSlaEscalations.mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        escalation({
+          acknowledged: true,
+          acknowledged_at: '2026-11-04T09:00:00Z',
+          acknowledged_by_id: 21,
+        }),
+      ],
+    });
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    expect(
+      await screen.findByTestId('escalation-ack-state-INC-20261104-0014')
+    ).toHaveTextContent('Acknowledged');
+    expect(
+      screen.queryByTestId('escalation-ack-INC-20261104-0014')
+    ).not.toBeInTheDocument();
+  });
+
+  it('says so when nothing is escalated', async () => {
+    fetchSlaEscalations.mockResolvedValue({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    expect(await screen.findByTestId('escalations-empty')).toHaveTextContent(
+      'Nothing has been escalated to you.'
+    );
+  });
+
+  it('asks for a campus and department when the profile has none', async () => {
+    renderPage('Department Supervisor', '', '');
+
+    expect(await screen.findByTestId('escalations-missing-scope')).toHaveTextContent(
+      'Ask your administrator to set your campus and department'
+    );
+    expect(fetchSlaEscalations).not.toHaveBeenCalled();
+  });
+});
+
+describe('Escalated to me: Department Head', () => {
+  it('shows only the escalated tickets of the department queue', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queue([
+        ticket(),
+        ticket({
+          ticket_number: 'INC-20261105-0008',
+          title: 'Projector will not power on',
+          current_escalation_tier: null,
+          escalation_history: [],
+        }),
+      ])
+    );
+    renderPage('Department Head');
+
+    const row = await screen.findByTestId('escalation-row-INC-20261105-0007');
+    expect(within(row).getByText('Resolution time breached')).toBeInTheDocument();
+    expect(within(row).getByText('Tier 1')).toBeInTheDocument();
+    // The ticket that carries no escalation stays out of the view.
+    expect(
+      screen.queryByTestId('escalation-row-INC-20261105-0008')
+    ).not.toBeInTheDocument();
+    // A head may not call the supervisor-only escalation endpoint.
+    expect(fetchSlaEscalations).not.toHaveBeenCalled();
+    expect(
+      screen.queryByTestId('escalation-ack-INC-20261105-0007')
+    ).not.toBeInTheDocument();
+
+    await waitForTicketQueue();
+  });
+
+  it('reports the backend reason when the queue refuses the head', async () => {
+    fetchOfficerQueue.mockRejectedValue(
+      httpError(403, { detail: 'You do not have access to a campus department queue.' })
+    );
+    renderPage('Department Head');
+
+    expect(await screen.findByTestId('escalations-no-access')).toHaveTextContent(
+      'You do not have access to a campus department queue.'
+    );
+    expect(screen.getByTestId('escalations-no-access-retry')).toBeInTheDocument();
+  });
+
+  it('asks only for a department, which is all its scope needs', async () => {
+    renderPage('Department Head', '', '');
+    expect(await screen.findByTestId('escalations-missing-scope')).toBeInTheDocument();
+    expect(fetchOfficerQueue).not.toHaveBeenCalled();
+
+    cleanup();
+
+    renderPage('Department Head', '', 'ICT');
+    await waitForTicketQueue();
+    expect(screen.queryByTestId('escalations-missing-scope')).not.toBeInTheDocument();
+  });
+});

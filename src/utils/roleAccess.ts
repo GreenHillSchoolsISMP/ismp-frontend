@@ -22,3 +22,15 @@ export const DASHBOARD_PAGE_ROLES: string[] = [
 ];
 
 export const ADMIN_PAGE_ROLES: string[] = ['Administrator'];
+
+/**
+ * Who may open the "Escalated to me" view. Only a Department Supervisor may
+ * call the backend escalation queue (`/technician/sla-escalations/`); a
+ * Department Head and an Administrator read the same escalations from the
+ * department queue, which scopes them to a department or to everything.
+ */
+export const ESCALATION_PAGE_ROLES: string[] = [
+  'Department Supervisor',
+  'Department Head',
+  'Administrator',
+];

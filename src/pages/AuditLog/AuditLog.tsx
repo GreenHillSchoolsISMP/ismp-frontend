@@ -83,7 +83,7 @@ export const AuditLog: React.FC = () => {
   return (
     <DashboardLayout
       title="Audit Log"
-      subtitle="Administrator | Every ticket modification, newest first"
+      note="Every ticket modification, newest first"
     >
       <div className="gh-section-head">
         <h2>Ticket audit log</h2>

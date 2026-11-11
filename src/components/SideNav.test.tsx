@@ -3,6 +3,7 @@ import {
   screen,
   cleanup,
   fireEvent,
+  waitFor,
   within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -12,6 +13,18 @@ import { installApiMock } from '../test/apiMock';
 import { RoleProvider } from '../test/RoleProvider';
 import { AppHeader } from './AppHeader';
 import { SideNavProvider } from './SideNav';
+import { readFileSync } from 'node:fs';
+
+/**
+ * jsdom has no layout engine, so the drawer's scroll contract is checked
+ * against the stylesheet itself.
+ */
+function readSideNavCss(): string {
+  // `URL` inside jsdom resolves against the document, so build the path by hand.
+  const self = decodeURIComponent(import.meta.url.replace(/^file:\/\//, ''));
+  const dir = self.slice(0, self.lastIndexOf('/')).replace(/^\/(?=[A-Za-z]:)/, '');
+  return readFileSync(`${dir}/SideNav.css`, 'utf8').replace(/\r\n/g, '\n');
+}
 
 function renderNav(path = '/requests', role = 'Staff') {
   return render(
@@ -81,6 +94,7 @@ describe('Side navigation', () => {
     expect(screen.queryByRole('link', { name: 'Campus queue' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Admin settings' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Escalated to me' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Audit Log' })).toBeNull();
     expect(screen.queryByText('Administration')).toBeNull();
   });
@@ -181,6 +195,39 @@ describe('Side navigation', () => {
     expect(screen.getByText('home page')).toBeInTheDocument();
   });
 
+  test('shows the signed-in user in its bottom corner', async () => {
+    renderNav('/admin', 'Administrator');
+
+    await waitFor(() =>
+      expect(screen.getByTestId('side-nav-user-name')).toHaveTextContent(
+        'Okello John'
+      )
+    );
+
+    expect(screen.getByTestId('side-nav-user-role')).toHaveTextContent(
+      'Administrator'
+    );
+    expect(screen.getByTestId('side-nav-user-scope')).toHaveTextContent(
+      'Greenhill Kibuli · Administration'
+    );
+  });
+
+  test('carries the one account menu, in the user block', () => {
+    renderNav();
+
+    const rail = drawer();
+    const trigger = within(rail).getByRole('button', {
+      name: 'Account options',
+    });
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    // No other three-dots menu is left anywhere in the page chrome.
+    expect(
+      screen.queryByRole('button', { name: 'More options' })
+    ).not.toBeInTheDocument();
+  });
+
   describe('menu by role', () => {
     const extraPages: Record<string, string[]> = {
       Staff: [],
@@ -188,18 +235,34 @@ describe('Side navigation', () => {
       Student: [],
       Parent: [],
       'Campus Action Officer': ['Campus queue'],
-      'Department Supervisor': ['Dashboard'],
-      'Department Head': ['Dashboard'],
-      Administrator: ['Campus queue', 'Dashboard', 'Admin settings', 'Audit Log'],
+      'Department Supervisor': ['Dashboard', 'Escalated to me'],
+      'Department Head': ['Dashboard', 'Escalated to me'],
+      Administrator: [
+        'Campus queue',
+        'Dashboard',
+        'Escalated to me',
+        'Admin settings',
+        'Audit Log',
+      ],
       'Unrecognized role': [],
     };
 
     const guardedLabels = [
       'Campus queue',
       'Dashboard',
+      'Escalated to me',
       'Admin settings',
       'Audit Log',
     ];
+
+    /** Every guarded entry, so the menu and the route guard cannot drift apart. */
+    const guardedHrefs: Record<string, string> = {
+      'Campus queue': '/officer',
+      Dashboard: '/dashboard',
+      'Escalated to me': '/escalations',
+      'Admin settings': '/admin',
+      'Audit Log': '/admin/audit-log',
+    };
 
     for (const [role, labels] of Object.entries(extraPages)) {
       test(`${role} sees only the pages it may open`, () => {
@@ -209,6 +272,7 @@ describe('Side navigation', () => {
           const link = screen.queryByRole('link', { name: label });
           if (labels.includes(label)) {
             expect(link).not.toBeNull();
+            expect(link).toHaveAttribute('href', guardedHrefs[label]);
           } else {
             expect(link).toBeNull();
           }
@@ -216,9 +280,6 @@ describe('Side navigation', () => {
 
         // The Administration group only exists for a role the page guard lets in.
         if (labels.includes('Audit Log')) {
-          expect(
-            screen.getByRole('link', { name: 'Audit Log' })
-          ).toHaveAttribute('href', '/admin/audit-log');
           expect(screen.getByText('Administration')).toBeInTheDocument();
         } else {
           expect(screen.queryByText('Administration')).toBeNull();
@@ -234,5 +295,110 @@ describe('Side navigation', () => {
         );
       });
     }
+  });
+});
+
+describe('phone drawer', () => {
+  const rail = () =>
+    screen.getByRole('complementary', { name: 'Application sections' });
+  const backdrop = () =>
+    document.querySelector('.side-nav__backdrop') as HTMLElement;
+  const menuButton = () =>
+    screen.getByRole('button', { name: 'Open navigation' });
+
+  beforeEach(() => {
+    installApiMock();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
+  });
+
+  test('opens over a backdrop from the left and locks the page behind', () => {
+    renderNav();
+
+    expect(rail()).not.toHaveClass('is-open');
+    expect(backdrop()).not.toHaveClass('is-open');
+
+    fireEvent.click(menuButton());
+
+    expect(rail()).toHaveClass('is-open');
+    expect(backdrop()).toHaveClass('is-open');
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  test('moves focus inside, then hands it back to the menu button', async () => {
+    renderNav();
+
+    const trigger = menuButton();
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const closeBtn = within(rail()).getByRole('button', {
+      name: 'Close navigation',
+    });
+    await waitFor(() => expect(closeBtn).toHaveFocus());
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    await waitFor(() => expect(menuButton()).toHaveFocus());
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  test('closes when the page behind is tapped', () => {
+    renderNav();
+
+    fireEvent.click(menuButton());
+    expect(rail()).toHaveClass('is-open');
+
+    fireEvent.click(backdrop());
+
+    expect(rail()).not.toHaveClass('is-open');
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  test('the menu button is the first control of the page header', () => {
+    renderNav();
+
+    const header = document.querySelector('.app-header') as HTMLElement;
+    const firstButton = header.querySelector('button');
+    expect(firstButton).toBe(menuButton());
+  });
+
+  test('scrolls its own content on a narrow viewport instead of clipping', () => {
+    const css = readSideNavCss();
+    const rule = (selector: string) => {
+      const start = css.indexOf(`\n${selector} {`);
+      expect(start).toBeGreaterThan(-1);
+      return css.slice(start, css.indexOf('}', start));
+    };
+
+    const drawer = rule('.side-nav');
+    // Pinned to the left edge, off-screen until opened, and scrollable.
+    expect(drawer).toContain('left: 10px');
+    expect(drawer).toContain('translateX(calc(-100%');
+    expect(drawer).toContain('overflow-y: auto');
+    expect(drawer).toContain('overscroll-behavior: contain');
+    // Its height follows the visible viewport and respects the safe areas.
+    expect(drawer).toContain('100dvh');
+    expect(drawer).toContain('var(--safe-top)');
+    expect(drawer).toContain('var(--safe-bottom)');
+
+    // The blocks inside must not shrink, or the lower items become unreachable.
+    for (const selector of [
+      '.side-nav__head',
+      '.side-nav__nav',
+      '.side-nav__bottom',
+    ]) {
+      expect(rule(selector)).toContain('flex: 0 0 auto');
+    }
+
+    // Narrow enough for a 320px phone.
+    expect(css).toContain('width: min(280px, 78vw)');
   });
 });

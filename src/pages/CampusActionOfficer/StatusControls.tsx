@@ -11,6 +11,8 @@ interface StatusControlsProps {
   /** Name of whoever holds the ticket, or undefined while it is unassigned. */
   assigneeName?: string;
   heldByMe: boolean;
+  /** The ticket is assigned to the officer but has not been accepted yet. */
+  awaitingAcceptance: boolean;
   canAccept: boolean;
   canUpdateStatus: boolean;
   onAssignToMe: () => void;
@@ -27,6 +29,7 @@ export const StatusControls = ({
   status,
   assigneeName,
   heldByMe,
+  awaitingAcceptance,
   canAccept,
   canUpdateStatus,
   onAssignToMe,
@@ -39,6 +42,7 @@ export const StatusControls = ({
   const [submitting, setSubmitting] = useState(false);
 
   const resolving = next === 'Resolved';
+  const holding = next === 'Pending';
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -46,6 +50,10 @@ export const StatusControls = ({
     const text = message.trim();
     if (resolving && text.length < MIN_RESOLUTION_SUMMARY) {
       setError(`Describe how it was resolved (at least ${MIN_RESOLUTION_SUMMARY} characters).`);
+      return;
+    }
+    if (holding && text.length === 0) {
+      setError('Say why the ticket is on hold.');
       return;
     }
     setSubmitting(true);
@@ -79,7 +87,7 @@ export const StatusControls = ({
     );
   } else if (!heldByMe) {
     body = <p className="co-hint">{assigneeName} is working on this ticket.</p>;
-  } else if (status === 'Pending') {
+  } else if (awaitingAcceptance) {
     body = canAccept ? (
       <>
         <p className="co-hint">This ticket is assigned to you and is waiting to be accepted.</p>
@@ -121,10 +129,10 @@ export const StatusControls = ({
           })}
         </div>
 
-        {next && (
+        {next && (resolving || holding) && (
           <div className="co-field">
             <label htmlFor={`status-message-${ticketId}`}>
-              {resolving ? 'How was this resolved? (required)' : 'Note for the requester (optional)'}
+              {resolving ? 'How was this resolved? (required)' : 'Why is this ticket on hold? (required)'}
             </label>
             <textarea
               id={`status-message-${ticketId}`}
@@ -137,15 +145,20 @@ export const StatusControls = ({
               placeholder={
                 resolving
                   ? 'What was wrong and what did you do to fix it?'
-                  : 'Anything the requester should know...'
+                  : 'Which part is missing, and when do you expect it?'
               }
               onChange={(event) => setMessage(event.currentTarget.value)}
             />
             <p className="co-hint">
               {resolving
                 ? 'The requester will see this and be asked to confirm.'
-                : 'Shown to the requester and supervisors.'}
+                : 'The requester is told the ticket is waiting on parts.'}
             </p>
+          </div>
+        )}
+
+        {next && (
+          <div className="co-field">
             {error && (
               <p className="co-error" id={`status-error-${ticketId}`} role="alert">
                 {error}

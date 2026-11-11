@@ -3,7 +3,7 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { INITIAL_INCIDENTS, TECHNICIANS } from '../../data/mockData';
 
 export const Team: React.FC = () => (
-  <DashboardLayout title="Team" subtitle="Tier 2 Dispatcher | Technician Workload">
+  <DashboardLayout title="Team" note="Technician Workload">
     <div className="gh-section-head">
       <h2>Field Technicians</h2>
       <span className="gh-muted">{TECHNICIANS.length} technicians on shift</span>

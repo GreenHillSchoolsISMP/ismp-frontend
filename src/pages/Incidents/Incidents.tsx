@@ -15,7 +15,7 @@ export const Incidents: React.FC = () => {
   const { toasts, pushToast } = useToasts();
 
   return (
-    <DashboardLayout title="Incidents" subtitle="Tier 2 Dispatcher | Main Campus Operations">
+    <DashboardLayout title="Incidents">
       <div className="gh-section-head">
         <h2>Incident Queue</h2>
         <span className="gh-muted" data-testid="incident-count">
