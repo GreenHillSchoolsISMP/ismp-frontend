@@ -1,25 +1,41 @@
 import { useState, type FormEvent } from 'react';
 import { Lock } from 'lucide-react';
-import type { WorkNote } from '../../utils/workNotes';
+import type { OfficerWorkNote } from './officerQueue';
 
 interface WorkNotesPanelProps {
   ticketId: string;
-  notes: WorkNote[];
+  notes: OfficerWorkNote[];
   canAdd: boolean;
-  onAdd: (body: string) => boolean;
+  loading?: boolean;
+  /** Set when the notes could not be loaded or saved. */
+  error?: string;
+  /** Resolves true when the note was saved, false when it was refused. */
+  onAdd: (body: string) => Promise<boolean>;
 }
 
 /**
  * Technical detail for the officer's team. Always labelled Internal because
  * requesters must never see it.
  */
-export const WorkNotesPanel = ({ ticketId, notes, canAdd, onAdd }: WorkNotesPanelProps) => {
+export const WorkNotesPanel = ({
+  ticketId,
+  notes,
+  canAdd,
+  loading = false,
+  error,
+  onAdd,
+}: WorkNotesPanelProps) => {
   const [body, setBody] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!body.trim()) return;
-    if (onAdd(body)) setBody('');
+    if (!body.trim() || saving) return;
+    const text = body.trim();
+    setSaving(true);
+    const saved = await onAdd(text);
+    setSaving(false);
+    if (saved) setBody('');
   };
 
   return (
@@ -47,14 +63,22 @@ export const WorkNotesPanel = ({ ticketId, notes, canAdd, onAdd }: WorkNotesPane
             type="submit"
             className="gh-btn-outline"
             data-testid={`work-note-submit-${ticketId}`}
-            disabled={!body.trim()}
+            disabled={!body.trim() || saving}
           >
-            Add internal note
+            {saving ? 'Saving...' : 'Add internal note'}
           </button>
         </form>
       )}
 
-      {notes.length === 0 ? (
+      {error && (
+        <p className="co-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <p className="co-hint">Loading work notes...</p>
+      ) : notes.length === 0 ? (
         <p className="co-hint">No work notes yet.</p>
       ) : (
         <ul className="co-note-list">

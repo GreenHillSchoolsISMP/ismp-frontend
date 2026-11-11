@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import {
   AlertTriangle,
   Bell,
+  CircleArrowUp,
   ClipboardList,
   HelpCircle,
   Home as HomeIcon,
@@ -16,6 +17,7 @@ import {
 import {
   ADMIN_PAGE_ROLES,
   DASHBOARD_PAGE_ROLES,
+  ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
 } from '../utils/roleAccess';
 
@@ -65,6 +67,15 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
       to: '/dashboard',
       label: 'Dashboard',
       icon: LayoutDashboard,
+      end: false,
+    },
+  },
+  {
+    roles: ESCALATION_PAGE_ROLES,
+    item: {
+      to: '/escalations',
+      label: 'Escalated to me',
+      icon: CircleArrowUp,
       end: false,
     },
   },

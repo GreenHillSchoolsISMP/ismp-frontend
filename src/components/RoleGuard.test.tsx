@@ -6,6 +6,7 @@ import { RoleProvider } from '../test/RoleProvider';
 import {
   ADMIN_PAGE_ROLES,
   DASHBOARD_PAGE_ROLES,
+  ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
 } from '../utils/roleAccess';
 
@@ -29,16 +30,40 @@ function renderGuard(role: string, roles: string[], page: string) {
   );
 }
 
-const ROLE_CASES: { role: string; officer: boolean; dashboard: boolean; admin: boolean }[] = [
-  { role: 'Staff', officer: false, dashboard: false, admin: false },
-  { role: 'Teacher', officer: false, dashboard: false, admin: false },
-  { role: 'Student', officer: false, dashboard: false, admin: false },
-  { role: 'Parent', officer: false, dashboard: false, admin: false },
-  { role: 'Campus Action Officer', officer: true, dashboard: false, admin: false },
-  { role: 'Department Supervisor', officer: false, dashboard: true, admin: false },
-  { role: 'Department Head', officer: false, dashboard: true, admin: false },
-  { role: 'Administrator', officer: true, dashboard: true, admin: true },
-  { role: 'Unrecognized role', officer: false, dashboard: false, admin: false },
+const ROLE_CASES: {
+  role: string;
+  officer: boolean;
+  dashboard: boolean;
+  escalation: boolean;
+  admin: boolean;
+}[] = [
+  { role: 'Staff', officer: false, dashboard: false, escalation: false, admin: false },
+  { role: 'Teacher', officer: false, dashboard: false, escalation: false, admin: false },
+  { role: 'Student', officer: false, dashboard: false, escalation: false, admin: false },
+  { role: 'Parent', officer: false, dashboard: false, escalation: false, admin: false },
+  {
+    role: 'Campus Action Officer',
+    officer: true,
+    dashboard: false,
+    escalation: false,
+    admin: false,
+  },
+  {
+    role: 'Department Supervisor',
+    officer: false,
+    dashboard: true,
+    escalation: true,
+    admin: false,
+  },
+  { role: 'Department Head', officer: false, dashboard: true, escalation: true, admin: false },
+  { role: 'Administrator', officer: true, dashboard: true, escalation: true, admin: true },
+  {
+    role: 'Unrecognized role',
+    officer: false,
+    dashboard: false,
+    escalation: false,
+    admin: false,
+  },
 ];
 
 describe('RoleGuard', () => {
@@ -50,15 +75,18 @@ describe('RoleGuard', () => {
   describe('with GreenHill Auth on', () => {
     const signIn = () => vi.stubEnv('VITE_SSO_ENABLED', 'true');
 
-    for (const { role, officer, dashboard, admin } of ROLE_CASES) {
+    for (const { role, officer, dashboard, escalation, admin } of ROLE_CASES) {
       it(`${role}: officer ${officer ? 'allowed' : 'refused'}, dashboard ${
         dashboard ? 'allowed' : 'refused'
-      }, admin ${admin ? 'allowed' : 'refused'}`, () => {
+      }, escalations ${escalation ? 'allowed' : 'refused'}, admin ${
+        admin ? 'allowed' : 'refused'
+      }`, () => {
         signIn();
 
         const cases: [string[], boolean, string][] = [
           [OFFICER_PAGE_ROLES, officer, 'the campus queue'],
           [DASHBOARD_PAGE_ROLES, dashboard, 'the dashboard'],
+          [ESCALATION_PAGE_ROLES, escalation, 'the escalations'],
           [ADMIN_PAGE_ROLES, admin, 'the admin settings'],
         ];
 

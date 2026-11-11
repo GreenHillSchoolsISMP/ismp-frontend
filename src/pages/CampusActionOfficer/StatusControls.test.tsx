@@ -17,6 +17,7 @@ const renderControls = (
       status="In Progress"
       assigneeName="Daniel O."
       heldByMe
+      awaitingAcceptance={false}
       canAccept
       canUpdateStatus
       onAssignToMe={() => {}}
@@ -111,15 +112,44 @@ describe('StatusControls resolution form', () => {
     await waitFor(() => expect(screen.queryByTestId('status-submit-INC-1')).not.toBeInTheDocument());
   });
 
-  it('does not ask for a resolution when moving to another status', async () => {
+  it('asks for a hold reason when putting the ticket on hold', async () => {
     const onUpdate = vi.fn().mockResolvedValue(null);
     renderControls(onUpdate);
 
     fireEvent.click(screen.getByTestId('status-INC-1-pending'));
-    expect(screen.getByLabelText('Note for the requester (optional)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Why is this ticket on hold? (required)')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('status-submit-INC-1'));
+    expect(screen.getByRole('alert')).toHaveTextContent(/say why the ticket is on hold/i);
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByTestId('status-message-INC-1'), {
+      target: { value: 'Waiting for the replacement fan.' },
+    });
     fireEvent.click(screen.getByTestId('status-submit-INC-1'));
 
-    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('Pending', ''));
+    await waitFor(() =>
+      expect(onUpdate).toHaveBeenCalledWith('Pending', 'Waiting for the replacement fan.')
+    );
+  });
+
+  it('resumes a held ticket without asking for a note', async () => {
+    const onUpdate = vi.fn().mockResolvedValue(null);
+    renderControls(onUpdate, { status: 'Pending' });
+
+    fireEvent.click(screen.getByTestId('status-INC-1-in-progress'));
+    expect(screen.queryByTestId('status-message-INC-1')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('status-submit-INC-1'));
+
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('In Progress', ''));
+  });
+
+  it('offers Accept instead of statuses while the assignment is unconfirmed', () => {
+    renderControls(vi.fn(), { status: 'Pending', awaitingAcceptance: true });
+
+    expect(screen.getByTestId('accept-INC-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('status-INC-1-resolved')).not.toBeInTheDocument();
   });
 
   it('offers no resolution form to someone without permission', () => {

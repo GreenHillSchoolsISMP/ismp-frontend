@@ -1319,7 +1319,8 @@
 .gh-menu-btn:hover { background: #F3F4F6; }
 .gh-menu-btn:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
-@media (max-width: 768px) {
+/* Matches the side navigation's breakpoint: below it the rail is a drawer. */
+@media (max-width: 1023.98px) {
   .gh-menu-btn { display: inline-flex; }
 }
 

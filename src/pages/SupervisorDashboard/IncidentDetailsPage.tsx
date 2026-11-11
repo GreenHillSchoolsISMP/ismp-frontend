@@ -71,7 +71,7 @@ export const IncidentDetailsPage = ({
   return (
     <DashboardLayout
       title="Incident details"
-      subtitle="Supervisor | Incident overview and actions"
+      note="Incident overview and actions"
     >
       <div className="sd-page" />
       <div className="gh-section-head">

@@ -27,7 +27,7 @@ export const Reports: React.FC = () => {
   const resolved = RECENT_TICKETS.filter((t) => t.status === 'Resolved').length;
 
   return (
-    <DashboardLayout title="Reports" subtitle="Tier 2 Dispatcher | Campus Performance">
+    <DashboardLayout title="Reports" note="Campus Performance">
       <div className="gh-section-head">
         <h2>Operational Reports</h2>
         <span className="gh-muted">Current week</span>

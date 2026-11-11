@@ -1,0 +1,256 @@
+import { apiClient } from "./client";
+
+/**
+ * The Campus Action Officer endpoints: the department queue, claiming and
+ * accepting tickets, status updates and internal work notes.
+ *
+ * Everything here is scoped by the signed-in user's own profile (campus,
+ * department and role), so no request carries a campus or department filter.
+ */
+
+/** How the backend groups a raw ticket status for display. */
+export type OfficerQueueState = "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+
+/** Incident priority codes. Service requests carry no priority. */
+export type OfficerPriorityCode = "P1" | "P2" | "P3" | "P4";
+
+export type TicketKind = "incident" | "service";
+
+/**
+ * The campus and department the queue was filtered by. A `null` means the
+ * role is not limited by that field (a Department Head sees every campus, an
+ * Administrator sees everything).
+ */
+export interface OfficerQueueScope {
+  role: string;
+  campus: string | null;
+  department: string | null;
+}
+
+export interface OfficerSuggestionDto {
+  id: number;
+  name: string;
+}
+
+export interface OfficerEscalationDto {
+  id: number;
+  event_type: string;
+  reason: string;
+  tier: number;
+  episode: number;
+  created_at: string;
+}
+
+/** One ticket in `GET /technician/queue/`. */
+export interface OfficerQueueItemDto {
+  ticket_number: string;
+  kind: TicketKind;
+  title: string;
+  /** Raw backend status, e.g. `OPEN` or `PENDING_PARTS`. */
+  status: string;
+  state: OfficerQueueState;
+  state_label: string;
+  priority: OfficerPriorityCode | null;
+  sla: string | null;
+  required_by: string | null;
+  category: string;
+  subcategory: string;
+  location: string;
+  campus_id: number | null;
+  campus: string;
+  department_id: number | null;
+  department: string;
+  reported_by: string;
+  assigned_to_id: number | null;
+  assigned_to_name: string;
+  accepted_at: string | null;
+  auto_assigned: boolean;
+  routing_reason: string;
+  picked_up: boolean;
+  suggested_for_me: boolean;
+  suggested_for: OfficerSuggestionDto[];
+  closure_deadline_at?: string | null;
+  closed_at?: string | null;
+  was_reopened: boolean;
+  created_at: string;
+  age_days: number;
+  current_escalation_tier: number | null;
+  escalation_history?: OfficerEscalationDto[];
+}
+
+export interface OfficerQueueDto {
+  count: number;
+  scope: OfficerQueueScope;
+  results: OfficerQueueItemDto[];
+}
+
+/** The answer of assign-to-me and accept. */
+export interface OfficerAssignmentDto {
+  ticket_number: string;
+  kind: TicketKind;
+  status: string;
+  assigned_to_id: number | null;
+  assigned_to_name: string;
+  accepted_at: string | null;
+  last_updated: string | null;
+}
+
+export type OfficerStatusChoice = "IN_PROGRESS" | "PENDING_PARTS" | "RESOLVED";
+
+export interface OfficerStatusPayload {
+  status: OfficerStatusChoice;
+  /** Required when resolving; ignored otherwise. */
+  resolutionSummary?: string;
+  /** Required when putting the ticket on hold; refused otherwise. */
+  holdReason?: string;
+}
+
+/** The answer of `PATCH /technician/tickets/<n>/status/`. */
+export interface OfficerStatusResultDto {
+  ticket_number: string;
+  kind: TicketKind;
+  status: string;
+  status_label: string;
+  resolution_summary: string;
+  resolved_at: string | null;
+  closure_deadline_at: string | null;
+  last_updated: string | null;
+}
+
+/** An internal note. Requesters never receive these. */
+export interface WorkNoteDto {
+  id: number;
+  body: string;
+  author_id: number | null;
+  author_name: string;
+  created_at: string;
+}
+
+export interface OfficerQueueQuery {
+  assigned?: "me" | "unassigned";
+  suggested?: "me";
+  /** Comma separated raw statuses, e.g. `OPEN,IN_PROGRESS`. */
+  status?: string;
+  /** Comma separated display states, e.g. `OPEN,RESOLVED`. */
+  state?: string;
+  /** Comma separated priority codes. Incidents only. */
+  priority?: string;
+  olderThanDays?: number;
+  /** `created_at` (default), `priority`, `status` or `required_by`, `-` for desc. */
+  ordering?: string;
+}
+
+const ticketPath = (ticketNumber: string) =>
+  `/technician/tickets/${encodeURIComponent(ticketNumber)}`;
+
+/** `GET /api/v1/technician/queue/` */
+export async function fetchOfficerQueue(
+  query: OfficerQueueQuery = {},
+  signal?: AbortSignal
+): Promise<OfficerQueueDto> {
+  const params: Record<string, string | number> = {};
+  if (query.assigned) params.assigned = query.assigned;
+  if (query.suggested) params.suggested = query.suggested;
+  if (query.status) params.status = query.status;
+  if (query.state) params.state = query.state;
+  if (query.priority) params.priority = query.priority;
+  if (query.olderThanDays !== undefined) {
+    params.older_than_days = query.olderThanDays;
+  }
+  if (query.ordering) params.ordering = query.ordering;
+
+  const { data } = await apiClient.get<OfficerQueueDto>("/technician/queue/", {
+    params: Object.keys(params).length > 0 ? params : undefined,
+    signal,
+  });
+  return data;
+}
+
+/**
+ * `POST /api/v1/technician/tickets/<n>/assign-to-me/`
+ *
+ * Claims an unassigned (or only auto-assigned) ticket and starts work on it.
+ * A ticket held by someone else answers 409.
+ */
+export async function claimTicket(
+  ticketNumber: string,
+  signal?: AbortSignal
+): Promise<OfficerAssignmentDto> {
+  const { data } = await apiClient.post<OfficerAssignmentDto>(
+    `${ticketPath(ticketNumber)}/assign-to-me/`,
+    undefined,
+    { signal }
+  );
+  return data;
+}
+
+/**
+ * `POST /api/v1/technician/tickets/<n>/accept/`
+ *
+ * Confirms a ticket that is already assigned to the signed-in user.
+ */
+export async function acceptTicket(
+  ticketNumber: string,
+  signal?: AbortSignal
+): Promise<OfficerAssignmentDto> {
+  const { data } = await apiClient.post<OfficerAssignmentDto>(
+    `${ticketPath(ticketNumber)}/accept/`,
+    undefined,
+    { signal }
+  );
+  return data;
+}
+
+/**
+ * `PATCH /api/v1/technician/tickets/<n>/status/`
+ *
+ * The backend requires a resolution summary to resolve and a hold reason to
+ * put a ticket on hold; validation errors come back keyed by
+ * `resolution_summary` or `hold_reason`.
+ */
+export async function updateOfficerTicketStatus(
+  ticketNumber: string,
+  payload: OfficerStatusPayload,
+  signal?: AbortSignal
+): Promise<OfficerStatusResultDto> {
+  const body: Record<string, string> = { status: payload.status };
+  if (payload.resolutionSummary !== undefined) {
+    body.resolution_summary = payload.resolutionSummary;
+  }
+  if (payload.holdReason !== undefined) {
+    body.hold_reason = payload.holdReason;
+  }
+
+  const { data } = await apiClient.patch<OfficerStatusResultDto>(
+    `${ticketPath(ticketNumber)}/status/`,
+    body,
+    { signal }
+  );
+  return data;
+}
+
+/** `GET /api/v1/technician/tickets/<n>/notes/` */
+export async function fetchWorkNotes(
+  ticketNumber: string,
+  signal?: AbortSignal
+): Promise<WorkNoteDto[]> {
+  const { data } = await apiClient.get<WorkNoteDto[]>(
+    `${ticketPath(ticketNumber)}/notes/`,
+    { signal }
+  );
+  return data;
+}
+
+/** `POST /api/v1/technician/tickets/<n>/notes/` */
+export async function createWorkNote(
+  ticketNumber: string,
+  body: string,
+  signal?: AbortSignal
+): Promise<WorkNoteDto> {
+  const response = await apiClient.post<WorkNoteDto>(
+    `${ticketPath(ticketNumber)}/notes/`,
+    { body },
+    { signal }
+  );
+  return response.data;
+}
