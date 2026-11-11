@@ -14,6 +14,8 @@ interface ModalProps {
   describedBy?: string;
   /** Narrower box, for single-message pop-ups. */
   small?: boolean;
+  /** Extra class on the dialog box, for a pop-up that needs its own width. */
+  className?: string;
   /** Escape and a click on the backdrop close the dialog when true. */
   dismissible?: boolean;
   /**
@@ -43,6 +45,7 @@ export function Modal({
   labelledBy,
   describedBy,
   small = false,
+  className,
   dismissible = false,
   autoFocusSelector,
   onClose,
@@ -124,7 +127,9 @@ export function Modal({
     // itself to keep the public palette and type while it is open.
     <div className="pr-modal-wrap gh-brand" onClick={handleBackdrop}>
       <div
-        className={small ? 'pr-modal pr-modal-small' : 'pr-modal'}
+        className={[small ? 'pr-modal pr-modal-small' : 'pr-modal', className]
+          .filter(Boolean)
+          .join(' ')}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}

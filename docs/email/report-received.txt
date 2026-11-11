@@ -1,0 +1,20 @@
+We've received your report.
+
+Thank you for reporting this to GreenHill. Your report is now with the {{ department_name }} team.
+
+Ticket number: {{ ticket_number }}
+Tracking code: {{ tracking_code }}
+
+Track your report:
+{{ track_url }}
+
+What happens next
+1. The right team looks at it. Urgent reports are picked up first.
+2. You can see each step. Open the tracker any time with your ticket number and tracking code.
+3. We'll let you know when it's resolved.
+
+Keep this email private. Anyone with the tracking code can see the progress of your report, so please don't share it.
+
+If you did not make this report, you can ignore this email.
+
+GreenHill ISMP

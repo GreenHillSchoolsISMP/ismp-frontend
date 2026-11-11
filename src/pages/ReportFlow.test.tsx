@@ -66,15 +66,6 @@ describe("ReportFlow service submission", () => {
       </AppProviders>
     );
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole("option", { name: /Greenhill Kibuli/i })
-      ).toBeInTheDocument()
-    );
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: /^campus/i }),
-      "1"
-    );
     await user.type(
       screen.getByRole("textbox", { name: /service title/i }),
       "New staff ID badge"
@@ -88,15 +79,21 @@ describe("ReportFlow service submission", () => {
       screen.getByRole("combobox", { name: /^service/i }),
       "20"
     );
-    await user.click(screen.getByRole("button", { name: /^next part$/i }));
-    await user.type(screen.getByLabelText(/number of items/i), "2");
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+
+    // Step 2: where and when.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("option", { name: /Greenhill Kibuli/i })
+      ).toBeInTheDocument()
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: /^campus/i }),
+      "1"
+    );
     await user.type(
       screen.getByRole("textbox", { name: /^location/i }),
       "Administration block"
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: /^description/i }),
-      "Replacement for a damaged badge"
     );
 
     const localRequiredBy = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -109,6 +106,14 @@ describe("ReportFlow service submission", () => {
     fireEvent.change(screen.getByLabelText(/required by/i), {
       target: { value: requiredByValue },
     });
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+
+    // Step 3: the service's own questions and the description.
+    await user.type(screen.getByLabelText(/number of items/i), "2");
+    await user.type(
+      screen.getByRole("textbox", { name: /^description/i }),
+      "Replacement for a damaged badge"
+    );
 
     await user.click(screen.getByRole("button", { name: /submit request/i }));
 

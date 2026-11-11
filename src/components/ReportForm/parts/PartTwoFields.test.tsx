@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PART_TWO_FIELDS } from '../../../pages/PublicReport/constants';
 import { PartTwoFields } from './PartTwoFields';
 
 vi.mock('../../../hooks/useAttachmentRules', async () => {
@@ -63,7 +62,6 @@ describe('PartTwoFields', () => {
   it('offers the two part 2 fields', () => {
     renderFields();
 
-    expect(PART_TWO_FIELDS).toHaveLength(2);
     expect(screen.getByLabelText('Location')).toHaveAttribute(
       'id',
       'pr-f-location'

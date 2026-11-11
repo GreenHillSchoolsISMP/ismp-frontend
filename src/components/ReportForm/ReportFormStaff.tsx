@@ -13,14 +13,11 @@ import {
   ArrowLeft,
   Building2,
   CalendarClock,
-  Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
+  ClipboardList,
   FileText,
   Layers,
   MapPin,
-  Send,
   Tags,
   X,
 } from "lucide-react";
@@ -33,28 +30,28 @@ import {
   useIncidentTitleOptions,
   useServices,
 } from "../../hooks/useCatalogue";
-import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { toApiError } from "../../api/client";
 import { getInitials } from "../../context/UserContext";
 import { Modal } from "../../components/Modal";
 import { StaffLogo } from "../../components/StaffLogo";
-import { ProgressBar } from "./parts/ProgressBar";
+import { FormStepper, type StepInfo } from "./parts/FormStepper";
+import { StepNav } from "./parts/StepNav";
 import { AttachmentUpload } from "./parts/AttachmentUpload";
 import { ServiceFormFields } from "./parts/ServiceFormFields";
 import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
 import { invalidProps } from "./parts/fieldState";
-import { moveDelay } from "./partMove";
-import { progressFor, type ProgressField } from "./progress";
 import {
   OTHER_INCIDENT_TITLE,
   OTHER_INCIDENT_TITLE_LABEL,
 } from "./incidentTitles";
 import {
-  collectErrors as collectFieldErrors,
-  firstErrorOn,
+  collectStepErrors,
+  firstErrorInStep,
+  firstIncompleteStep,
   shortFieldMessage,
   type FormMode,
+  type FormStep,
 } from "./validation";
 import {
   collectServiceFieldErrors,
@@ -165,6 +162,25 @@ const COPY: Record<FormMode, FormCopy> = {
   },
 };
 
+const STEPS: Record<FormMode, readonly StepInfo[]> = {
+  incident: [
+    { label: "What happened", icon: ClipboardList },
+    { label: "Where", icon: MapPin },
+    { label: "Details", icon: FileText },
+  ],
+  service: [
+    { label: "Your request", icon: ClipboardList },
+    { label: "Where & when", icon: CalendarClock },
+    { label: "Details", icon: FileText },
+  ],
+};
+
+/** The field that takes the caret when a step opens. */
+const FIRST_FIELD: Record<FormMode, Record<FormStep, string>> = {
+  incident: { 1: "subcategory", 2: "campus", 3: "description" },
+  service: { 1: "title", 2: "campus", 3: "description" },
+};
+
 function toLocalDateTimeValue(date: Date): string {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return localDate.toISOString().slice(0, 16);
@@ -181,8 +197,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   onOpenProfile,
 }) => {
   const copy = COPY[mode];
-  /** Blinking is the one decoration the form skips when motion is unwelcome. */
-  const calmMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   /* ---------------------------------------------------------------- API data */
   /**
@@ -226,24 +240,13 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const [serviceFieldFiles, setServiceFieldFiles] = useState<
     Record<string, File>
   >({});
-  /** The form is asked in two parts; part 1 opens first. */
-  const [part, setPart] = useState<1 | 2>(1);
-  /**
-   * The details the person has answered themselves. Anything already filled in
-   * when the form opened is not counted until it appears here.
-   */
-  const [confirmedFields, setConfirmedFields] = useState<
-    ReadonlySet<ProgressField>
-  >(() => new Set());
-  /** Field to focus once the next part renders; null lands on its first field. */
+  /** The form is asked in three steps; step 1 opens first. */
+  const [step, setStep] = useState<FormStep>(1);
+  /** Field to focus once the next step renders; null lands on its first field. */
   const focusAfterRender = useRef<string | null>(null);
-  /** What the live region reads out after a part change. */
-  const [partNotice, setPartNotice] = useState("");
-  /** Answers as of the latest render, read from inside the move timer. */
-  const latestData = useRef(formData);
-  const moveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** The form walks to part 2 by itself only once; the arrows still work. */
-  const movedByItself = useRef(false);
+  /** What the live region reads out after a step change. */
+  const [stepNotice, setStepNotice] = useState("");
+  const steps = STEPS[mode];
 
   /* ------------------------------------------------------- derived dropdowns */
   // Service mode still needs a "category" select (the list of services);
@@ -263,12 +266,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const optionsLoading =
     mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
 
-  // The chosen subcategory row comes from the backend and supplies the parent
-  // category used for submission and the part-one recap.
-  const selectedIncidentSubcategory = subcategoriesQuery.subcategories.find(
-    (row) => String(row.id) === formData.subcategory
-  )?.name;
-
   // Incident titles are supplied by the backend for the selected subcategory.
   const incidentTitles = useIncidentTitleOptions(
     mode === "incident" ? formData.subcategory : undefined,
@@ -280,59 +277,20 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
   const campusOptions = campusesQuery.options;
 
-  // Land the caret in the first field of the part on screen so keyboard users
-  // can start immediately; a validation error from the other part wins.
+  // Land the caret in the first field of the step on screen so keyboard users
+  // can start immediately; a validation error from another step wins.
   useEffect(() => {
-    const target =
-      focusAfterRender.current ??
-      (part === 1 ? (mode === "incident" ? "subcategory" : "title") : "location");
+    const target = focusAfterRender.current ?? FIRST_FIELD[mode][step];
     focusAfterRender.current = null;
     focusStaffField(target);
-  }, [part]);
-
-  useEffect(() => {
-    latestData.current = formData;
-  }, [formData]);
+  }, [step]);
 
   // A team the route resolves wins over a pick made earlier.
   useEffect(() => {
     setPickedDepartment(null);
   }, [department?.id, departmentId]);
 
-  // Changing part drops a move the timer was still waiting to make.
-  useEffect(() => {
-    if (!moveTimer.current) return;
-    clearTimeout(moveTimer.current);
-    moveTimer.current = null;
-  }, [part]);
-
-  useEffect(
-    () => () => {
-      if (moveTimer.current) clearTimeout(moveTimer.current);
-    },
-    []
-  );
-
   /* ----------------------------------------------------------- event handlers */
-  /** The progress slot an answer belongs to, if it is one the bar counts. */
-  const progressFieldFor = (name: string): ProgressField | null => {
-    if (name === "subcategory" || name === "category") return "subcategory";
-    if (
-      name === "title" ||
-      name === "campus" ||
-      name === "location" ||
-      name === "description"
-    )
-      return name;
-    return null;
-  };
-
-  /** Marks a detail as answered by the person, so the bar can count it. */
-  const confirmField = (field: ProgressField) =>
-    setConfirmedFields((prev) =>
-      prev.has(field) ? prev : new Set(prev).add(field)
-    );
-
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
@@ -347,12 +305,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     if (pickingIncidentTitle && value === OTHER_INCIDENT_TITLE) {
       setOtherTitleChosen(true);
       setFormData((prev) => ({ ...prev, title: "" }));
-      setConfirmedFields((prev) => {
-        if (!prev.has("title")) return prev;
-        const next = new Set(prev);
-        next.delete("title");
-        return next;
-      });
       setErrors((prev) => {
         const next = { ...prev };
         delete next.title;
@@ -398,12 +350,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
     if (mode === "incident" && name === "subcategory") {
       if (value !== formData.subcategory) setOtherTitleChosen(false);
-      setConfirmedFields((prev) => {
-        if (!prev.has("title")) return prev;
-        const next = new Set(prev);
-        next.delete("title");
-        return next;
-      });
       setErrors((prev) => {
         const next = { ...prev };
         delete next.title;
@@ -426,26 +372,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     if (name === "description") {
       setCharCount(value.length);
     }
-
-    // Whatever the person answered themselves counts on the progress bar.
-    const progressField = progressFieldFor(name);
-    if (progressField) confirmField(progressField);
-
-    // Every answer restarts the wait, so part 1 only moves on once the person
-    // has stopped answering, and only the first time. A choice from a dropdown
-    // is complete at once; typing has to pause first.
-    if (part !== 1 || movedByItself.current) return;
-    if (moveTimer.current) clearTimeout(moveTimer.current);
-    const wait = moveDelay(
-      e.target instanceof HTMLSelectElement ? "dropdown" : "typing"
-    );
-    moveTimer.current = setTimeout(() => {
-      moveTimer.current = null;
-      if (Object.keys(collectErrors(1, latestData.current)).length > 0) return;
-      movedByItself.current = true;
-      setPart(2);
-      setPartNotice("Part 2 of 2");
-    }, wait);
   };
 
   /**
@@ -474,19 +400,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       ...(mode === "incident" ? { title: undefined } : {}),
       subcategory: undefined,
     }));
-    if (mode === "incident") {
-      setConfirmedFields((prev) => {
-        const nextFields = new Set(prev);
-        nextFields.delete("title");
-        nextFields.delete("subcategory");
-        return nextFields;
-      });
-    }
   };
-
-  /** The answers still missing on one part, keyed by field name. */
-  const collectErrors = (which: 1 | 2, data: IncidentFormData = formData) =>
-    collectFieldErrors(which, data, mode);
 
   const handleServiceFieldChange = (
     key: string,
@@ -551,56 +465,51 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     setFormData((previous) => ({ ...previous, attachments }));
   };
 
-  /** Switches parts and reads the new one out; the caret lands on its first field. */
-  const goToPart = (next: 1 | 2) => {
-    setPart(next);
-    setPartNotice(next === 2 ? "Part 2 of 2" : "Part 1 of 2");
+  /** Switches step and reads the new one out. */
+  const goToStep = (next: FormStep) => {
+    setStep(next);
+    setStepNotice(`Step ${next} of ${steps.length}: ${steps[next - 1].label}`);
   };
 
-  /** The "›" arrow: never leaves part 1 while something is still missing. */
-  const handleNextPart = () => {
-    if (part === 2) return;
-    const found = collectErrors(1);
+  /** "Next": never leaves a step while something on it is still missing. */
+  const handleNext = () => {
+    if (step === 3) return;
+    const found = collectStepErrors(step, formData, mode);
     setErrors(found);
-    const first = firstErrorOn(found, 1, mode);
+    const first = firstErrorInStep(found, step, mode);
     if (first) {
       focusStaffField(first);
       return;
     }
-    goToPart(2);
+    goToStep((step + 1) as FormStep);
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
 
-    if (part === 1) {
-      const found = collectErrors(1);
-      setErrors(found);
-      const first = firstErrorOn(found, 1, mode);
-      if (first) {
-        focusStaffField(first);
-        return;
-      }
-      goToPart(2);
+    if (step < 3) {
+      handleNext();
       return;
     }
 
-    // Editing part 1 can empty it again, so sending checks both parts.
-    const partOne = collectErrors(1);
-    const found = { ...partOne, ...collectErrors(2) };
+    // Going back can empty an earlier step, so sending checks all three.
+    const found = {
+      ...collectStepErrors(1, formData, mode),
+      ...collectStepErrors(2, formData, mode),
+      ...collectStepErrors(3, formData, mode),
+    };
     setErrors(found);
 
-    const earlierPart = firstErrorOn(partOne, 1, mode);
-    if (earlierPart) {
-      focusAfterRender.current = earlierPart;
-      goToPart(1);
-      return;
-    }
-
-    const first = firstErrorOn(found, 2);
-    if (first) {
-      focusStaffField(first);
+    const incomplete = firstIncompleteStep(formData, mode);
+    if (incomplete !== null) {
+      const first = firstErrorInStep(found, incomplete, mode);
+      if (incomplete !== step) {
+        focusAfterRender.current = first ?? null;
+        goToStep(incomplete);
+      } else if (first) {
+        focusStaffField(first);
+      }
       return;
     }
 
@@ -634,9 +543,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setCharCount(0);
       setErrors({});
       setAttachmentError(null);
-      setConfirmedFields(new Set());
-      movedByItself.current = false;
-      setPart(1);
+      setStep(1);
+      setStepNotice("");
     }  catch (error) {
       const apiError = toApiError(error);
       const attachmentMessages = apiError.fields?.attachments;
@@ -689,31 +597,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     closeSuccess();
     onFinish?.();
   };
-
-  // The shared progress calculation: a detail only counts once it is valid by
-  // the same rules collectErrors() uses, so the bar can never run ahead of the
-  // form, and only counts a pre-filled answer once the person has touched it or
-  // the rest of its part is in.
-  const { filled: filledCount, total: fieldCount } = progressFor(
-    formData,
-    mode,
-    confirmedFields
-  );
-
-  const partOneReady = Object.keys(collectErrors(1)).length === 0;
-  // Nothing is left to ask: the progress line gives way to the green pill.
-  const allFilled = partOneReady && Object.keys(collectErrors(2)).length === 0;
-
-  const campusName =
-    campusOptions.find((option) => option.value === formData.campus)?.label ?? "";
-  const partOneAnswer =
-    mode === "service"
-      ? options.find((option) => option.value === formData.category)?.label ?? ""
-      : selectedIncidentSubcategory ?? "";
-  /** The one-line recap of part 1, read from the answers themselves. */
-  const partOneRecap = [formData.title.trim(), partOneAnswer, campusName]
-    .filter(Boolean)
-    .join(" · ");
 
   /** Incident title (a dropdown) or service title (free text). */
   const titleField = (
@@ -926,33 +809,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
           />
         </div>
 
-        {allFilled ? (
-          <div className="pr-pbar pr-pbar-done">
-            <p
-              className={
-                calmMotion ? "staff-complete is-still" : "staff-complete"
-              }
-              role="status"
-              data-testid="completed-pill"
-            >
-              <Check size={16} aria-hidden="true" />
-              Completed
-            </p>
-          </div>
-        ) : (
-          <ProgressBar part={part} filled={filledCount} total={fieldCount} />
-        )}
+        <FormStepper steps={steps} current={step} onSelect={goToStep} />
 
-        {/* Read out when the form walks to the other part on its own. */}
-        <p className="sr-only" aria-live="polite" data-testid="part-announcement">
-          {partNotice}
+        {/* Read out when the form changes step. */}
+        <p className="sr-only" aria-live="polite" data-testid="step-announcement">
+          {stepNotice}
         </p>
-
-        {part === 2 && partOneRecap && (
-          <p className="part-one-summary" data-testid="part-one-summary">
-            <strong>Part 1:</strong> {partOneRecap}
-          </p>
-        )}
 
         <form onSubmit={handleSubmit} className="incident-form" noValidate>
           {submitError && (
@@ -961,10 +823,10 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
             </p>
           )}
 
-          {part === 1 && (
-            <>
+          <div className="fs-step" key={step}>
+            {step === 1 && (
+              <>
               {mode === "service" && titleField}
-
               {/* Service (service mode only) */}
               {mode === "service" && (
                 <div className="form-group">
@@ -1085,6 +947,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 </div>
               )}
 
+              {mode === "incident" && titleField}
+              </>
+            )}
+
+            {step === 2 && (
+              <>
               {/* Campus */}
               <div className="form-group">
                 <label htmlFor="campus" className="form-label">
@@ -1136,12 +1004,37 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 )}
               </div>
 
-              {mode === "incident" && titleField}
-            </>
-          )}
+              {/* Location */}
+              <div className="form-group">
+                <label htmlFor="location" className="form-label">
+                  Location <span className="required-asterisk">*</span>
+                </label>
+                <div className="input-wrapper">
+                  <span className="input-icon">
+                    <MapPin size={18} />
+                  </span>
+                  <input
+                    id="location"
+                    name="location"
+                    type="text"
+                    value={formData.location}
+                    onChange={handleChange}
+                    placeholder="e.g. Classroom 2A, Playground, Main Office..."
+                    className={`form-input ${errors.location ? "has-error" : ""}`}
+                    {...invalidProps({
+                      errors,
+                      field: "location",
+                      idPrefix: "staff-e",
+                    })}
+                  />
+                </div>
+                {errors.location && (
+                  <p className="error-message" id="staff-e-location">
+                    {errors.location}
+                  </p>
+                )}
+              </div>
 
-          {part === 2 && (
-            <>
               {mode === "service" && (
                 <div className="form-group">
                   <label htmlFor="required_by" className="form-label">
@@ -1176,6 +1069,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 </div>
               )}
 
+              </>
+            )}
+
+            {step === 3 && (
+              <>
               {mode === "service" && (
                 <ServiceFormFields
                   key={selectedService?.id ?? "no-service"}
@@ -1188,37 +1086,6 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   onFileChange={handleServiceFieldFileChange}
                 />
               )}
-
-              {/* Location */}
-              <div className="form-group">
-                <label htmlFor="location" className="form-label">
-                  Location <span className="required-asterisk">*</span>
-                </label>
-                <div className="input-wrapper">
-                  <span className="input-icon">
-                    <MapPin size={18} />
-                  </span>
-                  <input
-                    id="location"
-                    name="location"
-                    type="text"
-                    value={formData.location}
-                    onChange={handleChange}
-                    placeholder="e.g. Classroom 2A, Playground, Main Office..."
-                    className={`form-input ${errors.location ? "has-error" : ""}`}
-                    {...invalidProps({
-                      errors,
-                      field: "location",
-                      idPrefix: "staff-e",
-                    })}
-                  />
-                </div>
-                {errors.location && (
-                  <p className="error-message" id="staff-e-location">
-                    {errors.location}
-                  </p>
-                )}
-              </div>
 
               {/* Description */}
               <div className="form-group">
@@ -1261,51 +1128,18 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 serverError={attachmentError}
                 onDismissError={() => setAttachmentError(null)}
               />
-            </>
-          )}
-
-          {/* Submit: the arrows lead the way through the parts, so only part 2 sends. */}
-          {part === 2 && (
-            <div className="submit-container">
-              <button
-                type="submit"
-                className="submit-button"
-                disabled={submitting}
-              >
-                <span className="submit-label">
-                  {submitting ? "Sending…" : copy.submitLabel}
-                </span>
-                <span className="submit-icon" aria-hidden="true">
-                  <Send size={18} />
-                </span>
-              </button>
-            </div>
-          )}
-
-          {/* One step either way, in the bottom-right corner of the card. */}
-          <div className="part-arrows">
-            <button
-              type="button"
-              className="part-arrow"
-              onClick={() => goToPart(1)}
-              disabled={part === 1}
-              aria-label="Previous part"
-              title="Previous part"
-            >
-              <ChevronLeft size={20} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="part-arrow"
-              onClick={handleNextPart}
-              disabled={part === 2}
-              aria-disabled={part === 1 && !partOneReady ? true : undefined}
-              aria-label="Next part"
-              title="Next part"
-            >
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
+              </>
+            )}
           </div>
+
+          <StepNav
+            step={step}
+            last={3}
+            onBack={() => goToStep((step - 1) as FormStep)}
+            onNext={handleNext}
+            submitLabel={copy.submitLabel}
+            submitting={submitting}
+          />
         </form>
       </div>
 

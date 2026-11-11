@@ -137,29 +137,38 @@ async function chooseCampus(
   await waitFor(() => expect(campusSelect()).toHaveValue(campusId));
 }
 
-/** The "›" arrow at the bottom of the card: the staff flow's only way on. */
-const nextPartButton = () =>
-  screen.getByRole("button", { name: /^next part$/i });
-/** The "‹" arrow at the bottom of the card. */
-const prevPartButton = () =>
-  screen.getByRole("button", { name: /^previous part$/i });
+/** The Next button under the fields: the only way on. */
+const nextPartButton = () => screen.getByRole("button", { name: /^next$/i });
+/** The Back button under the fields. */
+const prevPartButton = () => screen.getByRole("button", { name: /^back$/i });
 const submitButton = (label = /submit (incident|request)/i) =>
   screen.getByRole("button", { name: label });
 
-/** Answers the required part-1 fields so the form can move on. */
+/**
+ * Answers steps 1 and 2 of an incident (subcategory and title, then campus and
+ * location) and stops on step 2, ready for the last Next.
+ */
 async function answerPartOne(
   user: ReturnType<typeof userEvent.setup>,
   title = "Broken projector"
 ) {
   await chooseSubcategory(user, "101");
-  await chooseCampus(user);
   await setTitle(user, title);
+  await user.click(nextPartButton());
+  await chooseCampus(user);
+  await user.type(locationInput(), "Room 12");
 }
 
-/** Answers the required part-2 fields. */
+/** Answers the description, the only required answer on step 3. */
 async function answerPartTwo(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(locationInput(), "Room 12");
   await user.type(descriptionInput(), "The projector will not turn on");
+}
+
+/** Answers step 1 of an incident and presses Next, so step 2 is on screen. */
+async function toStepTwo(user: ReturnType<typeof userEvent.setup>) {
+  await chooseSubcategory(user, "101");
+  await setTitle(user, "Broken projector");
+  await user.click(nextPartButton());
 }
 
 /** Fills in every required field with values the API mock accepts. */
@@ -398,9 +407,10 @@ describe("Incident Report Form", () => {
       });
 
       await chooseSubcategory(user, "102");
-      await chooseCampus(user);
       await setTitle(user, INCIDENT_TITLES["102"]);
       await user.click(nextPartButton());
+      await chooseCampus(user);
+      await user.type(locationInput(), "Room 12");
       await user.click(nextPartButton());
 
       expect(descriptionInput()).toHaveAttribute(
@@ -414,7 +424,9 @@ describe("Incident Report Form", () => {
   //  CAMPUS DROPDOWN
   describe("Campus dropdown", () => {
     it("keeps the select-campus placeholder until the user chooses a campus", async () => {
+      const user = userEvent.setup();
       renderForm();
+      await toStepTwo(user);
 
       await waitFor(() =>
         expect(
@@ -452,13 +464,21 @@ describe("Incident Report Form", () => {
         screen.queryByText(/location is required/i)
       ).not.toBeInTheDocument();
 
-      // Completing part 1 reveals the part-2 fields and their own errors.
-      await answerPartOne(user);
+      // Each step is checked on its own, so step 2 asks for the campus and
+      // location and step 3 for the description.
+      await toStepTwo(user);
+      await user.click(nextPartButton());
+      await waitFor(() => {
+        expect(screen.getByText(/location is required/i)).toBeInTheDocument();
+        expect(screen.getByText(/please select a campus/i)).toBeInTheDocument();
+      });
+
+      await chooseCampus(user);
+      await user.type(locationInput(), "Room 12");
       await user.click(nextPartButton());
       await user.click(submitButton());
 
       await waitFor(() => {
-        expect(screen.getByText(/location is required/i)).toBeInTheDocument();
         expect(
           screen.getByText(/description is required/i)
         ).toBeInTheDocument();
@@ -471,12 +491,12 @@ describe("Incident Report Form", () => {
 
       renderForm({ onSubmit: handleSubmit });
 
-      await chooseCampus(user);
       await chooseSubcategory(user, "101");
       await setTitle(user, "Bullying in hallway");
       await user.click(nextPartButton());
-
+      await chooseCampus(user);
       await user.type(locationInput(), "Hallway B");
+      await user.click(nextPartButton());
       await user.type(
         descriptionInput(),
         "Older student pushed younger student"
@@ -506,7 +526,6 @@ describe("Incident Report Form", () => {
 
       renderForm({ onSubmit: handleSubmit });
 
-      await chooseCampus(user);
       await chooseSubcategory(user, "101");
       await user.selectOptions(titleInput(), OTHER_INCIDENT_TITLE);
 
@@ -516,7 +535,9 @@ describe("Incident Report Form", () => {
       await user.type(typed, "Flickering lights in the science lab");
 
       await user.click(nextPartButton());
+      await chooseCampus(user);
       await user.type(locationInput(), "Science lab");
+      await user.click(nextPartButton());
       await user.type(descriptionInput(), "The lights flicker every lesson");
 
       await user.click(submitButton());
@@ -529,7 +550,7 @@ describe("Incident Report Form", () => {
           })
         );
       });
-    });
+    }, 15_000);
 
     it("shows the ticket number returned by the backend", async () => {
       const user = userEvent.setup();
@@ -613,7 +634,7 @@ describe("Incident Report Form", () => {
       const user = userEvent.setup();
       renderForm();
 
-      await chooseCampus(user);
+      await chooseSubcategory(user, "101");
       await user.click(nextPartButton());
 
       const title = await screen.findByLabelText(/incident title/i);
@@ -625,7 +646,7 @@ describe("Incident Report Form", () => {
       );
 
       // A field that is still fine stays out of the error state.
-      expect(screen.getByLabelText(/campus/i)).not.toHaveAttribute(
+      expect(screen.getByLabelText(/subcategory/i)).not.toHaveAttribute(
         "aria-invalid"
       );
 
@@ -896,15 +917,16 @@ describe("Incident Report Form", () => {
         .mockResolvedValue("REQ-TEST-1");
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
-      await chooseCampus(user);
       await setTitle(user, "New staff ID badge");
       await user.selectOptions(serviceSelect(), "20");
+      await user.click(nextPartButton());
+      await chooseCampus(user);
+      await user.type(locationInput(), "Administration block");
       await user.click(nextPartButton());
 
       expect(
         await screen.findByLabelText(/number of items/i)
       ).toBeInTheDocument();
-      await user.type(locationInput(), "Administration block");
       await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.click(submitButton(/submit request/i));
 
@@ -954,16 +976,19 @@ describe("Incident Report Form", () => {
         .mockResolvedValue("REQ-TEST-2");
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
-      await chooseCampus(user);
       await setTitle(user, "New staff ID badge");
       await user.selectOptions(serviceSelect(), "20");
       await user.click(nextPartButton());
+      await chooseCampus(user);
       await user.type(locationInput(), "Administration block");
+      await user.click(nextPartButton());
       await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.type(screen.getByLabelText(/asset tag/i), "ASSET-12");
 
       await user.click(prevPartButton());
+      await user.click(prevPartButton());
       await user.selectOptions(serviceSelect(), "21");
+      await user.click(nextPartButton());
       await user.click(nextPartButton());
 
       expect(screen.queryByLabelText(/asset tag/i)).not.toBeInTheDocument();
@@ -988,15 +1013,16 @@ describe("Incident Report Form", () => {
         .mockResolvedValue("REQ-TEST-3");
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
-      await chooseCampus(user);
       await setTitle(user, "New staff ID badge");
       await user.selectOptions(serviceSelect(), "20");
+      await user.click(nextPartButton());
+      await chooseCampus(user);
+      await user.type(locationInput(), "Administration block");
       await user.click(nextPartButton());
       const proof = new File(["proof"], "proof.png", { type: "image/png" });
       fireEvent.change(screen.getByLabelText(/proof/i), {
         target: { files: [proof] },
       });
-      await user.type(locationInput(), "Administration block");
       await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.click(submitButton(/submit request/i));
 
@@ -1043,11 +1069,12 @@ describe("Incident Report Form", () => {
       );
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
-      await chooseCampus(user);
       await setTitle(user, "New staff ID badge");
       await user.selectOptions(serviceSelect(), "20");
       await user.click(nextPartButton());
+      await chooseCampus(user);
       await user.type(locationInput(), "Administration block");
+      await user.click(nextPartButton());
       await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.type(screen.getByLabelText(/number of items/i), "2");
       await user.click(submitButton(/submit request/i));
@@ -1122,7 +1149,11 @@ describe("Incident Report Form", () => {
     it("shows an empty state when the campus catalogue returns no rows", async () => {
       vi.restoreAllMocks();
       installApiMock({ campuses: [] });
+      const user = userEvent.setup();
       renderForm({ mode: "service" });
+      await setTitle(user, "New staff ID badge");
+      await user.selectOptions(serviceSelect(), "20");
+      await user.click(nextPartButton());
 
       expect(
         await screen.findByText("No campuses are available right now.")
@@ -1135,6 +1166,9 @@ describe("Incident Report Form", () => {
       installApiMock({ failWith: { "/campuses/": 403 } });
       const user = userEvent.setup();
       renderForm({ mode: "service" });
+      await setTitle(user, "New staff ID badge");
+      await user.selectOptions(serviceSelect(), "20");
+      await user.click(nextPartButton());
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         LOAD_ERROR_MESSAGE
@@ -1157,7 +1191,6 @@ describe("Incident Report Form", () => {
       const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("REQ-TEST-1");
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
-      await chooseCampus(user);
       await setTitle(user, "New staff ID badge");
       await waitFor(() =>
         expect(
@@ -1167,9 +1200,10 @@ describe("Incident Report Form", () => {
       await user.selectOptions(serviceSelect(), "20");
       await user.click(nextPartButton());
 
+      await chooseCampus(user);
       await user.type(locationInput(), "Administration block");
-      await user.type(descriptionInput(), "Replacement for a damaged badge");
 
+      // "Where & when": the date sits with the place on step 2.
       const requiredBy = screen.getByLabelText(/required by/i);
       const requestedTime = new Date(Date.now() + 60 * 60 * 1000);
       const localRequestedTime = new Date(
@@ -1182,6 +1216,8 @@ describe("Incident Report Form", () => {
       expect(requiredBy).toHaveAttribute("min");
       expect(requiredBy).not.toBeRequired();
 
+      await user.click(nextPartButton());
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.click(screen.getByRole("button", { name: /submit request/i }));
 
       await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
@@ -1196,529 +1232,161 @@ describe("Incident Report Form", () => {
         })
       );
     });
-
-    it("walks the service request in two parts with the arrows only", async () => {
-      renderForm({ mode: "service" });
-
-      await waitFor(() => expect(serviceSelect()).toBeInTheDocument());
-
-      // Same chrome as the incident form: no Next and no Submit yet, and "‹"
-      // leads nowhere from the first part.
-      expect(
-        screen.queryByRole("button", { name: /^next$/i })
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: /submit request/i })
-      ).not.toBeInTheDocument();
-      expect(prevPartButton()).toBeDisabled();
-      expect(nextPartButton()).toBeInTheDocument();
-
-      expect(
-        screen.queryByRole("textbox", { name: /^location/i })
-      ).not.toBeInTheDocument();
-    });
-
-    it("moves the service request on by itself and recaps part 1", async () => {
-      const user = userEvent.setup();
-      renderForm({ mode: "service" });
-
-      await chooseCampus(user);
-      await setTitle(user, "New staff ID badge");
-      await waitFor(() =>
-        expect(
-          screen.getByRole("option", { name: "New ID Badge" })
-        ).toBeInTheDocument()
-      );
-      await user.selectOptions(serviceSelect(), "20");
-
-      await waitFor(
-        () =>
-          expect(
-            screen.getByRole("progressbar", { name: /form progress/i })
-          ).toHaveTextContent(/part 2 of 2/i),
-        { timeout: 3000 }
-      );
-      expect(locationInput()).toBeInTheDocument();
-      expect(screen.getByTestId("part-one-summary")).toHaveTextContent(
-        "Part 1: New staff ID badge · New ID Badge · Greenhill Kibuli"
-      );
-    });
-
-    it("shows the completed pill for a finished service request", async () => {
-      const user = userEvent.setup();
-      renderForm({ mode: "service" });
-
-      await chooseCampus(user);
-      await setTitle(user, "New staff ID badge");
-      await waitFor(() =>
-        expect(
-          screen.getByRole("option", { name: "New ID Badge" })
-        ).toBeInTheDocument()
-      );
-      await user.selectOptions(serviceSelect(), "20");
-
-      await screen.findByRole("textbox", { name: /^location/i });
-      await user.type(locationInput(), "Administration block");
-      await user.type(descriptionInput(), "Replacement for a damaged badge");
-
-      expect(screen.getByTestId("completed-pill")).toHaveTextContent(
-        /completed/i
-      );
-      expect(
-        screen.queryByRole("progressbar", { name: /form progress/i })
-      ).not.toBeInTheDocument();
-    }, 10_000);
   });
 
   //  SHARED CARD CHROME
-  describe("Progress and submit", () => {
-    const progress = () =>
-      screen.getByRole("progressbar", { name: /form progress/i });
+  describe("Steps", () => {
+    const stepNumber = (n: number) => screen.getByText(`Step ${n} of 3`);
 
-    it("counts a detail only once it would pass validation", async () => {
-      const user = userEvent.setup();
+    it("opens on step 1 of 3 with only that step's fields", async () => {
       renderForm();
 
-      // The campus placeholder is empty until the person chooses a campus.
-      expect(progress()).toHaveAttribute("aria-valuenow", "0");
-
-      expect(titleInput()).toBeEnabled();
-      expect(within(titleInput()).getAllByRole("option")).toHaveLength(1);
-      expect(progress()).toHaveAttribute("aria-valuenow", "0");
-
-      await chooseCampus(user);
-      expect(progress()).toHaveAttribute("aria-valuenow", "20");
-
-      await chooseSubcategory(user, "101");
-      expect(progress()).toHaveAttribute("aria-valuenow", "40");
-      await setTitle(user, "Broken projector");
-      expect(progress()).toHaveAttribute("aria-valuenow", "60");
-
-      await screen.findByRole("textbox", { name: /^location/i });
-      fireEvent.change(locationInput(), { target: { value: "Room 12" } });
-      expect(progress()).toHaveAttribute("aria-valuenow", "80");
-
-      fireEvent.change(descriptionInput(), {
-        target: { value: "The projector will not turn on" },
-      });
-      // Nothing is missing any more, so the line gives way to the green pill.
-      expect(
-        screen.queryByRole("progressbar", { name: /form progress/i })
-      ).not.toBeInTheDocument();
-      expect(screen.getByTestId("completed-pill")).toHaveTextContent(
-        /completed/i
+      expect(screen.getByRole("navigation", { name: /form steps/i })).toBeInTheDocument();
+      expect(stepNumber(1)).toBeInTheDocument();
+      expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent(
+        /what happened/i
       );
-    });
-
-    it("keeps the staff submit label on the primary button", async () => {
-      const user = userEvent.setup();
-      renderForm();
-
-      await waitFor(() =>
-        expect(progress()).toHaveTextContent(/0 of 5 fields complete/i)
-      );
-
-      await answerPartOne(user);
-      await user.click(nextPartButton());
-
-      expect(
-        screen.getByRole("button", { name: /submit incident/i })
-      ).toHaveAttribute("type", "submit");
-    });
-
-    it("starts the bar at zero while the campus placeholder is selected", async () => {
-      renderForm();
-
-      await waitFor(() => expect(campusSelect()).toHaveValue(""));
-
-      expect(progress()).toHaveAttribute("aria-valuenow", "0");
-      expect(progress()).toHaveTextContent(
-        /part 1 of 2 · 0 of 5 fields complete/i
-      );
-    });
-
-    it("counts the campus after the user selects it", async () => {
-      const user = userEvent.setup();
-      renderForm();
-      await waitFor(() => expect(campusSelect()).toHaveValue(""));
-
-      await chooseCampus(user);
-      expect(progress()).toHaveAttribute("aria-valuenow", "20");
-      await chooseSubcategory(user, "101");
-      expect(progress()).toHaveAttribute("aria-valuenow", "40");
-      await setTitle(user, "Broken projector");
-      expect(progress()).toHaveAttribute("aria-valuenow", "60");
-      expect(progress()).toHaveTextContent(/3 of 5 fields complete/i);
-    });
-
-    it("moves on a moment after the last dropdown is answered", async () => {
-      const user = userEvent.setup();
-      renderForm();
-      await chooseSubcategory(user, "101");
-      await setTitle(user, "Broken projector");
-      await chooseCampus(user);
-      const answered = Date.now();
-
-      expect(
-        await screen.findByRole(
-          "textbox",
-          { name: /^location/i },
-          { timeout: 3000 }
-        )
-      ).toBeInTheDocument();
-      // A choice from a dropdown is complete at once: a third of a second,
-      // not the pause typing gets.
-      expect(Date.now() - answered).toBeLessThan(650);
-    });
-
-    it("moves on shortly after the incident title is answered last", async () => {
-      const user = userEvent.setup();
-      renderForm();
-      await chooseCampus(user);
-      await chooseSubcategory(user, "101");
-
-      // Without a title there is nothing to move on to yet.
-      expect(progress()).toHaveTextContent(/part 1 of 2/i);
-
-      const answered = Date.now();
-      fireEvent.change(titleInput(), {
-        target: { value: INCIDENT_TITLES["101"] },
-      });
-
-      const location = await screen.findByRole(
-        "textbox",
-        { name: /^location/i },
-        { timeout: 3000 }
-      );
-      const waited = Date.now() - answered;
-
-      expect(location).toBeInTheDocument();
-      expect(waited).toBeGreaterThanOrEqual(250);
-      expect(waited).toBeLessThan(1000);
-    });
-
-    it("opens on part 1 and only shows the part-1 fields", async () => {
-      renderForm();
-
-      expect(progress()).toHaveTextContent(/part 1 of 2/i);
-      expect(titleInput()).toBeInTheDocument();
       expect(subcategorySelect()).toBeInTheDocument();
+      expect(titleInput()).toBeInTheDocument();
+      expect(
+        screen.queryByRole("combobox", { name: /^campus/i })
+      ).not.toBeInTheDocument();
       expect(
         screen.queryByRole("textbox", { name: /^location/i })
       ).not.toBeInTheDocument();
       expect(
         screen.queryByRole("textbox", { name: /^description/i })
       ).not.toBeInTheDocument();
-      expect(nextPartButton()).toBeInTheDocument();
-    });
-
-    it("moves to part 2 with the answers from part 1 kept", async () => {
-      const user = userEvent.setup();
-      renderForm();
-
-      await answerPartOne(user);
-      await user.click(nextPartButton());
-
-      expect(progress()).toHaveTextContent(/part 2 of 2/i);
-      expect(locationInput()).toBeInTheDocument();
-      expect(descriptionInput()).toBeInTheDocument();
-      expect(
-        screen.queryByRole("textbox", { name: /title/i })
-      ).not.toBeInTheDocument();
-
-      await user.click(prevPartButton());
-
-      expect(progress()).toHaveTextContent(/part 1 of 2/i);
-      expect(titleInput()).toHaveValue(INCIDENT_TITLES["101"]);
-      expect(subcategorySelect()).toHaveValue("101");
-    });
-
-    it("refuses to leave part 1 once a required answer is removed", async () => {
-      const user = userEvent.setup();
-      const handleSubmit = vi.fn<SubmitHandler>();
-      renderForm({ onSubmit: handleSubmit });
-
-      await fillRequiredFields(user);
-      await user.click(prevPartButton());
-      await user.selectOptions(titleInput(), "");
-      await user.click(nextPartButton());
-
-      expect(
-        await screen.findByText(/incident title is required/i)
-      ).toBeInTheDocument();
-      expect(progress()).toHaveTextContent(/part 1 of 2/i);
-      expect(handleSubmit).not.toHaveBeenCalled();
-    });
-
-    it("keeps the way forward out of part 1: no Next button, no countdown", async () => {
-      renderForm();
-
-      expect(
-        screen.queryByRole("button", { name: /^next$/i })
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: /submit incident/i })
-      ).not.toBeInTheDocument();
       expect(prevPartButton()).toBeDisabled();
-    });
-
-    it("walks both parts with the arrows and keeps the ends closed", async () => {
-      const user = userEvent.setup();
-      renderForm();
-
-      // Part 1 is the first part, so "‹" leads nowhere yet, and "›" is shown
-      // as unavailable while the answers are still missing.
-      expect(prevPartButton()).toBeDisabled();
-      expect(nextPartButton()).toHaveAttribute("aria-disabled", "true");
-
-      // Reaching for "›" anyway points at what is still missing.
-      await user.click(nextPartButton());
-      expect(
-        await screen.findByText(/incident title is required/i)
-      ).toBeInTheDocument();
-      // The subcategory is the first field to answer, so it takes the focus.
-      expect(subcategorySelect()).toHaveFocus();
-      expect(progress()).toHaveTextContent(/part 1 of 2/i);
-
-      // /reported/ is written straight into the fields so the answers land in
-      // one go and the assertions below read the same tick.
-      await chooseCampus(user);
-      await waitFor(() =>
-        expect(
-          within(subcategorySelect()).getByRole("option", {
-            name: INCIDENT_CATEGORIES["101"],
-          })
-        ).toBeInTheDocument()
-      );
-      fireEvent.change(subcategorySelect(), {
-        target: { value: "101" },
-      });
-      await waitFor(() =>
-        expect(
-          within(titleInput()).getByRole("option", {
-            name: INCIDENT_TITLES["101"],
-          })
-        ).toBeInTheDocument()
-      );
-      fireEvent.change(titleInput(), {
-        target: { value: INCIDENT_TITLES["101"] },
-      });
-      expect(nextPartButton()).not.toHaveAttribute("aria-disabled");
-
-      await user.click(nextPartButton());
-      expect(progress()).toHaveTextContent(/part 2 of 2/i);
-      expect(nextPartButton()).toBeDisabled();
-
-      await user.click(prevPartButton());
-      expect(progress()).toHaveTextContent(/part 1 of 2/i);
-      expect(prevPartButton()).toBeDisabled();
-      expect(titleInput()).toHaveValue(INCIDENT_TITLES["101"]);
-    });
-
-    it("moves to part 2 by itself once part 1 is answered and left alone", async () => {
-      const user = userEvent.setup();
-      renderForm();
-
-      await answerPartOne(user);
-
-      // Nothing jumps while the answers are still being typed.
-      expect(progress()).toHaveTextContent(/part 1 of 2/i);
-
-      await waitFor(
-        () => expect(progress()).toHaveTextContent(/part 2 of 2/i),
-        { timeout: 3000 }
-      );
-      expect(locationInput()).toBeInTheDocument();
-      // Screen readers are told which part is on screen now.
-      expect(screen.getByTestId("part-announcement")).toHaveTextContent(
-        "Part 2 of 2"
-      );
-    });
-
-    it("moves by itself only once and leaves the arrows in charge afterwards", async () => {
-      const user = userEvent.setup();
-      renderForm();
-
-      await answerPartOne(user);
-      await waitFor(
-        () => expect(progress()).toHaveTextContent(/part 2 of 2/i),
-        { timeout: 3000 }
-      );
-
-      await user.click(prevPartButton());
-      await user.selectOptions(titleInput(), "");
-      await setTitle(user, "Broken projector again");
-
-      // The second time round the form waits to be asked.
-      await new Promise((resolve) => setTimeout(resolve, 1400));
-      expect(progress()).toHaveTextContent(/part 1 of 2/i);
-
-      await user.click(nextPartButton());
-      expect(progress()).toHaveTextContent(/part 2 of 2/i);
-    });
-
-    it("opens part 2 with a one-line recap of part 1", async () => {
-      const user = userEvent.setup();
-      renderForm();
-
-      await answerPartOne(user);
-      await user.click(nextPartButton());
-
-      expect(screen.getByTestId("part-one-summary")).toHaveTextContent(
-        `Part 1: ${INCIDENT_TITLES["101"]} · Classroom Tech Failure · Greenhill Kibuli`
-      );
-    });
-
-    it("turns the progress line into a green completed pill and back", async () => {
-      const user = userEvent.setup();
-      renderForm();
-
-      await fillRequiredFields(user);
-
-      expect(screen.getByTestId("completed-pill")).toHaveTextContent(
-        /completed/i
-      );
+      expect(nextPartButton()).toBeEnabled();
       expect(
         screen.queryByRole("progressbar", { name: /form progress/i })
       ).not.toBeInTheDocument();
-
-      // Emptying one of the required answers brings the line back.
-      fireEvent.change(descriptionInput(), { target: { value: "" } });
-      expect(progress()).toBeInTheDocument();
-      expect(screen.queryByTestId("completed-pill")).not.toBeInTheDocument();
     });
 
-    it("blinks the completed pill three times and holds still for reduced motion", async () => {
-      const user = userEvent.setup();
-      const matchMedia = vi
-        .spyOn(window, "matchMedia")
-        .mockReturnValue({
-          matches: true,
-          media: "(prefers-reduced-motion: reduce)",
-          addEventListener: () => {},
-          removeEventListener: () => {},
-        } as unknown as MediaQueryList);
-
-      renderForm();
-      await fillRequiredFields(user);
-
-      // Two seconds of gentle blinking replaced by a still pill.
-      expect(matchMedia).toHaveBeenCalledWith(
-        "(prefers-reduced-motion: reduce)"
-      );
-      expect(screen.getByTestId("completed-pill")).toHaveClass("is-still");
-    });
-
-    it("leaves the completed pill blinking when motion is welcome", async () => {
+    it("refuses to leave step 1 while an answer is missing", async () => {
       const user = userEvent.setup();
       renderForm();
 
-      await fillRequiredFields(user);
+      await user.click(nextPartButton());
 
-      expect(screen.getByTestId("completed-pill")).not.toHaveClass("is-still");
-    });
-  });
-
-  //  PROGRESS COUNTS ONLY VALID REQUIRED ANSWERS
-  describe("Progress counts only valid required answers", () => {
-    const progress = () =>
-      screen.getByRole("progressbar", { name: /form progress/i });
-
-    /** A future "required by" value the datetime-local input accepts. */
-    function futureLocalTime() {
-      const requested = new Date(Date.now() + 60 * 60 * 1000);
-      return new Date(
-        requested.getTime() - requested.getTimezoneOffset() * 60_000
-      )
-        .toISOString()
-        .slice(0, 16);
-    }
-
-    it("counts the incident subcategory and title as complete fields", async () => {
-      const user = userEvent.setup();
-      renderForm();
-      await waitFor(() => expect(campusSelect()).toHaveValue(""));
-
-      await chooseSubcategory(user);
-      await setTitle(user, "Broken projector");
-      expect(progress()).toHaveAttribute("aria-valuenow", "40");
+      expect(stepNumber(1)).toBeInTheDocument();
+      expect(screen.getByText(/please select a subcategory/i)).toBeInTheDocument();
+      expect(screen.getByText(/incident title is required/i)).toBeInTheDocument();
+      // The campus is asked on step 2, so it is not complained about yet.
+      expect(screen.queryByText(/please select a campus/i)).not.toBeInTheDocument();
+      expect(subcategorySelect()).toHaveFocus();
     });
 
-    it("counts the service the service form asks for instead of a subcategory", async () => {
-      const user = userEvent.setup();
-      renderForm({ mode: "service" });
-      await waitFor(() => expect(campusSelect()).toHaveValue(""));
-
-      await chooseCampus(user);
-      await setTitle(user, "New staff ID badge");
-      expect(progress()).toHaveAttribute("aria-valuenow", "40");
-      expect(progress()).toHaveTextContent(/2 of 5 fields complete/i);
-
-      await waitFor(() =>
-        expect(
-          screen.getByRole("option", { name: "New ID Badge" })
-        ).toBeInTheDocument()
-      );
-      await user.selectOptions(serviceSelect(), "20");
-
-      // The slot the incident form fills with a subcategory is the service
-      // here, and the form still asks for five details altogether.
-      expect(
-        screen.getByRole("progressbar", { name: /form progress/i })
-      ).toHaveTextContent(/3 of 5 fields complete/i);
-    });
-
-    it("never counts the optional required-by date", async () => {
-      const user = userEvent.setup();
-      renderForm({ mode: "service" });
-
-      await chooseCampus(user);
-      await setTitle(user, "New staff ID badge");
-      await waitFor(() =>
-        expect(
-          screen.getByRole("option", { name: "New ID Badge" })
-        ).toBeInTheDocument()
-      );
-      await user.selectOptions(serviceSelect(), "20");
-
-      await screen.findByRole("textbox", { name: /^location/i });
-      fireEvent.change(locationInput(), { target: { value: "Room 12" } });
-      expect(progress()).toHaveAttribute("aria-valuenow", "80");
-
-      fireEvent.change(screen.getByLabelText(/required by/i), {
-        target: { value: futureLocalTime() },
-      });
-
-      expect(progress()).toHaveAttribute("aria-valuenow", "80");
-      expect(progress()).toHaveTextContent(/4 of 5 fields complete/i);
-    });
-
-    it("reaches the end only once every required answer in both parts holds", async () => {
+    it("moves to step 2 with the answers kept and the caret in the campus", async () => {
       const user = userEvent.setup();
       renderForm();
 
-      await chooseCampus(user);
       await chooseSubcategory(user, "101");
       await setTitle(user, "Broken projector");
+      await user.click(nextPartButton());
 
-      await screen.findByRole("textbox", { name: /^location/i });
-      expect(progress()).toHaveAttribute("aria-valuenow", "60");
-
-      fireEvent.change(locationInput(), { target: { value: "Room 12" } });
-      expect(progress()).toHaveAttribute("aria-valuenow", "80");
-
-      // A description that is too short leaves the form unfinished.
-      fireEvent.change(descriptionInput(), { target: { value: "On" } });
-      expect(progress()).toHaveAttribute("aria-valuenow", "80");
-      expect(screen.getByText("At least 10 characters")).toBeInTheDocument();
-      expect(screen.queryByTestId("completed-pill")).not.toBeInTheDocument();
-
-      fireEvent.change(descriptionInput(), {
-        target: { value: "The projector will not turn on" },
-      });
-      expect(screen.getByTestId("completed-pill")).toHaveTextContent(
-        /completed/i
+      expect(stepNumber(2)).toBeInTheDocument();
+      expect(screen.getByTestId("step-announcement")).toHaveTextContent(
+        "Step 2 of 3: Where"
       );
+      expect(campusSelect()).toBeInTheDocument();
+      expect(locationInput()).toBeInTheDocument();
+      expect(prevPartButton()).toBeEnabled();
+
+      await user.click(prevPartButton());
+      expect(stepNumber(1)).toBeInTheDocument();
+      expect(subcategorySelect()).toHaveValue("101");
+      expect(subcategorySelect()).toHaveFocus();
+    });
+
+    it("refuses to leave step 2 until the campus and location are answered", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await chooseSubcategory(user, "101");
+      await setTitle(user, "Broken projector");
+      await user.click(nextPartButton());
+
+      await user.click(nextPartButton());
+
+      expect(stepNumber(2)).toBeInTheDocument();
+      expect(screen.getByText(/please select a campus/i)).toBeInTheDocument();
+      expect(screen.getByText(/location is required/i)).toBeInTheDocument();
+      expect(campusSelect()).toHaveFocus();
+    });
+
+    it("asks for the description and attachments on step 3 and sends from there", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await answerPartOne(user);
+      await user.click(nextPartButton());
+
+      expect(stepNumber(3)).toBeInTheDocument();
+      expect(descriptionInput()).toBeInTheDocument();
+      expect(screen.getByLabelText(/photos \/ attachments/i)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /^next$/i })
+      ).not.toBeInTheDocument();
+      expect(submitButton()).toHaveAttribute("type", "submit");
+      expect(descriptionInput()).toHaveFocus();
+    });
+
+    it("jumps back to a finished step from the trail", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await fillRequiredFields(user);
+
+      await user.click(
+        screen.getByRole("button", { name: /step 2: where, done/i })
+      );
+
+      expect(stepNumber(2)).toBeInTheDocument();
+      expect(locationInput()).toHaveValue("Room 12");
+      expect(
+        screen.queryByRole("button", { name: /step 3/i })
+      ).not.toBeInTheDocument();
+    });
+
+    it("marks finished steps as done in the trail", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await fillRequiredFields(user);
+
+      const items = screen.getAllByRole("listitem");
+      expect(items[0]).toHaveClass("fs-done");
+      expect(items[1]).toHaveClass("fs-done");
+      expect(items[2]).toHaveClass("fs-current");
+    });
+
+    it("sends the person back to an earlier step that was emptied", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      renderForm({ onSubmit });
+      await fillRequiredFields(user);
+
+      await user.click(prevPartButton());
+      await user.clear(locationInput());
+      await user.click(nextPartButton());
+
+      expect(stepNumber(2)).toBeInTheDocument();
+      expect(screen.getByText(/location is required/i)).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("walks the service request in three steps", async () => {
+      const user = userEvent.setup();
+      renderForm({ mode: "service", departmentId: "2" });
+
+      expect(
+        screen.getByRole("listitem", { current: "step" })
+      ).toHaveTextContent(/your request/i);
+      expect(serviceSelect()).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: /^service title/i })).toBeInTheDocument();
+
+      await user.click(nextPartButton());
+      expect(screen.getByText(/request title is required/i)).toBeInTheDocument();
+      expect(stepNumber(1)).toBeInTheDocument();
     });
   });
 
@@ -1765,13 +1433,9 @@ describe("Incident Report Form", () => {
       renderForm({ department: ICT });
 
       await chooseSubcategory(user);
-      await user.selectOptions(campusSelect(), "2");
       await setTitle(user, "Broken projector");
 
       expect(subcategorySelect()).toHaveValue("101");
-      expect(
-        screen.getByText(/3 of 5 fields complete/)
-      ).toBeInTheDocument();
 
       fireEvent.click(chip());
       fireEvent.click(
@@ -1785,8 +1449,6 @@ describe("Incident Report Form", () => {
       );
       expect(subcategorySelect()).toHaveValue("");
       expect(titleInput()).toHaveValue("");
-      expect(campusSelect()).toHaveValue("2");
-      expect(screen.getByText(/1 of 5 fields complete/)).toBeInTheDocument();
       expect(chip()).toHaveTextContent("Security");
     });
 
@@ -1832,7 +1494,8 @@ describe("Report form dropdowns", () => {
     return selects;
   }
 
-  it("draws an incident's subcategory and campus with the shared select", async () => {
+  it("draws an incident's subcategory, title and campus with the shared select", async () => {
+    const user = userEvent.setup();
     renderForm();
 
     // The departments arrive from the API, so the frame is checked once the
@@ -1845,24 +1508,33 @@ describe("Report form dropdowns", () => {
       ).toBeInTheDocument()
     );
 
-    // Read in this order: subcategory, campus, then the incident title.
-    const [subcategory, campus, title] = expectSharedSelects(3);
+    // Step 1 reads the subcategory, then the incident title.
+    const [subcategory, title] = expectSharedSelects(2);
     expect(title).toBe(titleInput());
     expect(title).toHaveAccessibleName(/^incident title/i);
     expect(subcategory).toBe(subcategorySelect());
-    expect(campus).toBe(campusSelect());
     expect(subcategorySelect()).toHaveAccessibleName(/^subcategory/i);
+
+    await toStepTwo(user);
+    const [campus] = expectSharedSelects(1);
+    expect(campus).toBe(campusSelect());
   });
 
   it("draws a service request's service and campus with the shared select", async () => {
+    const user = userEvent.setup();
     renderForm({ mode: "service" });
 
     await waitFor(() =>
       expect(screen.getAllByRole("option").length).toBeGreaterThan(1)
     );
 
-    const [service, campus] = expectSharedSelects(2);
+    const [service] = expectSharedSelects(1);
     expect(service).toBe(serviceSelect());
+
+    await setTitle(user, "New staff ID badge");
+    await user.selectOptions(serviceSelect(), "20");
+    await user.click(nextPartButton());
+    const [campus] = expectSharedSelects(1);
     expect(campus).toBe(campusSelect());
   });
 });
