@@ -273,6 +273,8 @@ export function dtoToNotification(dto: NotificationDto): AppNotification {
     message: dto.message,
     createdAt: dto.created_at,
     read: dto.read,
+    // Without the ticket number a notification cannot open its ticket.
+    ticketId: dto.ticket_number?.trim() || undefined,
   };
 }
 

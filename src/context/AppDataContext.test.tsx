@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppProviders } from './AppProviders';
-import { useTickets } from './AppDataContext';
+import { dtoToNotification, useTickets } from './AppDataContext';
 import { apiClient } from '../api/client';
 import { FIXTURES, installApiMock } from '../test/apiMock';
 
@@ -105,5 +105,27 @@ describe('AppDataContext tickets', () => {
     expect(screen.getByTestId('ticket-title')).toHaveTextContent(
       'Bus leaves before pickup time'
     );
+  });
+});
+
+
+describe('dtoToNotification', () => {
+  const dto = {
+    id: 7,
+    kind: 'ticket',
+    title: 'Ticket INC-20261112-0033 received',
+    message: 'We received your report.',
+    read: false,
+    ticket_number: 'INC-20261112-0033',
+    created_at: '2026-11-12T10:00:00Z',
+  };
+
+  test('keeps the ticket number so the notification can open its ticket', () => {
+    expect(dtoToNotification(dto).ticketId).toBe('INC-20261112-0033');
+  });
+
+  test('leaves a notification about no ticket without one', () => {
+    expect(dtoToNotification({ ...dto, kind: 'announcement', ticket_number: '' }).ticketId).toBeUndefined();
+    expect(dtoToNotification({ ...dto, ticket_number: '   ' }).ticketId).toBeUndefined();
   });
 });
