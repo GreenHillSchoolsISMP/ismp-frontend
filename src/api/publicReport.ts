@@ -1,10 +1,10 @@
 import { toApiError } from "./client";
-import { submitPublicIncident, trackTicket, verifyAndTrackTicket } from "./ismp";
+import { submitPublicIncident, trackTicket } from "./ismp";
 import type { IncidentDto, IncidentSubmission, TrackTicketDto } from "./types";
 
 /**
  * The public reporting page reports through the backend's public route, which
- * applies the public rules (consent, spam trap, rate limit, tracking code) to
+ * applies the public rules (consent, spam trap, rate limit) to
  * the same incident the staff app then reads.
  */
 
@@ -40,11 +40,6 @@ export interface PublicReportFields {
 /** What the person is shown once the report has been accepted. */
 export interface PublicReportReceipt {
   ticketNumber: string;
-  /**
-   * Set once the backend mints one. Until then the ticket number is the only
-   * way back to the report.
-   */
-  trackingCode: string | null;
   /** The team that owns the report, as the backend names it. */
   departmentName: string | null;
   /** Anonymous reports can only be followed up with the ticket number. */
@@ -54,12 +49,10 @@ export interface PublicReportReceipt {
 }
 
 /**
- * The incident as the public page reads it. The backend is expected to start
- * returning a tracking code, so it is read here rather than widening the
- * shared incident type for a field no other screen shows.
+ * The incident as the public page reads it: the shared incident type plus the
+ * flag the public route adds when it has emailed the confirmation.
  */
-type IncidentWithTrackingCode = IncidentDto & {
-  tracking_code?: string | null;
+type PublicIncident = IncidentDto & {
   email_sent?: boolean;
 };
 
@@ -70,16 +63,6 @@ type IncidentWithTrackingCode = IncidentDto & {
  */
 function publicDescription(fields: PublicReportFields): string {
   return fields.description.trim();
-}
-
-/**
- * The tracking code the backend mints for a report it cannot match by email or
- * phone. Any non-empty text it sends under `tracking_code` is the code to keep;
- * empty means none was minted.
- */
-function readTrackingCode(created: IncidentWithTrackingCode): string | null {
-  const code = created.tracking_code;
-  return typeof code === "string" && code.trim() ? code.trim() : null;
 }
 
 /** A coordinate to five decimals, the precision the page already shows. */
@@ -126,7 +109,7 @@ export async function submitPublicReport(
   }
   if (fields.attachments?.length) submission.attachments = fields.attachments;
 
-  let created: IncidentWithTrackingCode;
+  let created: PublicIncident;
   try {
     created = await submitPublicIncident(submission);
   } catch (error) {
@@ -135,7 +118,6 @@ export async function submitPublicReport(
 
   return {
     ticketNumber: created.ticket_number,
-    trackingCode: readTrackingCode(created),
     departmentName: created.department_name || null,
     anonymous: fields.anonymous,
     emailSent: created.email_sent === true,
@@ -161,45 +143,25 @@ export interface PublicReportTicket {
   lastUpdated: string;
 }
 
-/**
- * The ticket number and the proof of identity travel together in one request,
- * so the browser never downloads a report it then has to check by itself. A
- * wrong ticket and a wrong name get the same answer.
- */
+/** The ticket number is all a search needs. */
 export interface PublicTrackQuery {
   ticketNumber: string;
-  /** Name and contact detail given when reporting; named reports only. */
-  name?: string;
-  phone?: string;
-  email?: string;
-  /** The code handed out instead of contact details. */
-  trackingCode?: string;
 }
 
-/** Answers that mean "not this ticket, or not your details". */
+/** Answers that mean "no report has this ticket number". */
 const NO_MATCH_STATUSES = [400, 401, 403, 404];
 
 /**
- * Asks the backend what happened to one ticket. Null means nothing matched,
- * which is the same answer for a wrong ticket and for one that is not this
- * person's. Anything else that went wrong is thrown, so the caller can tell a
- * failed request from a search that found nothing.
- *
- * The details are only in the query when the backend can check them, so an
- * unconnected page sends the ticket number and nothing else.
+ * Asks the backend what happened to one ticket. Null means no report has that
+ * ticket number. Anything else that went wrong is thrown, so the caller can
+ * tell a failed request from a search that found nothing.
  */
 export async function trackPublicReport(
   query: PublicTrackQuery
 ): Promise<PublicReportTicket | null> {
-  // With a proof (the tracking code, or the phone number given when
-  // reporting) the backend checks it and returns the ticket in one request.
-  // Without one the plain lookup is used, which the backend may refuse.
-  const proof = query.trackingCode || query.phone || query.email || "";
   let tracked: TrackTicketDto;
   try {
-    tracked = proof
-      ? await verifyAndTrackTicket(query.ticketNumber, proof)
-      : await trackTicket(query.ticketNumber);
+    tracked = await trackTicket(query.ticketNumber);
   } catch (error) {
     const failure = toApiError(error);
     if (failure.status !== null && NO_MATCH_STATUSES.includes(failure.status)) {

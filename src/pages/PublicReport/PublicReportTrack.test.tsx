@@ -10,11 +10,6 @@ vi.mock('../../api/publicReport', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/publicReport')>();
   return { ...actual, trackPublicReport: vi.fn() };
 });
-// The backend switch behind the "Confirm it's you" pop-up.
-const identitySwitch = vi.hoisted(() => ({ connected: false }));
-vi.mock('./hooks/usePublicIdentityCheck', () => ({
-  usePublicIdentityCheck: () => identitySwitch.connected,
-}));
 
 const TICKET = {
   ticketNumber: 'INC-20261028-0016',
@@ -52,7 +47,6 @@ async function openTrack(
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  identitySwitch.connected = false;
 });
 
 describe('Public report tracking', () => {
@@ -104,64 +98,17 @@ describe('Public report tracking', () => {
     expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
   });
 
-  it('sends an email proof with the ticket number once the check is connected', async () => {
+  it('pauses searches after the allowed number of unmatched tickets', async () => {
     const user = userEvent.setup();
-    identitySwitch.connected = true;
-    vi.mocked(trackPublicReport).mockResolvedValue(TICKET);
-    const { container } = renderPublicReport();
-
-    await user.click(stageTrackButton(container));
-    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
-    await user.type(
-      screen.getByLabelText('Phone number or email'),
-      'mary@example.com'
-    );
-    await user.click(screen.getByRole('button', { name: 'Track' }));
-
-    expect(trackPublicReport).toHaveBeenCalledWith({
-      ticketNumber: 'INC-20261028-0016',
-      email: 'mary@example.com',
-    });
-    expect(
-      await screen.findByRole('heading', { name: 'Theft at Block B' })
-    ).toBeInTheDocument();
-  });
-
-  it('remembers the proof when the tracker is reopened', async () => {
-    const user = userEvent.setup();
-    identitySwitch.connected = true;
-    vi.mocked(trackPublicReport).mockResolvedValue(TICKET);
-    const { container } = renderPublicReport();
-
-    await user.click(stageTrackButton(container));
-    await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
-    await user.type(screen.getByLabelText('Phone number or email'), '0772 123 456');
-    await user.click(screen.getByRole('button', { name: 'Track' }));
-    await screen.findByRole('heading', { name: 'Theft at Block B' });
-
-    await user.click(screen.getByRole('button', { name: /Home/ }));
-    await user.click(stageTrackButton(container));
-
-    expect(screen.getByLabelText('Phone number or email')).toHaveValue('+256772123456');
-    expect(screen.getByText('Checked with your contact details')).toBeInTheDocument();
-  });
-
-  it('pauses searches after the existing number of unmatched proofs', async () => {
-    const user = userEvent.setup();
-    identitySwitch.connected = true;
     vi.mocked(trackPublicReport).mockResolvedValue(null);
     const { container } = renderPublicReport();
 
     await user.click(stageTrackButton(container));
     await user.type(screen.getByLabelText('Ticket number'), 'INC-20261028-0016');
-    await user.type(
-      screen.getByLabelText('Phone number or email'),
-      'mary@example.com'
-    );
     for (let attempt = 0; attempt < MAX_TRACK_ATTEMPTS; attempt += 1) {
       await user.click(screen.getByRole('button', { name: 'Track' }));
       if (attempt < MAX_TRACK_ATTEMPTS - 1) {
-        await screen.findByText(/couldn’t find a report matching/);
+        await screen.findByText(/couldn’t find a report with that ticket number/);
       }
     }
 

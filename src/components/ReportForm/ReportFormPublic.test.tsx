@@ -20,7 +20,6 @@ import {
 } from '../../hooks/useCatalogue';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
-import type { TrackIdentity } from '../../pages/PublicReport/tracking';
 import { looksLikeTicket } from '../../pages/PublicReport/tracking';
 import { FALLBACK_ATTACHMENT_RULES } from '../../utils/attachmentRules';
 import { ReportForm } from './ReportForm';
@@ -271,10 +270,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-type OnTrack = (
-  identity: TrackIdentity | null,
-  ticketNumber: string
-) => void;
+type OnTrack = (ticketNumber: string) => void;
 
 function renderForm(
   department: Department = DEPARTMENT,
@@ -1042,7 +1038,6 @@ describe('ReportForm steps', () => {
 describe('ReportForm sending', () => {
   const RECEIPT = {
     ticketNumber: 'INC-20261028-0016',
-    trackingCode: null,
     departmentName: 'Security',
     anonymous: false,
   };
@@ -1461,7 +1456,7 @@ describe('ReportForm sending', () => {
     ).toBeNull();
   });
 
-  it('follows the report with the details that were typed', async () => {
+  it('follows the report by its ticket number', async () => {
     vi.mocked(submitPublicReport).mockResolvedValue(RECEIPT);
     const track = vi.fn<OnTrack>();
     openContact(DEPARTMENT, track);
@@ -1475,10 +1470,7 @@ describe('ReportForm sending', () => {
       )
     );
 
-    expect(track).toHaveBeenCalledWith(
-      { mode: 'named', name: 'Mary Nakimuli', proof: '+256772123456' },
-      'INC-20261028-0016'
-    );
+    expect(track).toHaveBeenCalledWith('INC-20261028-0016');
     // The pop-up hands over a number the tracker accepts, so following the
     // report never stops at the format message.
     expect(looksLikeTicket('INC-20261028-0016')).toBe(true);
@@ -1486,7 +1478,7 @@ describe('ReportForm sending', () => {
     expect(screen.getByLabelText('Incident Title')).toHaveValue('');
   });
 
-  it('follows an anonymous report with nothing but its ticket number', async () => {
+  it('follows an anonymous report the same way', async () => {
     vi.mocked(submitPublicReport).mockResolvedValue({
       ...RECEIPT,
       anonymous: true,
@@ -1503,31 +1495,7 @@ describe('ReportForm sending', () => {
       )
     );
 
-    expect(track).toHaveBeenCalledWith(null, 'INC-20261028-0016');
-  });
-
-  it('follows an anonymous report with the code once the backend sends one', async () => {
-    vi.mocked(submitPublicReport).mockResolvedValue({
-      ...RECEIPT,
-      trackingCode: 'K7M2-9QXA',
-      anonymous: true,
-    });
-    const track = vi.fn<OnTrack>();
-    openAnonymousReview(DEPARTMENT, track);
-
-    await pressSubmit();
-
-    const sent = screen.getByRole('dialog', { name: 'Report sent' });
-    expect(within(sent).getByText('K7M2-9QXA')).toBeInTheDocument();
-
-    fireEvent.click(
-      within(sent).getByRole('button', { name: /Track this report/ })
-    );
-
-    expect(track).toHaveBeenCalledWith(
-      { mode: 'anon', code: 'K7M2-9QXA' },
-      'INC-20261028-0016'
-    );
+    expect(track).toHaveBeenCalledWith('INC-20261028-0016');
   });
 });
 

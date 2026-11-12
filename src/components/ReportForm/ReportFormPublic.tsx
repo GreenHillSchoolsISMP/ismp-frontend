@@ -21,7 +21,6 @@ import {
   submitPublicReport,
   type PublicReportReceipt,
 } from '../../api/publicReport';
-import { identityFromReceipt, type TrackIdentity } from '../../pages/PublicReport/tracking';
 import {
   EMPTY_CONTACT,
   normalisePhone,
@@ -64,12 +63,8 @@ export interface ReportFormPublicProps {
   onBack: () => void;
   /** Returns to the start of the page, with nothing kept. */
   onDone?: () => void;
-  /**
-   * Follows the report that was just sent: the details that were typed count
-   * as confirmed, so the tracker opens on the ticket straight away. Null when
-   * the report was anonymous, which leaves only the ticket number.
-   */
-  onTrack?: (identity: TrackIdentity | null, ticketNumber: string) => void;
+  /** Follows the report that was just sent: the tracker opens on its ticket. */
+  onTrack?: (ticketNumber: string) => void;
 }
 
 /** Replaces any existing GPS reading so repeated taps stay idempotent. */
@@ -536,13 +531,10 @@ export function ReportFormPublic({
   };
 
   /** "Track this report": clears the form, then opens the tracker on the ticket. */
-  const trackReport = (
-    identity: TrackIdentity | null,
-    ticketNumber: string
-  ) => {
+  const trackReport = (ticketNumber: string) => {
     const followUp = onTrack;
     finishReport();
-    followUp?.(identity, ticketNumber);
+    followUp?.(ticketNumber);
   };
 
   return (
@@ -848,13 +840,7 @@ export function ReportFormPublic({
           email={receipt.anonymous ? undefined : contact.email}
           onDone={finishReport}
           onTrack={
-            onTrack
-              ? () =>
-                  trackReport(
-                    identityFromReceipt(receipt, contact),
-                    receipt.ticketNumber
-                  )
-              : undefined
+            onTrack ? () => trackReport(receipt.ticketNumber) : undefined
           }
         />
       )}
