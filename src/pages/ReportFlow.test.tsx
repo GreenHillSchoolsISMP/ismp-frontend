@@ -260,7 +260,7 @@ describe("Staff form page chrome", () => {
       renderFlowPage(mode);
 
       const nav = screen.getByRole("navigation", { name: "Primary" });
-      for (const label of ["Home", "Requests", "Notifications", "Profile"]) {
+      for (const label of ["Home", "My tickets", "Notifications", "Profile"]) {
         expect(
           within(nav).getByRole("link", { name: label })
         ).toBeInTheDocument();

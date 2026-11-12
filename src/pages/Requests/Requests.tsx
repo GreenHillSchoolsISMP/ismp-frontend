@@ -180,7 +180,7 @@ export function RequestsPage() {
       <div className="page-head">
         <div>
           <div className="page-head__title-row">
-            <h1>Dashboard</h1>
+            <h1>My tickets</h1>
           </div>
             <p>
               Review incidents you reported and service requests you submitted,
