@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Send,
   User,
+  X,
 } from 'lucide-react';
 import type { Ticket, TicketStatus, TicketUpdate } from './requestTypes';
 import { useRequestDetail } from './useRequestDetail';
@@ -167,7 +168,10 @@ export function RequestDetail() {
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<TicketUpdate[]>([]);
 
-  const goBack = () => navigate('/requests');
+  /** Where the person came from (the notifications page, say); back and the X return there. */
+  const from = (location.state as { from?: string } | null)?.from;
+  const goBack = () => navigate(from ?? '/requests');
+  const backLabel = from === '/notifications' ? 'Notifications' : 'All requests';
 
   // Fall back to the list row while the detail request is in flight.
   const record = detail ?? summary;
@@ -219,7 +223,7 @@ export function RequestDetail() {
             onClick={goBack}
           >
             <ArrowLeft size={17} aria-hidden="true" />
-            All requests
+            {backLabel}
           </button>
 
           {error ? (
@@ -253,7 +257,7 @@ export function RequestDetail() {
           onClick={goBack}
         >
           <ArrowLeft size={17} aria-hidden="true" />
-          All requests
+          {backLabel}
         </button>
 
         <div className="detail-bar__side">
@@ -272,6 +276,15 @@ export function RequestDetail() {
               aria-hidden="true"
             />
             {loading ? 'Refreshing…' : 'Refresh'}
+          </button>
+          <button
+            type="button"
+            className="detail-bar__close"
+            onClick={goBack}
+            aria-label="Close ticket details"
+            title="Close"
+          >
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
       </div>

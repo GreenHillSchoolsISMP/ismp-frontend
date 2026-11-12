@@ -48,7 +48,7 @@ function renderPage() {
     <MemoryRouter initialEntries={['/notifications']}>
       <Routes>
         <Route path="/notifications" element={<Notifications />} />
-        <Route path="/tickets/:ticketId" element={<TicketStub />} />
+        <Route path="/requests/:ticketId" element={<TicketStub />} />
       </Routes>
     </MemoryRouter>
   );
@@ -71,7 +71,7 @@ describe('Notifications', () => {
     );
 
     expect(
-      screen.getByText('Ticket page /tickets/INC-20261102-0004 from /notifications')
+      screen.getByText('Ticket page /requests/INC-20261102-0004 from /notifications')
     ).toBeInTheDocument();
   });
 
