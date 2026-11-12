@@ -259,13 +259,23 @@ function incidentFormData(payload: IncidentSubmission): FormData {
   return form;
 }
 
+/**
+ * Reports and requests carry photos or files, which take far longer to send on
+ * a phone than the 15 s that suits a plain lookup. Cutting the upload off at
+ * 15 s showed "Could not reach the server" to people whose report was fine.
+ */
+export const UPLOAD_TIMEOUT_MS = 120_000;
+
 export async function submitIncident(
   payload: IncidentSubmission
 ): Promise<IncidentDto> {
   const { data } = await apiClient.post<IncidentDto>(
     "/incidents/",
     incidentFormData(payload),
-    { headers: { "Content-Type": "multipart/form-data" } }
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: UPLOAD_TIMEOUT_MS,
+    }
   );
   return data;
 }
@@ -285,7 +295,7 @@ export async function submitPublicIncident(
       headers: { "Content-Type": "multipart/form-data" },
       // Photos and documents travel with the report, and the server may be
       // waking up: far longer than the 15 s that suits a plain lookup.
-      timeout: 120_000,
+      timeout: UPLOAD_TIMEOUT_MS,
     }
   );
   return data;
@@ -312,7 +322,10 @@ export async function submitServiceRequest(
   const { data } = await apiClient.post<TicketDto>(
     "/services/",
     form,
-    { headers: { "Content-Type": "multipart/form-data" } }
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: UPLOAD_TIMEOUT_MS,
+    }
   );
   return data;
 }

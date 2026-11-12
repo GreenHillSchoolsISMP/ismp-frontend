@@ -237,6 +237,30 @@ describe("submitPublicIncident", () => {
     expect(post.mock.calls[0][0]).toBe("/incidents/");
   });
 
+  it("gives every report that carries photos far longer than a plain lookup", async () => {
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: {} } as never);
+
+    await submitIncident(NAMED_SUBMISSION);
+    await submitPublicIncident(NAMED_SUBMISSION);
+    await submitServiceRequest({
+      service: 20,
+      category: 10,
+      campus: 1,
+      title: "New staff ID badge",
+      service_location: "Administration block",
+      description: "Replacement for a damaged badge",
+    });
+
+    // The default 15 s cut a phone photo off mid-upload and showed
+    // "Could not reach the server" to people whose report was fine.
+    for (const call of post.mock.calls) {
+      expect(call[2]?.timeout).toBe(120_000);
+    }
+    expect(post.mock.calls).toHaveLength(3);
+  });
+
   it("sends no contact field and no consent flag for an anonymous report", async () => {
     const post = vi
       .spyOn(apiClient, "post")
