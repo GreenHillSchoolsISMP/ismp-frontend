@@ -272,7 +272,7 @@ export async function submitIncident(
 
 /**
  * The same report sent through the public route, which is the one that applies
- * the public rules: consent, the honeypot, rate limiting and the tracking code.
+ * the public rules: consent, the honeypot, and rate limiting.
  * Only the public reporting page uses it.
  */
 export async function submitPublicIncident(
@@ -322,22 +322,6 @@ export async function trackTicket(
 ): Promise<TrackTicketDto> {
   const { data } = await apiClient.get<TrackTicketDto>(
     `/tickets/track/${encodeURIComponent(ticketNumber)}/`
-  );
-  return data;
-}
-
-/**
- * Checks the proof (the phone number given when reporting, or the tracking
- * code) and, when it matches, returns the ticket in the same answer. A plain
- * `GET /tickets/track/<ticket>/` is refused with 403 until the person is verified.
- */
-export async function verifyAndTrackTicket(
-  ticketNumber: string,
-  proof: string
-): Promise<TrackTicketDto> {
-  const { data } = await apiClient.post<TrackTicketDto>(
-    "/tickets/track/verify/",
-    { ticket_number: ticketNumber, proof }
   );
   return data;
 }

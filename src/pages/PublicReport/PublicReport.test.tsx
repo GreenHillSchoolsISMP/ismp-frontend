@@ -8,11 +8,6 @@ import { apiClient } from '../../api/client';
 import { installApiMock } from '../../test/apiMock';
 import PublicReport from './PublicReport';
 
-// The backend switch that enables checking ticket proofs.
-const identitySwitch = vi.hoisted(() => ({ connected: false }));
-vi.mock('./hooks/usePublicIdentityCheck', () => ({
-  usePublicIdentityCheck: () => identitySwitch.connected,
-}));
 
 function renderPublicReport() {
   return render(
@@ -40,7 +35,6 @@ function renderWithCatalogue() {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  identitySwitch.connected = false;
   window.localStorage.clear();
   const root = document.documentElement;
   root.removeAttribute('data-theme');
@@ -345,45 +339,17 @@ describe('Public report tracking form', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
-    // While the backend cannot check details, the ticket number is all it asks.
+    // The ticket number is all it asks.
     expect(screen.queryByLabelText('Phone number or email')).toBeNull();
     expect(screen.queryByText(/Confirm it/)).toBeNull();
   });
 
-  it('asks for the ticket and one proof on the same screen once the backend can check', async () => {
-    const user = userEvent.setup();
-    identitySwitch.connected = true;
-    const { container } = renderPublicReport();
-
-    await user.click(stageTrack(container));
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Ticket number')).toBeInTheDocument();
-    expect(screen.getByLabelText('Phone number or email')).toBeInTheDocument();
-    // No name is asked for any more.
-    expect(screen.queryByLabelText('Full name')).toBeNull();
-    expect(screen.getByRole('button', { name: /^Track/ })).toBeInTheDocument();
-  });
-
-  it('swaps the phone for the tracking code when the report was anonymous', async () => {
-    const user = userEvent.setup();
-    identitySwitch.connected = true;
-    const { container } = renderPublicReport();
-
-    await user.click(stageTrack(container));
-    await user.click(screen.getByRole('radio', { name: 'I stayed anonymous' }));
-
-    expect(screen.getByLabelText('Tracking code')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Phone number or email')).toBeNull();
-  });
-
   it('opens a tracking link with its ticket already in the form', async () => {
-    identitySwitch.connected = true;
     window.history.replaceState({}, '', '/report?ticket=inc-20261028-0016');
     renderPublicReport();
 
     expect(screen.getByLabelText('Ticket number')).toHaveValue('INC-20261028-0016');
-    expect(screen.getByLabelText('Phone number or email')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Phone number or email')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -409,8 +375,7 @@ describe('Public report route', () => {
 
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(document.querySelector('.app-container')).toBeNull();
-    // Nothing from the staff session or its data is fetched: only the app info
-    // the identity check reads.
+    // Nothing from the staff session or its data is fetched.
     expect(apiClient.get).not.toHaveBeenCalledWith('/profile/');
   });
 });

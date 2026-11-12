@@ -5,7 +5,6 @@ import { ReportSentModal } from './ReportSentModal';
 
 const NAMED: PublicReportReceipt = {
   ticketNumber: 'INC-20261028-0016',
-  trackingCode: null,
   departmentName: 'Security',
   anonymous: false,
 };
@@ -13,11 +12,6 @@ const NAMED: PublicReportReceipt = {
 const ANONYMOUS: PublicReportReceipt = {
   ...NAMED,
   anonymous: true,
-};
-
-const WITH_CODE: PublicReportReceipt = {
-  ...NAMED,
-  trackingCode: 'K7M2QP',
 };
 
 function stubClipboard(writeText: (value: string) => Promise<void>) {
@@ -125,66 +119,19 @@ describe('ReportSentModal', () => {
     ).toBeInTheDocument();
   });
 
-  it('offers no tracking code to a named report when the backend minted none', () => {
+  it('shows only the ticket number, with no tracking code', () => {
     renderSent();
 
     expect(screen.queryByText('Tracking code')).toBeNull();
+    expect(screen.queryByText('Not issued yet')).toBeNull();
     expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(1);
   });
 
-  it('always lists the tracking code for an anonymous report, even before one is issued', () => {
+  it('shows only the ticket number for an anonymous report too', () => {
     renderSent(ANONYMOUS);
 
-    expect(screen.getByText('Tracking code')).toBeInTheDocument();
-    expect(screen.getByText('Not issued yet')).toBeInTheDocument();
+    expect(screen.queryByText('Tracking code')).toBeNull();
     expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(1);
-  });
-
-  it('asks an anonymous reporter to keep both the ticket number and the code', () => {
-    renderSent({ ...ANONYMOUS, trackingCode: 'K7M2QP' });
-
-    expect(screen.getByText('K7M2QP')).toBeInTheDocument();
-    expect(screen.getByText('INC-20261028-0016')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(2);
-    expect(
-      screen.getByText(/Keep both the ticket number and the tracking code safe/)
-    ).toBeInTheDocument();
-  });
-
-  it('adds the tracking code the backend minted', () => {
-    renderSent(WITH_CODE);
-
-    expect(screen.getByText('Tracking code')).toBeInTheDocument();
-    expect(screen.getByText('K7M2QP')).toBeInTheDocument();
-    expect(screen.getByText('INC-20261028-0016')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^Copy/ })).toHaveLength(2);
-  });
-
-  it('says the code is the only way back when there is one', () => {
-    renderSent(WITH_CODE);
-
-    expect(
-      screen.getByText(
-        'Keep this code safe. It’s the only way to track your report.'
-      )
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText('Keep this ticket number to track your report.')
-    ).toBeNull();
-  });
-
-  it('copies the tracking code on its own button', async () => {
-    const writeText = stubClipboard(() => Promise.resolve());
-    renderSent(WITH_CODE);
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Copy tracking code K7M2QP' })
-    );
-
-    expect(writeText).toHaveBeenCalledWith('K7M2QP');
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'K7M2QP copied.'
-    );
   });
 
   it('finishes on Done', () => {
@@ -216,7 +163,7 @@ describe('ReportSentModal', () => {
   });
 
   it('offers to email the details to the address that was given', () => {
-    renderSent(WITH_CODE, { email: 'mary@example.com' });
+    renderSent(NAMED, { email: 'mary@example.com' });
 
     const link = screen.getByRole('link', {
       name: /Email these details to mary@example.com/,
@@ -224,7 +171,7 @@ describe('ReportSentModal', () => {
     const href = link.getAttribute('href') ?? '';
     expect(href.startsWith('mailto:mary@example.com?')).toBe(true);
     expect(decodeURIComponent(href)).toContain('Ticket number: INC-20261028-0016');
-    expect(decodeURIComponent(href)).toContain('Tracking code: K7M2QP');
+    expect(decodeURIComponent(href)).not.toContain('Tracking code');
   });
 
   it('offers no email link when no address was given', () => {
