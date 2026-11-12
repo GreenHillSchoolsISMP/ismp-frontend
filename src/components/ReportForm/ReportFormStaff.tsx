@@ -37,6 +37,7 @@ import { StaffLogo } from "../../components/StaffLogo";
 import { FormStepper, type StepInfo } from "./parts/FormStepper";
 import { StepNav } from "./parts/StepNav";
 import { AttachmentUpload } from "./parts/AttachmentUpload";
+import { StaffReviewModal } from "./parts/StaffReviewModal";
 import { ServiceFormFields } from "./parts/ServiceFormFields";
 import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
@@ -231,6 +232,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const [charCount, setCharCount] = useState(0);
   const [createdTicket, setCreatedTicket] = useState<string | null>(null);
   const [successOpen, setSuccessOpen] = useState(false);
+  /** Incident reports are read back once more before they are sent. */
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
@@ -529,6 +532,18 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       return;
     }
 
+    // An incident is read back once more, photos included, before it is sent.
+    if (mode === "incident") {
+      setReviewOpen(true);
+      return;
+    }
+
+    await sendReport();
+  };
+
+  /** Sends the report; the answers have already been checked. */
+  const sendReport = async () => {
+    setReviewOpen(false);
     setSubmitting(true);
     try {
       const submissionData = { ...formData };
@@ -587,6 +602,30 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setSubmitting(false);
     }
   };
+
+  /** What the review pop-up reads back for an incident. */
+  const reviewRows = [
+    {
+      label: "Category",
+      value: activeDepartment?.name ?? "",
+    },
+    {
+      label: "Subcategory",
+      value:
+        subcategoriesQuery.options.find(
+          (option) => option.value === formData.subcategory
+        )?.label ?? "Not chosen",
+    },
+    { label: "Incident title", value: formData.title.trim() },
+    {
+      label: "Campus",
+      value:
+        campusOptions.find((option) => option.value === formData.campus)
+          ?.label ?? "Not chosen",
+    },
+    { label: "Location", value: formData.location.trim() },
+    { label: "Description", value: formData.description.trim() },
+  ].filter((row) => row.value);
 
   const closeSuccess = () => {
     setSuccessOpen(false);
@@ -1127,6 +1166,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 onChange={handleAttachmentsChange}
                 serverError={attachmentError}
                 onDismissError={() => setAttachmentError(null)}
+                photosOnly={mode === "incident"}
               />
               </>
             )}
@@ -1142,6 +1182,18 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
           />
         </form>
       </div>
+
+      {mode === "incident" && (
+        <StaffReviewModal
+          open={reviewOpen}
+          rows={reviewRows}
+          attachments={formData.attachments}
+          sending={submitting}
+          submitLabel={copy.submitLabel}
+          onEdit={() => setReviewOpen(false)}
+          onSubmit={() => void sendReport()}
+        />
+      )}
 
       <Modal open={successOpen} onClose={closeSuccess} variant="center">
         <div className="form-success">
