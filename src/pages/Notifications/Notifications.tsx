@@ -35,7 +35,9 @@ export const Notifications: React.FC = () => {
   /** Opens the ticket the notification is about; the card counts as read. */
   const openTicket = (id: string, ticketId: string, read: boolean) => {
     if (!read) markAsRead(id);
-    navigate(`/tickets/${encodeURIComponent(ticketId)}`, {
+    // The full details page loads the ticket from the server, so it opens for
+    // any ticket number, not only ones already on this device.
+    navigate(`/requests/${encodeURIComponent(ticketId)}`, {
       state: { from: '/notifications' },
     });
   };

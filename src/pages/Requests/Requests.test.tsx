@@ -19,6 +19,73 @@ function renderRequests() {
   );
 }
 
+function renderDetailFrom(from?: string) {
+  return render(
+    <MemoryRouter
+      initialEntries={[
+        { pathname: '/requests/INC-TEST-1', state: from ? { from } : undefined },
+      ]}
+    >
+      <AppProviders>
+        <Routes>
+          <Route path="/requests" element={<p>Requests list page</p>} />
+          <Route path="/notifications" element={<p>Notifications page</p>} />
+          <Route path="/requests/:ticketId" element={<RequestDetail />} />
+        </Routes>
+      </AppProviders>
+    </MemoryRouter>
+  );
+}
+
+describe('Request details opened from a notification', () => {
+  beforeEach(() => {
+    installApiMock();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  test('loads the full ticket from its number alone', async () => {
+    renderDetailFrom('/notifications');
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Projector will not power on',
+      })
+    ).toBeInTheDocument();
+  });
+
+  test('closes with an X and goes back to the notifications', async () => {
+    renderDetailFrom('/notifications');
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close ticket details' }));
+
+    expect(screen.getByText('Notifications page')).toBeInTheDocument();
+  });
+
+  test('the back button names where it goes', async () => {
+    renderDetailFrom('/notifications');
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
+
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'All requests' })).toBeNull();
+  });
+
+  test('the X goes to the requests list when nothing sent the person here', async () => {
+    renderDetailFrom();
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close ticket details' }));
+
+    expect(screen.getByText('Requests list page')).toBeInTheDocument();
+  });
+});
+
 describe('Requests list', () => {
   beforeEach(() => {
     installApiMock();

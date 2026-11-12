@@ -9,6 +9,7 @@ import {
   totalSizeMb,
 } from '../../../utils/attachmentRules';
 import { PhotoThumb } from './PhotoThumb';
+import { shouldShrink, shrinkPhoto } from '../../../utils/shrinkPhoto';
 
 interface AttachmentUploadProps {
   files: readonly File[];
@@ -56,9 +57,20 @@ export function AttachmentUpload({
 
     setPickError(message);
     onDismissError?.();
-    if (accepted.length > 0) onChange([...files, ...accepted]);
     // Clear the native input so the same file can be re-selected after removal.
     event.target.value = '';
+    if (accepted.length === 0) return;
+
+    // A large phone photo is shrunk first so it uploads quickly; anything else
+    // is attached at once, exactly as picked.
+    if (!accepted.some(shouldShrink)) {
+      onChange([...files, ...accepted]);
+      return;
+    }
+    const before = [...files];
+    void Promise.all(accepted.map(shrinkPhoto)).then((shrunk) =>
+      onChange([...before, ...shrunk])
+    );
   };
 
   const remove = (index: number) => {
@@ -81,6 +93,7 @@ export function AttachmentUpload({
           disabled={!rules}
           onChange={add}
           className="file-upload-input"
+          title={photosOnly ? 'Add photos' : 'Add photos or files'}
           aria-describedby={rules ? "file-upload-hint" : undefined}
           data-testid="file-upload-input"
         />
