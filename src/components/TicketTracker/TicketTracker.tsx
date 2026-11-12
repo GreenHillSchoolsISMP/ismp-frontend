@@ -99,13 +99,13 @@ function pillFor(status: TicketStage): string {
 }
 
 /**
- * Staff call the first stage by the ticket type: an incident is opened, a
- * service request is submitted. The public tracker keeps "Reported".
+ * The first stage is named by the ticket type: an incident is reported, a
+ * service request is submitted.
  */
 function firstStageLabel(ticket: TicketView): string {
-  if (ticket.kind === 'incident') return 'Opened';
+  if (ticket.kind === 'incident') return 'Reported';
   if (ticket.kind === 'service') return 'Submitted';
-  if (/^INC-/i.test(ticket.ticketNumber)) return 'Opened';
+  if (/^INC-/i.test(ticket.ticketNumber)) return 'Reported';
   if (/^REQ-/i.test(ticket.ticketNumber)) return 'Submitted';
   return 'Reported';
 }

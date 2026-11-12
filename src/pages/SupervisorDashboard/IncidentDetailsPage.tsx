@@ -117,7 +117,7 @@ export const IncidentDetailsPage = ({
             </dd>
           </div>
           <div>
-            <dt>Opened</dt>
+            <dt>Reported</dt>
             <dd>{incident.opened}</dd>
           </div>
           <div>
