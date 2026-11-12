@@ -28,7 +28,7 @@ function steps(container: HTMLElement): HTMLElement[] {
 
 describe('TicketTracker steps', () => {
   const cases = [
-    { status: 'Reported', index: 0, pill: 'reported', label: 'Opened' },
+    { status: 'Reported', index: 0, pill: 'reported', label: 'Reported' },
     { status: 'In progress', index: 1, pill: 'progress', label: 'In progress' },
     { status: 'On hold', index: 2, pill: 'hold', label: 'On hold' },
     { status: 'Resolved', index: 3, pill: 'progress', label: 'Resolved' },
@@ -86,7 +86,7 @@ describe('TicketTracker steps', () => {
     );
 
     expect(labels).toEqual([
-      'Opened',
+      'Reported',
       'In progress',
       'On hold',
       'Resolved',
@@ -193,7 +193,7 @@ describe('TicketTracker steps', () => {
 });
 
 describe('TicketTracker staff first step', () => {
-  it('calls the first step Opened for an incident', () => {
+  it('calls the first step Reported for an incident', () => {
     const { container } = render(
       <TicketTracker
         variant="staff"
@@ -206,10 +206,11 @@ describe('TicketTracker staff first step', () => {
     );
 
     expect(steps(container)[0]?.querySelector('.tt-step-label')).toHaveTextContent(
-      'Opened'
+      'Reported'
     );
-    expect(container.querySelector('.tt-pill')).toHaveTextContent('Opened');
-    expect(screen.getByText('Current stage: Opened')).toBeInTheDocument();
+    expect(container.querySelector('.tt-pill')).toHaveTextContent('Reported');
+    expect(screen.getByText('Current stage: Reported')).toBeInTheDocument();
+    expect(screen.queryByText('Opened')).toBeNull();
   });
 
   it('calls the first step Submitted for a service request', () => {

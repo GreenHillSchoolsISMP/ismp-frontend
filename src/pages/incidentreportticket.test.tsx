@@ -31,6 +31,20 @@ function renderTicket(ticketId = 'INC-20261102-0004') {
   );
 }
 
+function renderTicketFrom(from: string, ticketId = 'INC-20261102-0004') {
+  return render(
+    <AppProviders>
+      <MemoryRouter initialEntries={[{ pathname: `/tickets/${ticketId}`, state: { from } }]}>
+        <Routes>
+          <Route path="/tickets/:ticketId" element={<TicketDetailPage />} />
+          <Route path="/requests" element={<p>My requests list</p>} />
+          <Route path="/notifications" element={<p>Notifications list</p>} />
+        </Routes>
+      </MemoryRouter>
+    </AppProviders>
+  );
+}
+
 function detailsCard() {
   const heading = screen.getByRole('heading', { name: 'Ticket details' });
   const card = heading.closest('section');
@@ -47,6 +61,22 @@ describe('TicketDetailPage', () => {
   afterEach(() => {
     cleanup();
     window.localStorage.clear();
+  });
+
+  test('closes with an X and goes back to where the person came from', () => {
+    renderTicketFrom('/notifications');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close ticket details' }));
+
+    expect(screen.getByText('Notifications list')).toBeInTheDocument();
+  });
+
+  test('the X goes to my requests when there is nowhere else to go back to', () => {
+    renderTicket();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close ticket details' }));
+
+    expect(screen.getByText('My requests list')).toBeInTheDocument();
   });
 
   test('shows the ticket number, title and status pill', () => {
@@ -69,7 +99,7 @@ describe('TicketDetailPage', () => {
     renderTicket();
 
     for (const label of [
-      'Opened',
+      'Reported',
       'In progress',
       'On hold',
       'Resolved',

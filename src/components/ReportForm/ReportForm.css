@@ -802,23 +802,47 @@
 /* ------------------------------------------------------ step layout */
 
 .incident-form {
-  gap: 16px;
+  gap: 24px;
 }
 
+/* Room to breathe: more space between questions and between a label and its
+   box, so a step never reads as a crowded block. */
 .form-card .fs-step {
-  gap: 18px;
+  gap: 26px;
   min-height: 0;
 }
 
+.form-card .form-group {
+  gap: 10px;
+}
+
+.form-card .form-input,
+.form-card .form-select,
+.form-card .select-field,
+.form-card .input-wrapper {
+  min-height: 52px;
+}
+
 .form-card .fs {
-  margin-top: 14px;
-  padding: 14px 4px 10px;
+  margin-top: 20px;
+  padding: 22px 4px 16px;
   border-top: 1px solid var(--line);
+}
+
+.form-card .fs-nav {
+  margin-top: 14px;
 }
 
 @media (min-width: 768px) {
   .form-card {
-    max-width: 560px;
+    max-width: 720px;
+    padding: 36px 44px 44px;
+  }
+}
+
+@media (max-width: 540px) {
+  .form-card {
+    padding: 28px 22px 32px;
   }
 }
 
@@ -878,4 +902,29 @@
   .staff-review-actions .btn {
     flex: 1;
   }
+}
+
+
+/* The review pop-up is outside the page's themed area, so its main button
+   names its own colours: white text on navy, readable at a glance. */
+.staff-review-actions .btn-primary,
+.form-success__actions .btn-primary {
+  background: #0b1f5c;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.staff-review-actions .btn-primary:hover:not(:disabled),
+.form-success__actions .btn-primary:hover:not(:disabled) {
+  background: #14307f;
+  color: #ffffff;
+}
+
+.staff-review-actions .btn-primary:disabled {
+  opacity: 0.7;
+  color: #ffffff;
+}
+
+.staff-review-actions .btn {
+  min-height: 46px;
 }

@@ -90,3 +90,36 @@
     flex: 1;
   }
 }
+
+/* The X that closes the ticket and goes back to where the person came from. */
+.ticket-close-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--page-gutter, 16px);
+}
+
+.ticket-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ticket-close:hover {
+  border-color: var(--navy-900);
+  background: var(--navy-900);
+  color: #ffffff;
+}
+
+.ticket-close:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
