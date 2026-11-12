@@ -1,5 +1,5 @@
 /**
- * Looking a report up without an account: the ticket number, which four steps
+ * Looking a report up without an account: the ticket number, which five steps
  * the tracker shows, and the limits that slow down anyone guessing numbers.
  */
 
@@ -59,21 +59,22 @@ export function looksLikeTicket(value: string): boolean {
   return TICKET_PATTERN.test(normaliseTicket(value));
 }
 
-/** The four steps every report passes through, in order. */
+/** The five steps every report passes through, in order. */
 export const TRACK_STAGES = [
   'Reported',
   'In progress',
   'On hold',
   'Resolved',
+  'Closed',
 ] as const;
 
 export type TrackStatus = (typeof TRACK_STAGES)[number];
 
 /** Index into {@link TRACK_STAGES}: how far along the report is. */
-export type TrackStage = 0 | 1 | 2 | 3;
+export type TrackStage = 0 | 1 | 2 | 3 | 4;
 
 /**
- * The backend's own wording, folded onto the four steps. "Awaiting Info" and
+ * The backend's own wording, folded onto the five steps. "Awaiting Info" and
  * "Pending Parts" leave the work waiting on somebody, so they show as on hold.
  */
 const STATUS_ALIASES: Record<string, TrackStatus> = {
@@ -97,12 +98,12 @@ const STATUS_ALIASES: Record<string, TrackStatus> = {
   'more information needed': 'On hold',
   'pending parts': 'On hold',
   resolved: 'Resolved',
-  closed: 'Resolved',
+  closed: 'Closed',
   completed: 'Resolved',
   done: 'Resolved',
 };
 
-/** Every status the backend can send lands on one of the four steps. */
+/** Every status the backend can send lands on one of the five steps. */
 export function canonicalStatus(raw: string): TrackStatus {
   const key = raw.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
   return STATUS_ALIASES[key] ?? 'Reported';

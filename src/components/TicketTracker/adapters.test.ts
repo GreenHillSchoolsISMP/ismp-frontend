@@ -41,13 +41,14 @@ const STAFF_TICKET: Ticket = {
 };
 
 describe('toTicketStage', () => {
-  it('maps every backend spelling onto one of the four steps', () => {
+  it('maps every backend spelling onto one of the five steps', () => {
     expect(toTicketStage('Reported')).toBe('Reported');
     expect(toTicketStage('In Progress')).toBe('In progress');
     expect(toTicketStage('ASSIGNED')).toBe('In progress');
     expect(toTicketStage('On Hold')).toBe('On hold');
     expect(toTicketStage('Resolved')).toBe('Resolved');
     expect(toTicketStage('COMPLETED')).toBe('Resolved');
+    expect(toTicketStage('Closed')).toBe('Closed');
   });
 
   it('treats awaiting info and pending parts as on hold', () => {
@@ -170,9 +171,9 @@ describe('fromPublicTrack', () => {
     expect(view.kind).toBe('service');
   });
 
-  it('still folds a closed ticket onto Resolved', () => {
+  it('keeps a closed ticket on its own Closed step, after Resolved', () => {
     const view = fromPublicTrack({ ...PUBLIC_TICKET, status: 'CLOSED' });
-    expect(view.status).toBe('Resolved');
+    expect(view.status).toBe('Closed');
   });
 });
 

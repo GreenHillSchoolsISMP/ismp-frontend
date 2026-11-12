@@ -236,7 +236,7 @@ describe('TrackScreen result', () => {
       'tt-pill--progress'
     );
     expect(screen.getByText('Current stage: In progress')).toBeInTheDocument();
-    expect(document.querySelectorAll('.tt-step')).toHaveLength(4);
+    expect(document.querySelectorAll('.tt-step')).toHaveLength(5);
   });
 
   it('shows a report waiting on information as on hold', async () => {

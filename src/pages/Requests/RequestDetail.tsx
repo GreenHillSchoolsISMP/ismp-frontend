@@ -64,8 +64,9 @@ const SERVICE_STEPS: DetailStep[] = [
   {
     label: 'Completed',
     statuses: ['completed'],
-    match: /completed|resolved|closed/i,
+    match: /completed|resolved/i,
   },
+  { label: 'Closed', statuses: ['closed'], match: /closed/i },
 ];
 
 /** Incidents go straight to review. */
@@ -84,8 +85,9 @@ const INCIDENT_STEPS: DetailStep[] = [
   {
     label: 'Resolved',
     statuses: ['completed'],
-    match: /completed|resolved|closed/i,
+    match: /completed|resolved/i,
   },
+  { label: 'Closed', statuses: ['closed'], match: /closed/i },
 ];
 
 /** A rejected request stops where it was declined. */

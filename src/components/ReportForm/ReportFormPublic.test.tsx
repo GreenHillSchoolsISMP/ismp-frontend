@@ -1040,7 +1040,12 @@ describe('ReportForm steps', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('Location')).toHaveValue('Kisaasi Road, Kampala · ')
     );
-    expect(reverseGeocode).toHaveBeenCalledWith(5.56789, -0.23456, expect.anything());
+    expect(reverseGeocode).toHaveBeenCalledWith(
+      5.56789,
+      -0.23456,
+      expect.anything(),
+      12
+    );
     expect(screen.getByText('Location added')).toBeInTheDocument();
     expect(screen.getByText(/Kisaasi Road, Kampala\./)).toBeInTheDocument();
     expect(screen.getByText(/Accurate to about 12 m/)).toBeInTheDocument();

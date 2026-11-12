@@ -52,6 +52,7 @@ const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
   { key: 'approved', label: 'Approved' },
   { key: 'in-progress', label: 'In progress' },
   { key: 'completed', label: 'Completed' },
+  { key: 'closed', label: 'Closed' },
   { key: 'rejected', label: 'Rejected' },
 ];
 
@@ -229,7 +230,7 @@ export function RequestsPage() {
           <StatCard
             label="Completed"
             value={counts.completed}
-            hint="Work finished and closed"
+            hint="Work finished, awaiting closure"
             tone="green"
             active={status === 'completed'}
             onClick={() => focusStatus('completed')}

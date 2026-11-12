@@ -56,6 +56,7 @@ export const STATUS_LABELS: Record<TicketStatus, string> = {
   rejected: 'Rejected',
   'in-progress': 'In progress',
   completed: 'Completed',
+  closed: 'Closed',
 };
 
 /** Order used by the status filter dropdown. */
@@ -65,11 +66,16 @@ export const STATUS_ORDER: TicketStatus[] = [
   'approved',
   'in-progress',
   'completed',
+  'closed',
   'rejected',
 ];
 
 /** Statuses that mean "no further work will happen". */
-export const TERMINAL_STATUSES: TicketStatus[] = ['completed', 'rejected'];
+export const TERMINAL_STATUSES: TicketStatus[] = [
+  'completed',
+  'closed',
+  'rejected',
+];
 
 export function isTerminalStatus(status: TicketStatus): boolean {
   return TERMINAL_STATUSES.includes(status);

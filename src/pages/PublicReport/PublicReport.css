@@ -1,18 +1,16 @@
 /**
- * One-screen shell for the public reporting page: a single full-height column
- * layout that never scrolls the document. There is no sidebar: visitors without
- * an account get the page itself, with the crest in a bar along the top.
+ * Shell for the public reporting page: at least one full screen tall, and it
+ * grows with its content, so on a small screen the whole page scrolls instead
+ * of a panel inside it. There is no sidebar: visitors without an account get
+ * the page itself, with the crest in a bar along the top.
  */
 
 .pr-app {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: minmax(0, 1fr);
-  overflow: hidden;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  position: relative;
+  display: block;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
   background: var(--navy-950);
   color: var(--ink);
 }
@@ -20,6 +18,10 @@
 .pr-main {
   position: relative;
   overflow: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--navy-900);
   color: #fff;
   display: flex;
@@ -182,12 +184,6 @@
   flex: 1 1 560px;
   max-width: 640px;
   min-width: 0;
-  /* An open drop-down can outgrow a short screen; it scrolls inside the copy
-     column instead of pushing the start screen past the fixed shell. */
-  max-height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
   /* Room for focus rings on the first and last line. */
   padding-block: 2px;
 }
@@ -608,7 +604,6 @@
   flex-direction: column;
   width: 100%;
   max-width: 1040px;
-  max-height: 100%;
   overflow: hidden;
   border-radius: var(--radius-panel);
   background: var(--surface);
@@ -717,7 +712,6 @@
 
 
 .pr-panel-body {
-  overflow: auto;
   min-height: 0;
   padding: 22px 30px 26px;
 }
@@ -1912,4 +1906,11 @@
   .pr-step {
     animation: none;
   }
+}
+
+
+/* A heading that takes the caret when a screen opens is not a control, so it
+   needs no focus ring. */
+.pr-panel-head h2[tabindex='-1']:focus {
+  outline: none;
 }
