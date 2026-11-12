@@ -32,6 +32,14 @@ export const Notifications: React.FC = () => {
     clearAll,
   } = useNotifications();
 
+  /** Opens the ticket the notification is about; the card counts as read. */
+  const openTicket = (id: string, ticketId: string, read: boolean) => {
+    if (!read) markAsRead(id);
+    navigate(`/tickets/${encodeURIComponent(ticketId)}`, {
+      state: { from: '/notifications' },
+    });
+  };
+
   return (
     <div className="page-shell notifications-page">
       <AppHeader />
@@ -76,7 +84,9 @@ export const Notifications: React.FC = () => {
           {notifications.map((item) => (
             <li
               key={item.id}
-              className={`notification-card${item.read ? '' : ' is-unread'}`}
+              className={`notification-card${item.read ? '' : ' is-unread'}${
+                item.ticketId ? ' is-openable' : ''
+              }`}
             >
               <span className={`notification-card__icon notification-card__icon--${item.kind}`}>
                 {KIND_ICON[item.kind]}
@@ -84,7 +94,21 @@ export const Notifications: React.FC = () => {
 
               <div className="notification-card__body">
                 <div className="notification-card__top">
-                  <h2 className="notification-card__title">{item.title}</h2>
+                  <h2 className="notification-card__title">
+                    {item.ticketId ? (
+                      // Stretched over the whole card, so a click anywhere on it
+                      // opens the ticket, and keyboard users get one real button.
+                      <button
+                        type="button"
+                        className="notification-card__open"
+                        onClick={() => openTicket(item.id, item.ticketId!, item.read)}
+                      >
+                        {item.title}
+                      </button>
+                    ) : (
+                      item.title
+                    )}
+                  </h2>
                   <span className="notification-card__time">
                     {formatRelative(item.createdAt)}
                   </span>
@@ -92,14 +116,10 @@ export const Notifications: React.FC = () => {
                 <p className="notification-card__message">{item.message}</p>
                 <div className="notification-card__actions">
                   {item.ticketId && (
-                    <button
-                      type="button"
-                      className="notification-card__mark"
-                      onClick={() => navigate(`/tickets/${item.ticketId}`)}
-                    >
+                    <span className="notification-card__ticket">
                       <TicketIcon size={13} aria-hidden="true" />
                       View ticket {item.ticketId}
-                    </button>
+                    </span>
                   )}
                   {!item.read && (
                     <button

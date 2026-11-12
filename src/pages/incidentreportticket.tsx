@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronRight, Paperclip, Ticket as TicketIcon } from 'lucide-react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ChevronRight, Paperclip, Ticket as TicketIcon, X } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
 import { BottomNav } from '../components/BottomNav';
 import { TicketTracker } from '../components/TicketTracker/TicketTracker';
@@ -19,7 +19,11 @@ import './incidentreportticket.css';
 /** Detail view for a single ticket, drawn with the shared ticket tracker. */
 export default function TicketDetailPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { ticketId = '' } = useParams<{ ticketId: string }>();
+  /** Where the person came from (the notifications page, say); the X goes back there. */
+  const from = (location.state as { from?: string } | null)?.from ?? '/requests';
+  const closeTicket = () => navigate(from);
   const { tickets } = useTickets();
   const ticketCommunications = useTicketCommunications();
   const [feedback, setFeedback] = useState('');
@@ -36,7 +40,7 @@ export default function TicketDetailPage() {
   if (!ticket) {
     return (
       <div className="page-shell ticket-page">
-        <AppHeader showBack onBack={() => navigate('/requests')} />
+        <AppHeader showBack onBack={closeTicket} />
 
         <div className="empty-state">
           <TicketIcon size={26} aria-hidden="true" />
@@ -93,7 +97,19 @@ export default function TicketDetailPage() {
 
   return (
     <div className="page-shell ticket-page">
-      <AppHeader showBack onBack={() => navigate('/requests')} />
+      <AppHeader showBack onBack={closeTicket} />
+
+      <div className="ticket-close-row">
+        <button
+          type="button"
+          className="ticket-close"
+          onClick={closeTicket}
+          aria-label="Close ticket details"
+          title="Close"
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
 
       <TicketTracker variant="staff" titleLevel={1} ticket={view} />
 
