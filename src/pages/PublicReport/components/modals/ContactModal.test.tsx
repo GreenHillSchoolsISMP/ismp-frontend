@@ -144,15 +144,27 @@ describe('ContactModal', () => {
     expect(screen.getByText('Check the email address.')).toBeInTheDocument();
   });
 
-  it('takes a role longer than the backend allows as too long', async () => {
+  it('opens a box to write in who they are once Other is chosen', async () => {
     const user = userEvent.setup();
-    const { onReview } = renderContact({
-      initial: { role: 'x'.repeat(51) },
-    });
+    renderContact();
+
+    expect(screen.queryByLabelText('Please tell us who you are')).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText('I am a…'), 'Other');
+
+    expect(screen.getByLabelText('Please tell us who you are')).toBeInTheDocument();
+  });
+
+  it('will not go on while Other is chosen and nothing is written in', async () => {
+    const user = userEvent.setup();
+    const { onReview } = renderContact();
+    await fillInDetails(user);
+    await user.selectOptions(screen.getByLabelText('I am a…'), 'Other');
 
     await user.click(screen.getByRole('button', { name: 'Review' }));
 
-    expect(screen.getByText('Keep this under 50 characters.')).toBeInTheDocument();
+    expect(screen.getByText('Please tell us who you are.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Please tell us who you are')).toHaveFocus();
     expect(onReview).not.toHaveBeenCalled();
   });
 

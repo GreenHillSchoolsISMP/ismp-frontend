@@ -597,7 +597,7 @@ describe('ReportForm steps', () => {
 
     expect(screen.getByText('Step 3 of 3')).toBeInTheDocument();
     expect(screen.getByLabelText('Description').tagName).toBe('TEXTAREA');
-    expect(screen.getByLabelText('Photos / Attachments')).toBeInTheDocument();
+    expect(screen.getByLabelText('Photos')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
     expect(screen.getByLabelText('Description')).toHaveFocus();
@@ -641,7 +641,7 @@ describe('ReportForm steps', () => {
     expect(items[2]).toHaveClass('fs-current');
   });
 
-  it('checks public attachments against the rules the backend reports', async () => {
+  it('takes only photos, checked against the rules the backend reports', async () => {
     // applyAccept: false mimics a user choosing "All files" in the picker.
     const user = userEvent.setup({ applyAccept: false });
     renderForm();
@@ -651,26 +651,49 @@ describe('ReportForm steps', () => {
     // useAttachmentRules is mocked at the top of this file with the rules the
     // backend reports, so no GET /attachments/rules/ leaves this test.
     const picker = await screen.findByTestId('file-upload-input');
-    expect(picker).toHaveAttribute('accept', FALLBACK_ATTACHMENT_RULES.accept);
-    expect(screen.getByText(/accepted files:/i)).toHaveTextContent(
+    expect(picker).toHaveAttribute('accept', '.jpg,.jpeg,.png');
+    expect(screen.getByText(/accepted photos:/i)).toHaveTextContent(
       `${FALLBACK_ATTACHMENT_RULES.max_attachments} files`
     );
 
     await user.upload(picker, [
       new File(['photo'], 'photo.png', { type: 'image/png' }),
+      new File(['%PDF-'], 'notes.pdf', { type: 'application/pdf' }),
       new File(['MZ'], 'setup.exe', { type: 'application/octet-stream' }),
     ]);
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      /"setup\.exe" is not accepted\. Accepted files: JPG, JPEG, PNG, PDF/
+      /"notes\.pdf", "setup\.exe" are not accepted\. Accepted files: JPG, JPEG, PNG\./
     );
     expect(screen.getByText('photo.png')).toBeInTheDocument();
+    expect(screen.queryByText('notes.pdf')).toBeNull();
     expect(screen.queryByText('setup.exe')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: /remove photo\.png/i }));
 
     expect(screen.queryByText('photo.png')).toBeNull();
     expect(screen.queryByTestId('file-upload-list')).toBeNull();
+  });
+
+  it('shows a thumbnail of each attached photo that opens the full photo', async () => {
+    const created = vi.fn(() => 'blob:preview-1');
+    const revoked = vi.fn();
+    Object.assign(URL, { createObjectURL: created, revokeObjectURL: revoked });
+    const user = userEvent.setup({ applyAccept: false });
+    renderForm();
+    reachStepThree();
+
+    await user.upload(await screen.findByTestId('file-upload-input'), [
+      new File(['photo'], 'photo.png', { type: 'image/png' }),
+    ]);
+
+    const link = await screen.findByRole('link', { name: 'View photo photo.png' });
+    expect(link).toHaveAttribute('href', 'blob:preview-1');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.querySelector('img')).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /remove photo\.png/i }));
+    expect(revoked).toHaveBeenCalledWith('blob:preview-1');
   });
 
   it('holds Submit back until the description is long enough', () => {
@@ -913,8 +936,9 @@ describe('ReportForm steps', () => {
 
     const review = screen.getByRole('dialog', { name: 'Review your report' });
 
-    // The department and the category it files under both read "Security".
-    expect(within(review).getAllByText('Security')).toHaveLength(2);
+    // The department is kept out of sight; only the category is read back.
+    expect(within(review).getAllByText('Security')).toHaveLength(1);
+    expect(within(review).queryByText('Department')).toBeNull();
     expect(within(review).getByText(SECURITY_SUBCATEGORY)).toBeInTheDocument();
     expect(within(review).getByText('GreenHill Main — Kasoa')).toBeInTheDocument();
     expect(

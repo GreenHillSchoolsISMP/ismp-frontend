@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Mail, Phone, Shield, User } from 'lucide-react';
+import { ArrowRight, Mail, Phone, Shield, User, UserCog } from 'lucide-react';
 import { CONTACT_FIELDS, CONTACT_ROLES } from '../../constants';
 import {
+  OTHER_ROLE,
+  ROLE_MAX_LENGTH,
   validateContact,
   type ContactDraft,
   type ContactErrors,
@@ -143,6 +145,28 @@ export function ContactModal({
             </select>
             <FieldError errors={errors} field="role" />
           </div>
+
+          {contact.role === OTHER_ROLE ? (
+            <div className="pr-field">
+              <label htmlFor="pr-c-roleOther">Please tell us who you are</label>
+              <div className="pr-inp">
+                <UserCog className="pr-ico" aria-hidden="true" />
+                <input
+                  className="pr-input"
+                  id="pr-c-roleOther"
+                  name="roleOther"
+                  maxLength={ROLE_MAX_LENGTH}
+                  placeholder="e.g. Former student, Supplier"
+                  value={contact.roleOther}
+                  onChange={(event) =>
+                    onTextChange('roleOther', event.target.value)
+                  }
+                  {...invalidProps({ errors, field: 'roleOther' })}
+                />
+              </div>
+              <FieldError errors={errors} field="roleOther" />
+            </div>
+          ) : null}
 
           <label className="pr-check">
             <input

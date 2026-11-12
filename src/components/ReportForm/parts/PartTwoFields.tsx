@@ -28,7 +28,10 @@ type PlaceProps = Pick<
 type StoryProps = Pick<
   PartTwoFieldsProps,
   'draft' | 'errors' | 'files' | 'onDescription' | 'onFiles'
->;
+> & {
+  /** Only photos are taken, as on the public form. */
+  photosOnly?: boolean;
+};
 
 /** Where it happened: the place, with the GPS reading that fills it. */
 export function PlaceFields({
@@ -67,6 +70,7 @@ export function StoryFields({
   files,
   onDescription,
   onFiles,
+  photosOnly,
 }: StoryProps) {
   return (
     <>
@@ -89,7 +93,11 @@ export function StoryFields({
       </div>
 
       <div className="pr-full">
-        <AttachmentUpload files={files} onChange={onFiles} />
+        <AttachmentUpload
+          files={files}
+          onChange={onFiles}
+          photosOnly={photosOnly}
+        />
       </div>
     </>
   );

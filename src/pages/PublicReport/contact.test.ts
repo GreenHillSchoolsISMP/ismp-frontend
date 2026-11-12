@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   EMPTY_CONTACT,
   ROLE_MAX_LENGTH,
+  contactRole,
   hasTwoNames,
   normalisePhone,
   validateContact,
@@ -13,6 +14,7 @@ const FILLED: ContactDraft = {
   phone: '0772 123 456',
   email: '',
   role: 'Parent/guardian',
+  roleOther: '',
   anonymous: false,
   consent: true,
 };
@@ -79,13 +81,49 @@ describe('validateContact', () => {
     });
   });
 
-  it('keeps a role at 50 characters or fewer', () => {
+  it('asks who the person is when they choose Other', () => {
+    expect(validateContact({ ...FILLED, role: 'Other' })).toEqual({
+      roleOther: 'Please tell us who you are.',
+    });
     expect(
-      validateContact({ ...FILLED, role: 'x'.repeat(ROLE_MAX_LENGTH) })
+      validateContact({ ...FILLED, role: 'Other', roleOther: '   ' })
+    ).toEqual({ roleOther: 'Please tell us who you are.' });
+    expect(
+      validateContact({ ...FILLED, role: 'Other', roleOther: 'Supplier' })
+    ).toEqual({});
+  });
+
+  it('keeps what is written in for Other to 50 characters or fewer', () => {
+    expect(
+      validateContact({
+        ...FILLED,
+        role: 'Other',
+        roleOther: 'x'.repeat(ROLE_MAX_LENGTH),
+      })
     ).toEqual({});
     expect(
-      validateContact({ ...FILLED, role: 'x'.repeat(ROLE_MAX_LENGTH + 1) })
-    ).toEqual({ role: 'Keep this under 50 characters.' });
+      validateContact({
+        ...FILLED,
+        role: 'Other',
+        roleOther: 'x'.repeat(ROLE_MAX_LENGTH + 1),
+      })
+    ).toEqual({ roleOther: 'Keep this under 50 characters.' });
+  });
+
+  it('does not ask who they are for any other role', () => {
+    expect(
+      validateContact({ ...FILLED, role: 'Visitor', roleOther: '' })
+    ).toEqual({});
+  });
+
+  it('sends what was written in as the role, or Other when it is blank', () => {
+    expect(contactRole({ ...FILLED, role: 'Other', roleOther: ' Supplier ' })).toBe(
+      'Supplier'
+    );
+    expect(contactRole({ ...FILLED, role: 'Other', roleOther: '' })).toBe('Other');
+    expect(contactRole({ ...FILLED, role: 'Visitor', roleOther: 'ignored' })).toBe(
+      'Visitor'
+    );
   });
 
   it('asks for consent every time the details are shared', () => {
