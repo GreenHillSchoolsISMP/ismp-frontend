@@ -1,4 +1,4 @@
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { CornerPhoto, PhotoCollage, StartScreen } from './StartScreen';
@@ -80,88 +80,107 @@ describe('StartScreen', () => {
     ]);
   });
 
-  it('opens About in place and exposes its three expandable sections', async () => {
+  it('opens About as a pop-up with three tabs, one topic at a time', async () => {
     const user = userEvent.setup();
     renderStartScreen();
 
-    const about = screen.getByRole('button', { name: 'About the system' });
-    expect(about).toHaveAttribute('aria-expanded', 'false');
-    expect(about).toHaveAttribute('aria-controls', 'pr-about-system');
+    await user.click(screen.getByRole('button', { name: 'About the system' }));
 
-    await user.click(about);
-
-    expect(about).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('heading', { level: 1, name: /Report an incident/ }))
-      .toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'How it works' })).toHaveAttribute(
-      'aria-expanded',
+    const dialog = screen.getByRole('dialog', { name: 'About the system' });
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'How it works' })).toHaveAttribute(
+      'aria-selected',
       'true'
     );
-    expect(screen.getByRole('button', { name: 'Questions' })).toHaveAttribute(
-      'aria-controls',
-      'pr-acc-faq'
-    );
-    expect(screen.getByRole('button', { name: 'Your privacy' })).toHaveAttribute(
-      'aria-controls',
-      'pr-acc-privacy'
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(
+      'Choose what the incident is about.'
     );
 
-    await user.click(screen.getByRole('button', { name: 'Questions' }));
-    expect(screen.getByRole('button', { name: 'Questions' })).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    );
+    await user.click(screen.getByRole('tab', { name: 'Questions' }));
     expect(screen.getByText('Who can see my report?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'How it works' })).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
+    expect(screen.queryByText('Choose what the incident is about.')).toBeNull();
 
-    await user.click(about);
-    expect(about).toHaveAttribute('aria-expanded', 'false');
+    await user.click(screen.getByRole('tab', { name: 'Your privacy' }));
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(
+      'Data Protection and Privacy Act, 2019'
+    );
   });
 
-  it('keeps only one dropdown open and lets the Settings chip close it', async () => {
+  it('moves between About tabs with the arrow keys', async () => {
+    const user = userEvent.setup();
+    renderStartScreen();
+
+    await user.click(screen.getByRole('button', { name: 'About the system' }));
+    expect(screen.getByRole('tab', { name: 'How it works' })).toHaveFocus();
+
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Questions' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Questions' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await user.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Your privacy' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'How it works' })).toHaveFocus();
+  });
+
+  it('closes the About pop-up with Close, Escape or the backdrop, returning focus', async () => {
     const user = userEvent.setup();
     renderStartScreen();
     const about = screen.getByRole('button', { name: 'About the system' });
-    const settings = screen.getByRole('button', { name: 'Settings' });
 
     await user.click(about);
-    await user.click(settings);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(about).toHaveFocus();
 
-    expect(about).toHaveAttribute('aria-expanded', 'false');
-    expect(settings).toHaveAttribute('aria-expanded', 'true');
-    expect(settings).toHaveAttribute('aria-controls', 'pr-settings');
+    await user.click(about);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await user.click(about);
+    const wrap = document.querySelector('.pr-modal-wrap') as HTMLElement;
+    await user.click(wrap);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps the About pop-up to information only', async () => {
+    const user = userEvent.setup();
+    renderStartScreen();
+
+    await user.click(screen.getByRole('button', { name: 'About the system' }));
+    const dialog = screen.getByRole('dialog');
+
+    expect(
+      within(dialog).queryByRole('button', { name: /Report an incident/ })
+    ).toBeNull();
+    expect(
+      within(dialog).queryByRole('button', { name: 'Track your report' })
+    ).toBeNull();
+  });
+
+  it('opens Settings as a pop-up and closes it with Close, Escape or the backdrop', async () => {
+    const user = userEvent.setup();
+    renderStartScreen();
+    const settings = screen.getByRole('button', { name: 'Settings' });
+
+    await user.click(settings);
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
 
-    await user.click(settings);
-    expect(settings).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('heading', { level: 1, name: /Report an incident/ }))
-      .toBeInTheDocument();
-  });
-
-  it('closes on Escape and returns focus to the chip that opened the dropdown', async () => {
-    const user = userEvent.setup();
-    renderStartScreen();
-    const settings = screen.getByRole('button', { name: 'Settings' });
-
-    settings.focus();
-    await user.keyboard('{Enter}');
-    expect(settings).toHaveAttribute('aria-expanded', 'true');
-    await user.keyboard('{Escape}');
-
-    expect(settings).toHaveAttribute('aria-expanded', 'false');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(settings).toHaveFocus();
 
-    const about = screen.getByRole('button', { name: 'About the system' });
-    about.focus();
-    await user.keyboard(' ');
-    expect(about).toHaveAttribute('aria-expanded', 'true');
+    await user.click(settings);
     await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(settings).toHaveFocus();
 
-    expect(about).toHaveAttribute('aria-expanded', 'false');
-    expect(about).toHaveFocus();
+    await user.click(settings);
+    await user.click(document.querySelector('.pr-modal-wrap') as HTMLElement);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('keeps Settings focused on appearance, text size and forgetting the last ticket', async () => {

@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './ReportForm.css';
 import './parts/parts.css';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { ArrowLeft, ClipboardList, FileText, MapPin } from 'lucide-react';
 import type { Department } from '../../data/departments';
 import {
   LOAD_ERROR_MESSAGE,
@@ -15,12 +9,6 @@ import {
   useDepartmentSubcategories,
   useIncidentTitleOptions,
 } from '../../hooks/useCatalogue';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
-import {
-  PART_ONE_FIELDS,
-  PART_TWO_FIELDS,
-  type ReportPart,
-} from '../../pages/PublicReport/constants';
 import {
   EMPTY_REPORT_DRAFT,
   type ReportDraft,
@@ -49,19 +37,24 @@ import {
   ReviewModal,
   type ReviewRow,
 } from '../../pages/PublicReport/components/modals/ReviewModal';
-import { PartTwoFields } from './parts/PartTwoFields';
+import { PlaceFields, StoryFields } from './parts/PartTwoFields';
+import { FormStepper, type StepInfo } from './parts/FormStepper';
+import { StepNav } from './parts/StepNav';
 import { CategoryMenu } from './parts/CategoryMenu';
 import { SelectField } from './parts/SelectField';
 import { FieldError, invalidProps } from './parts/fieldState';
-import { ProgressBar } from './parts/ProgressBar';
-import { moveDelay } from './partMove';
-import { progressFor, type ProgressField } from './progress';
 import { UNGROUPED_SUBCATEGORIES } from './subcategoryGroups';
 import {
   OTHER_INCIDENT_TITLE,
   OTHER_INCIDENT_TITLE_LABEL,
 } from './incidentTitles';
-import { collectErrors, shortFieldMessage } from './validation';
+import {
+  collectStepErrors,
+  firstErrorInStep,
+  firstIncompleteStep,
+  shortFieldMessage,
+  type FormStep,
+} from './validation';
 
 export interface ReportFormPublicProps {
   /** Which platform is asking. */
@@ -86,7 +79,7 @@ function withGpsReading(location: string, latitude: number, longitude: number) {
 }
 
 /** Focuses the field the person still has to answer. */
-function focusField(field: ReportField) {
+function focusField(field: string) {
   const input = document.getElementById(`pr-f-${field}`);
   if (field === 'title' && input instanceof HTMLSelectElement && input.disabled) {
     document.getElementById('pr-f-subcategory')?.focus();
@@ -95,9 +88,22 @@ function focusField(field: ReportField) {
   input?.focus();
 }
 
+const STEPS: readonly StepInfo[] = [
+  { label: 'What happened', icon: ClipboardList },
+  { label: 'Where', icon: MapPin },
+  { label: 'Details', icon: FileText },
+];
+
+/** The field that takes the caret when a step opens. */
+const FIRST_FIELD: Record<FormStep, string> = {
+  1: 'subcategory',
+  2: 'campus',
+  3: 'description',
+};
+
 /**
- * The report itself, in two parts. Part 1 asks for the title, the kind of
- * problem and the campus; part 2 asks where it happened and what happened.
+ * The report itself, in three steps: what happened, where it happened, then
+ * the story and any attachments. Sending asks how the person wants to report.
  */
 export function ReportFormPublic({
   department,
@@ -105,7 +111,6 @@ export function ReportFormPublic({
   onDone,
   onTrack,
 }: ReportFormPublicProps) {
-  const calmMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [draft, setDraft] = useState<ReportDraft>(EMPTY_REPORT_DRAFT);
   /** True while "Others" is chosen and the person types the title themselves. */
   const [otherTitleChosen, setOtherTitleChosen] = useState(false);
@@ -115,16 +120,9 @@ export function ReportFormPublic({
   );
   const [errors, setErrors] = useState<IncidentFormErrors>({});
   const [files, setFiles] = useState<File[]>([]);
-  const [part, setPart] = useState<ReportPart>(1);
-  /**
-   * The details the person has answered themselves. Anything already filled in
-   * when the form opened is not counted until it appears here.
-   */
-  const [confirmedFields, setConfirmedFields] = useState<
-    ReadonlySet<ProgressField>
-  >(() => new Set());
-  /** What the live region reads out when the form changes part. */
-  const [partNotice, setPartNotice] = useState('');
+  const [step, setStep] = useState<FormStep>(1);
+  /** What the live region reads out when the form changes step. */
+  const [stepNotice, setStepNotice] = useState('');
   const [choiceOpen, setChoiceOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   /** Which pop-up opened the review, so "Cancel" can go back to it. */
@@ -137,14 +135,8 @@ export function ReportFormPublic({
   const [sendError, setSendError] = useState<string | null>(null);
   /** Set once the backend has the report, and the pop-up can show the refs. */
   const [receipt, setReceipt] = useState<PublicReportReceipt | null>(null);
-  /** A field that should take the caret once the part it lives in is rendered. */
-  const focusAfterRender = useRef<ReportField | null>(null);
-  /** True once the form has walked to part 2 by itself; it only does it once. */
-  const movedByItself = useRef(false);
-  /** The answers as they stand, read from inside the move timer. */
-  const latestDraft = useRef(draft);
-  /** The pending move to part 2, so a new answer can restart the wait. */
-  const moveTimer = useRef<number | null>(null);
+  /** A field that should take the caret once the step it lives in is rendered. */
+  const focusAfterRender = useRef<string | null>(null);
   /** Set by "Edit", so the caret goes back to the form once the review is gone. */
   const backToFormAfterReview = useRef(false);
 
@@ -155,16 +147,6 @@ export function ReportFormPublic({
   });
   const campuses = useCampuses({ allowFallback: false });
   const { state: locationState, request: requestLocation } = useGeolocation();
-
-  // An answer already there when the form opened (a campus the page handed
-  // over, say) is not counted until the person touches it or the rest of its
-  // part is in, so the bar starts at 0%. A detail only counts once it is valid,
-  // by the same rules the form checks before it moves on.
-  const { filled, total } = useMemo(
-    () => progressFor(draft, 'incident', confirmedFields),
-    [draft, confirmedFields]
-  );
-  const allFilled = filled === total;
 
   // Public incident titles and identifiers come only from the backend.
   const incidentTitles = useIncidentTitleOptions(draft.subcategory, {
@@ -209,17 +191,6 @@ export function ReportFormPublic({
     { label: 'Description', value: draft.description.trim() },
   ];
 
-  /** The part 1 answers, read back on part 2 the way the staff form does. */
-  const partOneRecap = [
-    draft.title.trim(),
-    chosenSubcategory?.name ?? '',
-    label(campuses.options, draft.campus),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-  const partOneReady = Object.keys(collectErrors(1, draft)).length === 0;
-
   const clearError = (field: ReportField) =>
     setErrors((current) => {
       if (!current[field]) return current;
@@ -243,65 +214,15 @@ export function ReportFormPublic({
     );
   };
 
-  useEffect(() => {
-    latestDraft.current = draft;
-  }, [draft]);
-
   // A team the page hands over today wins over a pick made earlier.
   useEffect(() => {
     setPickedDepartment(null);
   }, [department.id]);
 
-  // Changing part drops a move the timer was still waiting to make.
-  useEffect(() => {
-    if (moveTimer.current === null) return;
-    window.clearTimeout(moveTimer.current);
-    moveTimer.current = null;
-  }, [part]);
-
-  useEffect(
-    () => () => {
-      if (moveTimer.current !== null) window.clearTimeout(moveTimer.current);
-    },
-    []
-  );
-
-  /**
-   * Every answer restarts the wait, so part 1 only walks on to part 2 once the
-   * person has stopped answering, and only the first time. A choice from a
-   * dropdown is complete at once; typing has to pause first. The arrows work
-   * straight away.
-   */
-  const scheduleMove = useCallback(
-    (answered: 'dropdown' | 'typing') => {
-      if (movedByItself.current) return;
-      if (moveTimer.current !== null) window.clearTimeout(moveTimer.current);
-      moveTimer.current = window.setTimeout(() => {
-        moveTimer.current = null;
-        if (Object.keys(collectErrors(1, latestDraft.current)).length > 0) return;
-        movedByItself.current = true;
-        setPart(2);
-        setPartNotice('Part 2 of 2');
-      }, moveDelay(answered));
-    },
-    []
-  );
-
-  /** Marks a detail as answered by the person, so the bar can count it. */
-  const confirmField = (field: ProgressField) =>
-    setConfirmedFields((current) =>
-      current.has(field) ? current : new Set(current).add(field)
-    );
-
-  const chooseOption = useCallback(
-    (field: 'campus', value: string) => {
-      setDraft((current) => ({ ...current, campus: value }));
-      confirmField(field);
-      clearError(field);
-      scheduleMove('dropdown');
-    },
-    [scheduleMove]
-  );
+  const chooseCampus = useCallback((value: string) => {
+    setDraft((current) => ({ ...current, campus: value }));
+    clearError('campus');
+  }, []);
 
   const chooseIncidentSubcategory = useCallback(
     (subcategoryId: string) => {
@@ -312,18 +233,10 @@ export function ReportFormPublic({
         title: subcategoryId === current.subcategory ? current.title : '',
         subcategory: subcategoryId,
       }));
-      setConfirmedFields((current) => {
-        if (!current.has('title')) return current;
-        const next = new Set(current);
-        next.delete('title');
-        return next;
-      });
-      confirmField('subcategory');
       clearError('subcategory');
       clearError('title');
-      scheduleMove('dropdown');
     },
-    [scheduleMove]
+    []
   );
 
   const chooseIncidentTitle = useCallback(
@@ -331,33 +244,23 @@ export function ReportFormPublic({
       if (value === OTHER_INCIDENT_TITLE) {
         setOtherTitleChosen(true);
         setDraft((current) => ({ ...current, title: '' }));
-        setConfirmedFields((current) => {
-          if (!current.has('title')) return current;
-          const next = new Set(current);
-          next.delete('title');
-          return next;
-        });
         clearError('title');
         return;
       }
       setOtherTitleChosen(false);
       setDraft((current) => ({ ...current, title: value }));
-      confirmField('title');
       clearError('title');
-      scheduleMove('dropdown');
     },
-    [scheduleMove]
+    []
   );
 
   /** The title typed under "Others"; it is the title the form sends. */
   const updateOtherIncidentTitle = useCallback(
     (value: string) => {
       setDraft((current) => ({ ...current, title: value }));
-      if (value.trim()) confirmField('title');
       clearError('title');
-      scheduleMove('typing');
     },
-    [scheduleMove]
+    []
   );
 
   /**
@@ -372,13 +275,6 @@ export function ReportFormPublic({
       title: '',
       subcategory: '',
     }));
-    setConfirmedFields((current) => {
-      if (!current.has('subcategory') && !current.has('title')) return current;
-      const next = new Set(current);
-      next.delete('subcategory');
-      next.delete('title');
-      return next;
-    });
     clearError('subcategory');
     clearError('title');
     // A team that does not take anonymous reports cannot be left on that mode.
@@ -389,13 +285,11 @@ export function ReportFormPublic({
 
   const updateLocation = useCallback((value: string) => {
     setDraft((current) => ({ ...current, location: value }));
-    confirmField('location');
     clearError('location');
   }, []);
 
   const updateDescription = useCallback((value: string) => {
     setDraft((current) => ({ ...current, description: value }));
-    confirmField('description');
     syncFieldError('description', value);
   }, []);
 
@@ -421,14 +315,13 @@ export function ReportFormPublic({
     input?.setSelectionRange(input.value.length, input.value.length);
   }, [locationState]);
 
-  // Land the caret in the first field of the part on screen so keyboard users
-  // can start immediately; a validation error from the other part wins.
+  // Land the caret in the first field of the step on screen so keyboard users
+  // can start immediately; a validation error from another step wins.
   useEffect(() => {
-    const target =
-      focusAfterRender.current ?? (part === 1 ? 'subcategory' : 'location');
+    const target = focusAfterRender.current ?? FIRST_FIELD[step];
     focusAfterRender.current = null;
     document.getElementById(`pr-f-${target}`)?.focus();
-  }, [part]);
+  }, [step]);
 
   // "Edit" closes every pop-up at once; the caret then goes back to the button
   // that started the walk, once the dialog has handed focus back to the page.
@@ -438,56 +331,51 @@ export function ReportFormPublic({
     document.getElementById('pr-submit')?.focus();
   }, [reviewOpen]);
 
-  /** Switches parts and reads the new one out. */
-  const goToPart = (next: ReportPart) => {
-    focusAfterRender.current = null;
-    setPart(next);
-    setPartNotice(next === 2 ? 'Part 2 of 2' : 'Part 1 of 2');
+  /** Switches step and reads the new one out. */
+  const goToStep = (next: FormStep) => {
+    setStep(next);
+    setStepNotice(`Step ${next} of ${STEPS.length}: ${STEPS[next - 1].label}`);
   };
 
-  /** The "›" arrow: never leaves part 1 while something is still missing. */
-  const handleNextPart = () => {
-    if (part === 2) return;
-    const found = collectErrors(1, draft);
+  /** "Next": never leaves a step while something on it is still missing. */
+  const handleNext = () => {
+    if (step === 3) return;
+    const found = collectStepErrors(step, draft);
     setErrors(found);
-    const first = PART_ONE_FIELDS.find((field) => found[field]);
+    const first = firstErrorInStep(found, step);
     if (first) {
       focusField(first);
       return;
     }
-    goToPart(2);
+    goToStep((step + 1) as FormStep);
   };
 
   const handleSubmit = () => {
-    if (part === 1) {
-      const found = collectErrors(1, draft);
-      setErrors(found);
-      const first = PART_ONE_FIELDS.find((field) => found[field]);
-      if (first) {
-        focusField(first);
-        return;
-      }
-      goToPart(2);
+    if (step < 3) {
+      handleNext();
       return;
     }
 
-    // Editing part 1 can empty it again, so sending checks both parts.
-    const partOne = collectErrors(1, draft);
-    const found: IncidentFormErrors = { ...partOne, ...collectErrors(2, draft) };
+    // Going back can empty an earlier step, so sending checks all three.
+    const early = firstIncompleteStep(draft);
+    const found: IncidentFormErrors = {
+      ...collectStepErrors(1, draft),
+      ...collectStepErrors(2, draft),
+      ...collectStepErrors(3, draft),
+    };
     setErrors(found);
 
-    const earlier = PART_ONE_FIELDS.find((field) => partOne[field]);
-    if (earlier) {
-      goToPart(1);
+    if (early !== null) {
+      if (early !== step) {
+        focusAfterRender.current = firstErrorInStep(found, early) ?? null;
+        goToStep(early);
+      } else {
+        const first = firstErrorInStep(found, early);
+        if (first) focusField(first);
+      }
       return;
     }
-
-    const first = PART_TWO_FIELDS.find((field) => found[field]);
-    if (first) {
-      focusField(first);
-      return;
-    }
-    // Both parts hold an answer: ask the person how they would like to report.
+    // Every step holds an answer: ask the person how they would like to report.
     setSendError(null);
     setChoiceOpen(true);
   };
@@ -636,20 +524,14 @@ export function ReportFormPublic({
     setPickedDepartment(null);
     setErrors({});
     setFiles([]);
-    setPart(1);
-    setPartNotice('');
+    setStep(1);
+    setStepNotice('');
     setChoiceOpen(false);
     setReviewOpen(false);
     setContactOpen(false);
     setContact(EMPTY_CONTACT);
     setContactErrors({});
     setSendError(null);
-    setConfirmedFields(new Set());
-    movedByItself.current = false;
-    if (moveTimer.current !== null) {
-      window.clearTimeout(moveTimer.current);
-      moveTimer.current = null;
-    }
     (onDone ?? onBack)();
   };
 
@@ -703,43 +585,22 @@ export function ReportFormPublic({
           </div>
         </div>
 
-        {allFilled ? (
-          <div className="pr-pbar pr-pbar-done">
-            <p
-              className={
-                calmMotion ? 'staff-complete is-still' : 'staff-complete'
-              }
-              role="status"
-              data-testid="completed-pill"
-            >
-              <Check size={16} aria-hidden="true" />
-              Completed
-            </p>
-          </div>
-        ) : (
-          <ProgressBar part={part} filled={filled} total={total} />
-        )}
+        <FormStepper steps={STEPS} current={step} onSelect={goToStep} />
 
-        {/* Read out when the form walks to the other part on its own. */}
+        {/* Read out when the form changes step. */}
         <p
           className="sr-only"
           aria-live="polite"
-          data-testid="part-announcement"
+          data-testid="step-announcement"
         >
-          {partNotice}
+          {stepNotice}
         </p>
 
-        {part === 2 && partOneRecap && (
-          <p className="part-one-summary" data-testid="part-one-summary">
-            <strong>Part 1:</strong> {partOneRecap}
-          </p>
-        )}
-
         <div className="pr-panel-body">
-          {part === 1 ? (
-            <>
-              <div className="pr-grid2">
-                <div className="pr-field">
+          <div className="pr-grid2 pr-step" key={step}>
+            {step === 1 && (
+              <>
+                <div className="pr-field pr-full">
                   <label htmlFor="pr-f-subcategory">Subcategory</label>
                   <SelectField
                     id="pr-f-subcategory"
@@ -782,49 +643,6 @@ export function ReportFormPublic({
                       </p>
                     )}
                   <FieldError errors={errors} field="subcategory" />
-                </div>
-
-                <div className="pr-field">
-                  <label htmlFor="pr-f-campus">Campus</label>
-                  <SelectField
-                    id="pr-f-campus"
-                    value={draft.campus}
-                    onChange={(event) =>
-                      chooseOption('campus', event.target.value)
-                    }
-                    {...invalidProps({ errors, field: 'campus' })}
-                  >
-                    <option value="">
-                      {campuses.isLoading
-                        ? 'Loading campuses…'
-                        : 'Select a campus'}
-                    </option>
-                    {campuses.options.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </SelectField>
-                  {campuses.isError && (
-                    <div className="form-load-error" role="alert">
-                      <p>{LOAD_ERROR_MESSAGE}</p>
-                      <button
-                        type="button"
-                        className="pr-back"
-                        onClick={() => campuses.refetch()}
-                      >
-                        Try again
-                      </button>
-                    </div>
-                  )}
-                  {!campuses.isLoading &&
-                    !campuses.isError &&
-                    campuses.options.length === 0 && (
-                      <p className="error-message" role="status">
-                        No campuses are available right now.
-                      </p>
-                    )}
-                  <FieldError errors={errors} field="campus" />
                 </div>
 
                 <div className="pr-field pr-full">
@@ -893,58 +711,86 @@ export function ReportFormPublic({
                   )}
                   <FieldError errors={errors} field="title" />
                 </div>
-              </div>
-            </>
-          ) : (
-            <PartTwoFields
-              draft={draft}
-              errors={errors}
-              files={files}
-              locationState={locationState}
-              onRequestLocation={requestLocation}
-              onLocation={updateLocation}
-              onDescription={updateDescription}
-              onFiles={setFiles}
-            />
-          )}
+              </>
+            )}
 
-          {/* One step either way, in the bottom-right corner of the panel. */}
-          <div className="part-arrows">
-            <button
-              type="button"
-              className="part-arrow"
-              onClick={() => goToPart(1)}
-              disabled={part === 1}
-              aria-label="Previous part"
-              title="Previous part"
-            >
-              <ChevronLeft size={20} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="part-arrow"
-              onClick={handleNextPart}
-              disabled={part === 2}
-              aria-disabled={part === 1 && !partOneReady ? true : undefined}
-              aria-label="Next part"
-              title="Next part"
-            >
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
+            {step === 2 && (
+              <>
+                <div className="pr-field pr-full">
+                  <label htmlFor="pr-f-campus">Campus</label>
+                  <SelectField
+                    id="pr-f-campus"
+                    value={draft.campus}
+                    onChange={(event) =>
+                      chooseCampus(event.target.value)
+                    }
+                    {...invalidProps({ errors, field: 'campus' })}
+                  >
+                    <option value="">
+                      {campuses.isLoading
+                        ? 'Loading campuses…'
+                        : 'Select a campus'}
+                    </option>
+                    {campuses.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </SelectField>
+                  {campuses.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="pr-back"
+                        onClick={() => campuses.refetch()}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {!campuses.isLoading &&
+                    !campuses.isError &&
+                    campuses.options.length === 0 && (
+                      <p className="error-message" role="status">
+                        No campuses are available right now.
+                      </p>
+                    )}
+                  <FieldError errors={errors} field="campus" />
+                </div>
+
+                <PlaceFields
+                  draft={draft}
+                  errors={errors}
+                  locationState={locationState}
+                  onRequestLocation={requestLocation}
+                  onLocation={updateLocation}
+                />
+              </>
+            )}
+
+            {step === 3 && (
+              <StoryFields
+                draft={draft}
+                errors={errors}
+                files={files}
+                onDescription={updateDescription}
+                onFiles={setFiles}
+              />
+            )}
           </div>
         </div>
 
-        {/* The arrows lead the way through the parts, so only part 2 sends. */}
-        {part === 2 && (
-          <div className="pr-panel-foot">
-            <button type="submit" className="pr-btn pr-btn-navy" id="pr-submit">
-              Submit
-              <span className="pr-arrow">
-                <ArrowRight className="pr-ico" aria-hidden="true" />
-              </span>
-            </button>
-          </div>
-        )}
+        <div className="pr-panel-foot">
+          <StepNav
+            step={step}
+            last={3}
+            onBack={() => goToStep((step - 1) as FormStep)}
+            onNext={handleNext}
+            submitLabel="Submit"
+            submitId="pr-submit"
+          />
+        </div>
       </form>
 
       {choiceOpen && (

@@ -105,7 +105,7 @@ describe('Public report page without a sidebar', () => {
     expect(document.querySelector('.pr-cta-settings')).toBeNull();
   });
 
-  it('opens Settings in place without leaving the start screen', async () => {
+  it('opens Settings as a pop-up over the start screen', async () => {
     const user = userEvent.setup();
     renderPublicReport();
 
@@ -114,7 +114,7 @@ describe('Public report page without a sidebar', () => {
 
     expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
-    expect(settings).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: /Report an incident\./ })
     ).toBeInTheDocument();
@@ -270,10 +270,7 @@ describe('Public report form screen', () => {
       )
     ).toBeInTheDocument();
     expect(within(stage).getByText('Category')).toBeInTheDocument();
-    expect(within(stage).getByRole('progressbar')).toHaveAttribute(
-      'aria-valuenow',
-      '0'
-    );
+    expect(within(stage).getByText('Step 1 of 3')).toBeInTheDocument();
     expect(within(stage).getByLabelText('Incident Title')).toBeInTheDocument();
   });
 
@@ -303,7 +300,7 @@ describe('Public report form screen', () => {
     ).toBeInTheDocument();
   });
 
-  it('moves the form on to part 2 inside the stage', async () => {
+  it('moves the form on to step 2 inside the stage', async () => {
     const user = userEvent.setup();
     const { container } = renderWithCatalogue();
     const stage = container.querySelector('.pr-stage') as HTMLElement;
@@ -321,18 +318,11 @@ describe('Public report form screen', () => {
       within(stage).getByLabelText('Incident Title'),
       'Smartboard, projector, or teacher PC offline during scheduled classes'
     );
-    await user.selectOptions(
-      within(stage).getByLabelText('Campus'),
-      '1'
-    );
-    await user.click(
-      within(stage).getByRole('button', { name: 'Next part' })
-    );
+    await user.click(within(stage).getByRole('button', { name: 'Next' }));
 
+    expect(within(stage).getByText('Step 2 of 3')).toBeInTheDocument();
+    expect(within(stage).getByLabelText('Campus')).toBeInTheDocument();
     expect(within(stage).getByLabelText('Location')).toBeInTheDocument();
-    expect(within(stage).getByTestId('part-one-summary')).toHaveTextContent(
-      'Part 1: Smartboard, projector, or teacher PC offline during scheduled classes'
-    );
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
