@@ -1573,68 +1573,6 @@
   flex: 0 0 auto;
 }
 
-/* The tracking form once the backend checks details: the ticket number and one
-   proof, stacked, with a single button. */
-.pr-trackform {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 520px;
-}
-
-.pr-trackform .pr-field {
-  width: 100%;
-}
-
-.pr-trackform .pr-choice {
-  margin: 0;
-}
-
-.pr-trackform > .pr-btn {
-  align-self: flex-start;
-  margin-top: 2px;
-}
-
-.pr-who {
-  display: grid;
-  grid-template-columns: auto minmax(0, max-content) auto auto;
-  justify-content: start;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  color: var(--ink-2);
-  font-size: 13px;
-}
-
-.pr-who .pr-ico {
-  width: 16px;
-  height: 16px;
-  color: var(--ink-3);
-}
-
-.pr-who .pr-linkbtn {
-  justify-self: start;
-}
-
-@media (max-width: 540px) {
-  .pr-who {
-    grid-template-columns: auto minmax(0, max-content);
-    align-items: start;
-  }
-
-  .pr-who > span[aria-hidden='true'] {
-    display: none;
-  }
-
-  .pr-who .pr-ico {
-    margin-top: 2px;
-  }
-
-  .pr-who .pr-linkbtn {
-    grid-column: 2;
-  }
-}
-
 .pr-linkbtn {
   padding: 0;
   border: 0;

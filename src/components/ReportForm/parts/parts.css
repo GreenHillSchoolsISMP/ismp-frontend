@@ -364,6 +364,20 @@ button.fs-btn-step:hover .fs-dot {
   background: linear-gradient(90deg, var(--blue-500), var(--navy-800, #0b1f5c));
 }
 
+/* The page's `.gh-brand button` reset (colour and font set to inherit) is more
+   specific than the rules above, which left the text on the dark Next and
+   Send buttons dark and hard to read. One extra class wins it back. */
+.fs-nav .fs-nav-btn {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.fs-nav .fs-nav-next,
+.fs-nav .fs-nav-next:hover:not(:disabled),
+.fs-nav .fs-nav-next:disabled {
+  color: #fff;
+}
+
 .fs-nav-next:disabled {
   cursor: not-allowed;
   opacity: 0.7;

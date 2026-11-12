@@ -6,10 +6,9 @@ import { DEPARTMENTS_SNAPSHOT } from '../../data/departmentsSnapshot';
 import { prefetchPublicCatalogue, queryKeys } from '../../hooks/useCatalogue';
 import { CREST_IMAGE } from './publicAssets';
 import type { PublicScreen } from './constants';
-import { usePublicIdentityCheck } from './hooks/usePublicIdentityCheck';
 import { useTrackSession } from './hooks/useTrackSession';
 import { usePublicSettings } from './settings';
-import { looksLikeTicket, normaliseTicket, type TrackIdentity } from './tracking';
+import { looksLikeTicket, normaliseTicket } from './tracking';
 import { DecorativeCurves } from './components/DecorativeCurves';
 import { CornerPhoto, StartScreen } from './components/StartScreen';
 import { CategoriesScreen } from './components/CategoriesScreen';
@@ -36,29 +35,18 @@ export default function PublicReport() {
   const [department, setDepartment] = useState<Department | null>(null);
   /** The ticket a sent report leaves behind, searched as soon as the panel opens. */
   const [ticketToTrack, setTicketToTrack] = useState<string | null>(null);
-  /** Whether the backend can check the answers from "Confirm it's you". */
-  const identityCheck = usePublicIdentityCheck();
   const track = useTrackSession();
   const { settings, change: changeSettings } = usePublicSettings();
 
   /**
    * Opens the tracker on its single search form. A ticket that comes with it
    * (from the report just sent, the start screen or a link) is already in the
-   * form, and is searched at once when nothing more is needed to look it up.
+   * form and is searched at once.
    */
-  const goToTrack = useCallback(
-    (identity: TrackIdentity | null, ticketNumber: string | null) => {
-      if (identity) track.confirm(identity);
-      setTicketToTrack(ticketNumber);
-      setScreen('track');
-    },
-    [track]
-  );
-
-  const openTrack = useCallback(
-    (ticketNumber?: string) => goToTrack(null, ticketNumber ?? null),
-    [goToTrack]
-  );
+  const openTrack = useCallback((ticketNumber?: string) => {
+    setTicketToTrack(ticketNumber ?? null);
+    setScreen('track');
+  }, []);
 
   // Warm the team list while the start screen is showing, so the next screen
   // does not make the visitor wait for it.
@@ -67,7 +55,7 @@ export default function PublicReport() {
   }, []);
 
   // A tracking link (`/report?ticket=INC-…`) opens the tracker with that ticket
-  // already in the form, so the person only has to add what proves it is theirs.
+  // already in the form and searched.
   useEffect(() => {
     const linked = new URLSearchParams(window.location.search).get('ticket');
     if (linked && looksLikeTicket(linked)) openTrack(normaliseTicket(linked));
@@ -119,26 +107,19 @@ export default function PublicReport() {
                 setDepartment(null);
                 setScreen('start');
               }}
-              onTrack={(identity, ticketNumber) => {
+              onTrack={(ticketNumber) => {
                 setDepartment(null);
-                goToTrack(identity, ticketNumber);
+                openTrack(ticketNumber);
               }}
             />
           ) : null}
 
           {screen === 'track' ? (
             <TrackScreen
-              identity={track.identity}
-              connected={identityCheck}
               lockedUntil={track.lockedUntil}
               initialTicket={ticketToTrack ?? undefined}
               attemptsLeft={track.attemptsLeft}
-              onVerified={track.confirm}
               onHome={() => setScreen('start')}
-              onStartAgain={() => {
-                track.clear();
-                setTicketToTrack(null);
-              }}
               onAttemptFailed={track.recordFailure}
               onAttemptLocked={track.lock}
               onAttemptMatched={track.recordSuccess}

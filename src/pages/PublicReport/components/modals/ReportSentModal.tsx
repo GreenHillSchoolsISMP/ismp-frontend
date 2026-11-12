@@ -17,8 +17,7 @@ interface ReportSentModalProps {
 
 /**
  * The last thing a person sees: their report is safely with the team, plus
- * whatever is needed to follow it up. A tracking code is shown only when the
- * backend mints one; until then the ticket number is the handle.
+ * the ticket number that follows it up.
  */
 export function ReportSentModal({
   receipt,
@@ -42,34 +41,21 @@ export function ReportSentModal({
   };
 
   const team = receipt.departmentName ?? departmentName;
-  const trackingCode = receipt.trackingCode;
 
   const address = email?.trim();
   const mailto = address
     ? `mailto:${encodeURIComponent(address).replace(/%40/g, '@')}?subject=${encodeURIComponent(
         `Your GreenHill report ${receipt.ticketNumber}`
       )}&body=${encodeURIComponent(
-        `Ticket number: ${receipt.ticketNumber}` +
-          (trackingCode ? `
-Tracking code: ${trackingCode}` : '') +
-          `
+        `Ticket number: ${receipt.ticketNumber}
 
 Keep this to follow your report.`
       )}`
     : null;
 
-  let note: string;
-  if (receipt.anonymous && trackingCode) {
-    note =
-      'Keep both the ticket number and the tracking code safe. You need both to track your report.';
-  } else if (trackingCode) {
-    note = 'Keep this code safe. It’s the only way to track your report.';
-  } else if (receipt.anonymous) {
-    note =
-      'Keep this ticket number safe. It’s the only way to track your report.';
-  } else {
-    note = 'Keep this ticket number to track your report.';
-  }
+  const note = receipt.anonymous
+    ? 'Keep this ticket number safe. It’s the only way to track your report.'
+    : 'Keep this ticket number to track your report.';
 
   return (
     <Modal labelledBy="pr-m-t" describedBy="pr-m-d" autoFocusSelector=".pr-copy">
@@ -96,33 +82,6 @@ Keep this to follow your report.`
           Copy
         </button>
       </div>
-
-      {receipt.anonymous && !trackingCode ? (
-        <div className="pr-refbox">
-          <span>
-            <span className="pr-refbox-label">Tracking code</span>
-            <b>Not issued yet</b>
-          </span>
-        </div>
-      ) : null}
-
-      {trackingCode ? (
-        <div className="pr-refbox">
-          <span>
-            <span className="pr-refbox-label">Tracking code</span>
-            <b>{trackingCode}</b>
-          </span>
-          <button
-            type="button"
-            className="pr-copy"
-            onClick={() => copy(trackingCode)}
-            aria-label={`Copy tracking code ${trackingCode}`}
-          >
-            <Copy className="pr-ico" aria-hidden="true" />
-            Copy
-          </button>
-        </div>
-      ) : null}
 
       <p className="pr-sent-note">{note}</p>
 
