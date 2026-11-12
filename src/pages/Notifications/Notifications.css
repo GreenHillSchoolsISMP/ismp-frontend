@@ -151,3 +151,61 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+
+/* A notification about a ticket opens it when the card is clicked: the title
+   is a real button, stretched over the whole card. */
+.notification-card {
+  position: relative;
+}
+
+.notification-card.is-openable {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.notification-card.is-openable:hover {
+  box-shadow: 0 8px 22px rgba(11, 31, 92, 0.14);
+  transform: translateY(-1px);
+}
+
+.notification-card__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification-card__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.notification-card__open:focus-visible {
+  outline: none;
+}
+
+.notification-card__open:focus-visible::after {
+  outline: 3px solid var(--gold, #f5c518);
+  outline-offset: 2px;
+}
+
+.notification-card__ticket {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue-500, #2c5be0);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Marking as read stays its own control, above the stretched button. */
+.notification-card .notification-card__mark {
+  position: relative;
+  z-index: 1;
+}
