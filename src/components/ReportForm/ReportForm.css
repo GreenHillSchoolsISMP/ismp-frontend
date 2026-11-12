@@ -821,3 +821,61 @@
     max-width: 560px;
   }
 }
+
+
+/* Review pop-up for the logged-in incident form --------------------------- */
+
+.staff-review-lead {
+  margin: 0 0 12px;
+  color: var(--ink-2, #4a5570);
+  font-size: 14px;
+}
+
+.staff-review-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+}
+
+.staff-review-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 30%) minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, #e4e9f3);
+}
+
+.staff-review-row dt {
+  color: var(--ink-3, #6b7591);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.staff-review-row dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+.staff-review-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .staff-review-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .staff-review-actions .btn {
+    flex: 1;
+  }
+}
