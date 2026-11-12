@@ -141,6 +141,16 @@ async function chooseCampus(
 const nextPartButton = () => screen.getByRole("button", { name: /^next$/i });
 /** The Back button under the fields. */
 const prevPartButton = () => screen.getByRole("button", { name: /^back$/i });
+/** An incident is read back before it is sent: confirm it from the review. */
+async function confirmReview(user: ReturnType<typeof userEvent.setup>) {
+  const review = await screen.findByRole("dialog", {
+    name: /review your report/i,
+  });
+  await user.click(
+    within(review).getByRole("button", { name: /submit incident/i })
+  );
+}
+
 const submitButton = (label = /submit (incident|request)/i) =>
   screen.getByRole("button", { name: label });
 
@@ -503,6 +513,7 @@ describe("Incident Report Form", () => {
       );
 
       await user.click(submitButton());
+      await confirmReview(user);
 
       await waitFor(() => {
         expect(handleSubmit).toHaveBeenCalledTimes(1);
@@ -541,6 +552,7 @@ describe("Incident Report Form", () => {
       await user.type(descriptionInput(), "The lights flicker every lesson");
 
       await user.click(submitButton());
+      await confirmReview(user);
 
       await waitFor(() => {
         expect(handleSubmit).toHaveBeenCalledTimes(1);
@@ -564,6 +576,7 @@ describe("Incident Report Form", () => {
       await user.click(
         screen.getByRole("button", { name: /submit incident/i })
       );
+      await confirmReview(user);
 
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).getByText("INC-TEST-1")).toBeInTheDocument();
@@ -599,6 +612,7 @@ describe("Incident Report Form", () => {
       await user.click(
         screen.getByRole("button", { name: /submit incident/i })
       );
+      await confirmReview(user);
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         /network down/i
@@ -662,11 +676,11 @@ describe("Incident Report Form", () => {
       await answerPartOne(user);
       await user.click(nextPartButton());
 
-      const picker = screen.getByLabelText(/photos \/ attachments/i);
+      const picker = screen.getByLabelText(/^photos$/i);
       expect(picker).toHaveAttribute("type", "file");
       expect(
         document.getElementById(picker.getAttribute("aria-describedby")!)
-      ).toHaveTextContent(/accepted files/i);
+      ).toHaveTextContent(/accepted photos/i);
     });
   });
 
@@ -696,6 +710,7 @@ describe("Incident Report Form", () => {
       );
       await answerPartTwo(user);
       await user.click(screen.getByRole("button", { name: /submit incident/i }));
+      await confirmReview(user);
 
       expect(await screen.findByText(serverMessage)).toBeInTheDocument();
       expect(
@@ -717,7 +732,7 @@ describe("Incident Report Form", () => {
       ]);
 
       expect(screen.getByRole("alert")).toHaveTextContent(
-        /"setup\.exe" is not accepted\. Accepted files: JPG, JPEG, PNG, PDF/
+        /"setup\.exe" is not accepted\. Accepted files: JPG, JPEG, PNG\./
       );
       expect(screen.getByText("small.png")).toBeInTheDocument();
       expect(screen.queryByText("setup.exe")).not.toBeInTheDocument();
@@ -754,13 +769,13 @@ describe("Incident Report Form", () => {
 
       await user.upload(
         screen.getByTestId("file-upload-input"),
-        new File([new Uint8Array(11 * 1024 * 1024)], "large.pdf", {
-          type: "application/pdf",
+        new File([new Uint8Array(11 * 1024 * 1024)], "large.png", {
+          type: "image/png",
         })
       );
 
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-      expect(screen.getByText("large.pdf")).toBeInTheDocument();
+      expect(screen.getByText("large.png")).toBeInTheDocument();
     });
 
     it("lists every uploaded file with a remove button", async () => {
@@ -772,16 +787,16 @@ describe("Incident Report Form", () => {
 
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["photo"], "photo.png", { type: "image/png" }),
-        new File(["receipt"], "receipt.pdf", { type: "application/pdf" }),
+        new File(["receipt"], "receipt.jpg", { type: "image/jpeg" }),
       ]);
 
       expect(screen.getByText("photo.png")).toBeInTheDocument();
-      expect(screen.getByText("receipt.pdf")).toBeInTheDocument();
+      expect(screen.getByText("receipt.jpg")).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /remove photo\.png/i })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: /remove receipt\.pdf/i })
+        screen.getByRole("button", { name: /remove receipt\.jpg/i })
       ).toBeInTheDocument();
     });
 
@@ -794,7 +809,7 @@ describe("Incident Report Form", () => {
 
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["photo"], "photo.png", { type: "image/png" }),
-        new File(["receipt"], "receipt.pdf", { type: "application/pdf" }),
+        new File(["receipt"], "receipt.jpg", { type: "image/jpeg" }),
       ]);
 
       await user.click(
@@ -802,7 +817,7 @@ describe("Incident Report Form", () => {
       );
 
       expect(screen.queryByText("photo.png")).not.toBeInTheDocument();
-      expect(screen.getByText("receipt.pdf")).toBeInTheDocument();
+      expect(screen.getByText("receipt.jpg")).toBeInTheDocument();
     });
 
     it("hides the file list once the last attachment is removed", async () => {
@@ -820,7 +835,7 @@ describe("Incident Report Form", () => {
       expect(screen.getByTestId("file-upload-list")).toBeInTheDocument();
       // A success message confirms the evidence is attached.
       expect(screen.getByRole("status")).toHaveTextContent(
-        "1 file attached successfully"
+        "1 photo attached successfully"
       );
 
       await user.click(
@@ -863,15 +878,16 @@ describe("Incident Report Form", () => {
 
       await user.upload(screen.getByTestId("file-upload-input"), [
         new File(["photo"], "keep.png", { type: "image/png" }),
-        new File(["receipt"], "drop.pdf", { type: "application/pdf" }),
+        new File(["receipt"], "drop.jpg", { type: "image/jpeg" }),
       ]);
 
-      await user.click(screen.getByRole("button", { name: /remove drop\.pdf/i }));
+      await user.click(screen.getByRole("button", { name: /remove drop\.jpg/i }));
 
       await answerPartTwo(user);
       await user.click(
         screen.getByRole("button", { name: /submit incident/i })
       );
+      await confirmReview(user);
 
       await waitFor(() => {
         expect(handleSubmit).toHaveBeenCalledTimes(1);
@@ -880,6 +896,106 @@ describe("Incident Report Form", () => {
       const submitted = handleSubmit.mock.calls[0][0];
       expect(submitted.attachments).toHaveLength(1);
       expect(submitted.attachments[0].name).toBe("keep.png");
+    });
+  });
+
+  // Review before sending
+  describe("Review before sending", () => {
+    it("reads the answers back and sends nothing until it is confirmed", async () => {
+      const user = userEvent.setup();
+      const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("INC-TEST-1");
+      renderForm({ onSubmit: handleSubmit });
+      await fillRequiredFields(user);
+
+      await user.click(submitButton());
+
+      const review = await screen.findByRole("dialog", {
+        name: /review your report/i,
+      });
+      expect(within(review).getByText("Room 12")).toBeInTheDocument();
+      expect(within(review).getByText("Incident title")).toBeInTheDocument();
+      expect(within(review).getByText("Photos")).toBeInTheDocument();
+      expect(within(review).getByText("None")).toBeInTheDocument();
+      expect(handleSubmit).not.toHaveBeenCalled();
+    });
+
+    it("goes back to the form with Edit, keeping every answer", async () => {
+      const user = userEvent.setup();
+      const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("INC-TEST-1");
+      renderForm({ onSubmit: handleSubmit });
+      await fillRequiredFields(user);
+      await user.click(submitButton());
+
+      const review = await screen.findByRole("dialog", {
+        name: /review your report/i,
+      });
+      await user.click(within(review).getByRole("button", { name: /edit/i }));
+
+      expect(
+        screen.queryByRole("dialog", { name: /review your report/i })
+      ).not.toBeInTheDocument();
+      expect((descriptionInput() as HTMLTextAreaElement).value).not.toBe("");
+      expect(handleSubmit).not.toHaveBeenCalled();
+    });
+
+    it("shows each photo as a thumbnail that opens full size with an X to come back", async () => {
+      Object.assign(URL, {
+        createObjectURL: vi.fn(() => "blob:staff-1"),
+        revokeObjectURL: vi.fn(),
+      });
+      const user = userEvent.setup();
+      renderForm();
+      await answerPartOne(user);
+      await user.click(nextPartButton());
+      await user.upload(
+        screen.getByTestId("file-upload-input"),
+        new File(["photo"], "leak.png", { type: "image/png" })
+      );
+      await answerPartTwo(user);
+      await user.click(submitButton());
+
+      const review = await screen.findByRole("dialog", {
+        name: /review your report/i,
+      });
+      await user.click(
+        within(review).getByRole("button", { name: "View photo leak.png" })
+      );
+
+      const viewer = screen.getByRole("dialog", { name: "Photo: leak.png" });
+      expect(within(viewer).getByRole("img", { name: "leak.png" })).toHaveAttribute(
+        "src",
+        "blob:staff-1"
+      );
+
+      await user.click(within(viewer).getByRole("button", { name: "Close photo" }));
+
+      expect(
+        screen.queryByRole("dialog", { name: "Photo: leak.png" })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("dialog", { name: /review your report/i })
+      ).toBeInTheDocument();
+    });
+
+    it("takes only photos on the incident form", async () => {
+      const user = userEvent.setup({ applyAccept: false });
+      renderForm();
+      await answerPartOne(user);
+      await user.click(nextPartButton());
+
+      expect(screen.getByTestId("file-upload-input")).toHaveAttribute(
+        "accept",
+        ".jpg,.jpeg,.png"
+      );
+
+      await user.upload(screen.getByTestId("file-upload-input"), [
+        new File(["%PDF-"], "notes.pdf", { type: "application/pdf" }),
+      ]);
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /"notes\.pdf" is not accepted\./
+      );
+      expect(screen.queryByText("notes.pdf")).not.toBeInTheDocument();
     });
   });
 
@@ -1324,7 +1440,7 @@ describe("Incident Report Form", () => {
 
       expect(stepNumber(3)).toBeInTheDocument();
       expect(descriptionInput()).toBeInTheDocument();
-      expect(screen.getByLabelText(/photos \/ attachments/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/^photos$/i)).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: /^next$/i })
       ).not.toBeInTheDocument();
