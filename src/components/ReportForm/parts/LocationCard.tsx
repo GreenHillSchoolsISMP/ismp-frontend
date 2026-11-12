@@ -1,8 +1,11 @@
 import { MapPin } from 'lucide-react';
 import type { GeolocationState } from '../../../pages/PublicReport/hooks/useGeolocation';
+import type { PlaceNameState } from '../../../pages/PublicReport/hooks/usePlaceName';
 
 interface LocationCardProps {
   state: GeolocationState;
+  /** The name of the place the reading points at, once it is known. */
+  placeName?: PlaceNameState;
   onRequest: () => void;
 }
 
@@ -11,7 +14,7 @@ interface LocationCardProps {
  * reading as a shortcut for the free-text place, and reports what the browser
  * said if that is not possible.
  */
-export function LocationCard({ state, onRequest }: LocationCardProps) {
+export function LocationCard({ state, placeName, onRequest }: LocationCardProps) {
   if (state.status === 'success') {
     const metres = Math.max(1, Math.round(state.accuracy));
     return (
@@ -19,6 +22,11 @@ export function LocationCard({ state, onRequest }: LocationCardProps) {
         <MapPin className="pr-ico" aria-hidden="true" />
         <span>
           <b>Location added</b>
+          {placeName?.status === 'loading'
+            ? 'Finding the name of the place… '
+            : placeName?.place
+              ? `${placeName.place}. `
+              : ''}
           Accurate to about {metres} m. Add the block or room after it if you
           can.
         </span>
