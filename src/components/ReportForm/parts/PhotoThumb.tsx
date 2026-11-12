@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PhotoViewer } from './PhotoViewer';
 
 /**
  * A temporary address for showing a picked file in the page. It is made when
@@ -29,7 +30,7 @@ export function usePreviewUrl(file: File): string | null {
 
 interface PhotoThumbProps {
   file: File;
-  /** Opens the full-size photo in a new tab when pressed. */
+  /** Opens the full-size photo, with an X to come back, when pressed. */
   openable?: boolean;
   className?: string;
 }
@@ -37,6 +38,7 @@ interface PhotoThumbProps {
 /** A small picture of an attached photo, so it can be checked before sending. */
 export function PhotoThumb({ file, openable = false, className }: PhotoThumbProps) {
   const url = usePreviewUrl(file);
+  const [viewing, setViewing] = useState(false);
   const classes = `photo-thumb${className ? ` ${className}` : ''}`;
 
   if (!url) {
@@ -58,15 +60,19 @@ export function PhotoThumb({ file, openable = false, className }: PhotoThumbProp
   }
 
   return (
-    <a
-      className={classes}
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`View photo ${file.name}`}
-      title={`View ${file.name}`}
-    >
-      {picture}
-    </a>
+    <>
+      <button
+        type="button"
+        className={classes}
+        onClick={() => setViewing(true)}
+        aria-label={`View photo ${file.name}`}
+        title={`View ${file.name}`}
+      >
+        {picture}
+      </button>
+      {viewing ? (
+        <PhotoViewer src={url} name={file.name} onClose={() => setViewing(false)} />
+      ) : null}
+    </>
   );
 }

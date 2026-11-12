@@ -16,6 +16,7 @@ import {
 } from '../../pages/PublicReport/types';
 import type { IncidentFormErrors } from './types';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
+import { usePlaceName } from '../../pages/PublicReport/hooks/usePlaceName';
 import {
   submitFailure,
   submitPublicReport,
@@ -68,10 +69,18 @@ export interface ReportFormPublicProps {
   onTrack?: (ticketNumber: string) => void;
 }
 
-/** Replaces any existing GPS reading so repeated taps stay idempotent. */
-function withGpsReading(location: string, latitude: number, longitude: number) {
-  const rest = location.replace(/^GPS -?[\d.]+, -?[\d.]+(?: · )?/, '').trim();
-  return `GPS ${latitude.toFixed(5)}, ${longitude.toFixed(5)} · ${rest}`;
+/**
+ * Puts the place the GPS found in front of whatever else was typed. The text
+ * it wrote last time (`previous`) is swapped out, so repeated taps stay
+ * idempotent and nothing the person typed is lost.
+ */
+function withAutoPlace(location: string, previous: string, next: string) {
+  let rest = location;
+  if (previous && rest.startsWith(previous)) rest = rest.slice(previous.length);
+  // An older reading written as bare coordinates is replaced the same way.
+  rest = rest.replace(/^GPS -?[\d.]+, -?[\d.]+/, '');
+  rest = rest.replace(/^\s*·\s*/, '').trim();
+  return `${next} · ${rest}`;
 }
 
 /** Focuses the field the person still has to answer. */
@@ -143,6 +152,18 @@ export function ReportFormPublic({
   });
   const campuses = useCampuses({ allowFallback: false });
   const { state: locationState, request: requestLocation } = useGeolocation();
+  // The reading is turned into the name of the place, so the report says where
+  // it is rather than giving two numbers.
+  const placeName = usePlaceName(
+    locationState.status === 'success'
+      ? {
+          latitude: locationState.latitude,
+          longitude: locationState.longitude,
+        }
+      : null
+  );
+  /** The text the GPS last wrote into the place field. */
+  const autoPlaceText = useRef('');
 
   // Public incident titles and identifiers come only from the backend.
   const incidentTitles = useIncidentTitleOptions(draft.subcategory, {
@@ -288,27 +309,39 @@ export function ReportFormPublic({
     syncFieldError('description', value);
   }, []);
 
-  // Fold a fresh GPS reading into the free-text place, keeping anything the
-  // person already typed after it, then put the caret back in that field.
+  // The reading itself is kept as soon as it arrives, for the backend.
   useEffect(() => {
     if (locationState.status !== 'success') return;
     setDraft((current) => ({
       ...current,
-      location: withGpsReading(
-        current.location,
-        locationState.latitude,
-        locationState.longitude
-      ),
       latitude: locationState.latitude,
       longitude: locationState.longitude,
       accuracy: locationState.accuracy,
+    }));
+  }, [locationState]);
+
+  // Once the place has a name (or could not get one), fold it into the
+  // free-text place, keeping anything the person already typed after it, then
+  // put the caret back in that field.
+  useEffect(() => {
+    if (locationState.status !== 'success') return;
+    if (placeName.status === 'loading' || placeName.status === 'idle') return;
+
+    const text =
+      placeName.place ??
+      `GPS ${locationState.latitude.toFixed(5)}, ${locationState.longitude.toFixed(5)}`;
+    const previous = autoPlaceText.current;
+    autoPlaceText.current = text;
+    setDraft((current) => ({
+      ...current,
+      location: withAutoPlace(current.location, previous, text),
     }));
     const input = document.getElementById(
       'pr-f-location'
     ) as HTMLInputElement | null;
     input?.focus();
     input?.setSelectionRange(input.value.length, input.value.length);
-  }, [locationState]);
+  }, [locationState, placeName.status, placeName.place]);
 
   // Land the caret in the first field of the step on screen so keyboard users
   // can start immediately; a validation error from another step wins.
@@ -755,6 +788,7 @@ export function ReportFormPublic({
                   draft={draft}
                   errors={errors}
                   locationState={locationState}
+                  placeName={placeName}
                   onRequestLocation={requestLocation}
                   onLocation={updateLocation}
                 />

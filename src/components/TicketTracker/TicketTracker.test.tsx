@@ -584,6 +584,7 @@ describe('TicketTracker details', () => {
     render(<TicketTracker variant="public" ticket={view()} />);
 
     expect(screen.getByText('Ticket #')).toBeInTheDocument();
+    expect(screen.getByText('Incident title')).toBeInTheDocument();
     expect(screen.getByText('INC-20261102-0008')).toBeInTheDocument();
     expect(screen.getAllByText('In progress').length).toBeGreaterThan(0);
     expect(

@@ -1,6 +1,7 @@
 import { MapPin } from 'lucide-react';
 import type { ReportDraft } from '../../../pages/PublicReport/types';
 import type { GeolocationState } from '../../../pages/PublicReport/hooks/useGeolocation';
+import type { PlaceNameState } from '../../../pages/PublicReport/hooks/usePlaceName';
 import type { IncidentFormErrors } from '../types';
 import { FieldError, invalidProps } from './fieldState';
 import { AttachmentUpload } from './AttachmentUpload';
@@ -14,6 +15,8 @@ interface PartTwoFieldsProps {
   errors: IncidentFormErrors;
   files: readonly File[];
   locationState: GeolocationState;
+  /** The name of the place the GPS found, once it is known. */
+  placeName?: PlaceNameState;
   onRequestLocation: () => void;
   onLocation: (value: string) => void;
   onDescription: (value: string) => void;
@@ -22,7 +25,12 @@ interface PartTwoFieldsProps {
 
 type PlaceProps = Pick<
   PartTwoFieldsProps,
-  'draft' | 'errors' | 'locationState' | 'onRequestLocation' | 'onLocation'
+  | 'draft'
+  | 'errors'
+  | 'locationState'
+  | 'placeName'
+  | 'onRequestLocation'
+  | 'onLocation'
 >;
 
 type StoryProps = Pick<
@@ -38,6 +46,7 @@ export function PlaceFields({
   draft,
   errors,
   locationState,
+  placeName,
   onRequestLocation,
   onLocation,
 }: PlaceProps) {
@@ -58,7 +67,11 @@ export function PlaceFields({
       </div>
       <FieldError errors={errors} field="location" />
       {/* The GPS reading fills the same field, so it sits with it. */}
-      <LocationCard state={locationState} onRequest={onRequestLocation} />
+      <LocationCard
+        state={locationState}
+        placeName={placeName}
+        onRequest={onRequestLocation}
+      />
     </div>
   );
 }
