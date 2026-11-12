@@ -574,7 +574,7 @@ export const Settings: React.FC = () => {
 
           {deletedTickets.length === 0 ? (
             <p className="settings-empty">
-              The bin is empty. Tickets you delete from <strong>Dashboard</strong>{' '}
+              The bin is empty. Tickets you delete from <strong>My tickets</strong>{' '}
               show up here with their details, and you can restore them any time.
             </p>
           ) : (

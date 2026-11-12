@@ -146,7 +146,7 @@ describe('Home Component', () => {
   it('renders the bottom navigation', () => {
     renderHome();
     expect(screen.getByText('Home')).toBeInTheDocument();
-    expect(screen.getByText('Requests')).toBeInTheDocument();
+    expect(screen.getByText('My tickets')).toBeInTheDocument();
     expect(screen.getByText('Notifications')).toBeInTheDocument();
     expect(screen.getByText('Profile')).toBeInTheDocument();
   });
