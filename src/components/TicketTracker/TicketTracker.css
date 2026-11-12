@@ -722,3 +722,7 @@
   max-height: 180px;
   overflow-y: auto;
 }
+
+.tt-title-label {
+  margin: 0.55rem 0 0.15rem;
+}

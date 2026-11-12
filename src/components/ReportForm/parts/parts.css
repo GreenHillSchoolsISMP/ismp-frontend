@@ -459,17 +459,18 @@ button.fs-btn-step:hover .fs-dot {
   font-weight: 800;
 }
 
-a.photo-thumb {
+button.photo-thumb {
+  padding: 0;
   cursor: zoom-in;
   transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
 
-a.photo-thumb:hover {
+button.photo-thumb:hover {
   box-shadow: 0 6px 16px rgba(8, 18, 48, 0.22);
   transform: translateY(-1px);
 }
 
-a.photo-thumb:focus-visible {
+button.photo-thumb:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
@@ -515,4 +516,94 @@ a.photo-thumb:focus-visible {
   white-space: nowrap;
   font-size: 11.5px;
   color: var(--ink-2);
+}
+
+/* Full-size photo viewer ----------------------------------------------------
+   Over everything, including the review pop-up. It is portalled to the page
+   body, so it carries its own colours rather than relying on page variables. */
+
+.photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 56px 16px 24px;
+  background: rgba(6, 12, 32, 0.9);
+  animation: photo-viewer-in 0.16s ease both;
+}
+
+.photo-viewer-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.photo-viewer-img {
+  display: block;
+  max-width: min(100%, 1100px);
+  max-height: calc(100vh - 140px);
+  object-fit: contain;
+  border-radius: 10px;
+  background: #0b1f5c;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.photo-viewer-caption {
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #dbe3f7;
+  font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.photo-viewer-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: rgba(11, 31, 92, 0.85);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.photo-viewer-close:hover {
+  background: #f5c518;
+  color: #0b1f5c;
+  transform: scale(1.06);
+}
+
+.photo-viewer-close:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 3px;
+}
+
+@keyframes photo-viewer-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-viewer {
+    animation: none;
+  }
 }

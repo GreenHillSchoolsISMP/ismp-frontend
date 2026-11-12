@@ -5,12 +5,14 @@ import {
   within,
   act,
   fireEvent,
+  waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Shield } from 'lucide-react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import type { Department } from '../../data/departments';
 import { submitFailure, submitPublicReport } from '../../api/publicReport';
+import { reverseGeocode } from '../../api/reverseGeocode';
 import {
   LOAD_ERROR_MESSAGE,
   useCampuses,
@@ -31,6 +33,10 @@ vi.mock('../../hooks/useCatalogue', () => ({
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
   useDepartments: vi.fn(),
+}));
+
+vi.mock('../../api/reverseGeocode', () => ({
+  reverseGeocode: vi.fn(),
 }));
 
 vi.mock('../../pages/PublicReport/hooks/useGeolocation', () => ({
@@ -675,7 +681,7 @@ describe('ReportForm steps', () => {
     expect(screen.queryByTestId('file-upload-list')).toBeNull();
   });
 
-  it('shows a thumbnail of each attached photo that opens the full photo', async () => {
+  it('shows a thumbnail of each attached photo', async () => {
     const created = vi.fn(() => 'blob:preview-1');
     const revoked = vi.fn();
     Object.assign(URL, { createObjectURL: created, revokeObjectURL: revoked });
@@ -687,10 +693,8 @@ describe('ReportForm steps', () => {
       new File(['photo'], 'photo.png', { type: 'image/png' }),
     ]);
 
-    const link = await screen.findByRole('link', { name: 'View photo photo.png' });
-    expect(link).toHaveAttribute('href', 'blob:preview-1');
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link.querySelector('img')).not.toBeNull();
+    const thumb = await screen.findByRole('button', { name: 'View photo photo.png' });
+    expect(thumb.querySelector('img')).toHaveAttribute('src', 'blob:preview-1');
 
     await user.click(screen.getByRole('button', { name: /remove photo\.png/i }));
     expect(revoked).toHaveBeenCalledWith('blob:preview-1');
@@ -1017,24 +1021,43 @@ describe('ReportForm steps', () => {
     expect(REQUEST_LOCATION).toHaveBeenCalledTimes(1);
   });
 
-  it('writes a GPS reading in front of whatever else was typed', () => {
+  const GPS_SUCCESS: GeolocationState = {
+    status: 'success',
+    latitude: 5.56789,
+    longitude: -0.23456,
+    accuracy: 12,
+  };
+
+  it('writes the name of the place the GPS found in front of whatever else was typed', async () => {
+    vi.mocked(reverseGeocode).mockResolvedValue('Kisaasi Road, Kampala');
     vi.mocked(useGeolocation).mockReturnValue({
-      state: {
-        status: 'success',
-        latitude: 5.56789,
-        longitude: -0.23456,
-        accuracy: 12,
-      } satisfies GeolocationState,
+      state: GPS_SUCCESS,
       request: REQUEST_LOCATION,
     });
     renderForm();
     reachStepTwo();
 
-    expect(screen.getByLabelText('Location')).toHaveValue(
-      'GPS 5.56789, -0.23456 · '
+    await waitFor(() =>
+      expect(screen.getByLabelText('Location')).toHaveValue('Kisaasi Road, Kampala · ')
     );
+    expect(reverseGeocode).toHaveBeenCalledWith(5.56789, -0.23456, expect.anything());
     expect(screen.getByText('Location added')).toBeInTheDocument();
+    expect(screen.getByText(/Kisaasi Road, Kampala\./)).toBeInTheDocument();
     expect(screen.getByText(/Accurate to about 12 m/)).toBeInTheDocument();
+  });
+
+  it('falls back to the coordinates when the place has no name', async () => {
+    vi.mocked(reverseGeocode).mockResolvedValue(null);
+    vi.mocked(useGeolocation).mockReturnValue({
+      state: GPS_SUCCESS,
+      request: REQUEST_LOCATION,
+    });
+    renderForm();
+    reachStepTwo();
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Location')).toHaveValue('GPS 5.56789, -0.23456 · ')
+    );
   });
 
   it('shows a failed reading without losing the place field', () => {

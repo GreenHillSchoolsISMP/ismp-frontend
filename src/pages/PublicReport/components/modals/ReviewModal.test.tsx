@@ -218,7 +218,7 @@ describe('ReviewModal', () => {
     expect(dialog.querySelectorAll('input, textarea')).toHaveLength(0);
   });
 
-  it('shows each attached photo as a thumbnail that opens the full photo', () => {
+  it('shows each attached photo as a thumbnail', () => {
     Object.assign(URL, {
       createObjectURL: vi.fn(() => 'blob:review-1'),
       revokeObjectURL: vi.fn(),
@@ -226,9 +226,57 @@ describe('ReviewModal', () => {
     const photo = new File(['photo'], 'leak.png', { type: 'image/png' });
     renderReview({ attachments: ['leak.png'], attachmentFiles: [photo] });
 
-    const link = screen.getByRole('link', { name: 'View photo leak.png' });
-    expect(link).toHaveAttribute('href', 'blob:review-1');
-    expect(link).toHaveAttribute('target', '_blank');
+    expect(
+      screen.getByRole('button', { name: 'View photo leak.png' })
+    ).toBeInTheDocument();
     expect(screen.getByText('leak.png')).toBeInTheDocument();
+  });
+
+  it('opens a photo full size with an X that goes back to the review', async () => {
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => 'blob:review-1'),
+      revokeObjectURL: vi.fn(),
+    });
+    const user = userEvent.setup();
+    const photo = new File(['photo'], 'leak.png', { type: 'image/png' });
+    const { onCancel } = renderReview({
+      attachments: ['leak.png'],
+      attachmentFiles: [photo],
+    });
+
+    await user.click(screen.getByRole('button', { name: 'View photo leak.png' }));
+
+    const viewer = screen.getByRole('dialog', { name: 'Photo: leak.png' });
+    expect(within(viewer).getByRole('img', { name: 'leak.png' })).toHaveAttribute(
+      'src',
+      'blob:review-1'
+    );
+    expect(within(viewer).getByRole('button', { name: 'Close photo' })).toHaveFocus();
+
+    await user.click(within(viewer).getByRole('button', { name: 'Close photo' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Photo: leak.png' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: /Review your report/ })).toBeInTheDocument();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('closes the photo on Escape without closing the review behind it', async () => {
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => 'blob:review-1'),
+      revokeObjectURL: vi.fn(),
+    });
+    const user = userEvent.setup();
+    const photo = new File(['photo'], 'leak.png', { type: 'image/png' });
+    const { onCancel } = renderReview({
+      attachments: ['leak.png'],
+      attachmentFiles: [photo],
+    });
+
+    await user.click(screen.getByRole('button', { name: 'View photo leak.png' }));
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog', { name: 'Photo: leak.png' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: /Review your report/ })).toBeInTheDocument();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

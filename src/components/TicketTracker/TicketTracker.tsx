@@ -292,6 +292,14 @@ export function TicketTracker({
         ? 'Service request'
         : undefined;
 
+  /** Names the headline, so it is clear it is the title of the report. */
+  const titleLabel =
+    ticket.kind === 'incident'
+      ? 'Incident title'
+      : ticket.kind === 'service'
+        ? 'Request title'
+        : 'Title';
+
   const category = safeName(ticket.category);
   const department = safeName(ticket.department);
   const subcategory = safeName(ticket.subcategory);
@@ -415,6 +423,7 @@ export function TicketTracker({
             {currentLabel}
           </span>
         </div>
+        <p className="tt-eyebrow tt-title-label">{titleLabel}</p>
         <TitleTag className="tt-title" id={`${baseId}-title`}>
           {ticket.title}
         </TitleTag>
