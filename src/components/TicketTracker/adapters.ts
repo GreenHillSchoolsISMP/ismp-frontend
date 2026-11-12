@@ -10,7 +10,7 @@ import type {
 } from './types';
 
 /**
- * The backend's own wording, folded onto the four tracker steps. "Awaiting
+ * The backend's own wording, folded onto the five tracker steps. "Awaiting
  * Info" and "Pending Parts" leave the work waiting on somebody, so they show
  * as on hold.
  */
@@ -35,23 +35,19 @@ const STAGE_ALIASES: Record<string, TicketStage> = {
   'more information needed': 'On hold',
   'pending parts': 'On hold',
   resolved: 'Resolved',
-  closed: 'Resolved',
+  closed: 'Closed',
   completed: 'Resolved',
   done: 'Resolved',
 };
 
-/** Every status the backend can send lands on one of the four steps. */
+/** Every status the backend can send lands on one of the five steps. */
 export function toTicketStage(raw: string): TicketStage {
   const key = normalizeStatus(raw);
   return STAGE_ALIASES[key] ?? 'Reported';
 }
 
-/**
- * The staff tracker has a fifth step, so a closed ticket stays closed instead
- * of being folded back onto Resolved.
- */
+/** Kept for the staff adapter: a closed ticket stays closed, as it does publicly. */
 export function toStaffTicketStage(raw: string): TicketStage {
-  if (normalizeStatus(raw) === 'closed') return 'Closed';
   return toTicketStage(raw);
 }
 
@@ -105,7 +101,8 @@ export function fromPublicTrack(ticket: VerifiedPublicReportTicket): TicketView 
     ['Reported', ['open']],
     ['In progress', ['in_progress']],
     ['On hold', ['pending', 'pending_parts']],
-    ['Resolved', ['resolved', 'closed']],
+    ['Resolved', ['resolved']],
+    ['Closed', ['closed']],
   ];
 
   for (const [stage, sources] of dateMappings) {

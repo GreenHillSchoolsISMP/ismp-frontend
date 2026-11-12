@@ -87,7 +87,7 @@ const STATUS_MAP: Record<string, TicketStatus> = {
   'IN PROGRESS': 'in-progress',
   RESOLVED: 'completed',
   COMPLETED: 'completed',
-  CLOSED: 'completed',
+  CLOSED: 'closed',
 };
 
 export function mapStatus(raw: string | null | undefined): TicketStatus {
@@ -206,7 +206,10 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
   const approvalState: ApprovalState | undefined =
     status === 'rejected'
       ? 'rejected'
-      : status === 'approved' || status === 'in-progress' || status === 'completed'
+      : status === 'approved' ||
+        status === 'in-progress' ||
+        status === 'completed' ||
+        status === 'closed'
         ? 'approved'
         : status === 'pending-approval'
           ? 'pending'

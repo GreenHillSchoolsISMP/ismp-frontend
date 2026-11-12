@@ -14,7 +14,8 @@ export type TicketStatus =
   | 'approved'
   | 'rejected'
   | 'in-progress'
-  | 'completed';
+  | 'completed'
+  | 'closed';
 
 export type TicketPriority = 'P1' | 'P2' | 'P3' | 'P4';
 

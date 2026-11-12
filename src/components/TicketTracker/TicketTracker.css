@@ -221,7 +221,21 @@
   font-weight: 600;
   line-height: 1.25;
   color: var(--ink);
-  overflow-wrap: anywhere;
+  /* Five steps share the width: a word wraps onto a new line, never in half. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+@media (max-width: 479px) {
+  .tt-step-label {
+    font-size: 0.64rem;
+    letter-spacing: -0.01em;
+  }
+
+  .tt-tracker {
+    padding-inline: 0.5rem;
+  }
 }
 
 .tt-step--done .tt-step-label {
@@ -719,8 +733,6 @@
 
 .tt--public .tt-history .tt-updates {
   padding: 0 16px 12px;
-  max-height: 180px;
-  overflow-y: auto;
 }
 
 .tt-title-label {

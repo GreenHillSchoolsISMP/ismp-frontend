@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { PUBLIC_TICKET_STAGES, TICKET_STAGES } from './types';
+import { TICKET_STAGES } from './types';
 import type { TicketPerson, TicketStage, TicketView } from './types';
 import '../../styles/brand.css';
 import './TicketTracker.css';
@@ -272,7 +272,7 @@ export function TicketTracker({
 
   const isStaff = variant === 'staff';
   const TitleTag = titleLevel === 1 ? 'h1' : 'h2';
-  const stages = isStaff ? TICKET_STAGES : PUBLIC_TICKET_STAGES;
+  const stages = TICKET_STAGES;
   const currentIndex = Math.max(
     0,
     stages.findIndex((stage) => stage === ticket.status)
@@ -454,7 +454,7 @@ export function TicketTracker({
               }}
             />
           </span>
-          <ol className={`tt-steps${isStaff ? ' tt-steps--five' : ''}`}>
+          <ol className="tt-steps tt-steps--five">
             {stages.map((stage, index) => {
               const state: StepState =
                 index < currentIndex ? 'done' : index === currentIndex ? 'current' : 'todo';

@@ -464,6 +464,15 @@
 /* Wide tables scroll inside their card so the page never scrolls sideways. */
 .gh-table-wrap { 
   overflow-x: auto; 
+  -webkit-overflow-scrolling: touch;
+}
+
+/* On a phone the columns keep a readable width and the card scrolls sideways,
+   instead of squeezing every column until its text is cut off. */
+@media (max-width: 640px) {
+  .gh-dashboard:not(:has(.co-page)) .gh-table-wrap > .gh-table {
+    min-width: 600px;
+  }
 }
 
 .gh-table tbody tr:hover { 

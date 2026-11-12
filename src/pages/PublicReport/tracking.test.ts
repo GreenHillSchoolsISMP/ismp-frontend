@@ -88,6 +88,11 @@ describe('canonicalStatus', () => {
     expect(canonicalStatus(' ON-HOLD ')).toBe('On hold');
   });
 
+  it('keeps a closed ticket on its own step after Resolved', () => {
+    expect(canonicalStatus('Closed')).toBe('Closed');
+    expect(canonicalStatus('CLOSED')).toBe('Closed');
+  });
+
   it('treats a status it does not know as just reported', () => {
     expect(canonicalStatus('escalated')).toBe('Reported');
   });
@@ -99,5 +104,6 @@ describe('stageOf', () => {
     expect(stageOf('In progress')).toBe(1);
     expect(stageOf('On hold')).toBe(2);
     expect(stageOf('Resolved')).toBe(3);
+    expect(stageOf('Closed')).toBe(4);
   });
 });

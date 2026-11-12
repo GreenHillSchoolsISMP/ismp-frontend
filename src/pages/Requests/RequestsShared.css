@@ -135,6 +135,11 @@
   color: #12855c;
 }
 
+:is(.requests-page, .ticket-detail-page) .status-pill--closed {
+  background: #e8ecf5;
+  color: #2c3a5e;
+}
+
 @keyframes requests-spin {
   to {
     transform: rotate(360deg);
