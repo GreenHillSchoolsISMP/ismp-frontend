@@ -301,16 +301,31 @@ export async function fetchRequestDetail(
   target: DetailTarget,
   signal?: AbortSignal
 ): Promise<Ticket> {
-  if (target.kind === 'service') return await fetchServiceDetail(target.id, signal);
-  if (target.kind === 'incident') return await fetchIncidentDetail(target.id, signal);
+  // A ticket number says what it is: INC-… is an incident, REQ-… or SRV-… a
+  // service request. So a notification or a link opens the right endpoint at
+  // once, without trying one and falling back to the other.
+  const kind = target.kind ?? kindFromTicketNumber(target.id);
+  if (kind === 'service') return await fetchServiceDetail(target.id, signal);
+  if (kind === 'incident') return await fetchIncidentDetail(target.id, signal);
 
   try {
     return await fetchServiceDetail(target.id, signal);
   } catch (error) {
     const normalised = toRequestError(error);
-    if (normalised.code === 'http' && normalised.status === 404) {
+    if (
+      normalised.code === 'http' &&
+      [401, 403, 404].includes(normalised.status ?? 0)
+    ) {
       return await fetchIncidentDetail(target.id, signal);
     }
     throw normalised;
   }
+}
+
+/** What a ticket number is, from its prefix; undefined for any other shape. */
+export function kindFromTicketNumber(id: string): TicketKind | undefined {
+  const number = id.trim();
+  if (/^INC-/i.test(number)) return 'incident';
+  if (/^(REQ|SRV)-/i.test(number)) return 'service';
+  return undefined;
 }
