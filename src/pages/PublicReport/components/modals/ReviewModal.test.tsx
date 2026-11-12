@@ -7,7 +7,6 @@ import { ReviewModal, type ReviewRow } from './ReviewModal';
 type ReviewProps = ComponentProps<typeof ReviewModal>;
 
 const PART_ONE: ReviewRow[] = [
-  { label: 'Department', value: 'Security' },
   { label: 'Category', value: 'Loss of Property' },
   { label: 'Subcategory', value: 'Theft' },
   { label: 'Campus', value: 'GreenHill Main — Kasoa' },
@@ -217,5 +216,19 @@ describe('ReviewModal', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText(long)).toBeInTheDocument();
     expect(dialog.querySelectorAll('input, textarea')).toHaveLength(0);
+  });
+
+  it('shows each attached photo as a thumbnail that opens the full photo', () => {
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => 'blob:review-1'),
+      revokeObjectURL: vi.fn(),
+    });
+    const photo = new File(['photo'], 'leak.png', { type: 'image/png' });
+    renderReview({ attachments: ['leak.png'], attachmentFiles: [photo] });
+
+    const link = screen.getByRole('link', { name: 'View photo leak.png' });
+    expect(link).toHaveAttribute('href', 'blob:review-1');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(screen.getByText('leak.png')).toBeInTheDocument();
   });
 });

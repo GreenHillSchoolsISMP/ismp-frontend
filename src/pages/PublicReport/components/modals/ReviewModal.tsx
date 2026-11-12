@@ -1,5 +1,6 @@
 import { ArrowRight, FileText, EyeOff } from 'lucide-react';
 import { Modal } from './Modal';
+import { PhotoThumb } from '../../../../components/ReportForm/parts/PhotoThumb';
 
 export interface ReviewRow {
   label: string;
@@ -22,6 +23,8 @@ interface ReviewModalProps {
   partTwo: readonly ReviewRow[];
   /** The attachments by file name, in the order they were added. */
   attachments: readonly string[];
+  /** The same attachments as files, so photos can be shown and opened. */
+  attachmentFiles?: readonly File[];
   /** True when the report leaves without a name, phone or email. */
   anonymous: boolean;
   /** Who is reporting, when they chose to share their details. */
@@ -59,6 +62,7 @@ export function ReviewModal({
   partOne,
   partTwo,
   attachments,
+  attachmentFiles,
   anonymous,
   contact,
   sending,
@@ -93,7 +97,18 @@ export function ReviewModal({
               <FileText className="pr-ico" aria-hidden="true" />
               Attachments
             </span>
-            {attachments.length > 0 ? (
+            {attachmentFiles && attachmentFiles.some((file) => file.type.startsWith('image/')) ? (
+              <ul className="pr-review-photos" aria-label="Attached photos">
+                {attachmentFiles.map((file, index) => (
+                  <li key={`${file.name}-${index}`} className="pr-review-photo">
+                    <PhotoThumb file={file} openable className="photo-thumb--large" />
+                    <span className="pr-review-photo-name" title={file.name}>
+                      {file.name}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : attachments.length > 0 ? (
               <ul className="pr-review-files">
                 {attachments.map((name) => (
                   <li key={name}>{name}</li>

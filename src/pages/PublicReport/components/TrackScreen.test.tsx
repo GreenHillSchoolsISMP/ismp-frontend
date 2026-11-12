@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { trackPublicReport } from '../../../api/publicReport';
@@ -263,27 +263,30 @@ describe('TrackScreen result', () => {
   it('shows the category by name', async () => {
     await trackTicket(TICKET);
 
-    const card = (await screen.findByRole('heading', { name: 'Ticket details' })).closest(
-      'section'
-    ) as HTMLElement;
-    expect(within(card).getByText('Category')).toBeInTheDocument();
-    expect(within(card).getByText('Theft')).toBeInTheDocument();
+    expect(await screen.findByText('Category')).toBeInTheDocument();
+    expect(screen.getByText('Theft')).toBeInTheDocument();
+  });
+
+  it('does not show the department, only the category', async () => {
+    await trackTicket(TICKET);
+
+    await screen.findByText('Category');
+    expect(screen.queryByText('Department')).toBeNull();
+    expect(screen.queryByText('Security')).toBeNull();
   });
 
   it('hides a category that is only an id', async () => {
     await trackTicket({ ...TICKET, category: '42' });
 
-    const card = (await screen.findByRole('heading', { name: 'Ticket details' })).closest(
-      'section'
-    ) as HTMLElement;
-    expect(within(card).queryByText('Category')).toBeNull();
+    await screen.findByText(TICKET.ticketNumber);
+    expect(screen.queryByText('Category')).toBeNull();
     expect(screen.queryByText('42')).toBeNull();
   });
 
   it('leaves the latest update and its tab out when the team wrote none', async () => {
     await trackTicket({ ...TICKET, progressMessage: '' });
 
-    await screen.findByRole('heading', { name: 'Ticket details' });
+    await screen.findByText(TICKET.ticketNumber);
     expect(screen.queryByText('Latest update')).toBeNull();
     expect(screen.queryByRole('tab', { name: 'Updates' })).toBeNull();
   });
@@ -302,7 +305,7 @@ describe('TrackScreen result', () => {
       updates: [{ message: 'Internal note: escort the guard.' }],
     });
 
-    await screen.findByRole('heading', { name: 'Ticket details' });
+    await screen.findByText(TICKET.ticketNumber);
 
     for (const hidden of [
       'P2',
@@ -314,6 +317,7 @@ describe('TrackScreen result', () => {
       'photo.jpg',
       'Internal note: escort the guard.',
       'Priority',
+      'Department',
       'Reported by',
       'Description',
     ]) {
