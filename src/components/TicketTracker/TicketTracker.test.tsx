@@ -395,7 +395,7 @@ describe('TicketTracker staff variant', () => {
 });
 
 describe('TicketTracker public variant', () => {
-  it('keeps exactly four steps and never shows Closed', () => {
+  it('shows five steps, with Closed after Resolved', () => {
     const { container } = render(
       <TicketTracker variant="public" ticket={view({ status: 'Resolved' })} />
     );
@@ -404,14 +404,14 @@ describe('TicketTracker public variant', () => {
       (step) => step.querySelector('.tt-step-label')?.textContent
     );
 
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     expect(labels).toEqual([
       'Reported',
       'In progress',
       'On hold',
       'Resolved',
+      'Closed',
     ]);
-    expect(screen.queryByText('Closed')).toBeNull();
   });
 
   it('keeps Reported as the first step, never Opened or Submitted', () => {

@@ -11,6 +11,8 @@ export interface PlaceNameState {
 interface Coordinates {
   latitude: number;
   longitude: number;
+  /** How close the reading is, in metres; a tighter fix narrows the search. */
+  accuracy?: number;
 }
 
 interface Result {
@@ -35,7 +37,8 @@ export function usePlaceName(coordinates: Coordinates | null): PlaceNameState {
     void reverseGeocode(
       coordinates.latitude,
       coordinates.longitude,
-      controller.signal
+      controller.signal,
+      coordinates.accuracy
     ).then((place) => {
       if (!controller.signal.aborted) setResult({ key, place });
     });

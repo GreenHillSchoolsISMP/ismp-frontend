@@ -159,6 +159,7 @@ export function ReportFormPublic({
       ? {
           latitude: locationState.latitude,
           longitude: locationState.longitude,
+          accuracy: locationState.accuracy,
         }
       : null
   );
