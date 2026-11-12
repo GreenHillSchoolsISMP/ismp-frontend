@@ -41,7 +41,7 @@ export const HOME_PATH = '/staff/home';
  */
 export const NAV_ITEMS: NavItemConfig[] = [
   { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
-  { to: '/requests', label: 'Requests', icon: ClipboardList, end: false },
+  { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
   { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
   { to: '/profile', label: 'Profile', icon: User, end: false },
 ];
@@ -65,7 +65,7 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
     roles: DASHBOARD_PAGE_ROLES,
     item: {
       to: '/dashboard',
-      label: 'Dashboard',
+      label: 'Manage incidents',
       icon: LayoutDashboard,
       end: false,
     },
@@ -81,7 +81,7 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
   },
   {
     roles: ADMIN_PAGE_ROLES,
-    item: { to: '/admin', label: 'Admin settings', icon: ShieldCheck, end: false },
+    item: { to: '/admin', label: 'Dashboard', icon: ShieldCheck, end: false },
   },
 ];
 
@@ -113,7 +113,7 @@ const ADMIN_GROUP: SideNavGroupConfig = {
 export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
   const workspace: NavItemConfig[] = [
     { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
-    { to: '/requests', label: 'My requests', icon: ClipboardList, end: false },
+    { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
     ...WORKSPACE_ITEMS.filter((entry) => entry.roles.includes(role)).map(
       (entry) => entry.item
     ),

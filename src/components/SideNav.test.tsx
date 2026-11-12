@@ -76,7 +76,7 @@ describe('Side navigation', () => {
 
     const expected: [string, string][] = [
       ['Home', '/staff/home'],
-      ['My requests', '/requests'],
+      ['My tickets', '/requests'],
       ['Notifications', '/notifications'],
       ['Report an incident', '/report-incident'],
       ['Request a service', '/request-service'],
@@ -92,8 +92,8 @@ describe('Side navigation', () => {
 
     // Nothing role-specific is offered to plain staff.
     expect(screen.queryByRole('link', { name: 'Campus queue' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Admin settings' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Manage incidents' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Escalated to me' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Audit Log' })).toBeNull();
     expect(screen.queryByText('Administration')).toBeNull();
@@ -102,7 +102,7 @@ describe('Side navigation', () => {
   test('highlights the section matching the current route', () => {
     renderNav('/requests');
 
-    expect(screen.getByRole('link', { name: 'My requests' })).toHaveClass(
+    expect(screen.getByRole('link', { name: 'My tickets' })).toHaveClass(
       'is-active'
     );
     expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass(
@@ -235,13 +235,13 @@ describe('Side navigation', () => {
       Student: [],
       Parent: [],
       'Campus Action Officer': ['Campus queue'],
-      'Department Supervisor': ['Dashboard', 'Escalated to me'],
-      'Department Head': ['Dashboard', 'Escalated to me'],
+      'Department Supervisor': ['Manage incidents', 'Escalated to me'],
+      'Department Head': ['Manage incidents', 'Escalated to me'],
       Administrator: [
         'Campus queue',
-        'Dashboard',
+        'Manage incidents',
         'Escalated to me',
-        'Admin settings',
+        'Dashboard',
         'Audit Log',
       ],
       'Unrecognized role': [],
@@ -249,18 +249,18 @@ describe('Side navigation', () => {
 
     const guardedLabels = [
       'Campus queue',
-      'Dashboard',
+      'Manage incidents',
       'Escalated to me',
-      'Admin settings',
+      'Dashboard',
       'Audit Log',
     ];
 
     /** Every guarded entry, so the menu and the route guard cannot drift apart. */
     const guardedHrefs: Record<string, string> = {
       'Campus queue': '/officer',
-      Dashboard: '/dashboard',
+      'Manage incidents': '/dashboard',
       'Escalated to me': '/escalations',
-      'Admin settings': '/admin',
+      Dashboard: '/admin',
       'Audit Log': '/admin/audit-log',
     };
 
@@ -289,7 +289,7 @@ describe('Side navigation', () => {
         expect(
           screen.getByRole('link', { name: 'Home' })
         ).toHaveAttribute('href', '/staff/home');
-        expect(screen.getByRole('link', { name: 'My requests' })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: 'My tickets' })).toHaveAttribute(
           'href',
           '/requests'
         );

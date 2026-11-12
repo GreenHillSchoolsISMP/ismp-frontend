@@ -324,6 +324,7 @@ export const SupervisorDashboard: React.FC = () => {
 
   return (
     <DashboardLayout
+      title="Manage incidents"
       onSearch={(v: string) => v && pushToast(`Searching: ${v}`, 'info')}
       onOpenNotifications={() => pushToast('3 new escalations', 'warning')}
     >

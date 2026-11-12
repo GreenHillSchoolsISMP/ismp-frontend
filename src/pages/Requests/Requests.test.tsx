@@ -101,7 +101,7 @@ describe('Requests list', () => {
     renderRequests();
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Dashboard' })
+      screen.getByRole('heading', { level: 1, name: 'My tickets' })
     ).toBeInTheDocument();
 
     expect(
