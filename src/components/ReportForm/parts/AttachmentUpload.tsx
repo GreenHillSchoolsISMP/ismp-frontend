@@ -5,8 +5,10 @@ import { useAttachmentRules } from '../../../hooks/useAttachmentRules';
 import {
   checkNewAttachments,
   describeAcceptedTypes,
+  photoRules,
   totalSizeMb,
 } from '../../../utils/attachmentRules';
+import { PhotoThumb } from './PhotoThumb';
 
 interface AttachmentUploadProps {
   files: readonly File[];
@@ -15,6 +17,8 @@ interface AttachmentUploadProps {
   serverError?: string | null;
   /** Called when a pick or a removal happens, so the form can drop that message. */
   onDismissError?: () => void;
+  /** Only photos are taken: documents are turned away before sending. */
+  photosOnly?: boolean;
 }
 
 /**
@@ -28,8 +32,12 @@ export function AttachmentUpload({
   onChange,
   serverError,
   onDismissError,
+  photosOnly = false,
 }: AttachmentUploadProps) {
-  const { rules, isLoading, isError, refetch } = useAttachmentRules();
+  const loaded = useAttachmentRules();
+  const { isLoading, isError, refetch } = loaded;
+  const rules =
+    loaded.rules && photosOnly ? photoRules(loaded.rules) : loaded.rules;
   /** What the last pick was turned down for; the server's message sits below it. */
   const [pickError, setPickError] = useState<string | null>(null);
   const error = pickError ?? serverError ?? null;
@@ -62,7 +70,7 @@ export function AttachmentUpload({
   return (
     <div className="form-group">
       <label htmlFor="attachments" className="form-label">
-        Photos / Attachments
+        {photosOnly ? 'Photos' : 'Photos / Attachments'}
       </label>
       <div className="file-upload-box">
         <input
@@ -82,9 +90,11 @@ export function AttachmentUpload({
         <div className="file-upload-copy">
           {rules ? (
             <>
-              <p className="file-upload-title">Tap to add photos or attachments</p>
+              <p className="file-upload-title">
+                {photosOnly ? 'Tap to add photos' : 'Tap to add photos or attachments'}
+              </p>
               <p className="file-upload-subtitle" id="file-upload-hint">
-                Accepted files: {describeAcceptedTypes(rules)}. Up to{" "}
+                {photosOnly ? 'Accepted photos' : 'Accepted files'}: {describeAcceptedTypes(rules)}. Up to{" "}
                 {rules.max_attachments} files, {totalSizeMb(rules)} MB combined.
               </p>
             </>
@@ -113,8 +123,12 @@ export function AttachmentUpload({
           {files.length > 0 && (
             <p className="file-upload-success" role="status">
               {files.length === 1
-                ? '1 file attached successfully'
-                : `${files.length} files attached successfully`}
+                ? photosOnly
+                  ? '1 photo attached successfully'
+                  : '1 file attached successfully'
+                : photosOnly
+                  ? `${files.length} photos attached successfully`
+                  : `${files.length} files attached successfully`}
             </p>
           )}
         </div>
@@ -123,6 +137,7 @@ export function AttachmentUpload({
         <ul className="file-upload-list" data-testid="file-upload-list">
           {files.map((file, index) => (
             <li key={`${file.name}-${index}`} className="file-upload-item">
+              <PhotoThumb file={file} openable />
               <span className="file-upload-item__name" title={file.name}>
                 {file.name}
               </span>

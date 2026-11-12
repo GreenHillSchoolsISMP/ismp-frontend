@@ -18,5 +18,6 @@ export const CONTACT_FIELDS = [
   'phone',
   'email',
   'role',
+  'roleOther',
   'consent',
 ] as const;

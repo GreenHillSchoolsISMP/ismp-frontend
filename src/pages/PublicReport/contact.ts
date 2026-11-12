@@ -6,6 +6,8 @@ export interface ContactDraft {
   email: string;
   /** One of `CONTACT_ROLES`. */
   role: string;
+  /** Who they are, written in when `role` is "Other". */
+  roleOther: string;
   /** True when the person chose "Stay anonymous". */
   anonymous: boolean;
   /** True when the Data Protection consent box is ticked. */
@@ -13,10 +15,21 @@ export interface ContactDraft {
 }
 
 /** Everything the contact pop-up can object to. */
-export type ContactField = 'name' | 'phone' | 'email' | 'role' | 'consent';
+export type ContactField =
+  | 'name'
+  | 'phone'
+  | 'email'
+  | 'role'
+  | 'roleOther'
+  | 'consent';
 
 /** The typed half of the contact details. */
-export type ContactTextField = 'name' | 'phone' | 'email' | 'role';
+export type ContactTextField =
+  | 'name'
+  | 'phone'
+  | 'email'
+  | 'role'
+  | 'roleOther';
 
 /** Problems shown under the matching control. */
 export type ContactErrors = Partial<Record<ContactField, string>>;
@@ -26,6 +39,7 @@ export const EMPTY_CONTACT: ContactDraft = {
   phone: '',
   email: '',
   role: '',
+  roleOther: '',
   anonymous: false,
   consent: false,
 };
@@ -56,6 +70,18 @@ export function isValidEmail(value: string): boolean {
 /** The longest role the backend will take. */
 export const ROLE_MAX_LENGTH = 50;
 
+/** The answer that opens a box to write in who the person is. */
+export const OTHER_ROLE = 'Other';
+
+/**
+ * What is sent and shown as "I am a…": the chosen answer, or, for "Other",
+ * what the person wrote in.
+ */
+export function contactRole(contact: ContactDraft): string {
+  if (contact.role !== OTHER_ROLE) return contact.role;
+  return contact.roleOther.trim() || OTHER_ROLE;
+}
+
 /**
  * Checks the contact details before they leave the browser. An anonymous
  * report carries no contact details at all, so there is nothing to object to.
@@ -77,8 +103,13 @@ export function validateContact(contact: ContactDraft): ContactErrors {
   }
   if (!contact.role) {
     found.role = 'Choose one.';
-  } else if (contact.role.length > ROLE_MAX_LENGTH) {
-    found.role = `Keep this under ${ROLE_MAX_LENGTH} characters.`;
+  } else if (contact.role === OTHER_ROLE) {
+    const who = contact.roleOther.trim();
+    if (!who) {
+      found.roleOther = 'Please tell us who you are.';
+    } else if (who.length > ROLE_MAX_LENGTH) {
+      found.roleOther = `Keep this under ${ROLE_MAX_LENGTH} characters.`;
+    }
   }
   if (!contact.consent) {
     found.consent = 'Please agree so we can contact you.';

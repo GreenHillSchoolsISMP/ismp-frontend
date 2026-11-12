@@ -298,12 +298,22 @@ export function TicketTracker({
   const campus = safeName(ticket.campus);
 
   const facts: { key: string; icon: ReactNode; label: string; value: string; detail?: string }[] = [];
-  if (department) {
+  // The team is an internal detail: the person who reported sees the category
+  // (the kind of problem) instead, and the staff still see the team.
+  if (isStaff && department) {
     facts.push({
       key: 'department',
       icon: <DepartmentIcon />,
       label: 'Department',
       value: department,
+    });
+  }
+  if (!isStaff && category) {
+    facts.push({
+      key: 'category',
+      icon: <DepartmentIcon />,
+      label: 'Category',
+      value: category,
     });
   }
   if (ticket.location) {
@@ -313,6 +323,13 @@ export function TicketTracker({
       label: 'Location',
       value: ticket.location,
       detail: campus,
+    });
+  } else if (!isStaff && campus) {
+    facts.push({
+      key: 'campus',
+      icon: <LocationIcon />,
+      label: 'Campus',
+      value: campus,
     });
   }
   if (isStaff && ticket.priority) {
@@ -324,9 +341,11 @@ export function TicketTracker({
     });
   }
 
+  // The public screen shows these facts above, so a details card would only
+  // push the progress off the page.
   const details: { label: string; value: string }[] = [];
   const addDetail = (label: string, value: string | undefined) => {
-    if (value) details.push({ label, value });
+    if (isStaff && value) details.push({ label, value });
   };
   addDetail('Department', department);
   addDetail('Category', category);
@@ -342,8 +361,12 @@ export function TicketTracker({
   }
 
   const allTabs: { key: TabKey; label: string; available: boolean }[] = [
-    { key: 'details', label: 'Details', available: true },
-    { key: 'updates', label: 'Updates', available: visibleUpdates.length > 0 },
+    { key: 'details', label: 'Details', available: isStaff },
+    {
+      key: 'updates',
+      label: 'Updates',
+      available: isStaff && visibleUpdates.length > 0,
+    },
     {
       key: 'attachments',
       label: 'Attachments',
@@ -355,6 +378,8 @@ export function TicketTracker({
 
   const shownTab = tabs.some((tab) => tab.key === activeTab) ? activeTab : 'details';
   const assignee = ticket.assignee;
+  /** Older updates, for the public screen to open on request. */
+  const earlierUpdates = isStaff ? [] : visibleUpdates.slice(1);
   const showAttachmentsCard =
     isStaff && (ticket.attachments.length > 0 || Boolean(onAddAttachment));
 
@@ -481,6 +506,7 @@ export function TicketTracker({
         </div>
       ) : null}
 
+      {isStaff || assignee || shownTab !== 'details' ? (
       <div
         className="tt-panel"
         role="tabpanel"
@@ -635,6 +661,28 @@ export function TicketTracker({
           </section>
         ) : null}
       </div>
+      ) : null}
+
+      {earlierUpdates.length ? (
+        <details className="tt-history">
+          <summary>Earlier updates ({earlierUpdates.length})</summary>
+          <ol className="tt-updates">
+            {earlierUpdates.map((update) => {
+              const at = formatDateTime(update.at);
+              return (
+                <li className="tt-update" key={update.id}>
+                  <p className="tt-update-message">{update.message}</p>
+                  {at ? (
+                    <p className="tt-update-meta">
+                      <time dateTime={update.at}>{at}</time>
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </details>
+      ) : null}
 
       {isStaff && onSendUpdate ? (
         <form className="tt-composer" onSubmit={handleSend}>

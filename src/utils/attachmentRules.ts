@@ -20,6 +20,26 @@ export const FALLBACK_ATTACHMENT_RULES: AttachmentRules = {
 
 const BYTES_PER_MB = 1024 * 1024;
 
+/** The picture formats a photo can come in. */
+export const PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
+
+/**
+ * The same rules, narrowed to photos: only the picture types the backend
+ * accepts, so documents are turned away before anything is sent.
+ */
+export function photoRules(rules: AttachmentRules): AttachmentRules {
+  const extensions = rules.extensions.filter((ext) =>
+    PHOTO_EXTENSIONS.includes(ext)
+  );
+  const mime_types = rules.mime_types.filter((type) => type.startsWith("image/"));
+  return {
+    ...rules,
+    extensions,
+    mime_types,
+    accept: [...extensions, ...mime_types].join(","),
+  };
+}
+
 export function describeAcceptedTypes(rules: AttachmentRules): string {
   return rules.extensions.map((ext) => ext.slice(1).toUpperCase()).join(", ");
 }

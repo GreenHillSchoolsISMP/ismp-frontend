@@ -518,7 +518,7 @@ describe('TicketTracker public variant', () => {
     expect(screen.queryByText('Not yet assigned')).toBeNull();
   });
 
-  it('offers updates but never an attachments tab', () => {
+  it('shows the update without tabs and never an attachments tab', () => {
     render(
       <TicketTracker
         variant="public"
@@ -536,10 +536,9 @@ describe('TicketTracker public variant', () => {
       />
     );
 
-    expect(screen.getByRole('tab', { name: 'Updates' })).toBeInTheDocument();
+    // The public screen has no tabs: the newest update is on the page.
+    expect(screen.queryByRole('tab')).toBeNull();
     expect(screen.queryByRole('tab', { name: 'Attachments' })).toBeNull();
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Updates' }));
 
     expect(
       screen.getAllByText('An electrician has been assigned.').length
@@ -564,13 +563,13 @@ describe('TicketTracker details', () => {
 
   it('labels incident and service request tickets', () => {
     const { rerender } = render(
-      <TicketTracker variant="public" ticket={view({ kind: 'incident' })} />
+      <TicketTracker variant="staff" ticket={view({ kind: 'incident' })} />
     );
     expect(screen.getByText('Incident')).toBeInTheDocument();
 
     rerender(
       <TicketTracker
-        variant="public"
+        variant="staff"
         ticket={view({
           kind: 'service',
           ticketNumber: 'REQ-20261030-0002',

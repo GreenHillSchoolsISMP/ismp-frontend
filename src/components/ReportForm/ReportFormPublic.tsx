@@ -23,6 +23,7 @@ import {
 } from '../../api/publicReport';
 import {
   EMPTY_CONTACT,
+  contactRole,
   normalisePhone,
   type ContactDraft,
   type ContactErrors,
@@ -165,7 +166,6 @@ export function ReportFormPublic({
 
   /** What the review pop-up reads back, read-only. */
   const reviewPartOne: ReviewRow[] = [
-    { label: 'Department', value: activeDepartment.name },
     {
       label: 'Category',
       value: chosenSubcategory?.category_name?.trim() || UNGROUPED_SUBCATEGORIES,
@@ -484,7 +484,7 @@ export function ReportFormPublic({
           ? undefined
           : normalisePhone(details.phone) ?? undefined,
         email: details.anonymous ? undefined : details.email.trim(),
-        role: details.anonymous ? undefined : details.role,
+        role: details.anonymous ? undefined : contactRole(details),
         consent: details.anonymous ? undefined : details.consent,
         anonymous: details.anonymous,
         latitude: draft.latitude,
@@ -768,6 +768,7 @@ export function ReportFormPublic({
                 files={files}
                 onDescription={updateDescription}
                 onFiles={setFiles}
+                photosOnly
               />
             )}
           </div>
@@ -801,6 +802,7 @@ export function ReportFormPublic({
           partOne={reviewPartOne}
           partTwo={reviewPartTwo}
           attachments={files.map((file) => file.name)}
+          attachmentFiles={files}
           anonymous={contact.anonymous}
           contact={
             contact.anonymous
@@ -809,7 +811,7 @@ export function ReportFormPublic({
                   name: contact.name,
                   phone: normalisePhone(contact.phone) ?? contact.phone,
                   email: contact.email,
-                  role: contact.role,
+                  role: contactRole(contact),
                   consent: contact.consent,
                 }
           }

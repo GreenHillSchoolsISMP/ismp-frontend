@@ -439,3 +439,80 @@ button.fs-btn-step:hover .fs-dot {
     transform: none;
   }
 }
+
+/* Photo thumbnails ---------------------------------------------------------
+   A small picture of each attached photo, here and in the review pop-up. */
+
+.photo-thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+a.photo-thumb {
+  cursor: zoom-in;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+a.photo-thumb:hover {
+  box-shadow: 0 6px 16px rgba(8, 18, 48, 0.22);
+  transform: translateY(-1px);
+}
+
+a.photo-thumb:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.photo-thumb-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-thumb--large {
+  width: 84px;
+  height: 84px;
+  border-radius: 12px;
+}
+
+.file-upload-item {
+  padding-left: 6px;
+}
+
+.pr-review-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-review-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 92px;
+}
+
+.pr-review-photo-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
