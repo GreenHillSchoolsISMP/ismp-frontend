@@ -38,6 +38,8 @@ export interface SubcategoryDto {
   /** Department id inherited from the parent category. */
   department?: number | null;
   department_name?: string | null;
+  /** False for a retired subcategory (hidden from new reports). */
+  is_active?: boolean;
 }
 
 /**
@@ -51,6 +53,15 @@ export interface IncidentTitleOptionDto {
   name?: string;
   label?: string;
   subcategory?: number;
+}
+
+/**
+ * A row of `GET /api/v1/service-title-options/?service=<id>`: one of the
+ * titles offered under a service. "Other" is added by the form, not the API.
+ */
+export interface ServiceTitleOptionDto {
+  id: number;
+  title: string;
 }
 
 export interface CampusDto {
@@ -69,6 +80,8 @@ export interface ServiceDto {
   department_name: string;
   approval_person: string;
   fulfilment_target: string;
+  /** How far ahead the request must be made, e.g. "5 business days". May be empty. */
+  advance_notice?: string;
   requirements: string;
   eligibility: string;
   requires_purchase: boolean;
@@ -110,6 +123,7 @@ export interface ServicePayload {
   department: number;
   approval_person?: string;
   fulfilment_target?: string;
+  advance_notice?: string;
   requirements?: string;
   eligibility?: string;
   requires_purchase?: boolean;
