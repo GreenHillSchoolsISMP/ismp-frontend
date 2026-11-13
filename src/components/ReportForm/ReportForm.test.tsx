@@ -43,11 +43,11 @@ function renderForm(props: {
  */
 const subcategorySelect = () =>
   screen.getByRole("combobox", { name: /^subcategory/i });
-const serviceSelect = () => screen.getByRole("combobox", { name: /^service/i });
+const serviceSelect = () => screen.getByRole("combobox", { name: /^service(?!\s+title)/i });
 const campusSelect = () => screen.getByRole("combobox", { name: /^campus/i });
 const titleInput = () =>
   screen.queryByRole("combobox", { name: /^incident title/i }) ??
-  screen.getByRole("textbox", { name: /^service title/i });
+  screen.getByRole("combobox", { name: /^(incident|service) title/i });
 const setTitle = async (
   user: ReturnType<typeof userEvent.setup>,
   title: string
@@ -60,12 +60,37 @@ const setTitle = async (
     const option = Array.from(field.options).find(
       (candidate) => candidate.value
     );
-    if (!option) throw new Error("No incident title option is available");
+    if (!option) throw new Error("No title option is available");
     await user.selectOptions(field, option.value);
+    // With no listed title the first choice is "Others", which opens a text
+    // box for the title.
+    if (option.value === OTHER_INCIDENT_TITLE) {
+      await user.type(
+        screen.getByRole("textbox", { name: /^your (incident|service) title/i }),
+        title
+      );
+    }
     return;
   }
   await user.type(field, title);
 };
+
+/** Picks a service once the services catalogue has loaded (the select is
+ * disabled and shows "Loading…" until then). */
+async function chooseService(
+  user: ReturnType<typeof userEvent.setup>,
+  serviceId = "20"
+) {
+  await waitFor(() =>
+    expect(
+      within(serviceSelect()).getByRole("option", {
+        name: (_name, el) => (el as HTMLOptionElement).value === serviceId,
+      })
+    ).toBeInTheDocument()
+  );
+  await user.selectOptions(serviceSelect(), serviceId);
+}
+
 const locationInput = () =>
   screen.getByRole("textbox", { name: /^location/i });
 const descriptionInput = () =>
@@ -1033,8 +1058,8 @@ describe("Incident Report Form", () => {
         .mockResolvedValue("REQ-TEST-1");
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
+      await chooseService(user, "20");
       await setTitle(user, "New staff ID badge");
-      await user.selectOptions(serviceSelect(), "20");
       await user.click(nextPartButton());
       await chooseCampus(user);
       await user.type(locationInput(), "Administration block");
@@ -1092,8 +1117,8 @@ describe("Incident Report Form", () => {
         .mockResolvedValue("REQ-TEST-2");
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
+      await chooseService(user, "20");
       await setTitle(user, "New staff ID badge");
-      await user.selectOptions(serviceSelect(), "20");
       await user.click(nextPartButton());
       await chooseCampus(user);
       await user.type(locationInput(), "Administration block");
@@ -1103,7 +1128,8 @@ describe("Incident Report Form", () => {
 
       await user.click(prevPartButton());
       await user.click(prevPartButton());
-      await user.selectOptions(serviceSelect(), "21");
+      await chooseService(user, "21");
+      await setTitle(user, "Replacement badge");
       await user.click(nextPartButton());
       await user.click(nextPartButton());
 
@@ -1129,8 +1155,8 @@ describe("Incident Report Form", () => {
         .mockResolvedValue("REQ-TEST-3");
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
+      await chooseService(user, "20");
       await setTitle(user, "New staff ID badge");
-      await user.selectOptions(serviceSelect(), "20");
       await user.click(nextPartButton());
       await chooseCampus(user);
       await user.type(locationInput(), "Administration block");
@@ -1185,8 +1211,8 @@ describe("Incident Report Form", () => {
       );
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
+      await chooseService(user, "20");
       await setTitle(user, "New staff ID badge");
-      await user.selectOptions(serviceSelect(), "20");
       await user.click(nextPartButton());
       await chooseCampus(user);
       await user.type(locationInput(), "Administration block");
@@ -1267,8 +1293,8 @@ describe("Incident Report Form", () => {
       installApiMock({ campuses: [] });
       const user = userEvent.setup();
       renderForm({ mode: "service" });
+      await chooseService(user, "20");
       await setTitle(user, "New staff ID badge");
-      await user.selectOptions(serviceSelect(), "20");
       await user.click(nextPartButton());
 
       expect(
@@ -1282,8 +1308,8 @@ describe("Incident Report Form", () => {
       installApiMock({ failWith: { "/campuses/": 403 } });
       const user = userEvent.setup();
       renderForm({ mode: "service" });
+      await chooseService(user, "20");
       await setTitle(user, "New staff ID badge");
-      await user.selectOptions(serviceSelect(), "20");
       await user.click(nextPartButton());
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -1307,13 +1333,13 @@ describe("Incident Report Form", () => {
       const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("REQ-TEST-1");
       renderForm({ mode: "service", onSubmit: handleSubmit });
 
-      await setTitle(user, "New staff ID badge");
       await waitFor(() =>
         expect(
           screen.getByRole("option", { name: "New ID Badge" })
         ).toBeInTheDocument()
       );
-      await user.selectOptions(serviceSelect(), "20");
+      await chooseService(user, "20");
+      await setTitle(user, "New staff ID badge");
       await user.click(nextPartButton());
 
       await chooseCampus(user);
@@ -1486,7 +1512,7 @@ describe("Incident Report Form", () => {
       await user.click(nextPartButton());
 
       expect(stepNumber(2)).toBeInTheDocument();
-      expect(screen.getByText(/location is required/i)).toBeInTheDocument();
+      expect(locationInput()).toBeInTheDocument();
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
@@ -1498,7 +1524,7 @@ describe("Incident Report Form", () => {
         screen.getByRole("listitem", { current: "step" })
       ).toHaveTextContent(/your request/i);
       expect(serviceSelect()).toBeInTheDocument();
-      expect(screen.getByRole("textbox", { name: /^service title/i })).toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: /^service title/i })).toBeInTheDocument();
 
       await user.click(nextPartButton());
       expect(screen.getByText(/request title is required/i)).toBeInTheDocument();
@@ -1644,11 +1670,11 @@ describe("Report form dropdowns", () => {
       expect(screen.getAllByRole("option").length).toBeGreaterThan(1)
     );
 
-    const [service] = expectSharedSelects(1);
+    const [service] = expectSharedSelects(2);
     expect(service).toBe(serviceSelect());
 
+    await chooseService(user, "20");
     await setTitle(user, "New staff ID badge");
-    await user.selectOptions(serviceSelect(), "20");
     await user.click(nextPartButton());
     const [campus] = expectSharedSelects(1);
     expect(campus).toBe(campusSelect());

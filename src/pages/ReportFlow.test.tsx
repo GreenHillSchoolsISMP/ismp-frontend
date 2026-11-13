@@ -9,6 +9,7 @@ import { installApiMock } from "../test/apiMock";
 import type { ServiceDto } from "../api/types";
 import App from "../App";
 import ReportFlow from "./ReportFlow";
+import { OTHER_INCIDENT_TITLE } from "../components/ReportForm/incidentTitles";
 
 describe("ReportFlow service submission", () => {
   beforeEach(() => {
@@ -66,21 +67,35 @@ describe("ReportFlow service submission", () => {
       </AppProviders>
     );
 
-    await user.type(
-      screen.getByRole("textbox", { name: /service title/i }),
-      "New staff ID badge"
-    );
+       // The service comes first; the title list depends on it.
     await waitFor(() =>
       expect(
         screen.getByRole("option", { name: "New ID Badge" })
       ).toBeInTheDocument()
     );
     await user.selectOptions(
-      screen.getByRole("combobox", { name: /^service/i }),
+      screen.getByRole("combobox", { name: /^service(?!\s+title)/i }),
       "20"
     );
-    await user.click(screen.getByRole("button", { name: /^next$/i }));
 
+    // The title is a dropdown now: take the first choice, or type one under
+    // "Others" when the backend lists none.
+    const titleSelect = screen.getByRole("combobox", {
+      name: /^service title/i,
+    }) as HTMLSelectElement;
+    await waitFor(() =>
+      expect(Array.from(titleSelect.options).some((o) => o.value)).toBe(true)
+    );
+    const firstTitle = Array.from(titleSelect.options).find((o) => o.value)!;
+    await user.selectOptions(titleSelect, firstTitle.value);
+    if (firstTitle.value === OTHER_INCIDENT_TITLE) {
+      await user.type(
+        screen.getByRole("textbox", { name: /^your service title/i }),
+        "New staff ID badge"
+      );
+    }
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    
     // Step 2: where and when.
     await waitFor(() =>
       expect(

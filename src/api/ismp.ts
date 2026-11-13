@@ -24,6 +24,7 @@ import type {
   ServiceCategoryDto,
   ServiceDto,
   ServiceRequestSubmission,
+  ServiceTitleOptionDto,
   SettingsUpdate,
   SubcategoryDto,
   TicketDto,
@@ -127,6 +128,20 @@ export async function fetchIncidentTitleOptions(
 /** The display text of an incident title option, whatever field carries it. */
 export function incidentTitleText(option: IncidentTitleOptionDto): string {
   return (option.title ?? option.name ?? option.label ?? "").trim();
+}
+
+/**
+ * `GET /api/v1/service-title-options/?service=<id>` — the titles offered under
+ * one service. Mirrors the incident version; the API may answer with a plain
+ * array or a paginated `{ results: [...] }` envelope.
+ */
+export async function fetchServiceTitleOptions(
+  serviceId: string | number
+): Promise<ServiceTitleOptionDto[]> {
+  const { data } = await apiClient.get<
+    ServiceTitleOptionDto[] | { results?: ServiceTitleOptionDto[] }
+  >("/service-title-options/", { params: { service: serviceId } });
+  return Array.isArray(data) ? data : (data.results ?? []);
 }
 
 /* ------------------------------------------------------------------ */
@@ -535,4 +550,3 @@ export async function updateTicketStatus(
   );
   return data;
 }
-
