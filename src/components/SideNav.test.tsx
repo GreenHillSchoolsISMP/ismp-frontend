@@ -266,6 +266,17 @@ describe('Side navigation', () => {
       'Audit Log': '/admin/audit-log',
     };
 
+    test('places the administrator dashboard immediately after Home', () => {
+      renderNav('/staff/home', 'Administrator');
+
+      const workspaceLinks = within(drawer())
+        .getAllByRole('link')
+        .map((link) => link.textContent?.trim());
+      const homeIndex = workspaceLinks.indexOf('Home');
+
+      expect(workspaceLinks[homeIndex + 1]).toBe('Dashboard');
+    });
+
     for (const [role, labels] of Object.entries(extraPages)) {
       test(`${role} sees only the pages it may open`, () => {
         renderNav('/staff/home', role);
