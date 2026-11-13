@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity,
+  AlertTriangle,
   Bell,
   ChevronDown,
   Download,
@@ -138,6 +139,12 @@ export const Admindashboard: React.FC = () => {
           <div className="admin-metrics-grid">
             <MetricCard title="Cross-Campus Uptime" value="99.94%" icon={Activity} tone="green" />
             <MetricCard title="SLA Compliance Rate" value="94.2%" icon={ShieldCheck} tone="blue" />
+            <MetricCard
+              title="Active Automatic Escalations"
+              value={escalationError ? '—' : String(activeEscalations.length)}
+              icon={AlertTriangle}
+              tone="amber"
+            />
           </div>
         </section>
 

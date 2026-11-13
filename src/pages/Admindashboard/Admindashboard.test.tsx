@@ -9,6 +9,19 @@ afterEach(() => {
 });
 
 describe('Admindashboard', () => {
+  it('shows uptime, SLA compliance, and active escalations as three metrics', () => {
+    render(
+      <MemoryRouter>
+        <Admindashboard />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Cross-Campus Uptime')).toBeInTheDocument();
+    expect(screen.getByText('SLA Compliance Rate')).toBeInTheDocument();
+    expect(screen.getByText('Active Automatic Escalations')).toBeInTheDocument();
+    expect(document.querySelectorAll('.admin-metrics-grid .admin-metric-card')).toHaveLength(3);
+  });
+
   it('omits procurement and root-cause controls while retaining other controls', () => {
     render(
       <MemoryRouter>
