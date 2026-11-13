@@ -381,6 +381,44 @@ export async function fetchPopularFaqs(): Promise<GeneralFaqDto[]> {
   return data;
 }
 
+export interface GeneralFaqPayload {
+  question: string;
+  answer: string;
+}
+
+/** `POST /api/v1/faq-admin/` — create a general FAQ. */
+export async function createGeneralFaq(
+  payload: GeneralFaqPayload
+): Promise<GeneralFaqDto> {
+  const { data } = await apiClient.post<GeneralFaqDto>("/faq-admin/", payload);
+  return data;
+}
+
+/** `GET /api/v1/faq-admin/<id>/` — read one FAQ for editing. */
+export async function fetchAdminFaq(id: number): Promise<GeneralFaqDto> {
+  const { data } = await apiClient.get<GeneralFaqDto>(
+    `/faq-admin/${encodeURIComponent(String(id))}/`
+  );
+  return data;
+}
+
+/** `PATCH /api/v1/faq-admin/<id>/` — update a general FAQ. */
+export async function updateGeneralFaq(
+  id: number,
+  payload: Partial<GeneralFaqPayload>
+): Promise<GeneralFaqDto> {
+  const { data } = await apiClient.patch<GeneralFaqDto>(
+    `/faq-admin/${encodeURIComponent(String(id))}/`,
+    payload
+  );
+  return data;
+}
+
+/** `DELETE /api/v1/faq-admin/<id>/` — delete a general FAQ. */
+export async function deleteGeneralFaq(id: number): Promise<void> {
+  await apiClient.delete(`/faq-admin/${encodeURIComponent(String(id))}/`);
+}
+
 /** Departments highlighted by the "Popular Category" row. */
 export async function fetchPopularDepartments(): Promise<
   PopularDepartmentDto[]

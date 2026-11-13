@@ -166,7 +166,7 @@ export const Admindashboard: React.FC = () => {
               <button className="admin-btn-secondary" onClick={() => navigate('/admin/catalogue')}>
                 <Tags size={14} /> Manage Categories
               </button>
-              <button className="admin-btn-secondary" onClick={() => navigate('/admin/faqs/new')}>
+              <button className="admin-btn-secondary" onClick={() => navigate('/admin/faqs')}>
                 <CirclePlus size={14} /> Add FAQ
               </button>
               <button

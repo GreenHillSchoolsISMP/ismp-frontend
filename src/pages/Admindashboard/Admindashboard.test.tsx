@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Admindashboard, SlaConfigurationPage } from './Admindashboard';
-import { AdminFaqCreate } from './AdminFaqCreate';
+import { AdminFaqManagement } from './AdminFaqManagement';
 import { apiClient } from '../../api/client';
 
 const incidentRows = {
@@ -68,7 +68,24 @@ const serviceRows = {
 
 function mockAdminTicketEndpoints() {
   vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => ({
-    data: url === '/incidents/' ? incidentRows : serviceRows,
+    data:
+      url === '/incidents/'
+        ? incidentRows
+        : url === '/faqs/popular/'
+            ? [
+                {
+                  id: 21,
+                  question: 'How do I track a ticket?',
+                  answer: 'Use the ticket number on the tracking page.',
+                },
+              ]
+            : url === '/faq-admin/21/'
+              ? {
+                  id: 21,
+                  question: 'How do I track a ticket?',
+                  answer: 'Use the ticket number on the tracking page.',
+                }
+            : serviceRows,
   })) as never);
 }
 
@@ -111,25 +128,83 @@ describe('Admindashboard', () => {
     expect(screen.queryByText('Administrative Controls')).not.toBeInTheDocument();
   });
 
-  it('opens the FAQ entry page from the dashboard', () => {
+  it('adds, edits, and deletes general FAQs through the admin endpoints', async () => {
+    const post = vi
+      .spyOn(apiClient, 'post')
+      .mockResolvedValue({
+        data: {
+          id: 22,
+          question: 'How can I get support?',
+          answer: 'Contact the support team.',
+        },
+      } as never);
+    const patch = vi
+      .spyOn(apiClient, 'patch')
+      .mockResolvedValue({
+        data: {
+          id: 21,
+          question: 'How do I track a ticket?',
+          answer: 'Enter the ticket number on the tracking page.',
+        },
+      } as never);
+    const remove = vi.spyOn(apiClient, 'delete').mockResolvedValue({} as never);
+
     render(
       <MemoryRouter initialEntries={['/admin']}>
         <Routes>
           <Route path="/admin" element={<Admindashboard />} />
-          <Route path="/admin/faqs/new" element={<AdminFaqCreate />} />
+          <Route path="/admin/faqs" element={<AdminFaqManagement />} />
         </Routes>
       </MemoryRouter>
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Add FAQ/i }));
 
-    expect(screen.getByRole('heading', { name: 'Add FAQ' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Manage FAQs' })).toBeInTheDocument();
     expect(screen.getByLabelText('Question')).toBeInTheDocument();
     expect(screen.getByLabelText('Answer')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeDisabled();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'FAQ saving will be available when the backend create endpoint is connected.'
+    await screen.findByRole('button', { name: 'Edit How do I track a ticket?' });
+    fireEvent.change(screen.getByLabelText('Question'), {
+      target: { value: 'How can I get support?' },
+    });
+    fireEvent.change(screen.getByLabelText('Answer'), {
+      target: { value: 'Contact the support team.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save FAQ' }));
+    expect(await screen.findByText('FAQ added.')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/faq-admin/', {
+      question: 'How can I get support?',
+      answer: 'Contact the support team.',
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Edit How do I track a ticket?' })
     );
+    const editDialog = await screen.findByRole('dialog', { name: 'Edit FAQ' });
+    fireEvent.change(within(editDialog).getByLabelText('Answer'), {
+      target: { value: 'Enter the ticket number on the tracking page.' },
+    });
+    fireEvent.click(
+      within(editDialog).getByRole('button', { name: 'Save changes' })
+    );
+    expect(await screen.findByText('FAQ updated.')).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledWith('/faq-admin/21/');
+    expect(patch).toHaveBeenCalledWith('/faq-admin/21/', {
+      question: 'How do I track a ticket?',
+      answer: 'Enter the ticket number on the tracking page.',
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Delete How do I track a ticket?',
+      })
+    );
+    const deleteDialog = screen.getByRole('dialog', { name: 'Delete FAQ' });
+    fireEvent.click(
+      within(deleteDialog).getByRole('button', { name: 'Delete FAQ' })
+    );
+    expect(await screen.findByText('FAQ deleted.')).toBeInTheDocument();
+    expect(remove).toHaveBeenCalledWith('/faq-admin/21/');
   });
 
   it('loads real incident and service request data and searches independently', async () => {

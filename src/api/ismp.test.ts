@@ -1,12 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "./client";
 import {
+  createGeneralFaq,
+  deleteGeneralFaq,
+  fetchAdminFaq,
   fetchIncidentTitleOptions,
+  fetchPopularFaqs,
   incidentTitleText,
   resolveTicket,
   submitIncident,
   submitPublicIncident,
   submitServiceRequest,
+  updateGeneralFaq,
 } from "./ismp";
 import type { TicketDto } from "./types";
 
@@ -352,5 +357,63 @@ describe("fetchIncidentTitleOptions", () => {
     expect(incidentTitleText({ id: 2, name: "B" })).toBe("B");
     expect(incidentTitleText({ id: 3, label: "C" })).toBe("C");
     expect(incidentTitleText({ id: 4 })).toBe("");
+  });
+});
+
+describe("FAQ administration endpoints", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("creates a FAQ", async () => {
+    const faq = { id: 8, question: "How do I get help?", answer: "Contact ISMP." };
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: faq } as never);
+
+    await expect(
+      createGeneralFaq({ question: faq.question, answer: faq.answer })
+    ).resolves.toEqual(faq);
+    expect(post).toHaveBeenCalledWith("/faq-admin/", {
+      question: faq.question,
+      answer: faq.answer,
+    });
+  });
+
+  it("loads and updates an FAQ by ID", async () => {
+    const faq = { id: 8, question: "How do I get help?", answer: "Contact ISMP." };
+    const get = vi
+      .spyOn(apiClient, "get")
+      .mockResolvedValue({ data: faq } as never);
+    const patch = vi
+      .spyOn(apiClient, "patch")
+      .mockResolvedValue({ data: { ...faq, answer: "Call the help desk." } } as never);
+
+    await expect(fetchAdminFaq(8)).resolves.toEqual(faq);
+    await expect(
+      updateGeneralFaq(8, { answer: "Call the help desk." })
+    ).resolves.toMatchObject({ answer: "Call the help desk." });
+    expect(get).toHaveBeenCalledWith("/faq-admin/8/");
+    expect(patch).toHaveBeenCalledWith("/faq-admin/8/", {
+      answer: "Call the help desk.",
+    });
+  });
+
+  it("deletes an FAQ by ID", async () => {
+    const remove = vi.spyOn(apiClient, "delete").mockResolvedValue({} as never);
+
+    await expect(deleteGeneralFaq(8)).resolves.toBeUndefined();
+    expect(remove).toHaveBeenCalledWith("/faq-admin/8/");
+  });
+
+  it("uses the existing public FAQs endpoint to list manageable FAQ IDs", async () => {
+    const get = vi
+      .spyOn(apiClient, "get")
+      .mockResolvedValue({ data: [{ id: 8, question: "Q", answer: "A" }] } as never);
+
+    await expect(fetchPopularFaqs()).resolves.toEqual([
+      { id: 8, question: "Q", answer: "A" },
+    ]);
+    expect(get).toHaveBeenCalledWith("/faqs/popular/");
   });
 });

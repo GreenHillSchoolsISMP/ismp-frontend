@@ -535,7 +535,8 @@
 }
 
 .admin-faq-form input,
-.admin-faq-form textarea {
+.admin-faq-form textarea,
+.admin-faq-form select {
   width: 100%;
   padding: 12px 14px;
   border: 1px solid #cbd5e1;
@@ -551,20 +552,10 @@
 }
 
 .admin-faq-form input:focus,
-.admin-faq-form textarea:focus {
+.admin-faq-form textarea:focus,
+.admin-faq-form select:focus {
   outline: 2px solid #2647c8;
   outline-offset: 2px;
-}
-
-.admin-faq-endpoint-note {
-  margin: 8px 0 4px;
-  padding: 12px 14px;
-  border: 1px solid #bfdbfe;
-  border-radius: 10px;
-  background: #eff6ff;
-  color: #1e3a8a;
-  font-size: 13px;
-  line-height: 1.5;
 }
 
 .admin-faq-form-actions {
@@ -575,6 +566,131 @@
 }
 
 .admin-faq-form-actions .admin-btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.admin-faq-list-card {
+  max-width: 1100px;
+  margin-top: 20px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.06);
+}
+
+.admin-faq-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-faq-list-header h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 20px;
+}
+
+.admin-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-faq-list-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.admin-faq-list-copy {
+  min-width: 0;
+}
+
+.admin-faq-category {
+  display: inline-block;
+  margin-bottom: 6px;
+  color: #2647c8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-faq-list-copy h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 15px;
+}
+
+.admin-faq-list-copy p,
+.admin-faq-delete-confirm p {
+  margin: 7px 0 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.admin-faq-item-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.admin-faq-item-actions .admin-btn-secondary {
+  min-height: 38px;
+}
+
+.admin-faq-delete-button {
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.admin-faq-delete-button:hover:not(:disabled) {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.admin-faq-list-message {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.admin-faq-action-message {
+  max-width: 860px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.admin-faq-action-message.is-error {
+  color: #b91c1c;
+}
+
+.admin-faq-action-message.is-success {
+  color: #15803d;
+}
+
+.admin-faq-modal-category {
+  margin: 0 0 12px;
+  color: #2647c8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-faq-delete-confirm {
+  max-width: 460px;
+}
+
+.admin-faq-form-actions button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -878,6 +994,23 @@
 
   .sla-holiday-entry {
     grid-template-columns: 1fr;
+  }
+
+  .admin-faq-list-item {
+    flex-direction: column;
+  }
+
+  .admin-faq-item-actions {
+    width: 100%;
+  }
+
+  .admin-faq-item-actions .admin-btn-secondary {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .admin-faq-list-header {
+    align-items: flex-start;
   }
 
 }
