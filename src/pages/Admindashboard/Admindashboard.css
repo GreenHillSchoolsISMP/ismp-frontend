@@ -484,6 +484,101 @@
   white-space: nowrap;
 }
 
+.admin-faq-form-card {
+  max-width: 860px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.06);
+}
+
+.admin-faq-form-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.admin-faq-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #2647c8;
+}
+
+.admin-faq-form-heading h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 20px;
+}
+
+.admin-faq-form-heading p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.admin-faq-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-faq-form label {
+  margin-top: 8px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-faq-form input,
+.admin-faq-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+}
+
+.admin-faq-form textarea {
+  min-height: 150px;
+  resize: vertical;
+}
+
+.admin-faq-form input:focus,
+.admin-faq-form textarea:focus {
+  outline: 2px solid #2647c8;
+  outline-offset: 2px;
+}
+
+.admin-faq-endpoint-note {
+  margin: 8px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-faq-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.admin-faq-form-actions .admin-btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 /* =========================================================
    METRICS GRID
    ========================================================= */

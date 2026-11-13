@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Admindashboard, SlaConfigurationPage } from './Admindashboard';
+import { AdminFaqCreate } from './AdminFaqCreate';
 import { apiClient } from '../../api/client';
 
 const incidentRows = {
@@ -108,6 +109,27 @@ describe('Admindashboard', () => {
     expect(screen.queryByText(/RCA|root cause analysis/i)).not.toBeInTheDocument();
     expect(screen.queryByText('All Filters')).not.toBeInTheDocument();
     expect(screen.queryByText('Administrative Controls')).not.toBeInTheDocument();
+  });
+
+  it('opens the FAQ entry page from the dashboard', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/admin" element={<Admindashboard />} />
+          <Route path="/admin/faqs/new" element={<AdminFaqCreate />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Add FAQ/i }));
+
+    expect(screen.getByRole('heading', { name: 'Add FAQ' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Question')).toBeInTheDocument();
+    expect(screen.getByLabelText('Answer')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'FAQ saving will be available when the backend create endpoint is connected.'
+    );
   });
 
   it('loads real incident and service request data and searches independently', async () => {
