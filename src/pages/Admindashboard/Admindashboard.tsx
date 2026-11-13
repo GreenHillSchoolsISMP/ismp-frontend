@@ -4,7 +4,6 @@ import {
   Activity,
   Bell,
   ChevronDown,
-  ClipboardCheck,
   Download,
   Search,
   ShieldCheck,
@@ -101,7 +100,6 @@ export const Admindashboard: React.FC = () => {
           <div className="admin-metrics-grid">
             <MetricCard title="Cross-Campus Uptime" value="99.94%" icon={Activity} tone="green" />
             <MetricCard title="SLA Compliance Rate" value="94.2%" icon={ShieldCheck} tone="blue" />
-            <MetricCard title="Pending RCA Sign-offs" value="12" icon={ClipboardCheck} tone="amber" />
           </div>
         </section>
 
@@ -185,7 +183,6 @@ export const Admindashboard: React.FC = () => {
             <p>Tier 3 management controls</p>
           </div>
           <div className="admin-controls-actions">
-            <button className="admin-btn-dark">Sign-off RCA</button>
             <button className="admin-btn-secondary"><SlidersHorizontal size={14} /> All Filters</button>
           </div>
         </section>

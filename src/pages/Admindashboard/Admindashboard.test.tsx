@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe('Admindashboard', () => {
-  it('omits procurement metrics and approvals while retaining other controls', () => {
+  it('omits procurement and root-cause controls while retaining other controls', () => {
     render(
       <MemoryRouter>
         <Admindashboard />
@@ -19,8 +19,7 @@ describe('Admindashboard', () => {
     expect(screen.queryByText(/procurement/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/approval workflows/i)).not.toBeInTheDocument();
     expect(document.querySelector('.admin-sidebar')).toBeNull();
-    expect(screen.getByText('Sign-off RCA')).toBeInTheDocument();
-    expect(screen.getByText('Pending RCA Sign-offs')).toBeInTheDocument();
+    expect(screen.queryByText(/RCA|root cause analysis/i)).not.toBeInTheDocument();
     expect(screen.getByText('Tier 3 management controls')).toBeInTheDocument();
   });
 
