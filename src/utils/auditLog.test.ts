@@ -217,13 +217,38 @@ describe('normalizeServerEntry', () => {
     expect(row.newValue).toBe('Officer B');
   });
 
+  it('reads the current ticket number and reason fields for a public creation', () => {
+    const row = normalizeServerEntry({
+      id: 9,
+      ticket_number: 'INC-20261113-0035',
+      action: 'TICKET_CREATED',
+      actor_id: null,
+      reason: 'Reported via the public form.',
+    });
+
+    expect(row.ticketReference).toBe('INC-20261113-0035');
+    expect(row.actionType).toBe('created');
+    expect(row.actor).toBe('Public report');
+    expect(row.summary).toBe('Reported via the public form.');
+  });
+
+  it('attributes actorless non-creation events to the system', () => {
+    const row = normalizeServerEntry({
+      id: 10,
+      action: 'STATUS_HISTORY_STARTED',
+      actor_id: null,
+    });
+
+    expect(row.actor).toBe('System');
+  });
+
   it('fills in the blanks instead of dropping the row', () => {
     const row = normalizeServerEntry({ id: 'abc', action: 'legacy_reindex' });
 
     expect(row.ticketReference).toBe('');
     expect(row.ticketTitle).toBeUndefined();
     expect(row.actionType).toBe('other');
-    expect(row.actor).toBe('Unknown');
+    expect(row.actor).toBe('System');
     expect(row.summary).toBe('');
     expect(row.changedField).toBeUndefined();
     expect(row.previousValue).toBeUndefined();
