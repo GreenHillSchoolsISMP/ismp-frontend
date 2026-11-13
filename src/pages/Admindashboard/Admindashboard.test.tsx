@@ -20,7 +20,8 @@ describe('Admindashboard', () => {
     expect(screen.queryByText(/approval workflows/i)).not.toBeInTheDocument();
     expect(document.querySelector('.admin-sidebar')).toBeNull();
     expect(screen.queryByText(/RCA|root cause analysis/i)).not.toBeInTheDocument();
-    expect(screen.getByText('Tier 3 management controls')).toBeInTheDocument();
+    expect(screen.queryByText('All Filters')).not.toBeInTheDocument();
+    expect(screen.queryByText('Administrative Controls')).not.toBeInTheDocument();
   });
 
   it('searches recent incidents and service requests independently', () => {

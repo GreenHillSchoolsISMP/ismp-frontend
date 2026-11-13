@@ -214,17 +214,6 @@ export const Admindashboard: React.FC = () => {
           )}
         </section>
 
-        {/* ADMINISTRATIVE CONTROLS */}
-        <section className="admin-controls-card">
-          <div className="admin-controls-info">
-            <h4>Administrative Controls</h4>
-            <p>Tier 3 management controls</p>
-          </div>
-          <div className="admin-controls-actions">
-            <button className="admin-btn-secondary"><SlidersHorizontal size={14} /> All Filters</button>
-          </div>
-        </section>
-
         {/* RECENT INCIDENTS TABLE */}
         <section className="admin-table-card">
           <div className="admin-table-header">
