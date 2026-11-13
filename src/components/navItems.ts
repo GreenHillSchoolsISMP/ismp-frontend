@@ -115,7 +115,10 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
     { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
     { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
     ...WORKSPACE_ITEMS.filter((entry) => entry.roles.includes(role)).map(
-      (entry) => entry.item
+      (entry) =>
+        role === 'Administrator' && entry.item.to === '/dashboard'
+          ? { ...entry.item, label: 'Manage tickets' }
+          : entry.item
     ),
     { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
   ];
