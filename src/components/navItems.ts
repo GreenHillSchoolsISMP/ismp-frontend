@@ -111,12 +111,23 @@ const ADMIN_GROUP: SideNavGroupConfig = {
  * role the matching route guard lets through.
  */
 export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
+  const roleWorkspaceItems = WORKSPACE_ITEMS.filter((entry) =>
+    entry.roles.includes(role)
+  ).map((entry) =>
+    role === 'Administrator' && entry.item.to === '/dashboard'
+      ? { ...entry.item, label: 'Manage tickets' }
+      : entry.item
+  );
+  const adminDashboard =
+    role === 'Administrator'
+      ? roleWorkspaceItems.find((item) => item.to === '/admin')
+      : undefined;
+
   const workspace: NavItemConfig[] = [
     { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
+    ...(adminDashboard ? [adminDashboard] : []),
     { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
-    ...WORKSPACE_ITEMS.filter((entry) => entry.roles.includes(role)).map(
-      (entry) => entry.item
-    ),
+    ...roleWorkspaceItems.filter((item) => item.to !== '/admin'),
     { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
   ];
 

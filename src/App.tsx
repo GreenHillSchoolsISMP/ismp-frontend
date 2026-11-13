@@ -84,6 +84,11 @@ const Admindashboard = lazy(() =>
     default: m.Admindashboard,
   }))
 );
+const AdminFaqManagement = lazy(() =>
+  import('./pages/Admindashboard/AdminFaqManagement').then((m) => ({
+    default: m.AdminFaqManagement,
+  }))
+);
 const SlaConfigurationPage = lazy(() =>
   import('./pages/Admindashboard/Admindashboard').then((m) => ({
     default: m.SlaConfigurationPage,
@@ -180,6 +185,14 @@ function StaffApp() {
               element={
                 <RoleGuard roles={ADMIN_PAGE_ROLES} page="the admin settings">
                   <Admindashboard />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/admin/faqs"
+              element={
+                <RoleGuard roles={ADMIN_PAGE_ROLES} page="FAQ management">
+                  <AdminFaqManagement />
                 </RoleGuard>
               }
             />

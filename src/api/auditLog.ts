@@ -9,11 +9,15 @@ import { apiClient, toApiError } from "./client";
 export interface AuditLogEntryDto {
   id: string | number;
   /** Ticket number the change belongs to, e.g. `INC-20261104-0014`. */
+  ticket_number?: string;
+  /** Previous spelling used by earlier audit-log responses. */
   ticket_reference?: string;
-  /** Machine action key, e.g. `status_changed`. */
+  /** Machine action key, e.g. `TICKET_CREATED`. */
   action?: string;
+  actor_id?: string | number | null;
   actor_name?: string | null;
   summary?: string | null;
+  reason?: string | null;
   ticket_title?: string | null;
   /** Ticket field the change touched, e.g. `status`, `assigned_to`. */
   field_name?: string | null;

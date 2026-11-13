@@ -107,6 +107,7 @@ export interface AuditQuery {
 const ACTION_ALIASES: Record<string, AuditActionType> = {
   create: 'created',
   created: 'created',
+  ticket_created: 'created',
   update: 'updated',
   updated: 'updated',
   edit: 'updated',
@@ -499,11 +500,14 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
 /** Server rows mapped onto the shape the table renders. */
 export function normalizeServerEntry(dto: {
   id: string | number;
+  ticket_number?: string;
   ticket_reference?: string;
   ticket_title?: string | null;
   action?: string;
+  actor_id?: string | number | null;
   actor_name?: string | null;
   summary?: string | null;
+  reason?: string | null;
   created_at?: string;
   field_name?: string | null;
   /** Older rows spell the field differently; accept both. */
@@ -514,13 +518,28 @@ export function normalizeServerEntry(dto: {
   new_value?: string | null;
   value?: string | null;
 }): AuditEntry {
+  const actionCode = dto.action?.trim();
+  const actorName = dto.actor_name?.trim();
+  const actorIsMissing =
+    dto.actor_id === null ||
+    (dto.actor_id === undefined && !actorName);
+  const actionIsTicketCreated =
+    actionCode?.replace(/-/g, '_').toUpperCase() === 'TICKET_CREATED' ||
+    toAuditAction(actionCode) === 'created';
+
   return {
     id: `server-${dto.id}`,
-    ticketReference: (dto.ticket_reference ?? '').trim(),
+    ticketReference: (dto.ticket_number ?? dto.ticket_reference ?? '').trim(),
     ticketTitle: dto.ticket_title?.trim() || undefined,
-    actionType: toAuditAction(dto.action),
-    actor: dto.actor_name?.trim() || 'Unknown',
-    summary: dto.summary?.trim() ?? '',
+    actionType: toAuditAction(actionCode),
+    actor:
+      actorName ||
+      (actorIsMissing
+        ? actionIsTicketCreated
+          ? 'Public report'
+          : 'System'
+        : 'Unknown'),
+    summary: dto.summary?.trim() || dto.reason?.trim() || '',
     changedField: cleanValue(
       dto.field_name ?? dto.changed_field ?? dto.field
     ),
@@ -528,6 +547,6 @@ export function normalizeServerEntry(dto: {
     newValue: cleanValue(dto.new_value ?? dto.value),
     occurredAt: dto.created_at ?? '',
     source: 'server',
-    actionCode: dto.action?.trim(),
+    actionCode,
   };
 }

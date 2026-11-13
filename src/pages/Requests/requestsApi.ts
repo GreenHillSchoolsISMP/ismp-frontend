@@ -38,6 +38,7 @@ import type {
 
 /** Existing endpoints only — nothing new is added to the backend. */
 export const ENDPOINTS = {
+  incidentList: '/incidents/',
   incidentHistory: '/incidents/history/',
   /** Full incident payload. Restricted to administrators by the backend. */
   incidentDetail: (id: string) => `/incidents/${encodeURIComponent(id)}/`,
@@ -49,6 +50,51 @@ export const ENDPOINTS = {
 
 /** The backend caps `page_size` at 100 (`IncidentHistoryPagination`). */
 const MAX_PAGE_SIZE = 100;
+const ADMIN_RECENT_TICKET_COUNT = 5;
+
+async function fetchAdminTicketKind(
+  kind: TicketKind,
+  signal?: AbortSignal
+): Promise<Ticket[]> {
+  try {
+    const response = await apiClient.get<
+      PaginatedResponse<RawIncident | RawServiceRequest> |
+      RawIncident[] |
+      RawServiceRequest[]
+    >(kind === 'incident' ? ENDPOINTS.incidentList : ENDPOINTS.serviceHistory, {
+      params: { page: 1, page_size: MAX_PAGE_SIZE },
+      signal,
+    });
+    const payload = response.data;
+    const results = Array.isArray(payload)
+      ? payload
+      : payload && Array.isArray(payload.results)
+        ? payload.results
+        : null;
+
+    if (!results) {
+      throw new Error(`The ${kind} endpoint returned an invalid ticket list.`);
+    }
+
+    return results
+      .map((raw) => normalizeTicket(raw, kind))
+      .sort((a, b) => Date.parse(b.requestedAt) - Date.parse(a.requestedAt))
+      .slice(0, ADMIN_RECENT_TICKET_COUNT);
+  } catch (error) {
+    throw toRequestError(error);
+  }
+}
+
+/** Fetch the latest tickets from the administrator-facing collection endpoints. */
+export async function fetchAdminRecentTickets(
+  signal?: AbortSignal
+): Promise<{ incidents: Ticket[]; serviceRequests: Ticket[] }> {
+  const [incidents, serviceRequests] = await Promise.all([
+    fetchAdminTicketKind('incident', signal),
+    fetchAdminTicketKind('service', signal),
+  ]);
+  return { incidents, serviceRequests };
+}
 
 function historyPath(kind: TicketKind): string {
   return kind === 'incident'

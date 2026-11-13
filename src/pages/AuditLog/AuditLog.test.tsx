@@ -236,10 +236,11 @@ describe('audit log served by the backend', () => {
         results: [
           {
             id: 1,
-            ticket_reference: 'INC-20261104-0011',
-            action: 'created',
-            actor_name: 'Mr. Kariuki',
-            summary: 'Reported a projector failure',
+            ticket_number: 'INC-20261104-0011',
+            action: 'TICKET_CREATED',
+            actor_id: null,
+            actor_name: null,
+            reason: 'Reported via the incident form.',
             created_at: '2026-11-04T08:00:00Z',
           },
           {
@@ -267,8 +268,8 @@ describe('audit log served by the backend', () => {
           {
             id: 4,
             ticket_reference: 'INC-20261103-0006',
-            action: 'legacy_reindex',
-            actor_name: 'System',
+            action: 'STATUS_HISTORY_STARTED',
+            actor_id: null,
             summary: 'Nightly reindex',
             created_at: '2026-11-03T07:00:00Z',
           },
@@ -287,7 +288,11 @@ describe('audit log served by the backend', () => {
     expect(rows[0]).toHaveTextContent('Officer B');
     expect(rows[1]).toHaveTextContent('Priority changed');
     expect(rows[2]).toHaveTextContent('Ticket created');
+    expect(rows[2]).toHaveTextContent('INC-20261104-0011');
+    expect(rows[2]).toHaveTextContent('Public report');
+    expect(rows[2]).toHaveTextContent('Reported via the incident form.');
     expect(rows[3]).toHaveTextContent('Other change');
+    expect(rows[3]).toHaveTextContent('System');
 
     expect(screen.queryByTestId('audit-source-note')).not.toBeInTheDocument();
     expect(screen.getByTestId('audit-count')).toHaveTextContent('4 of 4 entries');
