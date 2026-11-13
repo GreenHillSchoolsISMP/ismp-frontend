@@ -1,14 +1,87 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Admindashboard, SlaConfigurationPage } from './Admindashboard';
+import { apiClient } from '../../api/client';
+
+const incidentRows = {
+  count: 2,
+  next: null,
+  previous: null,
+  results: [
+    {
+      id: 1,
+      ticket_number: 'INC-DASH-1',
+      title: 'Projector failure',
+      category_name: 'IT / Systems',
+      campus_name: 'Bwaise Campus',
+      location: 'Classroom 2A',
+      status: 'IN_PROGRESS',
+      priority: 'P2',
+      created_at: '2026-11-13T10:00:00Z',
+      reporter_name: 'Okello John',
+    },
+    {
+      id: 2,
+      ticket_number: 'INC-DASH-2',
+      title: 'Water leak',
+      category_name: 'Facilities',
+      campus_name: 'Bwaise Campus',
+      status: 'OPEN',
+      priority: 'P3',
+      created_at: '2026-11-13T09:00:00Z',
+      reporter_name: 'Grace N.',
+    },
+  ],
+};
+
+const serviceRows = {
+  count: 2,
+  next: null,
+  previous: null,
+  results: [
+    {
+      ticketNumber: 'SRV-DASH-1',
+      title: 'Replacement laptop',
+      service_name: 'ICT Support',
+      category_name: 'IT / Systems',
+      campus_name: 'Main Campus',
+      status: 'PENDING',
+      urgency: 'HIGH',
+      createdAt: '2026-11-13T08:00:00Z',
+      reportedBy: 'Linda S.',
+    },
+    {
+      ticketNumber: 'SRV-DASH-2',
+      title: 'New access badge',
+      service_name: 'Access Control',
+      category_name: 'Security',
+      campus_name: 'Main Campus',
+      status: 'OPEN',
+      urgency: 'LOW',
+      createdAt: '2026-11-13T07:00:00Z',
+      reportedBy: 'Peter K.',
+    },
+  ],
+};
+
+function mockAdminTicketEndpoints() {
+  vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => ({
+    data: url === '/incidents/' ? incidentRows : serviceRows,
+  })) as never);
+}
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   window.localStorage.removeItem('ismp.sla-configuration.v1');
 });
 
 describe('Admindashboard', () => {
+  beforeEach(() => {
+    mockAdminTicketEndpoints();
+  });
+
   it('shows uptime, SLA compliance, and active escalations as three metrics', () => {
     render(
       <MemoryRouter>
@@ -37,11 +110,22 @@ describe('Admindashboard', () => {
     expect(screen.queryByText('Administrative Controls')).not.toBeInTheDocument();
   });
 
-  it('searches recent incidents and service requests independently', () => {
+  it('loads real incident and service request data and searches independently', async () => {
     render(
       <MemoryRouter>
         <Admindashboard />
       </MemoryRouter>
+    );
+
+    expect(await screen.findByText('INC-DASH-2')).toBeInTheDocument();
+    expect(screen.getByText('SRV-DASH-1')).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/incidents/',
+      expect.objectContaining({ params: { page: 1, page_size: 100 } })
+    );
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/service-requests/',
+      expect.objectContaining({ params: { page: 1, page_size: 100 } })
     );
 
     expect(
@@ -61,18 +145,22 @@ describe('Admindashboard', () => {
       name: 'Recent Service Requests',
     }).closest('section');
 
+    expect(incidentsTable).toHaveTextContent('Classroom 2A');
+    expect(incidentsTable).toHaveTextContent('Okello John');
     fireEvent.change(incidentSearch, { target: { value: 'Bwaise' } });
     expect(incidentsTable?.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(servicesTable?.querySelectorAll('tbody tr')).toHaveLength(2);
 
     fireEvent.change(serviceSearch, { target: { value: 'Linda' } });
     expect(servicesTable?.querySelectorAll('tbody tr')).toHaveLength(1);
-    expect(servicesTable).toHaveTextContent('SER-4820');
-    expect(servicesTable).not.toHaveTextContent('SER-4821');
+    expect(servicesTable).toHaveTextContent('SRV-DASH-1');
+    expect(servicesTable).not.toHaveTextContent('SRV-DASH-2');
 
     fireEvent.change(incidentSearch, { target: { value: 'not found' } });
     expect(incidentsTable?.querySelectorAll('tbody tr')).toHaveLength(1);
     expect(incidentsTable).toHaveTextContent('No incidents match this search.');
+    expect(servicesTable).toHaveTextContent('Reported By');
+    expect(servicesTable).toHaveTextContent('Linda S.');
   });
 
   it('configures and saves working hours and holidays for SLA calculations', () => {

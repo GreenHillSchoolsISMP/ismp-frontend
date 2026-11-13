@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -17,6 +17,10 @@ import './Admindashboard.css';
 import { NavMenuButton } from '../../components/NavMenuButton';
 import { useIdentity } from '../../hooks/useIdentity';
 import { CAMPUS_QUEUE_TICKETS, TECHNICIANS } from '../../data/mockData';
+import { fetchAdminRecentTickets } from '../Requests/requestsApi';
+import { errorMessage, isApiError } from '../Requests/apiErrors';
+import { STATUS_LABELS, formatRelativeTime } from '../Requests/requestFormat';
+import type { Ticket } from '../Requests/requestTypes';
 import { escalationForTicket, useTicketEscalations } from '../../utils/ticketEscalations';
 import { useTicketProgress, withProgress } from '../../utils/ticketProgress';
 import {
@@ -34,21 +38,8 @@ interface AdminRecentRow {
   severity: string;
   status: string;
   opened: string;
-  owner: string;
+  reporter: string;
 }
-
-const RECENT_INCIDENTS: AdminRecentRow[] = [
-  { id: 'INC-20261104-0026', title: 'Gate malfunction at main entrance', type: 'Maintenance', campus: 'Kibuli Campus', severity: 'P1', status: 'Investigating', opened: '2h ago', owner: 'John M.' },
-  { id: 'INC-20261104-0025', title: 'Classroom projector not working', type: 'IT / Systems', campus: 'Bwaise Campus', severity: 'P2', status: 'In Progress', opened: '3h ago', owner: 'Brian S.' },
-  { id: 'INC-20261104-0024', title: 'Email delivery issue (external)', type: 'IT / Systems', campus: "Int'l Campus", severity: 'P2', status: 'Investigating', opened: '5h ago', owner: 'Sharon M.' },
-  { id: 'INC-20261104-0023', title: 'Water leak in Block B', type: 'Facilities', campus: 'Kibuli Campus', severity: 'P3', status: 'Needs Review', opened: '6h ago', owner: 'Belise R.' },
-  { id: 'INC-20261104-0022', title: 'Access card not working', type: 'Security', campus: 'Bwaise Campus', severity: 'P3', status: 'Needs Review', opened: '8h ago', owner: 'Rock T.' },
-];
-
-const RECENT_SERVICE_REQUESTS: AdminRecentRow[] = [
-  { id: 'SER-4821', title: "Periodic maintainance of PC's", type: 'Maintenance', campus: 'Main Campus', severity: 'P1', status: 'Investigating', opened: '2h ago', owner: 'Arthur M.' },
-  { id: 'SER-4820', title: 'Classroom projector not working', type: 'IT / Systems', campus: 'Main Campus', severity: 'P2', status: 'In Progress', opened: '3h ago', owner: 'Linda S.' },
-];
 
 function filterRecentRows(rows: AdminRecentRow[], query: string): AdminRecentRow[] {
   const search = query.trim().toLocaleLowerCase();
@@ -58,6 +49,24 @@ function filterRecentRows(rows: AdminRecentRow[], query: string): AdminRecentRow
   );
 }
 
+function toAdminRecentRow(ticket: Ticket): AdminRecentRow {
+  const reporter = ticket.requester.name;
+  const campus = ticket.requester.department;
+  return {
+    id: ticket.id,
+    title: ticket.title,
+    type: ticket.category,
+    campus:
+      campus !== 'GreenHill' && campus !== ticket.location
+        ? `${campus} · ${ticket.location}`
+        : ticket.location,
+    severity: ticket.priority,
+    status: STATUS_LABELS[ticket.status],
+    opened: formatRelativeTime(ticket.requestedAt),
+    reporter: reporter === 'You' ? 'Not provided' : reporter,
+  };
+}
+
 export const Admindashboard: React.FC = () => {
   const navigate = useNavigate();
   const identity = useIdentity();
@@ -65,13 +74,46 @@ export const Admindashboard: React.FC = () => {
   const [serviceFilter, setServiceFilter] = useState('All');
   const [incidentSearch, setIncidentSearch] = useState('');
   const [serviceSearch, setServiceSearch] = useState('');
+  const [recentTickets, setRecentTickets] = useState<{
+    incidents: Ticket[];
+    serviceRequests: Ticket[];
+  } | null>(null);
+  const [recentTicketsLoading, setRecentTicketsLoading] = useState(true);
+  const [recentTicketsError, setRecentTicketsError] = useState<string | null>(null);
+  const [recentTicketsAttempt, setRecentTicketsAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setRecentTicketsLoading(true);
+
+    fetchAdminRecentTickets(controller.signal)
+      .then((tickets) => {
+        if (!active) return;
+        setRecentTickets(tickets);
+        setRecentTicketsError(null);
+      })
+      .catch((cause: unknown) => {
+        if (!active || (isApiError(cause) && cause.code === 'aborted')) return;
+        setRecentTicketsError(errorMessage(cause));
+      })
+      .finally(() => {
+        if (active) setRecentTicketsLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [recentTicketsAttempt]);
+
   const incidents = useMemo(
-    () => filterRecentRows(RECENT_INCIDENTS, incidentSearch),
-    [incidentSearch]
+    () => filterRecentRows((recentTickets?.incidents ?? []).map(toAdminRecentRow), incidentSearch),
+    [recentTickets, incidentSearch]
   );
   const serviceRequests = useMemo(
-    () => filterRecentRows(RECENT_SERVICE_REQUESTS, serviceSearch),
-    [serviceSearch]
+    () => filterRecentRows((recentTickets?.serviceRequests ?? []).map(toAdminRecentRow), serviceSearch),
+    [recentTickets, serviceSearch]
   );
   const progress = useTicketProgress();
   const tickets = useMemo(
@@ -246,7 +288,7 @@ export const Admindashboard: React.FC = () => {
                   <th>Severity</th>
                   <th>Status</th>
                   <th>Opened</th>
-                  <th>Owner</th>
+                  <th>Reported By</th>
                   <th></th>
                 </tr>
               </thead>
@@ -255,7 +297,24 @@ export const Admindashboard: React.FC = () => {
                   <IncidentRow key={incident.id} {...incident} />
                 ))}
                 {incidents.length === 0 && (
-                  <tr><td colSpan={9} className="admin-search-empty">No incidents match this search.</td></tr>
+                  <tr>
+                    <td colSpan={9} className="admin-search-empty" role={recentTicketsError && !recentTickets ? 'alert' : undefined}>
+                      {recentTicketsError && !recentTickets ? (
+                        <>
+                          Unable to load incidents: {recentTicketsError}{' '}
+                          <button type="button" onClick={() => setRecentTicketsAttempt((attempt) => attempt + 1)}>
+                            Retry
+                          </button>
+                        </>
+                      ) : recentTicketsLoading && !recentTickets ? (
+                        'Loading incidents…'
+                      ) : recentTickets?.incidents.length === 0 ? (
+                        'No incidents found.'
+                      ) : (
+                        'No incidents match this search.'
+                      )}
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>
@@ -291,7 +350,7 @@ export const Admindashboard: React.FC = () => {
                   <th>Severity</th>
                   <th>Status</th>
                   <th>Opened</th>
-                  <th>Owner</th>
+                  <th>Reported By</th>
                   <th></th>
                 </tr>
               </thead>
@@ -300,7 +359,24 @@ export const Admindashboard: React.FC = () => {
                   <IncidentRow key={request.id} {...request} />
                 ))}
                 {serviceRequests.length === 0 && (
-                  <tr><td colSpan={9} className="admin-search-empty">No service requests match this search.</td></tr>
+                  <tr>
+                    <td colSpan={9} className="admin-search-empty" role={recentTicketsError && !recentTickets ? 'alert' : undefined}>
+                      {recentTicketsError && !recentTickets ? (
+                        <>
+                          Unable to load service requests: {recentTicketsError}{' '}
+                          <button type="button" onClick={() => setRecentTicketsAttempt((attempt) => attempt + 1)}>
+                            Retry
+                          </button>
+                        </>
+                      ) : recentTicketsLoading && !recentTickets ? (
+                        'Loading service requests…'
+                      ) : recentTickets?.serviceRequests.length === 0 ? (
+                        'No service requests found.'
+                      ) : (
+                        'No service requests match this search.'
+                      )}
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>
@@ -371,7 +447,7 @@ const FilterPills: React.FC<{ active: string; onChange: (val: string) => void }>
   </div>
 );
 
-const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: string; severity: string; status: string; opened: string; owner: string }> = ({ id, title, type, campus, severity, status, opened, owner }) => {
+const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: string; severity: string; status: string; opened: string; reporter: string }> = ({ id, title, type, campus, severity, status, opened, reporter }) => {
   const getStatusClass = (st: string) => {
     switch(st) {
       case 'Investigating': return 'status-investigating';
@@ -391,8 +467,8 @@ const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: s
       <td><span className={`status-pill ${getStatusClass(status)}`}>{status}</span></td>
       <td className="cell-opened">{opened}</td>
       <td className="cell-owner">
-        <div className="owner-avatar-sm">{owner[0]}</div>
-        {owner}
+        <div className="owner-avatar-sm">{reporter[0]}</div>
+        {reporter}
       </td>
       <td className="cell-action">•••</td>
     </tr>
