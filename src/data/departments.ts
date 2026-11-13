@@ -3,9 +3,11 @@ import {
   Bus,
   GraduationCap,
   Heart,
+  HeartPulse,
   Laptop,
   Megaphone,
   Shield,
+  Utensils,
   Users,
   Wrench,
 } from "lucide-react";
@@ -19,6 +21,8 @@ import hrImage from "../assets/HR.png";
 import administrationImage from "../assets/administration.png";
 import marketingImage from "../assets/marketing.png";
 import pastoralImage from "../assets/pastoral.png";
+import kitchenImage from "../assets/kitchen.jpg";
+import sickbayImage from "../assets/First Aid Room - Premises & Cleaning from BiGDUG UK.jpg";
 
 export interface Option {
   value: string;
@@ -143,6 +147,24 @@ const VISUALS: DepartmentVisual[] = [
     about:
       "HR looks after staff records, leave, payroll queries, contracts and professional development.",
     icon: Users,
+  },
+  {
+    pattern: /kitchen|cater/i,
+    shortName: "Kitchen & Catering",
+    image: kitchenImage,
+    tagline: "Kitchen operations and catering",
+    about:
+      "Kitchen and Catering handles meal preparation, dining services and related requests.",
+    icon: Utensils,
+  },
+  {
+    pattern: /sick[\s-]?bay|first[\s-]?aid|medical/i,
+    shortName: "Sickbay",
+    image: sickbayImage,
+    tagline: "First aid and health support",
+    about:
+      "Sickbay provides first aid and support for health-related needs at school.",
+    icon: HeartPulse,
   },
   {
     pattern: /admin/i,

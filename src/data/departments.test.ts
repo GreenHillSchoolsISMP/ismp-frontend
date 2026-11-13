@@ -40,10 +40,26 @@ describe('resolveDepartmentVisual', () => {
     expect(visual.allowAnonymous).toBe(true);
   });
 
-  it('keeps the default artwork for an unknown team, which still takes anonymous reports', () => {
+  it('uses the kitchen artwork for kitchen and catering departments', () => {
     const visual = resolveDepartmentVisual('Catering Services');
 
-    expect(visual.shortName).toBe('Department');
+    expect(visual.shortName).toBe('Kitchen & Catering');
+    expect(visual.image).toContain('kitchen');
     expect(visual.allowAnonymous).toBe(true);
+  });
+
+  it('uses the first-aid artwork for the department of sickbay', () => {
+    const visual = resolveDepartmentVisual('Department of Sickbay');
+
+    expect(visual.shortName).toBe('Sickbay');
+    expect(visual.image).toContain('First%20Aid%20Room');
+    expect(visual.allowAnonymous).toBe(true);
+  });
+
+  it('keeps the default artwork for an unknown team', () => {
+    const visual = resolveDepartmentVisual('Unknown Department');
+
+    expect(visual.shortName).toBe('Department');
+    expect(visual.image).toContain('administration');
   });
 });
