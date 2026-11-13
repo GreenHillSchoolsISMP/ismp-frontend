@@ -19,7 +19,7 @@ const incidentRows = {
       location: 'Classroom 2A',
       status: 'IN_PROGRESS',
       priority: 'P2',
-      created_at: '2026-11-13T10:00:00Z',
+      created_at: new Date().toISOString(),
       reporter_name: 'Okello John',
     },
     {
@@ -30,7 +30,7 @@ const incidentRows = {
       campus_name: 'Bwaise Campus',
       status: 'OPEN',
       priority: 'P3',
-      created_at: '2026-11-13T09:00:00Z',
+      created_at: daysAgoIso(8),
       reporter_name: 'Grace N.',
     },
   ],
@@ -49,7 +49,7 @@ const serviceRows = {
       campus_name: 'Main Campus',
       status: 'PENDING',
       urgency: 'HIGH',
-      createdAt: '2026-11-13T08:00:00Z',
+      createdAt: new Date().toISOString(),
       reportedBy: 'Linda S.',
     },
     {
@@ -60,11 +60,15 @@ const serviceRows = {
       campus_name: 'Main Campus',
       status: 'OPEN',
       urgency: 'LOW',
-      createdAt: '2026-11-13T07:00:00Z',
+      createdAt: daysAgoIso(8),
       reportedBy: 'Peter K.',
     },
   ],
 };
+
+function daysAgoIso(days: number): string {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+}
 
 function mockAdminTicketEndpoints() {
   vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => ({
@@ -258,6 +262,59 @@ describe('Admindashboard', () => {
     expect(incidentsTable).toHaveTextContent('No incidents match this search.');
     expect(servicesTable).toHaveTextContent('Reported By');
     expect(servicesTable).toHaveTextContent('Linda S.');
+  });
+
+  it('filters each ticket table by priority and date range', async () => {
+    render(
+      <MemoryRouter>
+        <Admindashboard />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('INC-DASH-2')).toBeInTheDocument();
+    const incidentsTable = screen.getByRole('heading', {
+      name: 'Recent Incidents',
+    }).closest('section');
+    const servicesTable = screen.getByRole('heading', {
+      name: 'Recent Service Requests',
+    }).closest('section');
+    expect(incidentsTable).not.toBeNull();
+    expect(servicesTable).not.toBeNull();
+
+    fireEvent.click(within(incidentsTable!).getByRole('button', { name: 'P2' }));
+    expect(incidentsTable?.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(incidentsTable).toHaveTextContent('INC-DASH-1');
+    expect(incidentsTable).not.toHaveTextContent('INC-DASH-2');
+
+    fireEvent.click(within(incidentsTable!).getByRole('button', { name: 'P3' }));
+    expect(incidentsTable).toHaveTextContent('INC-DASH-2');
+    expect(incidentsTable).not.toHaveTextContent('INC-DASH-1');
+
+    fireEvent.change(
+      within(incidentsTable!).getByRole('combobox', {
+        name: 'Filter recent incidents by date',
+      }),
+      { target: { value: 'today' } }
+    );
+    expect(incidentsTable).toHaveTextContent('No incidents match this search.');
+
+    fireEvent.change(
+      within(incidentsTable!).getByRole('combobox', {
+        name: 'Filter recent incidents by date',
+      }),
+      { target: { value: 'all' } }
+    );
+    fireEvent.click(within(incidentsTable!).getByRole('button', { name: 'All' }));
+    expect(incidentsTable?.querySelectorAll('tbody tr')).toHaveLength(2);
+
+    fireEvent.change(
+      within(servicesTable!).getByRole('combobox', {
+        name: 'Filter recent service requests by date',
+      }),
+      { target: { value: 'last7days' } }
+    );
+    expect(servicesTable?.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(servicesTable).toHaveTextContent('SRV-DASH-1');
   });
 
   it('configures and saves working hours and holidays for SLA calculations', () => {

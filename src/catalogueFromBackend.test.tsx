@@ -36,7 +36,7 @@ const DEPARTMENTS: DepartmentDto[] = [
   ['Echo', 'Fifth department'],
   ['Foxtrot', 'Sixth department'],
   ['Golf', 'Seventh department'],
-  ['Hotel', 'Eighth department'],
+  ['Department of Sickbay', 'Eighth department'],
   ['Catering Services', 'Meals and dining halls'],
 ].map(([name, description], index) => ({
   id: index + 1,
@@ -192,16 +192,22 @@ describe('department lists come from the backend', () => {
     await expectAllDepartments(document.body);
   });
 
-  it('gives a department without artwork the default photo', async () => {
+  it('shows the specific kitchen and first-aid photos on department cards', async () => {
     installBackend();
     const { container } = renderStaffPage();
 
-    const card = await screen.findByRole('button', {
+    const cateringCard = await screen.findByRole('button', {
       name: /Catering Services/,
     });
+    const sickbayCard = await screen.findByRole('button', {
+      name: /Department of Sickbay/,
+    });
 
-    expect(card.querySelector('img')?.getAttribute('src')).toContain(
-      'administration'
+    expect(cateringCard.querySelector('img')?.getAttribute('src')).toContain(
+      'kitchen'
+    );
+    expect(sickbayCard.querySelector('img')?.getAttribute('src')).toContain(
+      'First%20Aid%20Room'
     );
     expect(container.querySelectorAll('.category-card')).toHaveLength(9);
   });

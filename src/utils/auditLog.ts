@@ -519,6 +519,7 @@ export function normalizeServerEntry(dto: {
   value?: string | null;
 }): AuditEntry {
   const actionCode = dto.action?.trim();
+  const actionKey = actionCode?.toLowerCase().replace(/[\s-]+/g, '_');
   const actorName = dto.actor_name?.trim();
   const actorIsMissing =
     dto.actor_id === null ||
@@ -526,6 +527,10 @@ export function normalizeServerEntry(dto: {
   const actionIsTicketCreated =
     actionCode?.replace(/-/g, '_').toUpperCase() === 'TICKET_CREATED' ||
     toAuditAction(actionCode) === 'created';
+  const summary =
+    dto.summary?.trim() ||
+    dto.reason?.trim() ||
+    (actionKey === 'status_history_started' ? 'Status history started' : '');
 
   return {
     id: `server-${dto.id}`,
@@ -539,7 +544,7 @@ export function normalizeServerEntry(dto: {
           ? 'Public report'
           : 'System'
         : 'Unknown'),
-    summary: dto.summary?.trim() || dto.reason?.trim() || '',
+    summary,
     changedField: cleanValue(
       dto.field_name ?? dto.changed_field ?? dto.field
     ),

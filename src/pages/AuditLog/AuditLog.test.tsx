@@ -270,7 +270,6 @@ describe('audit log served by the backend', () => {
             ticket_reference: 'INC-20261103-0006',
             action: 'STATUS_HISTORY_STARTED',
             actor_id: null,
-            summary: 'Nightly reindex',
             created_at: '2026-11-03T07:00:00Z',
           },
         ],
@@ -293,6 +292,7 @@ describe('audit log served by the backend', () => {
     expect(rows[2]).toHaveTextContent('Reported via the incident form.');
     expect(rows[3]).toHaveTextContent('Other change');
     expect(rows[3]).toHaveTextContent('System');
+    expect(rows[3]).toHaveTextContent('Status history started');
 
     expect(screen.queryByTestId('audit-source-note')).not.toBeInTheDocument();
     expect(screen.getByTestId('audit-count')).toHaveTextContent('4 of 4 entries');

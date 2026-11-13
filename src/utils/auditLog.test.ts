@@ -240,6 +240,18 @@ describe('normalizeServerEntry', () => {
     });
 
     expect(row.actor).toBe('System');
+    expect(row.summary).toBe('Status history started');
+  });
+
+  it('prefers backend details over the status-history fallback', () => {
+    const row = normalizeServerEntry({
+      id: 11,
+      action: 'STATUS_HISTORY_STARTED',
+      summary: 'Status initialized to Open',
+      reason: 'Audit initialization',
+    });
+
+    expect(row.summary).toBe('Status initialized to Open');
   });
 
   it('fills in the blanks instead of dropping the row', () => {
