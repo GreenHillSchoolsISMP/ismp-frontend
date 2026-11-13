@@ -39,15 +39,71 @@ interface AdminRecentRow {
   severity: string;
   status: string;
   opened: string;
+  openedAt: string;
   reporter: string;
 }
 
-function filterRecentRows(rows: AdminRecentRow[], query: string): AdminRecentRow[] {
-  const search = query.trim().toLocaleLowerCase();
-  if (!search) return rows;
-  return rows.filter((row) =>
-    Object.values(row).some((value) => value.toLocaleLowerCase().includes(search))
+type AdminPriorityFilter = 'All' | 'P1' | 'P2' | 'P3' | 'P4';
+type AdminDateFilter = 'all' | 'today' | 'yesterday' | 'last7days' | 'thisMonth';
+
+const DATE_FILTER_OPTIONS: { value: AdminDateFilter; label: string }[] = [
+  { value: 'all', label: 'All dates' },
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'last7days', label: 'Last 7 days' },
+  { value: 'thisMonth', label: 'This month' },
+];
+
+function matchesDateFilter(value: string, filter: AdminDateFilter): boolean {
+  if (filter === 'all') return true;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+  const now = new Date();
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
   );
+
+  if (filter === 'today') return date >= startOfToday && date < new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1
+  );
+  if (filter === 'yesterday') {
+    const startOfYesterday = new Date(startOfToday);
+    startOfYesterday.setDate(startOfYesterday.getDate() - 1);
+    return date >= startOfYesterday && date < startOfToday;
+  }
+  if (filter === 'last7days') {
+    const startOfWindow = new Date(startOfToday);
+    startOfWindow.setDate(startOfWindow.getDate() - 6);
+    return date >= startOfWindow && date < new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1
+    );
+  }
+  return date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth();
+}
+
+function filterRecentRows(
+  rows: AdminRecentRow[],
+  query: string,
+  priority: AdminPriorityFilter,
+  dateFilter: AdminDateFilter
+): AdminRecentRow[] {
+  const search = query.trim().toLocaleLowerCase();
+  return rows.filter((row) => {
+    if (priority !== 'All' && row.severity !== priority) return false;
+    if (!matchesDateFilter(row.openedAt, dateFilter)) return false;
+    if (!search) return true;
+    const { openedAt, ...searchable } = row;
+    return Object.values(searchable).some((value) =>
+      value.toLocaleLowerCase().includes(search)
+    );
+  });
 }
 
 function toAdminRecentRow(ticket: Ticket): AdminRecentRow {
@@ -64,6 +120,7 @@ function toAdminRecentRow(ticket: Ticket): AdminRecentRow {
     severity: ticket.priority,
     status: STATUS_LABELS[ticket.status],
     opened: formatRelativeTime(ticket.requestedAt),
+    openedAt: ticket.requestedAt,
     reporter: reporter === 'You' ? 'Not provided' : reporter,
   };
 }
@@ -71,8 +128,12 @@ function toAdminRecentRow(ticket: Ticket): AdminRecentRow {
 export const Admindashboard: React.FC = () => {
   const navigate = useNavigate();
   const identity = useIdentity();
-  const [incidentFilter, setIncidentFilter] = useState('All');
-  const [serviceFilter, setServiceFilter] = useState('All');
+  const [incidentFilter, setIncidentFilter] = useState<AdminPriorityFilter>('All');
+  const [serviceFilter, setServiceFilter] = useState<AdminPriorityFilter>('All');
+  const [incidentDateFilter, setIncidentDateFilter] =
+    useState<AdminDateFilter>('all');
+  const [serviceDateFilter, setServiceDateFilter] =
+    useState<AdminDateFilter>('all');
   const [incidentSearch, setIncidentSearch] = useState('');
   const [serviceSearch, setServiceSearch] = useState('');
   const [recentTickets, setRecentTickets] = useState<{
@@ -109,12 +170,24 @@ export const Admindashboard: React.FC = () => {
   }, [recentTicketsAttempt]);
 
   const incidents = useMemo(
-    () => filterRecentRows((recentTickets?.incidents ?? []).map(toAdminRecentRow), incidentSearch),
-    [recentTickets, incidentSearch]
+    () =>
+      filterRecentRows(
+        (recentTickets?.incidents ?? []).map(toAdminRecentRow),
+        incidentSearch,
+        incidentFilter,
+        incidentDateFilter
+      ),
+    [recentTickets, incidentSearch, incidentFilter, incidentDateFilter]
   );
   const serviceRequests = useMemo(
-    () => filterRecentRows((recentTickets?.serviceRequests ?? []).map(toAdminRecentRow), serviceSearch),
-    [recentTickets, serviceSearch]
+    () =>
+      filterRecentRows(
+        (recentTickets?.serviceRequests ?? []).map(toAdminRecentRow),
+        serviceSearch,
+        serviceFilter,
+        serviceDateFilter
+      ),
+    [recentTickets, serviceSearch, serviceFilter, serviceDateFilter]
   );
   const progress = useTicketProgress();
   const tickets = useMemo(
@@ -277,7 +350,13 @@ export const Admindashboard: React.FC = () => {
                 value={incidentSearch}
                 onChange={setIncidentSearch}
               />
-              <FilterPills active={incidentFilter} onChange={setIncidentFilter} />
+              <FilterPills
+                active={incidentFilter}
+                onChange={setIncidentFilter}
+                dateFilter={incidentDateFilter}
+                onDateChange={setIncidentDateFilter}
+                dateLabel="Filter recent incidents by date"
+              />
             </div>
           </div>
 
@@ -339,7 +418,13 @@ export const Admindashboard: React.FC = () => {
                 value={serviceSearch}
                 onChange={setServiceSearch}
               />
-              <FilterPills active={serviceFilter} onChange={setServiceFilter} />
+              <FilterPills
+                active={serviceFilter}
+                onChange={setServiceFilter}
+                dateFilter={serviceDateFilter}
+                onDateChange={setServiceDateFilter}
+                dateLabel="Filter recent service requests by date"
+              />
             </div>
           </div>
 
@@ -434,20 +519,42 @@ const MetricCard: React.FC<{
   </div>
 );
 
-const FilterPills: React.FC<{ active: string; onChange: (val: string) => void }> = ({ active, onChange }) => (
+const FilterPills: React.FC<{
+  active: AdminPriorityFilter;
+  onChange: (value: AdminPriorityFilter) => void;
+  dateFilter: AdminDateFilter;
+  onDateChange: (value: AdminDateFilter) => void;
+  dateLabel: string;
+}> = ({ active, onChange, dateFilter, onDateChange, dateLabel }) => (
   <div className="admin-filter-pills">
-    {['All', 'P1', 'P2', 'P3', 'P4'].map((item) => (
-      <button 
-        key={item} 
+    {(['All', 'P1', 'P2', 'P3', 'P4'] as AdminPriorityFilter[]).map((item) => (
+      <button
+        key={item}
+        type="button"
         onClick={() => onChange(item)}
         className={`admin-pill-btn ${active === item ? 'active' : ''}`}
+        aria-pressed={active === item}
       >
         {item}
       </button>
     ))}
-    <button className="admin-pill-btn dropdown-pill">
-      Today ▾
-    </button>
+    <select
+      className="admin-pill-btn dropdown-pill"
+      aria-label={dateLabel}
+      value={dateFilter}
+      onChange={(event) => {
+        const selected = DATE_FILTER_OPTIONS.find(
+          (option) => option.value === event.currentTarget.value
+        );
+        if (selected) onDateChange(selected.value);
+      }}
+    >
+      {DATE_FILTER_OPTIONS.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
   </div>
 );
 
