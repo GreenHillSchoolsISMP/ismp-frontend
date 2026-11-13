@@ -14,6 +14,7 @@ import {
   fetchPopularDepartments,
   fetchPopularFaqs,
   fetchServiceCategories,
+  fetchServiceTitleOptions,
   fetchServices,
   fetchSubcategories,
 } from "../api/ismp";
@@ -27,6 +28,7 @@ import type {
   IncidentTitleOptionDto,
   ServiceCategoryDto,
   ServiceDto,
+  ServiceTitleOptionDto,
   SubcategoryDto,
 } from "../api/types";
 import { resolveDepartmentVisual } from "../data/departments";
@@ -59,6 +61,8 @@ export const queryKeys = {
     ["subcategories", String(categoryId)] as const,
   incidentTitleOptions: (subcategoryId: string | number) =>
     ["incident-title-options", String(subcategoryId)] as const,
+  serviceTitleOptions: (serviceId: string | number) =>
+    ["service-title-options", String(serviceId)] as const,
   departmentSubcategories: (departmentId?: string | number) =>
     ["department-subcategories", departmentId ?? "none"] as const,
   services: (departmentId?: string | number) =>
@@ -492,6 +496,47 @@ export function useIncidentTitleOptions(
   const titles = useMemo<string[]>(
     () => [
       ...new Set(rows.map(incidentTitleText).filter((text) => text !== "")),
+    ],
+    [rows]
+  );
+
+  return {
+    options: rows,
+    titles,
+    isLoading: enabled && query.isLoading,
+    isError: query.isError && rows.length === 0,
+    refetch: () => {
+      void query.refetch();
+    },
+    enabled,
+  };
+}
+
+/**
+ * The titles offered under one service
+ * (`GET /api/v1/service-title-options/?service=<id>`). Nothing is fetched until
+ * a service is chosen, and the list changes with the service. There is no
+ * bundled fallback: the ids sent back to the API must be ones the server knows.
+ */
+export function useServiceTitleOptions(serviceId?: string | number) {
+  const enabled = serviceId !== undefined && serviceId !== "";
+
+  const query = useQuery({
+    queryKey: queryKeys.serviceTitleOptions(serviceId ?? "none"),
+    queryFn: () => fetchServiceTitleOptions(serviceId as string | number),
+    enabled,
+  });
+
+  const rows = remoteOrFallback<ServiceTitleOptionDto>(
+    query.data,
+    query.isLoading,
+    [],
+    false
+  );
+
+  const titles = useMemo<string[]>(
+    () => [
+      ...new Set(rows.map((row) => row.title.trim()).filter((t) => t !== "")),
     ],
     [rows]
   );
