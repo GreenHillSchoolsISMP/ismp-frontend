@@ -192,6 +192,7 @@ describe('normalizeServerEntry', () => {
       ticketReference: 'INC-20261104-0014',
       ticketTitle: 'Projector down',
       actionType: 'status_changed',
+      actionCode: 'status_change',
       actor: 'Officer B',
       summary: 'Moved to In Progress',
       changedField: 'status',

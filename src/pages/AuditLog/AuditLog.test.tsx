@@ -53,9 +53,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('audit log without the server endpoint', () => {
+describe('audit log when the server endpoint is unavailable', () => {
   beforeEach(() => {
-    // The backend has no audit endpoint yet, so the page shows this device's record.
     vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('Not found.'));
   });
 
@@ -190,13 +189,30 @@ describe('audit log without the server endpoint', () => {
   it('shows an explicit error when falling back to device entries', async () => {
     renderPage();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await screen.findByTestId('audit-source-note')).toHaveTextContent(
       'Unable to load the server audit log'
     );
     expect(screen.getByTestId('audit-source-note')).toHaveTextContent(
       'Showing changes recorded on this device instead.'
     );
     expect(auditRows()).toHaveLength(4);
+  });
+
+  it.each([
+    [401, 'Sign in again to view the server audit log.'],
+    [403, 'does not have permission to view this audit-log resource.'],
+  ])('explains an authentication or permission failure (%i)', async (status, message) => {
+    const unauthorized = Object.assign(new Error('Request denied.'), {
+      isAxiosError: true,
+      response: { status, data: { detail: 'Request denied.' } },
+    });
+    vi.spyOn(apiClient, 'get').mockRejectedValue(unauthorized);
+
+    renderPage();
+
+    expect(await screen.findByTestId('audit-source-note')).toHaveTextContent(
+      message
+    );
   });
 
   it('offers a details view without allowing entries to be changed', async () => {
@@ -423,13 +439,13 @@ describe('audit log served by the backend', () => {
     expect(screen.getByTestId('audit-page-status')).toHaveTextContent(
       'Page 1 of 2'
     );
-    expect(get).toHaveBeenLastCalledWith(
-      '/audit-logs/',
+    expect(get.mock.calls).toContainEqual([
+      '/audit-log/',
       expect.objectContaining({
         params: { page: 1, page_size: 50 },
         signal: expect.any(AbortSignal),
-      })
-    );
+      }),
+    ]);
 
     fireEvent.click(screen.getByTestId('audit-next-page'));
 
@@ -437,13 +453,13 @@ describe('audit log served by the backend', () => {
     expect(screen.getByTestId('audit-page-status')).toHaveTextContent(
       'Page 2 of 2'
     );
-    expect(get).toHaveBeenLastCalledWith(
-      '/audit-logs/',
+    expect(get.mock.calls).toContainEqual([
+      '/audit-log/',
       expect.objectContaining({
         params: { page: 2, page_size: 50 },
         signal: expect.any(AbortSignal),
-      })
-    );
+      }),
+    ]);
     expect(screen.getByTestId('audit-next-page')).toBeDisabled();
 
     fireEvent.click(screen.getByTestId('audit-previous-page'));
@@ -471,5 +487,68 @@ describe('audit log served by the backend', () => {
     expect(
       screen.queryByRole('dialog', { name: 'Audit record details' })
     ).not.toBeInTheDocument();
+  });
+
+  it('loads the backend action, actor, and record-detail endpoints', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url === '/audit-log/actions/') {
+        return Promise.resolve({
+          data: [{ value: 'custom_action', label: 'Custom action' }],
+        }) as never;
+      }
+      if (url === '/audit-log/actors/') {
+        return Promise.resolve({ data: ['Backend actor'] }) as never;
+      }
+      if (url === '/audit-log/2/') {
+        return Promise.resolve({
+          data: {
+            id: 2,
+            ticket_reference: 'INC-20261104-0011',
+            action: 'status_change',
+            actor_name: 'Officer B',
+            summary: 'Full detail from the backend',
+            created_at: '2026-11-04T10:30:00Z',
+          },
+        }) as never;
+      }
+      return Promise.resolve({
+        data: {
+          count: 4,
+          results: [
+            {
+              id: 2,
+              ticket_reference: 'INC-20261104-0011',
+              action: 'status_change',
+              actor_name: 'Officer B',
+              summary: 'Moved to In Progress',
+              created_at: '2026-11-04T10:30:00Z',
+            },
+          ],
+        },
+      }) as never;
+    });
+
+    renderPage();
+
+    await screen.findAllByTestId('audit-entry');
+    expect(
+      within(screen.getByTestId('audit-action-filter')).getByRole('option', {
+        name: 'Custom action',
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('audit-actor-filter')).getByRole('option', {
+        name: 'Backend actor',
+      })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('audit-view-details'));
+    expect(
+      await screen.findByText('Full detail from the backend')
+    ).toBeInTheDocument();
+    expect(get.mock.calls).toContainEqual([
+      '/audit-log/2/',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    ]);
   });
 });

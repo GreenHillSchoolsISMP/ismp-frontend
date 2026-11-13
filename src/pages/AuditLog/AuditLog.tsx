@@ -1,11 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Lock, Search } from 'lucide-react';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { Modal } from '../../components/Modal';
+import { fetchAuditLog } from '../../api/auditLog';
+import { isRequestCancelled } from '../../api/client';
 import {
   AUDIT_ACTIONS,
   auditActionMeta,
+  auditRequestErrorMessage,
   auditFieldLabel,
+  normalizeServerEntry,
   useAuditLog,
   type AuditEntry,
   type AuditActionType,
@@ -66,19 +70,67 @@ export const AuditLog: React.FC = () => {
   const [endDate, setEndDate] = useState('');
   const [page, setPage] = useState(1);
   const [selectedEntry, setSelectedEntry] = useState<AuditEntry | null>(null);
+  const [detailEntry, setDetailEntry] = useState<AuditEntry | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
 
   const query = useMemo(
     () => ({ search, actionType, actor, startDate, endDate, page }),
     [search, actionType, actor, startDate, endDate, page]
   );
-  const { entries, actors, loading, source, total, pageCount } = useAuditLog(query);
-
+  const {
+    entries,
+    actors,
+    actions,
+    loading,
+    source,
+    total,
+    pageCount,
+    error,
+    filterOptionsError,
+  } = useAuditLog(query);
   const filtered =
     search.trim() !== '' ||
     actionType !== 'all' ||
     actor !== '' ||
     startDate !== '' ||
     endDate !== '';
+
+  useEffect(() => {
+    if (!selectedEntry || selectedEntry.source !== 'server') {
+      setDetailEntry(null);
+      setDetailLoading(false);
+      setDetailError('');
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    const id = selectedEntry.id.replace(/^server-/, '');
+    setDetailEntry(null);
+    setDetailLoading(true);
+    setDetailError('');
+    fetchAuditLog(id, controller.signal)
+      .then((record) => {
+        if (active) setDetailEntry(normalizeServerEntry(record));
+      })
+      .catch((requestError: unknown) => {
+        if (!active || isRequestCancelled(requestError, controller.signal)) {
+          return;
+        }
+        setDetailError(auditRequestErrorMessage(requestError));
+      })
+      .finally(() => {
+        if (active) setDetailLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [selectedEntry?.id, selectedEntry?.source]);
+
+  const displayedDetail = detailEntry ?? selectedEntry;
 
   return (
     <DashboardLayout
@@ -133,6 +185,14 @@ export const AuditLog: React.FC = () => {
                   {AUDIT_ACTIONS[option].label}
                 </option>
               ))}
+              {actions?.filter(
+                (option) =>
+                  !ACTION_OPTIONS.includes(option.value as AuditActionType)
+              ).map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
 
             <label className="gh-sr-only" htmlFor="audit-actor-filter">
@@ -181,8 +241,15 @@ export const AuditLog: React.FC = () => {
         {!loading && source === 'device' && (
           <p className="audit-error" role="alert" data-testid="audit-source-note">
             <AlertCircle size={14} aria-hidden="true" />
-            Unable to load the server audit log. Showing changes recorded on this
-            device instead.
+            Unable to load the server audit log. {error} Showing changes
+            recorded on this device instead.
+          </p>
+        )}
+        {filterOptionsError && (
+          <p className="audit-error" role="alert" data-testid="audit-filter-options-note">
+            <AlertCircle size={14} aria-hidden="true" />
+            Some server filter options could not be loaded. Available records
+            are still shown; {filterOptionsError}
           </p>
         )}
 
@@ -251,7 +318,13 @@ export const AuditLog: React.FC = () => {
                             auditActionMeta(entry.actionType).tone
                           }`}
                         >
-                          {auditActionMeta(entry.actionType).label}
+                          {entry.actionType !== 'other'
+                            ? auditActionMeta(entry.actionType).label
+                            : actions?.find(
+                            (option) =>
+                              option.value.toLowerCase() ===
+                              (entry.actionCode ?? entry.actionType).toLowerCase()
+                          )?.label ?? auditActionMeta(entry.actionType).label}
                         </span>
                       </td>
                       <td
@@ -346,69 +419,89 @@ export const AuditLog: React.FC = () => {
       </div>
       <Modal
         open={selectedEntry !== null}
-        onClose={() => setSelectedEntry(null)}
+        onClose={() => {
+          setSelectedEntry(null);
+          setDetailEntry(null);
+          setDetailError('');
+        }}
         title="Audit record details"
       >
-        {selectedEntry && (
-          <dl className="audit-detail-list" data-testid="audit-detail-view">
-            <div>
-              <dt>Record ID</dt>
-              <dd>{selectedEntry.id}</dd>
-            </div>
-            <div>
-              <dt>Source</dt>
-              <dd>{selectedEntry.source === 'server' ? 'Server' : 'This device'}</dd>
-            </div>
-            <div>
-              <dt>Timestamp</dt>
-              <dd>
-                {formatTimestamp(selectedEntry.occurredAt)?.exact ??
-                  selectedEntry.occurredAt ??
-                  '—'}
-              </dd>
-            </div>
-            <div>
-              <dt>Ticket</dt>
-              <dd>{selectedEntry.ticketReference || '—'}</dd>
-            </div>
-            <div>
-              <dt>Ticket title</dt>
-              <dd>{selectedEntry.ticketTitle || '—'}</dd>
-            </div>
-            <div>
-              <dt>Action</dt>
-              <dd>
-                {auditActionMeta(selectedEntry.actionType).label}
-                <span className="audit-detail-secondary">
-                  ({selectedEntry.actionType})
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>Actor</dt>
-              <dd>{selectedEntry.actor || 'Unknown'}</dd>
-            </div>
-            <div>
-              <dt>Changed field</dt>
-              <dd>
-                {selectedEntry.changedField
-                  ? auditFieldLabel(selectedEntry.changedField)
-                  : '—'}
-              </dd>
-            </div>
-            <div>
-              <dt>Previous value</dt>
-              <dd>{selectedEntry.previousValue ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>New value</dt>
-              <dd>{selectedEntry.newValue ?? '—'}</dd>
-            </div>
-            <div className="audit-detail-summary">
-              <dt>Details</dt>
-              <dd>{selectedEntry.summary || '—'}</dd>
-            </div>
-          </dl>
+        {selectedEntry && displayedDetail && (
+          <>
+            {detailLoading && (
+              <p role="status" className="audit-state">Loading record details…</p>
+            )}
+            {detailError && (
+              <p role="alert" className="audit-error" data-testid="audit-detail-error">
+                {detailError} Showing the information available in the audit list.
+              </p>
+            )}
+            <dl className="audit-detail-list" data-testid="audit-detail-view">
+              <div>
+                <dt>Record ID</dt>
+                <dd>{displayedDetail.id}</dd>
+              </div>
+              <div>
+                <dt>Source</dt>
+                <dd>{displayedDetail.source === 'server' ? 'Server' : 'This device'}</dd>
+              </div>
+              <div>
+                <dt>Timestamp</dt>
+                <dd>
+                  {formatTimestamp(displayedDetail.occurredAt)?.exact ??
+                    displayedDetail.occurredAt ??
+                    '—'}
+                </dd>
+              </div>
+              <div>
+                <dt>Ticket</dt>
+                <dd>{displayedDetail.ticketReference || '—'}</dd>
+              </div>
+              <div>
+                <dt>Ticket title</dt>
+                <dd>{displayedDetail.ticketTitle || '—'}</dd>
+              </div>
+              <div>
+                <dt>Action</dt>
+                <dd>
+                    {displayedDetail.actionType !== 'other'
+                      ? auditActionMeta(displayedDetail.actionType).label
+                      : actions?.find(
+                      (option) =>
+                        option.value.toLowerCase() ===
+                        (displayedDetail.actionCode ?? displayedDetail.actionType).toLowerCase()
+                  )?.label ?? auditActionMeta(displayedDetail.actionType).label}
+                  <span className="audit-detail-secondary">
+                    ({displayedDetail.actionCode ?? displayedDetail.actionType})
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>Actor</dt>
+                <dd>{displayedDetail.actor || 'Unknown'}</dd>
+              </div>
+              <div>
+                <dt>Changed field</dt>
+                <dd>
+                  {displayedDetail.changedField
+                    ? auditFieldLabel(displayedDetail.changedField)
+                    : '—'}
+                </dd>
+              </div>
+              <div>
+                <dt>Previous value</dt>
+                <dd>{displayedDetail.previousValue ?? '—'}</dd>
+              </div>
+              <div>
+                <dt>New value</dt>
+                <dd>{displayedDetail.newValue ?? '—'}</dd>
+              </div>
+              <div className="audit-detail-summary">
+                <dt>Details</dt>
+                <dd>{displayedDetail.summary || '—'}</dd>
+              </div>
+            </dl>
+          </>
         )}
       </Modal>
     </DashboardLayout>

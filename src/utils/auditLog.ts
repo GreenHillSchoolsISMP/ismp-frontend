@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchAuditLogs } from '../api/auditLog';
+import {
+  fetchAuditLogActions,
+  fetchAuditLogActors,
+  fetchAuditLogs,
+  type AuditLogAction,
+} from '../api/auditLog';
+import {
+  isRequestCancelled,
+  toApiError,
+  type ApiError,
+} from '../api/client';
 import { useTicketCommunications } from './ticketCommunications';
 import { useTicketMovements } from './ticketMovements';
 import { useTicketProgress } from './ticketProgress';
@@ -9,9 +19,9 @@ import { useWorkNotes } from './workNotes';
 /**
  * Ticket audit trail, read-only by design.
  *
- * The backend owns the immutable log (`GET /audit-logs/`). Until that endpoint
- * is deployed the page shows the changes this device already recorded, so an
- * administrator can still trace modifications instead of facing an empty table.
+ * The backend owns the immutable log (`GET /audit-log/`). If the request fails,
+ * the page shows changes this device already recorded so the administrator
+ * can still trace modifications instead of facing an empty table.
  */
 
 export type AuditActionType =
@@ -80,11 +90,13 @@ export interface AuditEntry {
   /** ISO-8601 timestamp of the change. */
   occurredAt: string;
   source: AuditEntrySource;
+  /** Original backend action key, which may not be in the local action list. */
+  actionCode?: string;
 }
 
 export interface AuditQuery {
   search: string;
-  actionType: AuditActionType | 'all';
+  actionType: string | 'all';
   actor?: string;
   startDate?: string;
   endDate?: string;
@@ -202,8 +214,16 @@ export function filterAuditEntries(
   if (end) end.setDate(end.getDate() + 1);
 
   return entries.filter((entry) => {
-    if (query.actionType !== 'all' && entry.actionType !== query.actionType) {
-      return false;
+    if (query.actionType !== 'all') {
+      const selectedAction = query.actionType.toLowerCase();
+      const rawAction = entry.actionCode?.toLowerCase();
+      if (
+        entry.actionType !== query.actionType &&
+        rawAction !== selectedAction &&
+        toAuditAction(rawAction) !== query.actionType
+      ) {
+        return false;
+      }
     }
     if (query.actor && entry.actor !== query.actor) {
       return false;
@@ -309,6 +329,8 @@ export interface AuditLogView {
   entries: AuditEntry[];
   /** Available actors from the unfiltered trail. */
   actors: string[];
+  /** Actions offered by the backend, or the built-in choices if unavailable. */
+  actions: AuditLogAction[] | null;
   /** True until the first answer (server or fallback) arrives. */
   loading: boolean;
   /** Where the rows came from, so the page can say so. */
@@ -318,9 +340,35 @@ export interface AuditLogView {
   /** Current page and the number of pages in the full trail. */
   page: number;
   pageCount: number;
+  error: string | null;
+  filterOptionsError: string | null;
 }
 
 const PAGE_SIZE = 50;
+
+function isApiError(error: unknown): error is ApiError {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'status' in error &&
+    (typeof error.status === 'number' || error.status === null) &&
+    'message' in error &&
+    typeof error.message === 'string' &&
+    'offline' in error &&
+    typeof error.offline === 'boolean'
+  );
+}
+
+export function auditRequestErrorMessage(error: unknown): string {
+  const apiError = isApiError(error) ? error : toApiError(error);
+  if (apiError.status === 401) {
+    return 'Your session has expired or is missing. Sign in again to view the server audit log.';
+  }
+  if (apiError.status === 403) {
+    return 'Your account does not have permission to view this audit-log resource.';
+  }
+  return apiError.message;
+}
 
 export function useAuditLog(query: AuditQuery): AuditLogView {
   const deviceEntries = useDeviceAuditEntries();
@@ -328,8 +376,16 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
     entries: AuditEntry[];
     total: number;
   } | null>(null);
+  const [serverActions, setServerActions] = useState<AuditLogAction[] | null>(
+    null
+  );
+  const [serverActors, setServerActors] = useState<string[] | null>(null);
   const [status, setStatus] = useState<'loading' | 'server' | 'device'>(
     'loading'
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [filterOptionsError, setFilterOptionsError] = useState<string | null>(
+    null
   );
   const page = query.page ?? 1;
 
@@ -338,6 +394,7 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
     let active = true;
 
     setStatus('loading');
+    setError(null);
     fetchAuditLogs({ page, pageSize: PAGE_SIZE, signal: controller.signal })
       .then((page) => {
         if (!active) return;
@@ -346,11 +403,11 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
           total: page.total,
         });
         setStatus('server');
-      })
-      .catch(() => {
-        // No audit endpoint yet, or offline: show what this device recorded.
+      }).catch((requestError: unknown) => {
         if (!active) return;
+        if (isRequestCancelled(requestError, controller.signal)) return;
         setServer(null);
+        setError(auditRequestErrorMessage(requestError));
         setStatus('device');
       });
 
@@ -359,6 +416,35 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
       controller.abort();
     };
   }, [page]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    const failures: string[] = [];
+
+    const recordFailure = (requestError: unknown) => {
+      if (!active || isRequestCancelled(requestError, controller.signal)) return;
+      failures.push(auditRequestErrorMessage(requestError));
+      setFilterOptionsError([...new Set(failures)].join(' '));
+    };
+
+    setFilterOptionsError(null);
+    fetchAuditLogActions(controller.signal)
+      .then((actions) => {
+        if (active) setServerActions(actions);
+      })
+      .catch(recordFailure);
+    fetchAuditLogActors(controller.signal)
+      .then((actors) => {
+        if (active) setServerActors(actors);
+      })
+      .catch(recordFailure);
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
 
   const { search, actionType, actor, startDate, endDate } = query;
 
@@ -379,18 +465,25 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
         startDate,
         endDate,
       }),
-      actors: [...new Set(rows.map((entry) => entry.actor))].sort((a, b) =>
-        a.localeCompare(b)
-      ),
+      actors:
+        serverActors ??
+        [...new Set(rows.map((entry) => entry.actor))].sort((a, b) =>
+          a.localeCompare(b)
+        ),
+      actions: serverActions,
       loading: status === 'loading',
       source: fromServer ? 'server' : 'device',
       total,
       page,
       pageCount,
+      error,
+      filterOptionsError,
     };
   }, [
     status,
     server,
+    serverActions,
+    serverActors,
     deviceEntries,
     search,
     actionType,
@@ -398,6 +491,8 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
     startDate,
     endDate,
     page,
+    error,
+    filterOptionsError,
   ]);
 }
 
@@ -433,5 +528,6 @@ export function normalizeServerEntry(dto: {
     newValue: cleanValue(dto.new_value ?? dto.value),
     occurredAt: dto.created_at ?? '',
     source: 'server',
+    actionCode: dto.action?.trim(),
   };
 }
