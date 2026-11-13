@@ -575,6 +575,19 @@
   align-items: center;
 }
 
+.admin-table-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-search-empty {
+  text-align: center;
+  color: #64748b !important;
+}
+
 .admin-pill-btn {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -1318,8 +1331,14 @@
   }
 
   .admin-controls-actions,
-  .admin-filter-pills {
+  .admin-filter-pills,
+  .admin-table-tools {
     flex-wrap: wrap;
+  }
+
+  .admin-table-tools,
+  .admin-search-box {
+    width: 100%;
   }
 
   .sla-hours-grid {

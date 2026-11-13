@@ -25,11 +25,53 @@ import {
   type SlaConfiguration,
 } from '../../utils/slaConfiguration';
 
+interface AdminRecentRow {
+  id: string;
+  title: string;
+  type: string;
+  campus: string;
+  severity: string;
+  status: string;
+  opened: string;
+  owner: string;
+}
+
+const RECENT_INCIDENTS: AdminRecentRow[] = [
+  { id: 'INC-20261104-0026', title: 'Gate malfunction at main entrance', type: 'Maintenance', campus: 'Kibuli Campus', severity: 'P1', status: 'Investigating', opened: '2h ago', owner: 'John M.' },
+  { id: 'INC-20261104-0025', title: 'Classroom projector not working', type: 'IT / Systems', campus: 'Bwaise Campus', severity: 'P2', status: 'In Progress', opened: '3h ago', owner: 'Brian S.' },
+  { id: 'INC-20261104-0024', title: 'Email delivery issue (external)', type: 'IT / Systems', campus: "Int'l Campus", severity: 'P2', status: 'Investigating', opened: '5h ago', owner: 'Sharon M.' },
+  { id: 'INC-20261104-0023', title: 'Water leak in Block B', type: 'Facilities', campus: 'Kibuli Campus', severity: 'P3', status: 'Needs Review', opened: '6h ago', owner: 'Belise R.' },
+  { id: 'INC-20261104-0022', title: 'Access card not working', type: 'Security', campus: 'Bwaise Campus', severity: 'P3', status: 'Needs Review', opened: '8h ago', owner: 'Rock T.' },
+];
+
+const RECENT_SERVICE_REQUESTS: AdminRecentRow[] = [
+  { id: 'SER-4821', title: "Periodic maintainance of PC's", type: 'Maintenance', campus: 'Main Campus', severity: 'P1', status: 'Investigating', opened: '2h ago', owner: 'Arthur M.' },
+  { id: 'SER-4820', title: 'Classroom projector not working', type: 'IT / Systems', campus: 'Main Campus', severity: 'P2', status: 'In Progress', opened: '3h ago', owner: 'Linda S.' },
+];
+
+function filterRecentRows(rows: AdminRecentRow[], query: string): AdminRecentRow[] {
+  const search = query.trim().toLocaleLowerCase();
+  if (!search) return rows;
+  return rows.filter((row) =>
+    Object.values(row).some((value) => value.toLocaleLowerCase().includes(search))
+  );
+}
+
 export const Admindashboard: React.FC = () => {
   const navigate = useNavigate();
   const identity = useIdentity();
   const [incidentFilter, setIncidentFilter] = useState('All');
   const [serviceFilter, setServiceFilter] = useState('All');
+  const [incidentSearch, setIncidentSearch] = useState('');
+  const [serviceSearch, setServiceSearch] = useState('');
+  const incidents = useMemo(
+    () => filterRecentRows(RECENT_INCIDENTS, incidentSearch),
+    [incidentSearch]
+  );
+  const serviceRequests = useMemo(
+    () => filterRecentRows(RECENT_SERVICE_REQUESTS, serviceSearch),
+    [serviceSearch]
+  );
   const progress = useTicketProgress();
   const tickets = useMemo(
     () => CAMPUS_QUEUE_TICKETS.map((ticket) => withProgress(ticket, progress)),
@@ -74,10 +116,6 @@ export const Admindashboard: React.FC = () => {
           <div className="admin-section-header">
             <h3>Executive Overview</h3>
             <div className="admin-overview-actions">
-              <div className="admin-search-box">
-                <Search size={14} />
-                <input type="text" placeholder="Search incidents, services, or anything..." />
-              </div>
               <button className="admin-btn-secondary" onClick={() => navigate('/sla-configuration')}>
                 <SlidersHorizontal size={14} /> Configure SLA Timers
               </button>
@@ -191,7 +229,14 @@ export const Admindashboard: React.FC = () => {
         <section className="admin-table-card">
           <div className="admin-table-header">
             <h3>Recent Incidents</h3>
-            <FilterPills active={incidentFilter} onChange={setIncidentFilter} />
+            <div className="admin-table-tools">
+              <SearchField
+                label="Search recent incidents"
+                value={incidentSearch}
+                onChange={setIncidentSearch}
+              />
+              <FilterPills active={incidentFilter} onChange={setIncidentFilter} />
+            </div>
           </div>
 
           <div className="admin-table-responsive">
@@ -210,11 +255,12 @@ export const Admindashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                <IncidentRow id="INC-20261104-0026" title="Gate malfunction at main entrance" type="Maintenance" campus="Kibuli Campus" severity="P1" status="Investigating" opened="2h ago" owner="John M." />
-                <IncidentRow id="INC-20261104-0025" title="Classroom projector not working" type="IT / Systems" campus="Bwaise Campus" severity="P2" status="In Progress" opened="3h ago" owner="Brian S." />
-                <IncidentRow id="INC-20261104-0024" title="Email delivery issue (external)" type="IT / Systems" campus="Int'l Campus" severity="P2" status="Investigating" opened="5h ago" owner="Sharon M." />
-                <IncidentRow id="INC-20261104-0023" title="Water leak in Block B" type="Facilities" campus="Kibuli Campus" severity="P3" status="Needs Review" opened="6h ago" owner="Belise R." />
-                <IncidentRow id="INC-20261104-0022" title="Access card not working" type="Security" campus="Bwaise Campus" severity="P3" status="Needs Review" opened="8h ago" owner="Rock T." />
+                {incidents.map((incident) => (
+                  <IncidentRow key={incident.id} {...incident} />
+                ))}
+                {incidents.length === 0 && (
+                  <tr><td colSpan={9} className="admin-search-empty">No incidents match this search.</td></tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -228,7 +274,14 @@ export const Admindashboard: React.FC = () => {
         <section className="admin-table-card">
           <div className="admin-table-header">
             <h3>Recent Service Requests</h3>
-            <FilterPills active={serviceFilter} onChange={setServiceFilter} />
+            <div className="admin-table-tools">
+              <SearchField
+                label="Search recent service requests"
+                value={serviceSearch}
+                onChange={setServiceSearch}
+              />
+              <FilterPills active={serviceFilter} onChange={setServiceFilter} />
+            </div>
           </div>
 
           <div className="admin-table-responsive">
@@ -247,8 +300,12 @@ export const Admindashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                <IncidentRow id="SER-4821" title="Periodic maintainance of PC's" type="Maintenance" campus="Main Campus" severity="P1" status="Investigating" opened="2h ago" owner="Arthur M." />
-                <IncidentRow id="SER-4820" title="Classroom projector not working" type="IT / Systems" campus="Main Campus" severity="P2" status="In Progress" opened="3h ago" owner="Linda S." />
+                {serviceRequests.map((request) => (
+                  <IncidentRow key={request.id} {...request} />
+                ))}
+                {serviceRequests.length === 0 && (
+                  <tr><td colSpan={9} className="admin-search-empty">No service requests match this search.</td></tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -265,6 +322,23 @@ export const Admindashboard: React.FC = () => {
 };
 
 /* REUSABLE SUB-COMPONENTS */
+
+const SearchField: React.FC<{
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}> = ({ label, value, onChange }) => (
+  <div className="admin-search-box">
+    <Search size={14} aria-hidden="true" />
+    <input
+      type="search"
+      aria-label={label}
+      placeholder={label}
+      value={value}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
+  </div>
+);
 
 const MetricCard: React.FC<{
   title: string;

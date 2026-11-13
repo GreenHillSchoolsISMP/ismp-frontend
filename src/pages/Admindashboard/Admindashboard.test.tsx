@@ -23,6 +23,44 @@ describe('Admindashboard', () => {
     expect(screen.getByText('Tier 3 management controls')).toBeInTheDocument();
   });
 
+  it('searches recent incidents and service requests independently', () => {
+    render(
+      <MemoryRouter>
+        <Admindashboard />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.queryByPlaceholderText('Search incidents, services, or anything...')
+    ).not.toBeInTheDocument();
+
+    const incidentSearch = screen.getByRole('searchbox', {
+      name: 'Search recent incidents',
+    });
+    const serviceSearch = screen.getByRole('searchbox', {
+      name: 'Search recent service requests',
+    });
+    const incidentsTable = screen.getByRole('heading', {
+      name: 'Recent Incidents',
+    }).closest('section');
+    const servicesTable = screen.getByRole('heading', {
+      name: 'Recent Service Requests',
+    }).closest('section');
+
+    fireEvent.change(incidentSearch, { target: { value: 'Bwaise' } });
+    expect(incidentsTable?.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(servicesTable?.querySelectorAll('tbody tr')).toHaveLength(2);
+
+    fireEvent.change(serviceSearch, { target: { value: 'Linda' } });
+    expect(servicesTable?.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(servicesTable).toHaveTextContent('SER-4820');
+    expect(servicesTable).not.toHaveTextContent('SER-4821');
+
+    fireEvent.change(incidentSearch, { target: { value: 'not found' } });
+    expect(incidentsTable?.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(incidentsTable).toHaveTextContent('No incidents match this search.');
+  });
+
   it('configures and saves working hours and holidays for SLA calculations', () => {
     render(
       <MemoryRouter initialEntries={['/admin']}>
