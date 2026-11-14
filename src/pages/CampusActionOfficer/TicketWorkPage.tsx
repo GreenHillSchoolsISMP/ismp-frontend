@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
+import { EscalateControl } from '../../components/EscalateControl';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
 import type { RecentTicketStatus, Toast } from '../../types';
@@ -160,7 +161,9 @@ export const TicketWorkPage = ({
           onAccept={() => onAccept(ticket)}
           onUpdate={(status, message) => onUpdate(ticket, status, message)}
         />
-
+        {ticket.priority && ticket.status !== 'Resolved' && !ticket.closed && (
+          <EscalateControl key={ticket.id} ticketNumber={ticket.id} />
+        )}
         <WorkNotesPanel
           ticketId={ticket.id}
           notes={notes}

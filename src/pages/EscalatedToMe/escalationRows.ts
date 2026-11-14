@@ -25,6 +25,12 @@ export interface EscalationRow {
    * came from the department queue instead.
    */
   escalationId: number | null;
+    /** The ticket's campus; empty when the source does not say. */
+  campus: string;
+  /** What the person wrote for a manual escalation; empty otherwise. */
+  note: string;
+  /** Who escalated it by hand; empty for automatic escalations. */
+  escalatedBy: string;
 }
 
 const DASH = '—';
@@ -55,6 +61,9 @@ export const fromSlaEscalation = (escalation: SlaEscalationDto): EscalationRow =
   status: escalation.incident_status,
   acknowledged: escalation.acknowledged,
   escalationId: escalation.id,
+  campus: escalation.incident_campus,
+  note: escalation.note,
+  escalatedBy: escalation.escalated_by_name,
 });
 
 const isEscalated = (ticket: OfficerQueueItemDto) =>
@@ -80,6 +89,9 @@ export const fromQueueItem = (ticket: OfficerQueueItemDto): EscalationRow | null
     status: ticket.state_label || ticket.status,
     acknowledged: false,
     escalationId: null,
+    campus: '',
+    note: '',
+    escalatedBy: '',
   };
 };
 
