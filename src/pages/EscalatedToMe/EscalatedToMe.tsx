@@ -9,23 +9,26 @@ import { useUser } from '../../context/UserContext';
 import { isSsoEnabled } from '../../api/sso';
 import { acknowledgeSlaEscalation } from '../../api/escalations';
 import { toApiError } from '../../api/client';
+import { EscalateControl } from '../../components/EscalateControl';
 import { formatMoment, type EscalationRow } from './escalationRows';
 import {
   escalationSourceForRole,
   scopeIsComplete,
   useEscalations,
 } from './useEscalations';
-
+const FINISHED = new Set(['RESOLVED', 'CLOSED']);
 const dash = '—';
 
+
 /**
- * The escalations addressed to the signed-in staff member.
- *
- * A Department Supervisor reads the escalation queue and may acknowledge each
- * escalation; a Department Head and an Administrator read the department queue
- * and see the tickets that carry an escalation tier. Nothing is sample data:
- * every row comes from the backend, and an empty answer says so.
+ * The escalations addressed to the signed-in staff member, from the
+ * escalation endpoint for every role: a Department Supervisor sees their
+ * campus and department, a Department Head sees Tier 3 escalations for their
+ * department on every campus, and an Administrator sees all of them. All three
+ * may acknowledge. Nothing is sample data: every row comes from the backend,
+ * and an empty answer says so.
  */
+
 export const EscalatedToMe = () => {
   const { profile } = useUser();
   const { toasts, pushToast } = useToasts();
@@ -156,6 +159,7 @@ export const EscalatedToMe = () => {
                 <tr>
                   <th scope="col">Ticket</th>
                   <th scope="col">Incident</th>
+                  <th scope="col">Campus</th>
                   <th scope="col">Why</th>
                   <th scope="col">Tier</th>
                   <th scope="col">Escalated</th>
@@ -169,7 +173,16 @@ export const EscalatedToMe = () => {
                   <tr key={row.key} data-testid={`escalation-row-${row.ticketNumber}`}>
                     <td className="gh-id">{row.ticketNumber}</td>
                     <td>{row.title}</td>
-                    <td className="gh-muted">{row.reason}</td>
+                    <td className="gh-muted">{row.campus || dash}</td>
+                                   <td className="gh-muted">
+                      <div>{row.reason}</div>
+                      {row.note ? (
+                        <div data-testid={`escalation-note-${row.ticketNumber}`}>
+                          {row.escalatedBy ? `${row.escalatedBy}: ` : ''}
+                          {row.note}
+                        </div>
+                      ) : null}
+                    </td>
                     <td>
                       <span className="gh-badge" data-testid={`escalation-tier-${row.ticketNumber}`}>
                         {row.tier === null ? dash : `Tier ${row.tier}`}
@@ -198,6 +211,11 @@ export const EscalatedToMe = () => {
                         >
                           {row.acknowledged ? 'Acknowledged' : dash}
                         </span>
+                      )}
+                      {!FINISHED.has(row.status.toUpperCase()) && (
+                        <div>
+                          <EscalateControl key={row.key} ticketNumber={row.ticketNumber} />
+                        </div>
                       )}
                     </td>
                   </tr>

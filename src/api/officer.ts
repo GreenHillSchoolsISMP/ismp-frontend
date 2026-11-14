@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import type { SlaEscalationDto } from "./escalations";
 
 /**
  * The Campus Action Officer endpoints: the department queue, claiming and
@@ -196,6 +197,31 @@ export async function acceptTicket(
   const { data } = await apiClient.post<OfficerAssignmentDto>(
     `${ticketPath(ticketNumber)}/accept/`,
     undefined,
+    { signal }
+  );
+  return data;
+}
+
+/** Who an escalation goes to: Tier 2 (supervisors) or Tier 3 (heads and administrators). */
+export type EscalationTier = 2 | 3;
+
+/**
+ * `POST /api/v1/technician/tickets/<n>/escalate/`
+ *
+ * Escalates an incident by hand. The reason is required. An officer escalates
+ * to Tier 2 and a supervisor to Tier 3; only an administrator chooses the
+ * tier. Answers 409 when the ticket is resolved, closed or already escalated
+ * to that tier.
+ */
+export async function escalateTicket(
+  ticketNumber: string,
+  reason: string,
+  tier?: EscalationTier,
+  signal?: AbortSignal
+): Promise<SlaEscalationDto> {
+  const { data } = await apiClient.post<SlaEscalationDto>(
+    `${ticketPath(ticketNumber)}/escalate/`,
+    tier === undefined ? { reason } : { reason, tier },
     { signal }
   );
   return data;

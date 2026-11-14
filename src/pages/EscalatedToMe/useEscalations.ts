@@ -13,13 +13,17 @@ import {
 export type EscalationSource = 'sla' | 'queue';
 
 /**
- * Only a Department Supervisor may read `/technician/sla-escalations/`. A
- * Department Head and an Administrator read the department queue instead,
- * which is scoped to their department (or to everything, for an
- * administrator), and keep the tickets that carry an escalation tier.
+ * Supervisors, Department Heads and Administrators all read
+ * `/technician/sla-escalations/`: a supervisor sees their campus and
+ * department, a head sees Tier 3 for their department on every campus, and an
+ * administrator sees everything. Any other role falls back to the queue.
  */
 export const escalationSourceForRole = (role: string): EscalationSource =>
-  role === 'Department Supervisor' ? 'sla' : 'queue';
+  role === 'Department Supervisor' ||
+  role === 'Department Head' ||
+  role === 'Administrator'
+    ? 'sla'
+    : 'queue';
 
 /**
  * Whether the role's endpoint needs a campus and department to answer with
