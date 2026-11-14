@@ -11,6 +11,7 @@ import { EscalatedToMe } from './EscalatedToMe';
 const fetchSlaEscalations = vi.fn();
 const acknowledgeSlaEscalation = vi.fn();
 const fetchOfficerQueue = vi.fn();
+const escalateTicket = vi.fn();
 
 /**
  * The page reads two backend endpoints and nothing else: the supervisor's
@@ -20,6 +21,11 @@ const fetchOfficerQueue = vi.fn();
 vi.mock('../../api/escalations', () => ({
   fetchSlaEscalations: (...args: unknown[]) => fetchSlaEscalations(...args),
   acknowledgeSlaEscalation: (...args: unknown[]) => acknowledgeSlaEscalation(...args),
+}));
+
+vi.mock('../../api/officer', () => ({
+  fetchOfficerQueue: (...args: unknown[]) => fetchOfficerQueue(...args),
+  escalateTicket: (...args: unknown[]) => escalateTicket(...args),
 }));
 
 vi.mock('../../api/officer', () => ({
@@ -243,6 +249,28 @@ describe('Escalated to me: Department Supervisor', () => {
       screen.queryByTestId('escalation-ack-INC-20261104-0014')
     ).not.toBeInTheDocument();
   });
+    it('offers a supervisor the Escalate control for an open ticket', async () => {
+    renderPage('Department Supervisor');
+
+    expect(
+      await screen.findByTestId('escalate-open-INC-20261104-0014')
+    ).toBeInTheDocument();
+  });
+
+  it('hides the Escalate control for a resolved ticket', async () => {
+    fetchSlaEscalations.mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [escalation({ incident_status: 'RESOLVED' })],
+    });
+    renderPage('Department Supervisor');
+
+    await screen.findByTestId('escalation-row-INC-20261104-0014');
+    expect(
+      screen.queryByTestId('escalate-open-INC-20261104-0014')
+    ).not.toBeInTheDocument();
+  });
 
   it('says so when nothing is escalated', async () => {
     fetchSlaEscalations.mockResolvedValue({
@@ -296,6 +324,15 @@ describe('Escalated to me: Department Head', () => {
     expect(within(row).getByText('Kampala Campus')).toBeInTheDocument();
     expect(within(row).getByText('Tier 3 escalation')).toBeInTheDocument();
     expect(fetchOfficerQueue).not.toHaveBeenCalled();
+  });
+
+    it('does not offer a head the Escalate control', async () => {
+    renderPage('Department Head');
+
+    await screen.findByTestId('escalation-row-INC-20261104-0014');
+    expect(
+      screen.queryByTestId('escalate-open-INC-20261104-0014')
+    ).not.toBeInTheDocument();
   });
 
   it('lets a head acknowledge an escalation', async () => {

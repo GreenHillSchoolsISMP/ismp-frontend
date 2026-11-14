@@ -9,14 +9,16 @@ import { useUser } from '../../context/UserContext';
 import { isSsoEnabled } from '../../api/sso';
 import { acknowledgeSlaEscalation } from '../../api/escalations';
 import { toApiError } from '../../api/client';
+import { EscalateControl } from '../../components/EscalateControl';
 import { formatMoment, type EscalationRow } from './escalationRows';
 import {
   escalationSourceForRole,
   scopeIsComplete,
   useEscalations,
 } from './useEscalations';
-
+const FINISHED = new Set(['RESOLVED', 'CLOSED']);
 const dash = '—';
+
 
 /**
  * The escalations addressed to the signed-in staff member, from the
@@ -209,6 +211,11 @@ export const EscalatedToMe = () => {
                         >
                           {row.acknowledged ? 'Acknowledged' : dash}
                         </span>
+                      )}
+                      {!FINISHED.has(row.status.toUpperCase()) && (
+                        <div>
+                          <EscalateControl key={row.key} ticketNumber={row.ticketNumber} />
+                        </div>
                       )}
                     </td>
                   </tr>
