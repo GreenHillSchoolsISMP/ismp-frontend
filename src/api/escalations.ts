@@ -28,6 +28,12 @@ export interface SlaEscalationDto {
   acknowledged: boolean;
   acknowledged_at: string | null;
   acknowledged_by_id: number | null;
+    /** The campus of the ticket. */
+  incident_campus: string;
+  /** What the person typed for a manual escalation; empty for automatic ones. */
+  note: string;
+  /** Who escalated it by hand; empty for automatic escalations. */
+  escalated_by_name: string;
 }
 
 /** The paginated envelope of the escalation queue. */
