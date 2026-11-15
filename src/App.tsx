@@ -334,7 +334,7 @@ function StaffAuthGate({ children }: { children: ReactNode }) {
   if (!isLoggedIn) {
     return (
       <main role={syncError ? "alert" : "status"} className="page-loading">
-        {syncError || "Taking you to sign in…"}
+        {syncError || "You have been signed out."}
       </main>
     );
   }

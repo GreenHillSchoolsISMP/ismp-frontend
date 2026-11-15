@@ -976,7 +976,7 @@ export const Settings: React.FC = () => {
         {logoutError && <p role="alert">{logoutError}</p>}
         <p className="settings-dialog-text">
           {isSsoEnabled()
-            ? 'You will be signed out of every GreenHill system on this browser. Your profile details go back to the defaults and your notification feed is cleared.'
+            ? 'You will be signed out of ISMP on this browser. Your profile details go back to the defaults and your notification feed is cleared.'
             : 'You will be signed out on this device. Your profile details go back to the defaults and your notification feed is cleared.'}
         </p>
         <p className="settings-dialog-text">
