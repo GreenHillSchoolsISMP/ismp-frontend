@@ -1584,3 +1584,31 @@
     width: 100%;
   }
 }
+
+.admin-row-link,
+.admin-row-open {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.admin-row-link {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.admin-row-open {
+  color: #2c5be0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-row-link:focus-visible,
+.admin-row-open:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
