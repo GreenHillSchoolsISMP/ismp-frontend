@@ -77,6 +77,8 @@ function mockAdminTicketEndpoints() {
         ? incidentRows
         : url === '/technician/sla-escalations/'
           ? { count: 0, next: null, previous: null, results: [] }
+        : url === '/reports/executive/'
+          ? { totals: { sla: { met: 0, breached: 0, pending: 0, not_measured: 0, compliance_rate: null } } }
           : url === '/faqs/popular/'
             ? [
                 {
@@ -112,9 +114,8 @@ describe('Admindashboard', () => {
         <Admindashboard />
       </MemoryRouter>
     );
-
-    expect(screen.getByText('Cross-Campus Uptime')).toBeInTheDocument();
-    expect(screen.getByText('SLA Compliance Rate')).toBeInTheDocument();
+    expect(screen.getByText('Incident SLA Compliance (30 days)')).toBeInTheDocument();
+    expect(screen.getByText('SLA Breaches (30 days)')).toBeInTheDocument();
     expect(screen.getByText('Active Escalations')).toBeInTheDocument();
     expect(document.querySelectorAll('.admin-metrics-grid .admin-metric-card')).toHaveLength(3);
   });

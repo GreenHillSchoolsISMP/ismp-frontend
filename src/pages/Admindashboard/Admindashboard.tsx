@@ -22,6 +22,9 @@ import { fetchAdminRecentTickets } from '../Requests/requestsApi';
 import { errorMessage, isApiError } from '../Requests/apiErrors';
 import { STATUS_LABELS, formatRelativeTime } from '../Requests/requestFormat';
 import type { Ticket } from '../Requests/requestTypes';
+import { downloadExecutiveReportCsv, lastDaysPeriod } from '../../api/executiveReport';
+import { saveBlob } from '../../utils/saveBlob';
+import { SUMMARY_DAYS, useSlaSummary } from './slaSummary';
 
 
 interface AdminRecentRow {
@@ -183,6 +186,24 @@ export const Admindashboard: React.FC = () => {
     [recentTickets, serviceSearch, serviceFilter, serviceDateFilter]
   );
   const escalations = useActiveEscalations();
+  const summary = useSlaSummary();
+  const summaryValue = (value: string): string =>
+    summary.failed ? '—' : summary.loading ? '…' : value;
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+
+  const exportReport = async () => {
+    setExporting(true);
+    setExportError('');
+    try {
+      const blob = await downloadExecutiveReportCsv(lastDaysPeriod(SUMMARY_DAYS));
+      saveBlob(blob, `executive-report-last-${SUMMARY_DAYS}-days.csv`);
+    } catch (cause) {
+      setExportError(errorMessage(cause));
+    } finally {
+      setExporting(false);
+    }
+  };
   return (
     <div className="admin-dashboard-wrapper">
 
@@ -230,15 +251,32 @@ export const Admindashboard: React.FC = () => {
               >
                 <ScrollText size={14} /> Audit Log
               </button>
-              <button className="admin-btn-secondary">
-                <Download size={14} /> Export Report
+              <button className="admin-btn-secondary" onClick={exportReport} disabled={exporting}>
+                <Download size={14} /> {exporting ? 'Exporting…' : 'Export Report'}
               </button>
             </div>
           </div>
+          {exportError && (
+            <p className="sla-field-error" role="alert">
+              Export failed: {exportError}
+            </p>
+          )}
 
           <div className="admin-metrics-grid">
-            <MetricCard title="Cross-Campus Uptime" value="99.94%" icon={Activity} tone="green" />
-            <MetricCard title="SLA Compliance Rate" value="94.2%" icon={ShieldCheck} tone="blue" />
+                        <MetricCard
+              title={`Incident SLA Compliance (${SUMMARY_DAYS} days)`}
+              value={summaryValue(
+                summary.sla?.compliance_rate == null ? '—' : `${summary.sla.compliance_rate}%`
+              )}
+              icon={ShieldCheck}
+              tone="green"
+            />
+            <MetricCard
+              title={`SLA Breaches (${SUMMARY_DAYS} days)`}
+              value={summaryValue(String(summary.sla?.breached ?? 0))}
+              icon={Activity}
+              tone="blue"
+            />
             <MetricCard
               title="Active Escalations"
               value={
