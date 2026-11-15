@@ -57,6 +57,8 @@ const escalation = (overrides: Partial<SlaEscalationDto> = {}): SlaEscalationDto
   incident_campus: 'Main Campus',
   note: '',
   escalated_by_name: '',
+    incident_department: 'Facilities',
+  incident_assignee_name: '',
   ...overrides,
 });
 

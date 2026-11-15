@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { Admindashboard, SlaConfigurationPage } from './Admindashboard';
+import { Admindashboard } from './Admindashboard'
 import { AdminFaqManagement } from './AdminFaqManagement';
 import { apiClient } from '../../api/client';
 
@@ -73,9 +73,13 @@ function daysAgoIso(days: number): string {
 function mockAdminTicketEndpoints() {
   vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => ({
     data:
-      url === '/incidents/'
+           url === '/incidents/'
         ? incidentRows
-        : url === '/faqs/popular/'
+        : url === '/technician/sla-escalations/'
+          ? { count: 0, next: null, previous: null, results: [] }
+        : url === '/reports/executive/'
+          ? { totals: { sla: { met: 0, breached: 0, pending: 0, not_measured: 0, compliance_rate: null } } }
+          : url === '/faqs/popular/'
             ? [
                 {
                   id: 21,
@@ -110,10 +114,9 @@ describe('Admindashboard', () => {
         <Admindashboard />
       </MemoryRouter>
     );
-
-    expect(screen.getByText('Cross-Campus Uptime')).toBeInTheDocument();
-    expect(screen.getByText('SLA Compliance Rate')).toBeInTheDocument();
-    expect(screen.getByText('Active Automatic Escalations')).toBeInTheDocument();
+    expect(screen.getByText('Incident SLA Compliance (30 days)')).toBeInTheDocument();
+    expect(screen.getByText('SLA Breaches (30 days)')).toBeInTheDocument();
+    expect(screen.getByText('Active Escalations')).toBeInTheDocument();
     expect(document.querySelectorAll('.admin-metrics-grid .admin-metric-card')).toHaveLength(3);
   });
 
@@ -317,47 +320,5 @@ describe('Admindashboard', () => {
     expect(servicesTable).toHaveTextContent('SRV-DASH-1');
   });
 
-  it('configures and saves working hours and holidays for SLA calculations', () => {
-    render(
-      <MemoryRouter initialEntries={['/admin']}>
-        <Routes>
-          <Route path="/admin" element={<Admindashboard />} />
-          <Route path="/sla-configuration" element={<SlaConfigurationPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /Configure SLA Timers/i }));
-    const page = screen.getByRole('heading', { name: 'SLA Configuration' });
-    expect(page).toBeInTheDocument();
-
-    expect(screen.getByRole('checkbox', { name: 'Monday' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Friday' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Saturday' })).not.toBeChecked();
-    expect(screen.getByLabelText('Start time')).toHaveValue('08:00');
-    expect(screen.getByLabelText('End time')).toHaveValue('17:00');
-    expect(screen.getByText(/Africa\/Kampala.*UTC\+03:00/)).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('Holiday name'), {
-      target: { value: 'Independence Day' },
-    });
-    fireEvent.change(screen.getByLabelText('Date'), {
-      target: { value: '2026-10-09' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Add holiday' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
-
-    expect(screen.getByRole('status')).toHaveTextContent('SLA settings saved.');
-    expect(JSON.parse(window.localStorage.getItem('ismp.sla-configuration.v1') ?? '{}')).toMatchObject({
-      workingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-      startTime: '08:00',
-      endTime: '17:00',
-      timeZone: 'Africa/Kampala',
-      holidays: [{ date: '2026-10-09', name: 'Independence Day' }],
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Back to dashboard' }));
-    fireEvent.click(screen.getByRole('button', { name: /Configure SLA Timers/i }));
-    expect(screen.getByText('Independence Day — 2026-10-09')).toBeInTheDocument();
-  });
+ 
 });
