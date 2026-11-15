@@ -37,6 +37,7 @@ interface AdminRecentRow {
   opened: string;
   openedAt: string;
   reporter: string;
+  ticket: Ticket;
 }
 
 type AdminPriorityFilter = 'All' | 'P1' | 'P2' | 'P3' | 'P4';
@@ -95,7 +96,7 @@ function filterRecentRows(
     if (priority !== 'All' && row.severity !== priority) return false;
     if (!matchesDateFilter(row.openedAt, dateFilter)) return false;
     if (!search) return true;
-    const { openedAt, ...searchable } = row;
+    const { openedAt, ticket, ...searchable } = row;
     return Object.values(searchable).some((value) =>
       value.toLocaleLowerCase().includes(search)
     );
@@ -118,6 +119,7 @@ function toAdminRecentRow(ticket: Ticket): AdminRecentRow {
     opened: formatRelativeTime(ticket.requestedAt),
     openedAt: ticket.requestedAt,
     reporter: reporter === 'You' ? 'Not provided' : reporter,
+    ticket,
   };
 }
 
@@ -186,6 +188,11 @@ export const Admindashboard: React.FC = () => {
     [recentTickets, serviceSearch, serviceFilter, serviceDateFilter]
   );
   const escalations = useActiveEscalations();
+  const openTicket = (ticketNumber: string, ticket?: Ticket) => {
+    navigate(`/requests/${encodeURIComponent(ticketNumber)}`, {
+      state: { ticket, from: '/admin' },
+    });
+  };
   const summary = useSlaSummary();
   const summaryValue = (value: string): string =>
     summary.failed ? '—' : summary.loading ? '…' : value;
@@ -333,10 +340,15 @@ export const Admindashboard: React.FC = () => {
                   {escalations.rows.map((row) => (
                     <tr key={row.ticketNumber} data-testid={`admin-escalation-row-${row.ticketNumber}`}>
                       <td>
-                        <div className="admin-escalation-ticket">
+                        <button
+                          type="button"
+                          className="admin-escalation-ticket"
+                          data-testid={`admin-escalation-open-${row.ticketNumber}`}
+                          onClick={() => openTicket(row.ticketNumber)}
+                        >
                           <strong>{row.ticketNumber}</strong>
                           <span>{row.title}</span>
-                        </div>
+                        </button>
                       </td>
                       <td>{row.department}</td>
                       <td>{row.campus}</td>
@@ -408,7 +420,7 @@ export const Admindashboard: React.FC = () => {
               </thead>
               <tbody>
                 {incidents.map((incident) => (
-                  <IncidentRow key={incident.id} {...incident} />
+                <IncidentRow key={incident.id} {...incident} onOpen={() => openTicket(incident.id, incident.ticket)} />
                 ))}
                 {incidents.length === 0 && (
                   <tr>
@@ -435,7 +447,9 @@ export const Admindashboard: React.FC = () => {
           </div>
 
           <div className="admin-table-footer">
-            <a href="#all" onClick={(e) => e.preventDefault()}>View all incidents ›</a>
+            <a href="/requests" onClick={(e) => { e.preventDefault(); navigate('/requests', { state: { kind: 'incident', scope: 'all' } }) }}>
+              View all incidents ›
+            </a>
           </div>
         </section>
 
@@ -476,7 +490,7 @@ export const Admindashboard: React.FC = () => {
               </thead>
               <tbody>
                 {serviceRequests.map((request) => (
-                  <IncidentRow key={request.id} {...request} />
+                  <IncidentRow key={request.id} {...request} onOpen={() => openTicket(request.id, request.ticket)} />
                 ))}
                 {serviceRequests.length === 0 && (
                   <tr>
@@ -503,7 +517,9 @@ export const Admindashboard: React.FC = () => {
           </div>
 
           <div className="admin-table-footer">
-            <a href="#all" onClick={(e) => e.preventDefault()}>View all requests ›</a>
+            <a href="/requests" onClick={(e) => { e.preventDefault(); navigate('/requests', { state: { kind: 'service', scope: 'all' } }) }}>
+              View all requests ›
+            </a>
           </div>
         </section>
 
@@ -589,7 +605,7 @@ const FilterPills: React.FC<{
   </div>
 );
 
-const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: string; severity: string; status: string; opened: string; reporter: string }> = ({ id, title, type, campus, severity, status, opened, reporter }) => {
+const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: string; severity: string; status: string; opened: string; reporter: string; onOpen: () => void }> = ({ id, title, type, campus, severity, status, opened, reporter, onOpen }) => {
   const getStatusClass = (st: string) => {
     switch(st) {
       case 'Investigating': return 'status-investigating';
@@ -601,7 +617,7 @@ const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: s
 
   return (
     <tr>
-      <td className="cell-id">{id}</td>
+      <td className="cell-id"><button type="button" className="admin-row-link" onClick={onOpen}>{id}</button></td>
       <td className="cell-title">{title}</td>
       <td className="cell-type">{type}</td>
       <td className="cell-campus">{campus}</td>
@@ -612,7 +628,7 @@ const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: s
         <div className="owner-avatar-sm">{reporter[0]}</div>
         {reporter}
       </td>
-      <td className="cell-action">•••</td>
+      <td className="cell-action"><button type="button" className="admin-row-open" aria-label={`Open ${id}`} onClick={onOpen}>Open ›</button></td>
     </tr>
   );
 };

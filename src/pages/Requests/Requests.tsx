@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   Ban,
@@ -79,7 +79,14 @@ const NO_COUNTS: TicketCounts = {
  */
 export function RequestsPage() {
   const navigate = useNavigate();
-  const [kind, setKind] = useState<KindFilter>('all');
+  const routeLocation = useLocation();
+  const startKind = (routeLocation.state as { kind?: string } | null)?.kind;
+  const [kind, setKind] = useState<KindFilter>(
+    KIND_TABS.some((tab) => tab.key === startKind) ? (startKind as KindFilter) : 'all'
+  );
+  const startScope = (routeLocation.state as { scope?: string } | null)?.scope;
+  const scope: 'mine' | 'all' = startScope === 'all' ? 'all' : 'mine';
+  const showingAll = scope === 'all';
   const [status, setStatus] = useState<StatusFilter>('all');
   const [priority, setPriority] = useState<PriorityFilter>('all');
   const [onlyAction, setOnlyAction] = useState(false);
@@ -92,6 +99,7 @@ export function RequestsPage() {
   const query = useMemo<TicketQuery>(
     () => ({
       kind,
+      scope,
       status,
       priority,
       search: '',
@@ -99,7 +107,7 @@ export function RequestsPage() {
       page,
       pageSize: PAGE_SIZE,
     }),
-    [kind, status, priority, onlyAction, page]
+    [kind, scope, status, priority, onlyAction, page]
   );
 
   const { data, loading, isInitialLoading, error, lastUpdatedAt, retry } =
@@ -180,11 +188,12 @@ export function RequestsPage() {
       <div className="page-head">
         <div>
           <div className="page-head__title-row">
-            <h1>My tickets</h1>
+          <h1>{showingAll ? 'All tickets' : 'My tickets'}</h1>
           </div>
             <p>
-              Review incidents you reported and service requests you submitted,
-              with their latest status.
+            {showingAll
+                ? 'Every incident and service request submitted across the school, newest first.'
+                : 'Review incidents you reported and service requests you submitted.'}
             </p>
           </div>
 
@@ -274,7 +283,7 @@ export function RequestsPage() {
           <div className="panel__head">
             <div>
               <h2 id="requests-heading">
-                Reported incidents &amp; service requests
+              {showingAll ? 'All incidents & service requests' : 'Reported incidents & service requests'}
               </h2>
               <p>
                 Newest first · {counts.all} request

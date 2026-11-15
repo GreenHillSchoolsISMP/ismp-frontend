@@ -112,6 +112,8 @@ export interface TicketQuery {
   needsAction: boolean;
   page: number;
   pageSize: number;
+  /** 'all' asks the backend for everyone's tickets (administrators only). */
+  scope?: 'mine' | 'all';
 }
 
 /** A single page of request history. */

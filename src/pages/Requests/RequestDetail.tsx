@@ -171,7 +171,12 @@ export function RequestDetail() {
   /** Where the person came from (the notifications page, say); back and the X return there. */
   const from = (location.state as { from?: string } | null)?.from;
   const goBack = () => navigate(from ?? '/requests');
-  const backLabel = from === '/notifications' ? 'Notifications' : 'All requests';
+  const backLabel =
+    from === '/notifications'
+      ? 'Notifications'
+      : from === '/admin'
+        ? 'Dashboard'
+        : 'All requests';
 
   // Fall back to the list row while the detail request is in flight.
   const record = detail ?? summary;

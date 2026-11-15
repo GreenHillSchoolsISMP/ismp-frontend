@@ -225,11 +225,11 @@ describe('Admindashboard', () => {
     expect(screen.getByText('SRV-DASH-1')).toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledWith(
       '/incidents/',
-      expect.objectContaining({ params: { page: 1, page_size: 100 } })
+      expect.objectContaining({ params: { page: 1, page_size: 100, scope: 'all' } })
     );
     expect(apiClient.get).toHaveBeenCalledWith(
       '/service-requests/',
-      expect.objectContaining({ params: { page: 1, page_size: 100 } })
+      expect.objectContaining({ params: { page: 1, page_size: 100, scope: 'all' } })
     );
 
     expect(
