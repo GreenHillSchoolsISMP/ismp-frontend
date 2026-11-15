@@ -93,7 +93,6 @@ describe('Side navigation', () => {
     // Nothing role-specific is offered to plain staff.
     expect(screen.queryByRole('link', { name: 'Campus queue' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Manage incidents' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Escalated to me' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Audit Log' })).toBeNull();
     expect(screen.queryByText('Administration')).toBeNull();
@@ -235,8 +234,8 @@ describe('Side navigation', () => {
       Student: [],
       Parent: [],
       'Campus Action Officer': ['Campus queue'],
-      'Department Supervisor': ['Manage incidents', 'Escalated to me'],
-      'Department Head': ['Manage incidents', 'Escalated to me'],
+      'Department Supervisor': ['Dashboard', 'Escalated to me'],
+      'Department Head': ['Dashboard', 'Escalated to me'],
       Administrator: [
         'Campus queue',
         'Manage tickets',
@@ -249,20 +248,18 @@ describe('Side navigation', () => {
 
     const guardedLabels = [
       'Campus queue',
-      'Manage incidents',
+      'Dashboard',
       'Manage tickets',
       'Escalated to me',
-      'Dashboard',
       'Audit Log',
     ];
 
     /** Every guarded entry, so the menu and the route guard cannot drift apart. */
     const guardedHrefs: Record<string, string> = {
       'Campus queue': '/officer',
-      'Manage incidents': '/dashboard',
+      Dashboard: '/admin',
       'Manage tickets': '/dashboard',
       'Escalated to me': '/escalations',
-      Dashboard: '/admin',
       'Audit Log': '/admin/audit-log',
     };
 
@@ -285,7 +282,11 @@ describe('Side navigation', () => {
           const link = screen.queryByRole('link', { name: label });
           if (labels.includes(label)) {
             expect(link).not.toBeNull();
-            expect(link).toHaveAttribute('href', guardedHrefs[label]);
+            const href =
+              label === 'Dashboard' && role !== 'Administrator'
+                ? '/dashboard'
+                : guardedHrefs[label];
+            expect(link).toHaveAttribute('href', href);
           } else {
             expect(link).toBeNull();
           }
