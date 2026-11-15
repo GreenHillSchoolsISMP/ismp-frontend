@@ -90,7 +90,7 @@ const AdminFaqManagement = lazy(() =>
   }))
 );
 const SlaConfigurationPage = lazy(() =>
-  import('./pages/Admindashboard/Admindashboard').then((m) => ({
+  import('./pages/Admindashboard/SlaConfigurationPage').then((m) => ({
     default: m.SlaConfigurationPage,
   }))
 );
