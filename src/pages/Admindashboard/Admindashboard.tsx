@@ -447,7 +447,7 @@ export const Admindashboard: React.FC = () => {
           </div>
 
           <div className="admin-table-footer">
-            <a href="/requests" onClick={(e) => { e.preventDefault(); navigate('/requests'); }}>View all incidents ›</a>
+            <a href="/requests" onClick={(e) => { e.preventDefault(); navigate('/requests', { state: { kind: 'incident' } }); }}>View all incidents ›</a>
           </div>
         </section>
 
@@ -515,7 +515,7 @@ export const Admindashboard: React.FC = () => {
           </div>
 
           <div className="admin-table-footer">
-            <a href="/requests" onClick={(e) => { e.preventDefault(); navigate('/requests'); }}>View all requests ›</a>
+            <a href="/requests" onClick={(e) => { e.preventDefault(); navigate('/requests', { state: { kind: 'service' } }); }}>View all requests ›</a>
           </div>
         </section>
 
