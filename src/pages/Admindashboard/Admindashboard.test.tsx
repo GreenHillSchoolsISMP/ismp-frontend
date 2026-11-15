@@ -73,9 +73,11 @@ function daysAgoIso(days: number): string {
 function mockAdminTicketEndpoints() {
   vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => ({
     data:
-      url === '/incidents/'
+           url === '/incidents/'
         ? incidentRows
-        : url === '/faqs/popular/'
+        : url === '/technician/sla-escalations/'
+          ? { count: 0, next: null, previous: null, results: [] }
+          : url === '/faqs/popular/'
             ? [
                 {
                   id: 21,
@@ -113,7 +115,7 @@ describe('Admindashboard', () => {
 
     expect(screen.getByText('Cross-Campus Uptime')).toBeInTheDocument();
     expect(screen.getByText('SLA Compliance Rate')).toBeInTheDocument();
-    expect(screen.getByText('Active Automatic Escalations')).toBeInTheDocument();
+    expect(screen.getByText('Active Escalations')).toBeInTheDocument();
     expect(document.querySelectorAll('.admin-metrics-grid .admin-metric-card')).toHaveLength(3);
   });
 

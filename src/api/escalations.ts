@@ -1,17 +1,11 @@
 import { apiClient } from "./client";
-
 /**
- * The Department Supervisor escalation endpoints. Both are scoped by the
- * signed-in user's own profile, so no request carries a campus, department or
- * incident filter.
- *
- * Only a Department Supervisor may call them: a Department Head and an
- * Administrator read the same escalations from the department queue
- * (`api/officer.ts`), which scopes them by department or by nothing at all.
- */
-
-/** One row of `GET /api/v1/technician/sla-escalations/`. */
-export interface SlaEscalationDto {
+ * The escalation queue endpoints, scoped on the server by the signed-in
+ * user's own profile, so no request carries a campus, department or incident
+ * filter: a Department Supervisor sees their campus and department, a
+ * Department Head sees their department on every campus, and an
+ * Administrator sees everything.
+ */export interface SlaEscalationDto {
   id: number;
   incident_ticket_number: string;
   incident_title: string;
@@ -34,6 +28,10 @@ export interface SlaEscalationDto {
   note: string;
   /** Who escalated it by hand; empty for automatic escalations. */
   escalated_by_name: string;
+    /** The department the ticket belongs to. */
+  incident_department: string;
+  /** Who owns the ticket now; empty when nobody does. */
+  incident_assignee_name: string;
 }
 
 /** The paginated envelope of the escalation queue. */
