@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   Ban,
@@ -79,7 +79,11 @@ const NO_COUNTS: TicketCounts = {
  */
 export function RequestsPage() {
   const navigate = useNavigate();
-  const [kind, setKind] = useState<KindFilter>('all');
+  const routeLocation = useLocation();
+  const startKind = (routeLocation.state as { kind?: string } | null)?.kind;
+  const [kind, setKind] = useState<KindFilter>(
+    KIND_TABS.some((tab) => tab.key === startKind) ? (startKind as KindFilter) : 'all'
+  );
   const [status, setStatus] = useState<StatusFilter>('all');
   const [priority, setPriority] = useState<PriorityFilter>('all');
   const [onlyAction, setOnlyAction] = useState(false);
