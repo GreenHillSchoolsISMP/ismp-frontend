@@ -62,7 +62,7 @@ async function fetchAdminTicketKind(
       RawIncident[] |
       RawServiceRequest[]
     >(kind === 'incident' ? ENDPOINTS.incidentList : ENDPOINTS.serviceHistory, {
-      params: { page: 1, page_size: MAX_PAGE_SIZE },
+      params: { page: 1, page_size: MAX_PAGE_SIZE, scope: 'all' },
       signal,
     });
     const payload = response.data;
@@ -106,7 +106,8 @@ async function fetchKindPage(
   kind: TicketKind,
   page: number,
   pageSize: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  scope: 'mine' | 'all' = 'mine'
 ): Promise<{ items: Ticket[]; count: number }> {
   try {
     const response = await apiClient.get<
@@ -115,6 +116,7 @@ async function fetchKindPage(
       params: {
         page,
         page_size: Math.min(pageSize, MAX_PAGE_SIZE),
+        ...(scope === 'all' ? { scope } : {}),
       },
       signal,
     });
@@ -151,7 +153,9 @@ async function fetchFromApi(
     query.kind === 'all' ? ['incident', 'service'] : [query.kind];
 
   const pages = await Promise.all(
-    kinds.map((kind) => fetchKindPage(kind, 1, windowSize, signal))
+    kinds.map((kind) =>
+      fetchKindPage(kind, 1, windowSize, signal, query.scope ?? 'mine')
+    )
   );
 
   const rawItems = pages.flatMap((page) => page.items);
