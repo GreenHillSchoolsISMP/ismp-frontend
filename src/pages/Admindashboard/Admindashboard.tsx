@@ -17,19 +17,15 @@ import {
 import './Admindashboard.css';
 import { NavMenuButton } from '../../components/NavMenuButton';
 import { useIdentity } from '../../hooks/useIdentity';
-import { CAMPUS_QUEUE_TICKETS, TECHNICIANS } from '../../data/mockData';
+import { useActiveEscalations } from './activeEscalations';
 import { fetchAdminRecentTickets } from '../Requests/requestsApi';
 import { errorMessage, isApiError } from '../Requests/apiErrors';
 import { STATUS_LABELS, formatRelativeTime } from '../Requests/requestFormat';
 import type { Ticket } from '../Requests/requestTypes';
-import { escalationForTicket, useTicketEscalations } from '../../utils/ticketEscalations';
-import { useTicketProgress, withProgress } from '../../utils/ticketProgress';
-import {
-  ALL_DAYS,
-  readSlaConfiguration,
-  saveSlaConfiguration,
-  type SlaConfiguration,
-} from '../../utils/slaConfiguration';
+import { downloadExecutiveReportCsv, lastDaysPeriod } from '../../api/executiveReport';
+import { saveBlob } from '../../utils/saveBlob';
+import { SUMMARY_DAYS, useSlaSummary } from './slaSummary';
+
 
 interface AdminRecentRow {
   id: string;
@@ -189,19 +185,25 @@ export const Admindashboard: React.FC = () => {
       ),
     [recentTickets, serviceSearch, serviceFilter, serviceDateFilter]
   );
-  const progress = useTicketProgress();
-  const tickets = useMemo(
-    () => CAMPUS_QUEUE_TICKETS.map((ticket) => withProgress(ticket, progress)),
-    [progress]
-  );
-  const { escalations, error: escalationError } = useTicketEscalations(tickets);
-  const activeEscalations = escalationError
-    ? []
-    : tickets.filter((ticket) => {
-        const escalation = escalationForTicket(ticket.id, escalations);
-        return ticket.status !== 'Resolved' && (escalation?.currentTier ?? 0) > 0;
-      });
+  const escalations = useActiveEscalations();
+  const summary = useSlaSummary();
+  const summaryValue = (value: string): string =>
+    summary.failed ? '—' : summary.loading ? '…' : value;
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
 
+  const exportReport = async () => {
+    setExporting(true);
+    setExportError('');
+    try {
+      const blob = await downloadExecutiveReportCsv(lastDaysPeriod(SUMMARY_DAYS));
+      saveBlob(blob, `executive-report-last-${SUMMARY_DAYS}-days.csv`);
+    } catch (cause) {
+      setExportError(errorMessage(cause));
+    } finally {
+      setExporting(false);
+    }
+  };
   return (
     <div className="admin-dashboard-wrapper">
 
@@ -249,40 +251,71 @@ export const Admindashboard: React.FC = () => {
               >
                 <ScrollText size={14} /> Audit Log
               </button>
-              <button className="admin-btn-secondary">
-                <Download size={14} /> Export Report
+              <button className="admin-btn-secondary" onClick={exportReport} disabled={exporting}>
+                <Download size={14} /> {exporting ? 'Exporting…' : 'Export Report'}
               </button>
             </div>
           </div>
+          {exportError && (
+            <p className="sla-field-error" role="alert">
+              Export failed: {exportError}
+            </p>
+          )}
 
           <div className="admin-metrics-grid">
-            <MetricCard title="Cross-Campus Uptime" value="99.94%" icon={Activity} tone="green" />
-            <MetricCard title="SLA Compliance Rate" value="94.2%" icon={ShieldCheck} tone="blue" />
+                        <MetricCard
+              title={`Incident SLA Compliance (${SUMMARY_DAYS} days)`}
+              value={summaryValue(
+                summary.sla?.compliance_rate == null ? '—' : `${summary.sla.compliance_rate}%`
+              )}
+              icon={ShieldCheck}
+              tone="green"
+            />
             <MetricCard
-              title="Active Automatic Escalations"
-              value={escalationError ? '—' : String(activeEscalations.length)}
+              title={`SLA Breaches (${SUMMARY_DAYS} days)`}
+              value={summaryValue(String(summary.sla?.breached ?? 0))}
+              icon={Activity}
+              tone="blue"
+            />
+            <MetricCard
+              title="Active Escalations"
+              value={
+                escalations.error
+                  ? '—'
+                  : escalations.loading && escalations.rows.length === 0
+                    ? '…'
+                    : String(escalations.rows.length)
+              }
               icon={AlertTriangle}
               tone="amber"
             />
           </div>
         </section>
 
-        <section className="admin-table-card" aria-labelledby="automatic-escalations-title">
+             <section className="admin-table-card" aria-labelledby="active-escalations-title">
           <div className="admin-table-header">
             <div>
-              <h3 id="automatic-escalations-title">Active automatic escalations</h3>
+              <h3 id="active-escalations-title">Active escalations</h3>
               <p className="admin-escalation-policy">
-                Unresolved tickets advance at 1×, 2× and 3× their configured SLA target during school working hours.
+                Open tickets that were escalated by hand, left unpicked, or ran
+                close to or past their SLA target. Each ticket shows its highest tier.
               </p>
             </div>
             <span className="admin-escalation-count" data-testid="admin-escalation-count">
-              {activeEscalations.length} active
+              {escalations.rows.length} active
             </span>
           </div>
 
-          {escalationError && <p className="sla-field-error" role="alert">{escalationError}</p>}
+          {escalations.error && (
+            <p className="sla-field-error" role="alert">
+              Unable to load escalations: {escalations.error}{' '}
+              <button type="button" onClick={escalations.retry}>
+                Retry
+              </button>
+            </p>
+          )}
 
-          {activeEscalations.length > 0 ? (
+          {escalations.rows.length > 0 ? (
             <div className="admin-table-responsive">
               <table className="admin-data-table">
                 <thead>
@@ -292,51 +325,49 @@ export const Admindashboard: React.FC = () => {
                     <th>Campus</th>
                     <th>Owner</th>
                     <th>Current tier</th>
-                    <th>Escalation history</th>
+                    <th>Latest reason</th>
+                    <th>Last escalated</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {activeEscalations.map((ticket) => {
-                    const escalation = escalationForTicket(ticket.id, escalations);
-                    if (!escalation) return null;
-                    const latest = escalation.history.at(-1);
-                    const owner = TECHNICIANS.find((technician) => technician.id === ticket.assigneeId)?.name
-                      ?? 'Unassigned';
-                    return (
-                      <tr key={ticket.id} data-testid={`admin-escalation-row-${ticket.id}`}>
-                        <td>
-                          <button
-                            type="button"
-                            className="admin-escalation-ticket"
-                            data-testid={`admin-escalation-open-${ticket.id}`}
-                            onClick={() => navigate(`/dashboard/tickets/${encodeURIComponent(ticket.id)}`, {
-                              state: { tickets },
-                            })}
-                          >
-                            <strong>{ticket.id}</strong>
-                            <span>{ticket.title}</span>
-                          </button>
-                        </td>
-                        <td>{ticket.department}</td>
-                        <td>{ticket.campus}</td>
-                        <td>{owner}</td>
-                        <td><span className={`admin-tier-badge tier-${escalation.currentTier}`}>Tier {escalation.currentTier}</span></td>
-                        <td>
-                          {escalation.history.length} {escalation.history.length === 1 ? 'event' : 'events'}
-                          {latest && <small>{new Date(latest.occurredAt).toLocaleString()}</small>}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {escalations.rows.map((row) => (
+                    <tr key={row.ticketNumber} data-testid={`admin-escalation-row-${row.ticketNumber}`}>
+                      <td>
+                        <div className="admin-escalation-ticket">
+                          <strong>{row.ticketNumber}</strong>
+                          <span>{row.title}</span>
+                        </div>
+                      </td>
+                      <td>{row.department}</td>
+                      <td>{row.campus}</td>
+                      <td>{row.owner}</td>
+                      <td>
+                        <span className={`admin-tier-badge tier-${row.tier}`}>Tier {row.tier}</span>
+                      </td>
+                      <td>
+                        {row.reason}
+                        {row.note && <small>{row.escalatedBy ? `${row.escalatedBy}: ` : ''}{row.note}</small>}
+                      </td>
+                      <td>
+                        {new Date(row.lastAt).toLocaleString()}
+                        <small>{row.events} {row.events === 1 ? 'event' : 'events'}</small>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           ) : (
             <p className="admin-escalation-empty">
-              {escalationError
-                ? 'Escalations are unavailable until the SLA settings issue is resolved.'
-                : 'No unresolved tickets have passed their SLA target.'}
+              {escalations.loading
+                ? 'Loading escalations…'
+                : escalations.error
+                  ? 'Escalations are unavailable right now.'
+                  : 'No open tickets are escalated.'}
             </p>
+          )}
+          {escalations.truncated && (
+            <p className="sla-field-help">Showing the most recent escalation events only.</p>
           )}
         </section>
 
@@ -587,213 +618,3 @@ const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: s
 };
 
 export default Admindashboard;
-
-export const SlaConfigurationPage: React.FC = () => {
-  const navigate = useNavigate();
-  const [initialState] = useState(readSlaConfiguration);
-  const [configuration, setConfiguration] = useState(initialState.configuration);
-  const [storageError, setStorageError] = useState(initialState.error);
-  const [holidayName, setHolidayName] = useState('');
-  const [holidayDate, setHolidayDate] = useState('');
-  const [saveMessage, setSaveMessage] = useState('');
-
-  const updateTimer = (priority: keyof SlaConfiguration['timers'], value: string) => {
-    setConfiguration((current) => ({
-      ...current,
-      timers: { ...current.timers, [priority]: value },
-    }));
-  };
-
-  const toggleWorkingDay = (day: string) => {
-    setConfiguration((current) => ({
-      ...current,
-      workingDays: current.workingDays.includes(day)
-        ? current.workingDays.filter((workingDay) => workingDay !== day)
-        : ALL_DAYS.filter(
-            (workingDay) =>
-              workingDay === day || current.workingDays.includes(workingDay)
-          ),
-    }));
-  };
-
-  const addHoliday = () => {
-    const name = holidayName.trim();
-    if (!name || !holidayDate) return;
-    setConfiguration((current) => ({
-      ...current,
-      holidays: [...current.holidays, { date: holidayDate, name }].sort((a, b) =>
-        a.date.localeCompare(b.date)
-      ),
-    }));
-    setHolidayName('');
-    setHolidayDate('');
-  };
-
-  const saveConfiguration = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (configuration.workingDays.length === 0) {
-      setStorageError('Select at least one working day.');
-      return;
-    }
-    if (configuration.startTime >= configuration.endTime) {
-      setStorageError('End time must be later than start time.');
-      return;
-    }
-    try {
-      saveSlaConfiguration(configuration);
-      setStorageError('');
-      setSaveMessage('SLA settings saved.');
-    } catch {
-      setStorageError('SLA settings could not be saved. Check browser storage and try again.');
-      setSaveMessage('');
-    }
-  };
-
-  const canAddHoliday =
-    holidayName.trim().length > 0 &&
-    holidayDate.length > 0 &&
-    !configuration.holidays.some((holiday) => holiday.date === holidayDate);
-
-  return (
-    <main className="admin-main-content admin-sla-page">
-      <header className="sla-page-header">
-        <div className="nav-lead">
-          <NavMenuButton />
-          <div>
-            <h1 className="admin-topbar-title">SLA Configuration</h1>
-            <p>Set response targets, school working hours, and holidays.</p>
-          </div>
-        </div>
-        <button className="admin-btn-secondary" onClick={() => navigate('/admin')}>
-          Back to dashboard
-        </button>
-      </header>
-      <section className="admin-section-card sla-configuration-card" aria-labelledby="sla-config-title">
-        <h2 id="sla-config-title">Configure SLA Timers</h2>
-        <form onSubmit={saveConfiguration}>
-          <fieldset className="sla-settings-group">
-            <legend>Response targets</legend>
-          {(['P1', 'P2', 'P3', 'P4'] as const).map((priority) => (
-              <label className="sla-inline-field" key={priority}>
-                {priority} response time (hours)
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  value={configuration.timers[priority]}
-                  onChange={(event) => updateTimer(priority, event.target.value)}
-                />
-              </label>
-          ))}
-          </fieldset>
-
-          <fieldset className="sla-settings-group">
-            <legend>School working hours</legend>
-            <p className="sla-field-help">SLA time is counted only on selected days and within these hours.</p>
-            <div className="sla-days-grid">
-              {ALL_DAYS.map((day) => (
-                <label key={day}>
-                  <input
-                    type="checkbox"
-                    checked={configuration.workingDays.includes(day)}
-                    onChange={() => toggleWorkingDay(day)}
-                  />
-                  {day}
-                </label>
-              ))}
-            </div>
-            <div className="sla-hours-grid">
-              <label>
-                Start time
-                <input
-                  type="time"
-                  required
-                  value={configuration.startTime}
-                  onChange={(event) =>
-                    setConfiguration({ ...configuration, startTime: event.target.value })
-                  }
-                />
-              </label>
-              <label>
-                End time
-                <input
-                  type="time"
-                  required
-                  value={configuration.endTime}
-                  onChange={(event) =>
-                    setConfiguration({ ...configuration, endTime: event.target.value })
-                  }
-                />
-              </label>
-            </div>
-            <p className="sla-timezone">
-              Time zone: {configuration.timeZone} (East Africa Time, UTC+03:00)
-            </p>
-          </fieldset>
-
-          <fieldset className="sla-settings-group">
-            <legend>Holidays</legend>
-            <p className="sla-field-help">Tickets are not measured against SLA targets on listed dates.</p>
-            <div className="sla-holiday-entry">
-              <label>
-                Holiday name
-                <input
-                  type="text"
-                  value={holidayName}
-                  onChange={(event) => setHolidayName(event.target.value)}
-                  placeholder="e.g. Independence Day"
-                />
-              </label>
-              <label>
-                Date
-                <input
-                  type="date"
-                  value={holidayDate}
-                  onChange={(event) => setHolidayDate(event.target.value)}
-                />
-              </label>
-              <button type="button" className="admin-btn-secondary" disabled={!canAddHoliday} onClick={addHoliday}>
-                Add holiday
-              </button>
-            </div>
-            {holidayDate && configuration.holidays.some((holiday) => holiday.date === holidayDate) && (
-              <p className="sla-field-error" role="alert">A holiday is already set for this date.</p>
-            )}
-            {configuration.holidays.length > 0 ? (
-              <ul className="sla-holiday-list">
-                {configuration.holidays.map((holiday) => (
-                  <li key={holiday.date}>
-                    <span>{holiday.name} — {holiday.date}</span>
-                    <button
-                      type="button"
-                      className="sla-remove-holiday"
-                      aria-label={`Remove ${holiday.name}`}
-                      onClick={() =>
-                        setConfiguration({
-                          ...configuration,
-                          holidays: configuration.holidays.filter(
-                            (item) => item.date !== holiday.date
-                          ),
-                        })
-                      }
-                    >
-                      Remove
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="sla-field-help">No holidays added.</p>
-            )}
-          </fieldset>
-
-          {storageError && <p className="sla-field-error" role="alert">{storageError}</p>}
-          {saveMessage && <p className="sla-save-message" role="status">{saveMessage}</p>}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.5rem' }}>
-            <button type="submit" className="admin-btn-dark">Save settings</button>
-          </div>
-        </form>
-      </section>
-    </main>
-  );
-};

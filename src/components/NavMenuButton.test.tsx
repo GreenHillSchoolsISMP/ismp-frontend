@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { AppProviders } from '../context/AppProviders';
 import { installApiMock } from '../test/apiMock';
-import { Admindashboard, SlaConfigurationPage } from '../pages/Admindashboard/Admindashboard';
+import { Admindashboard } from '../pages/Admindashboard/Admindashboard';
+import { SlaConfigurationPage } from '../pages/Admindashboard/SlaConfigurationPage';
 import { NavMenuButton } from './NavMenuButton';
 import { SideNavProvider } from './SideNav';
 
