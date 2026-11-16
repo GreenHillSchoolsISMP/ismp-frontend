@@ -199,7 +199,7 @@ describe('Side navigation', () => {
 
     await waitFor(() =>
       expect(screen.getByTestId('side-nav-user-name')).toHaveTextContent(
-        'Okello John'
+        'Grace Nabwire'
       )
     );
 

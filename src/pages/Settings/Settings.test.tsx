@@ -42,10 +42,10 @@ describe('Settings — Account card', () => {
     renderSettings();
 
     const card = within(accountCard());
-    expect(await card.findByText('Okello John')).toBeInTheDocument();
+    expect(await card.findByText('Grace Nabwire')).toBeInTheDocument();
     expect(card.getByText('Email')).toBeInTheDocument();
-    expect(card.getByText('okello.john@greenhill.edu')).toBeInTheDocument();
-    expect(card.getByText('@okello.john')).toBeInTheDocument();
+    expect(card.getByText('grace.nabwire@greenhill.edu')).toBeInTheDocument();
+    expect(card.getByText('@grace.nabwire')).toBeInTheDocument();
     expect(card.getByText('Staff')).toBeInTheDocument();
     expect(card.getByText('Administration')).toBeInTheDocument();
   });
@@ -69,7 +69,7 @@ describe('Settings — Account card', () => {
     installApiMock();
     fireEvent.click(screen.getByRole('button', { name: /Try again/i }));
 
-    expect(await screen.findByText('Okello John')).toBeInTheDocument();
+    expect(await screen.findByText('Grace Nabwire')).toBeInTheDocument();
     expect(
       screen.queryByText('Could not load your account.')
     ).not.toBeInTheDocument();
@@ -79,7 +79,7 @@ describe('Settings — Account card', () => {
     renderSettings();
 
     // Wait for the page to settle on real data, then check the whole page.
-    expect(await screen.findByText('Okello John')).toBeInTheDocument();
+    expect(await screen.findByText('Grace Nabwire')).toBeInTheDocument();
     expect(screen.queryByText('Terms of use')).not.toBeInTheDocument();
     expect(screen.queryByText('Privacy notice')).not.toBeInTheDocument();
     expect(screen.queryByText('Open-source licences')).not.toBeInTheDocument();
@@ -97,7 +97,7 @@ describe('Settings — Account card', () => {
     renderSettings();
 
     const card = within(accountCard());
-    expect(await card.findByText('Okello John')).toBeInTheDocument();
+    expect(await card.findByText('Grace Nabwire')).toBeInTheDocument();
     expect(card.queryByText('Email')).not.toBeInTheDocument();
     expect(card.queryByText('Department')).not.toBeInTheDocument();
     expect(card.getByText('Role')).toBeInTheDocument();
