@@ -523,12 +523,12 @@ describe('audit log served by the backend', () => {
 
     await screen.findAllByTestId('audit-entry');
     expect(screen.getByTestId('audit-page-status')).toHaveTextContent(
-      'Page 1 of 2'
+      'Page 1 of 11'
     );
     expect(get.mock.calls).toContainEqual([
       '/audit-log/',
       expect.objectContaining({
-        params: { page: 1, page_size: 50 },
+        params: { page: 1, page_size: 5 },
         signal: expect.any(AbortSignal),
       }),
     ]);
@@ -537,20 +537,20 @@ describe('audit log served by the backend', () => {
 
     await screen.findByTestId('audit-page-status');
     expect(screen.getByTestId('audit-page-status')).toHaveTextContent(
-      'Page 2 of 2'
+      'Page 2 of 11'
     );
     expect(get.mock.calls).toContainEqual([
       '/audit-log/',
       expect.objectContaining({
-        params: { page: 2, page_size: 50 },
+        params: { page: 2, page_size: 5 },
         signal: expect.any(AbortSignal),
       }),
     ]);
-    expect(screen.getByTestId('audit-next-page')).toBeDisabled();
+    expect(screen.getByTestId('audit-next-page')).not.toBeDisabled();
 
     fireEvent.click(screen.getByTestId('audit-previous-page'));
     expect(await screen.findByTestId('audit-page-status')).toHaveTextContent(
-      'Page 1 of 2'
+      'Page 1 of 11'
     );
   });
 
@@ -576,7 +576,7 @@ describe('audit log served by the backend', () => {
         }
 
         const page = config?.params?.page ?? 1;
-        const pageSize = config?.params?.page_size ?? 50;
+        const pageSize = config?.params?.page_size ?? 5;
         const start = (page - 1) * pageSize + 1;
         const end = Math.min(start + pageSize - 1, 101);
         return {
@@ -593,7 +593,7 @@ describe('audit log served by the backend', () => {
     renderPage();
 
     await waitFor(() =>
-      expect(screen.getAllByTestId('audit-entry')).toHaveLength(50)
+      expect(screen.getAllByTestId('audit-entry')).toHaveLength(5)
     );
     fireEvent.click(screen.getByTestId('audit-view-all'));
     await waitFor(() =>
@@ -609,11 +609,11 @@ describe('audit log served by the backend', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show paginated' }));
     await waitFor(() =>
-      expect(screen.getAllByTestId('audit-entry')).toHaveLength(50)
+      expect(screen.getAllByTestId('audit-entry')).toHaveLength(5)
     );
     expect(screen.getByTestId('audit-next-page')).toBeInTheDocument();
     expect(await screen.findByTestId('audit-page-status')).toHaveTextContent(
-      'Page 1 of 3'
+      'Page 1 of 21'
     );
   });
 

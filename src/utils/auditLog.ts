@@ -386,7 +386,7 @@ export interface AuditLogView {
   filterOptionsError: string | null;
 }
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 5;
 
 function isApiError(error: unknown): error is ApiError {
   return (
