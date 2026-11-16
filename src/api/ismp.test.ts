@@ -372,11 +372,16 @@ describe("FAQ administration endpoints", () => {
       .mockResolvedValue({ data: faq } as never);
 
     await expect(
-      createGeneralFaq({ question: faq.question, answer: faq.answer })
+      createGeneralFaq({
+        question: faq.question,
+        answer: faq.answer,
+        department: 4,
+      })
     ).resolves.toEqual(faq);
     expect(post).toHaveBeenCalledWith("/faq-admin/", {
       question: faq.question,
       answer: faq.answer,
+      department: 4,
     });
   });
 
