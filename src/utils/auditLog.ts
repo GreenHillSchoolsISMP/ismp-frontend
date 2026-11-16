@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  fetchAllAuditLogs,
   fetchAuditLogActions,
   fetchAuditLogActors,
   fetchAuditLogs,
@@ -101,6 +102,7 @@ export interface AuditQuery {
   startDate?: string;
   endDate?: string;
   page?: number;
+  viewAll?: boolean;
 }
 
 /** Unknown keys from the server fall back to "Other change" instead of vanishing. */
@@ -428,6 +430,7 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
     null
   );
   const page = query.page ?? 1;
+  const viewAll = query.viewAll ?? false;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -435,7 +438,10 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
 
     setStatus('loading');
     setError(null);
-    fetchAuditLogs({ page, pageSize: PAGE_SIZE, signal: controller.signal })
+    const fetchPage = viewAll
+      ? fetchAllAuditLogs(controller.signal)
+      : fetchAuditLogs({ page, pageSize: PAGE_SIZE, signal: controller.signal });
+    fetchPage
       .then((page) => {
         if (!active) return;
         setServer({
@@ -455,7 +461,7 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
       active = false;
       controller.abort();
     };
-  }, [page]);
+  }, [page, viewAll]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -495,7 +501,9 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
     const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const rows = fromServer
       ? inferMissingPreviousValues(allRows)
-      : allRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+      : viewAll
+        ? allRows
+        : allRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     return {
       entries: filterAuditEntries(rows, {
@@ -531,6 +539,7 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
     startDate,
     endDate,
     page,
+    viewAll,
     error,
     filterOptionsError,
   ]);

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
@@ -298,6 +298,22 @@ describe('audit log served by the backend', () => {
     expect(screen.getByTestId('audit-count')).toHaveTextContent('4 of 4 entries');
   });
 
+  it('keeps the View all button interactive when the list fits on one page', async () => {
+    renderPage();
+
+    await screen.findAllByTestId('audit-entry');
+    fireEvent.click(screen.getByTestId('audit-view-all'));
+    expect(
+      await screen.findByRole('button', { name: 'Show paginated' })
+    ).toBeInTheDocument();
+    expect(auditRows()).toHaveLength(4);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show paginated' }));
+    expect(
+      await screen.findByRole('button', { name: 'View all' })
+    ).toBeInTheDocument();
+  });
+
   it('shows an empty state when the server has no audit records', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({
       data: { count: 0, results: [] },
@@ -535,6 +551,69 @@ describe('audit log served by the backend', () => {
     fireEvent.click(screen.getByTestId('audit-previous-page'));
     expect(await screen.findByTestId('audit-page-status')).toHaveTextContent(
       'Page 1 of 2'
+    );
+  });
+
+  it('loads every audit page with View all and restores pagination when toggled back', async () => {
+    const row = (id: number) => ({
+      id,
+      ticket_number: `INC-20261104-${String(id).padStart(4, '0')}`,
+      action: 'TICKET_CREATED',
+      field: 'ticket',
+      new_value: `INC-20261104-${String(id).padStart(4, '0')}`,
+      created_at: `2026-11-04T10:${String(id % 60).padStart(2, '0')}:00Z`,
+    });
+    const get = vi.spyOn(apiClient, 'get').mockImplementation(
+      (async (
+        url: string,
+        config?: { params?: { page?: number; page_size?: number } }
+      ) => {
+        if (url === '/audit-log/actions/') {
+          return { data: { actions: [] } };
+        }
+        if (url === '/audit-log/actors/') {
+          return { data: { actors: [] } };
+        }
+
+        const page = config?.params?.page ?? 1;
+        const pageSize = config?.params?.page_size ?? 50;
+        const start = (page - 1) * pageSize + 1;
+        const end = Math.min(start + pageSize - 1, 101);
+        return {
+          data: {
+            count: 101,
+            results: Array.from({ length: end - start + 1 }, (_, index) =>
+              row(start + index)
+            ),
+          },
+        };
+      }) as never
+    );
+
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getAllByTestId('audit-entry')).toHaveLength(50)
+    );
+    fireEvent.click(screen.getByTestId('audit-view-all'));
+    await waitFor(() =>
+      expect(screen.getAllByTestId('audit-entry')).toHaveLength(101)
+    );
+    expect(screen.queryByTestId('audit-next-page')).not.toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith(
+      '/audit-log/',
+      expect.objectContaining({
+        params: { page: 2, page_size: 100 },
+      })
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show paginated' }));
+    await waitFor(() =>
+      expect(screen.getAllByTestId('audit-entry')).toHaveLength(50)
+    );
+    expect(screen.getByTestId('audit-next-page')).toBeInTheDocument();
+    expect(await screen.findByTestId('audit-page-status')).toHaveTextContent(
+      'Page 1 of 3'
     );
   });
 

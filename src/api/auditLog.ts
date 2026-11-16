@@ -175,6 +175,27 @@ export async function fetchAuditLogs(
   }
 }
 
+/** Fetch every server page for the audit log's explicit "View all" mode. */
+export async function fetchAllAuditLogs(
+  signal?: AbortSignal
+): Promise<AuditLogPage> {
+  const pageSize = 100;
+  const firstPage = await fetchAuditLogs({ page: 1, pageSize, signal });
+  const entries = [...firstPage.entries];
+  let total = firstPage.total;
+  let page = 2;
+
+  while (entries.length < total) {
+    const nextPage = await fetchAuditLogs({ page, pageSize, signal });
+    if (nextPage.entries.length === 0) break;
+    entries.push(...nextPage.entries);
+    total = Math.max(total, nextPage.total);
+    page += 1;
+  }
+
+  return { entries, total: Math.max(total, entries.length) };
+}
+
 /** `GET /audit-log/<id>/` — the full, read-only record. */
 export async function fetchAuditLog(
   id: string | number,
