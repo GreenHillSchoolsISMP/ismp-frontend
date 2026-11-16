@@ -20,7 +20,14 @@ beforeEach(() => {
 
 const renderDashboard = () =>
   render(
-    <MemoryRouter initialEntries={['/dashboard']}>
+       <MemoryRouter
+      initialEntries={[
+        {
+          pathname: '/dashboard',
+          state: { incidents: INITIAL_INCIDENTS, tickets: RECENT_TICKETS },
+        },
+      ]}
+    >
       <RoleProvider role="Department Supervisor">
         <Routes>
           <Route path="/dashboard" element={<SupervisorDashboard />} />

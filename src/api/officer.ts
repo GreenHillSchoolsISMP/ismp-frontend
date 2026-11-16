@@ -77,6 +77,12 @@ export interface OfficerQueueItemDto {
   age_days: number;
   current_escalation_tier: number | null;
   escalation_history?: OfficerEscalationDto[];
+  sla_due_at?: string | null;
+  sla_target_minutes?: number | null;
+  sla_remaining_minutes?: number | null;
+  sla_percent_elapsed?: number | null;
+  sla_clock?: "running" | "paused" | "stopped" | null;
+  sla_paused?: boolean;
 }
 
 export interface OfficerQueueDto {
