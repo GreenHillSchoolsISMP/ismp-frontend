@@ -50,7 +50,7 @@ const SupervisorDashboard = lazy(() =>
   }))
 );
 const QueueListPage = lazy(() =>
-  import('./pages/SupervisorDashboard/queueListPage').then((m) => ({
+  import('./pages/SupervisorDashboard/QueueListPage').then((m) => ({
     default: m.QueueListPage,
   }))
 );

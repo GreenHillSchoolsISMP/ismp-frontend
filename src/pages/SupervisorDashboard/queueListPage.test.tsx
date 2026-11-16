@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { RoleProvider } from '../../test/RoleProvider';
-import { QueueListPage } from './queueListPage';
+import { QueueListPage } from './QueueListPage';
 import { queueAnswer, queueItem, serviceItem } from './queueFixtures';
 
 type Params = Record<string, unknown>;
