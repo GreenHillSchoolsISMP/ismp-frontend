@@ -197,31 +197,42 @@ describe('Escalated to me: Department Supervisor', () => {
     expect(fetchOfficerQueue).not.toHaveBeenCalled();
   });
 
-  it('shows ten escalations initially and lets the user view all', async () => {
+  it('shows the five most recent active escalations and lets the user view all', async () => {
     fetchSlaEscalations.mockResolvedValue({
-      count: 12,
+      count: 7,
       next: null,
       previous: null,
-      results: Array.from({ length: 12 }, (_, index) =>
+      results: [
         escalation({
-          id: index + 1,
-          incident_ticket_number: `INC-${index + 1}`,
-        })
-      ),
+          id: 99,
+          incident_ticket_number: 'INC-RESOLVED',
+          incident_status: 'RESOLVED',
+          created_at: '2026-11-05T14:00:00Z',
+        }),
+        ...Array.from({ length: 6 }, (_, index) =>
+          escalation({
+            id: index + 1,
+            incident_ticket_number: `INC-${index + 1}`,
+            created_at: `2026-11-05T${String(13 - index).padStart(2, '0')}:00:00Z`,
+          })
+        ),
+      ],
     });
     renderPage('Department Supervisor');
     await waitForQueue();
 
     expect(await screen.findByTestId('escalation-row-INC-1')).toBeInTheDocument();
-    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(10);
-    expect(screen.queryByTestId('escalation-row-INC-11')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(5);
+    expect(screen.queryByTestId('escalation-row-INC-6')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('escalation-row-INC-RESOLVED')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'View all' }));
-    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(12);
-    expect(screen.getByTestId('escalation-row-INC-11')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(7);
+    expect(screen.getByTestId('escalation-row-INC-6')).toBeInTheDocument();
+    expect(screen.getByTestId('escalation-row-INC-RESOLVED')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
-    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(10);
+    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(5);
   });
 
   it('acknowledges an escalation and reports it', async () => {
@@ -302,6 +313,7 @@ describe('Escalated to me: Department Supervisor', () => {
     });
     renderPage('Department Supervisor');
 
+    fireEvent.click(await screen.findByRole('button', { name: 'View all' }));
     await screen.findByTestId('escalation-row-INC-20261104-0014');
     expect(
       screen.queryByTestId('escalate-open-INC-20261104-0014')
@@ -449,7 +461,10 @@ describe('Escalated to me: Administrator', () => {
     renderPage('Administrator', '', '');
 
     expect(await screen.findByTestId('escalation-row-INC-20261104-0014')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Back to dashboard' }));
+    const heading = screen.getByRole('heading', { name: 'Escalations addressed to you' });
+    const backButton = screen.getByRole('button', { name: 'Back' });
+    expect(heading.parentElement).toContainElement(backButton);
+    fireEvent.click(backButton);
 
     expect(screen.getByTestId('current-path')).toHaveTextContent('/admin');
   });

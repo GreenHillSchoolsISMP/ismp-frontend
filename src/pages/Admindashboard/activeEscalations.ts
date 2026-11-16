@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { fetchSlaEscalations, type SlaEscalationDto } from '../../api/escalations';
+import {
+  fetchAllSlaEscalations,
+  fetchSlaEscalations,
+  type SlaEscalationDto,
+} from '../../api/escalations';
 import { errorMessage, isApiError } from '../Requests/apiErrors';
 
 export interface ActiveEscalationRow {
@@ -56,7 +60,7 @@ export function groupActiveEscalations(events: SlaEscalationDto[]): ActiveEscala
   return rows;
 }
 
-export function useActiveEscalations() {
+export function useActiveEscalations(includeAllPages = false) {
   const [rows, setRows] = useState<ActiveEscalationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,12 +72,15 @@ export function useActiveEscalations() {
     let active = true;
     setLoading(true);
 
-    fetchSlaEscalations(controller.signal)
+    (includeAllPages
+      ? fetchAllSlaEscalations(controller.signal)
+      : fetchSlaEscalations(controller.signal)
+    )
       .then((page) => {
         if (!active) return;
         const results = Array.isArray(page.results) ? page.results : [];
         setRows(groupActiveEscalations(results));
-        setTruncated(page.count > results.length);
+        setTruncated(page.next !== null || page.count > results.length);
         setError(null);
       })
       .catch((cause: unknown) => {
@@ -88,7 +95,7 @@ export function useActiveEscalations() {
       active = false;
       controller.abort();
     };
-  }, [attempt]);
+  }, [attempt, includeAllPages]);
 
   return { rows, loading, error, truncated, retry: () => setAttempt((n) => n + 1) };
 }
