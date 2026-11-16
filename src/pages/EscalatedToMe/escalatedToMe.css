@@ -5,6 +5,12 @@
   display: contents;
 }
 
+.etm-escalation-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .etm-hint {
   display: flex;
   align-items: center;
