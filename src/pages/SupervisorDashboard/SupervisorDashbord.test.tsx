@@ -5,10 +5,35 @@ import { SupervisorDashboard } from './supervisorDashboard';
 import { clearTicketMovements } from '../../utils/ticketMovements';
 import { TicketMovements } from '../TicketMovements/TicketMovements';
 import { SlaEscalations } from '../SlaEscalations/SlaEscalations';
-import { DEFAULT_CAMPUS, INITIAL_INCIDENTS, RECENT_TICKETS } from '../../data/mockData';
+import {
+  DEFAULT_CAMPUS,
+  INITIAL_INCIDENTS,
+  RECENT_TICKETS,
+  TECHNICIANS,
+} from '../../data/mockData';
 import { RoleProvider } from '../../test/RoleProvider';
 
-afterEach(cleanup);
+const TEST_TECHNICIANS = [
+  { id: 't1', name: 'Officer One' },
+  { id: 't2', name: 'Officer Two' },
+  { id: 't3', name: 'Officer Three' },
+];
+
+beforeEach(() => {
+  TECHNICIANS.push(...TEST_TECHNICIANS);
+  INITIAL_INCIDENTS[0].assigneeId = 't1';
+  INITIAL_INCIDENTS[1].assigneeId = 't2';
+  INITIAL_INCIDENTS[2].assigneeId = 't3';
+  INITIAL_INCIDENTS[4].assigneeId = 't2';
+});
+
+afterEach(() => {
+  cleanup();
+  TECHNICIANS.splice(0, TECHNICIANS.length);
+  INITIAL_INCIDENTS.forEach((incident) => {
+    delete incident.assigneeId;
+  });
+});
 
 const renderDashboard = () =>
   render(
@@ -25,6 +50,18 @@ const renderDashboard = () =>
   );
 
 describe('Supervisor Dashboard - Tier 2 Functionality', () => {
+
+  it('does not offer fake officers when no real officer list is configured', () => {
+    TECHNICIANS.splice(0, TECHNICIANS.length);
+    renderDashboard();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Assign Technician' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Assign an unassigned incident' });
+    expect(dialog).toHaveTextContent('No campus action officers are configured yet.');
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByText('Officer One')).not.toBeInTheDocument();
+  });
 
   it('navigates to the escalation page and displays escalated incidents in a card', () => {
     renderDashboard();
@@ -55,9 +92,9 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     });
     fireEvent.click(within(dialog).getByTestId(`assign-incident-${incident.id}`));
 
-    expect(within(screen.getByTestId(`incident-row-${incident.id}`)).getByText('Sharon M.')).toBeInTheDocument();
+    expect(within(screen.getByTestId(`incident-row-${incident.id}`)).getByText('Officer Three')).toBeInTheDocument();
     expect(within(dialog).queryByTestId(`unassigned-incident-${incident.id}`)).not.toBeInTheDocument();
-    expect(screen.getByText(`${incident.id} assigned to Sharon M.`, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(`${incident.id} assigned to Officer Three`, { exact: false })).toBeInTheDocument();
   });
 
   it('allows the supervisor to reassign a ticket', () => {
@@ -65,7 +102,7 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
  const firstId = INITIAL_INCIDENTS[0].id;
 
  expect(within(screen.getByTestId(`incident-row-${firstId}`)).getAllByRole('cell')[6])
-   .toHaveTextContent('Daniel O.');
+   .toHaveTextContent('Officer One');
 
  fireEvent.click(screen.getByTestId(`actions-${firstId}`));
  fireEvent.change(screen.getByTestId(`incident-action-comment-${firstId}`), {
@@ -75,8 +112,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
 
  fireEvent.click(screen.getByRole('button', { name: 'Back to incidents' }));
  expect(within(screen.getByTestId(`incident-row-${firstId}`)).getAllByRole('cell')[6])
-   .toHaveTextContent('Sharon M.');
- expect(document.querySelector('.gh-toast-container')).toHaveTextContent(/reassigned to Sharon M./i);
+   .toHaveTextContent('Officer Three');
+ expect(document.querySelector('.gh-toast-container')).toHaveTextContent(/reassigned to Officer Three/i);
   });
 
   it('allows the supervisor to change priority levels', () => {
@@ -170,7 +207,7 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     fireEvent.click(within(page()).getByTestId(`detail-reassign-${incident.id}-t3`));
 
     expect(within(page()).getByTestId(`detail-reassign-${incident.id}-t3`)).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText(`${incident.id} reassigned to Sharon M.`, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(`${incident.id} reassigned to Officer Three`, { exact: false })).toBeInTheDocument();
     expect(within(page()).getByText('Assigning this to the next available technician.')).toBeInTheDocument();
   });
 
@@ -213,7 +250,7 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     });
     fireEvent.click(within(page()).getByTestId(`detail-assign-ticket-${ticketId}-t2`));
 
-    expect(screen.getByText(`${ticketId} assigned to Grace K.`, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(`${ticketId} assigned to Officer Two`, { exact: false })).toBeInTheDocument();
     expect(within(page()).getByTestId(`detail-assign-ticket-${ticketId}-t2`)).toHaveAttribute('aria-pressed', 'true');
     expect(within(page()).getByText('Assigning this to the technician covering the library.')).toBeInTheDocument();
   });
@@ -336,7 +373,7 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
         'Reason: This is a physical access issue.'
       );
       const history = screen.getByTestId('movement-history');
-      expect(history).toHaveTextContent('Reassigned · Daniel O. → Sharon M.');
+      expect(history).toHaveTextContent('Reassigned · Officer One → Officer Three');
             expect(history).toHaveTextContent('Reason: This is a physical access issue.');
       expect(history).toHaveTextContent(`Transferred · ICT, ${DEFAULT_CAMPUS} → Security, ${DEFAULT_CAMPUS}`);
       expect(JSON.parse(window.localStorage.getItem('ismp.ticket-movements')!)).toHaveLength(2);
@@ -354,7 +391,7 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
           <TicketMovements />
         </MemoryRouter>,
       );
-      expect(screen.getByTestId(`movement-row-${incident.id}`)).toHaveTextContent('Sharon M.');
+      expect(screen.getByTestId(`movement-row-${incident.id}`)).toHaveTextContent('Officer Three');
 
       fireEvent.change(screen.getByTestId('movement-filter'), { target: { value: 'transfer' } });
       expect(screen.getByText('No tickets have been transferred or reassigned yet.')).toBeInTheDocument();

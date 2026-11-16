@@ -60,8 +60,8 @@ describe('Incident search and filters', () => {
     expect(shownIds()).toEqual(['INC-20261104-0017', 'INC-20261104-0013']);
 
     fireEvent.click(screen.getByTestId('incident-filter-at-risk'));
-    fireEvent.change(screen.getByTestId('incident-filter-assignee'), { target: { value: 't2' } });
-    expect(shownIds()).toEqual(['INC-20261104-0013']);
+    fireEvent.change(screen.getByTestId('incident-filter-assignee'), { target: { value: 'unassigned' } });
+    expect(shownIds()).toEqual(['INC-20261104-0017', 'INC-20261104-0013']);
   });
 
   it('shows a message and disables export when nothing matches', () => {
@@ -95,10 +95,10 @@ describe('Saved filters', () => {
     expect(within(screen.getByTestId('incident-saved')).getByText('Needs an owner')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('incident-clear'));
-    expect(shownIds()).toHaveLength(5);
+    expect(shownIds()).toEqual(INITIAL_INCIDENTS.map((incident) => incident.id));
 
     fireEvent.change(screen.getByTestId('incident-saved'), { target: { value: 'Needs an owner' } });
-    expect(shownIds()).toEqual(['INC-20261101-0003']);
+    expect(shownIds()).toEqual(INITIAL_INCIDENTS.map((incident) => incident.id));
   });
 
   it('keeps saved filters after the page is opened again', () => {

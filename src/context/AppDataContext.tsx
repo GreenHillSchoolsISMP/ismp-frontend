@@ -66,36 +66,33 @@ export interface Ticket {
   attachments?: TicketAttachment[];
 }
 
-/**
- * Tickets are routed to the officer who owns the category, so every ticket
- * always has someone responsible for it.
- */
+/** Category teams are shown until a real staff assignee is provided. */
 const CATEGORY_ASSIGNEES: Record<string, TicketAssignee> = {
-  ict: { name: 'Daniel Mensah', role: 'IT Support Officer', team: 'ICT' },
-  security: { name: 'Samuel Adeyemi', role: 'Security Supervisor', team: 'Security' },
+  ict: { name: 'ICT Support Team', role: 'IT Support Officer', team: 'ICT' },
+  security: { name: 'Security Team', role: 'Security Supervisor', team: 'Security' },
   facilities: {
-    name: 'Grace Owusu',
+    name: 'Facilities Management Team',
     role: 'Facilities Coordinator',
     team: 'Facilities Management',
   },
-  transport: { name: 'Ibrahim Bello', role: 'Transport Officer', team: 'Transport' },
+  transport: { name: 'Transport Team', role: 'Transport Officer', team: 'Transport' },
   'student-affairs': {
-    name: 'Naomi Boateng',
+    name: 'Student Affairs Team',
     role: 'Student Affairs Officer',
     team: 'Student Affairs',
   },
-  hr: { name: 'Linda Ansah', role: 'HR Officer', team: 'Human Resources' },
+  hr: { name: 'Human Resources Team', role: 'HR Officer', team: 'Human Resources' },
   administration: {
-    name: 'Peter Ayodele',
+    name: 'Administration Team',
     role: 'Administrative Officer',
     team: 'Administration',
   },
   marketing: {
-    name: 'Esther Nwosu',
+    name: 'Marketing Team',
     role: 'Communications Officer',
     team: 'Marketing',
   },
-  pastoral: { name: 'Rev. John Kariuki', role: 'Pastoral Lead', team: 'Pastoral Care' },
+  pastoral: { name: 'Pastoral Care Team', role: 'Pastoral Lead', team: 'Pastoral Care' },
 };
 
 const UNROUTED_ASSIGNEE: TicketAssignee = {

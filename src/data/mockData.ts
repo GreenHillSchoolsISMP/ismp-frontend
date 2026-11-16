@@ -3,12 +3,7 @@ import { FALLBACK_CAMPUSES } from './fallback';
 
 const [KIBULI, INTERNATIONAL, BUWAATE] = FALLBACK_CAMPUSES.map((campus) => campus.name);
 
-export const TECHNICIANS: Technician[] = [
-  { id: 't1', name: 'Daniel O.' },
-  { id: 't2', name: 'Grace K.' },
-  { id: 't3', name: 'Sharon M.' },
-  { id: 't4', name: 'Peter N.' },
-];
+export const TECHNICIANS: Technician[] = [];
 
 /** Campus an incident belongs to when it does not record one. */
 export const DEFAULT_CAMPUS = KIBULI;
@@ -35,7 +30,6 @@ export const INITIAL_INCIDENTS: Incident[] = [
     sla: 'At Risk',
     opened: '2h ago',
     resolutionTarget: 'Within 4 hours',
-    assigneeId: 't1',
   },
   {
     id: 'INC-20261104-0012',
@@ -46,7 +40,6 @@ export const INITIAL_INCIDENTS: Incident[] = [
     sla: 'Breached',
     opened: '5h ago',
     resolutionTarget: 'Within 8 hours',
-    assigneeId: 't2',
     escalated: true,
   },
   {
@@ -58,7 +51,6 @@ export const INITIAL_INCIDENTS: Incident[] = [
     sla: 'On Track',
     opened: '1d ago',
     resolutionTarget: 'Within 8 hours',
-    assigneeId: 't3',
   },
   {
     id: 'INC-20261101-0003',
@@ -79,7 +71,6 @@ export const INITIAL_INCIDENTS: Incident[] = [
     sla: 'At Risk',
     opened: '4h ago',
     resolutionTarget: 'Within 4 hours',
-    assigneeId: 't2',
   },
 ];
 
@@ -141,26 +132,9 @@ export const RECENT_TICKETS: RecentTicket[] = [
   },
 ];
 
-/**
- * The signed-in Campus Action Officer until the profile carries these. Maps to
- * a technician so the supervisor screens show the same name.
- */
-export const CURRENT_OFFICER = {
-  ...TECHNICIANS[0],
-  campus: DEFAULT_CAMPUS,
-  department: 'ICT',
-};
-
 /** Tickets routed to campus departments; each officer sees their own slice. */
 export const CAMPUS_QUEUE_TICKETS: RecentTicket[] = [
-  // Tickets already under way belong to someone; the rest await acceptance.
-  ...RECENT_TICKETS.map((ticket) =>
-    ticket.id === 'INC-20261104-0019'
-      ? { ...ticket, assigneeId: TECHNICIANS[1].id }
-      : ticket.id === 'INC-20261103-0006'
-        ? { ...ticket, assigneeId: TECHNICIANS[0].id }
-        : ticket
-  ),
+  ...RECENT_TICKETS,
   {
     id: 'INC-20261104-0021',
     title: 'Printer in the staff room shows paper jam',
@@ -171,7 +145,6 @@ export const CAMPUS_QUEUE_TICKETS: RecentTicket[] = [
     campus: DEFAULT_CAMPUS,
     reportedOn: '40m ago',
     reportedBy: 'Ms. Namatovu',
-    assigneeId: TECHNICIANS[0].id,
   },
   {
     id: 'INC-20261104-0018',

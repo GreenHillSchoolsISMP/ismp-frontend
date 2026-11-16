@@ -57,7 +57,7 @@ describe('AppDataContext tickets', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Create ticket' }));
 
-    expect(screen.getByTestId('assignee')).toHaveTextContent('Ibrahim Bello');
+    expect(screen.getByTestId('assignee')).toHaveTextContent('Transport Team');
   });
 
   test('preserves submitted campus and location when refreshed ticket summary omits them', async () => {

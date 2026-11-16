@@ -397,7 +397,11 @@ export const SupervisorDashboard: React.FC = () => {
                   </button>
                 </div>
 
-                {unassignedIncidents.length === 0 ? (
+                {TECHNICIANS.length === 0 ? (
+                  <p className="gh-empty">
+                    No campus action officers are configured yet.
+                  </p>
+                ) : unassignedIncidents.length === 0 ? (
                   <p className="gh-empty">There are no unassigned incidents right now.</p>
                 ) : (
                   <ul className="gh-assign-list">

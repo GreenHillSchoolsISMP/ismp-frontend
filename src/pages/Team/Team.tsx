@@ -3,14 +3,18 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { INITIAL_INCIDENTS, TECHNICIANS } from '../../data/mockData';
 
 export const Team: React.FC = () => (
-  <DashboardLayout title="Team" note="Technician Workload">
+  <DashboardLayout title="Team" note="Campus Action Officer Workload">
     <div className="gh-section-head">
-      <h2>Field Technicians</h2>
-      <span className="gh-muted">{TECHNICIANS.length} technicians on shift</span>
+      <h2>Campus Action Officers</h2>
+      <span className="gh-muted">
+        {TECHNICIANS.length} campus action officers configured
+      </span>
     </div>
 
     <div className="gh-card-grid">
-      {TECHNICIANS.map((technician) => {
+      {TECHNICIANS.length === 0 ? (
+        <p className="gh-empty">No campus action officers are configured yet.</p>
+      ) : TECHNICIANS.map((technician) => {
         const assigned = INITIAL_INCIDENTS.filter((i) => i.assigneeId === technician.id);
 
         return (
