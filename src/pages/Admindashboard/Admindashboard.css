@@ -201,6 +201,10 @@
   font-size: 13px;
 }
 
+.admin-escalations-back {
+  margin-bottom: 16px;
+}
+
 .admin-section-header h3,
 .admin-table-header h3 {
   font-size: 16px;
