@@ -79,6 +79,17 @@ function mockAdminTicketEndpoints() {
           ? { count: 0, next: null, previous: null, results: [] }
         : url === '/reports/executive/'
           ? { totals: { sla: { met: 0, breached: 0, pending: 0, not_measured: 0, compliance_rate: null } } }
+        : url === '/departments/'
+          ? [
+              {
+                id: 1,
+                name: 'ICT',
+                description: '',
+                short_name: 'ICT',
+                tagline: '',
+                about: '',
+              },
+            ]
           : url === '/faqs/popular/'
             ? [
                 {
@@ -168,6 +179,9 @@ describe('Admindashboard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Add FAQ/i }));
 
     expect(screen.getByRole('heading', { name: 'Manage FAQs' })).toBeInTheDocument();
+    fireEvent.change(await screen.findByLabelText('Category'), {
+      target: { value: '1' },
+    });
     expect(screen.getByLabelText('Question')).toBeInTheDocument();
     expect(screen.getByLabelText('Answer')).toBeInTheDocument();
     await screen.findByRole('button', { name: 'Edit How do I track a ticket?' });
@@ -182,6 +196,7 @@ describe('Admindashboard', () => {
     expect(post).toHaveBeenCalledWith('/faq-admin/', {
       question: 'How can I get support?',
       answer: 'Contact the support team.',
+      department: 1,
     });
 
     fireEvent.click(

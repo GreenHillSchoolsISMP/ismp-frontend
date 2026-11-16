@@ -51,7 +51,7 @@ const DATE_FILTER_OPTIONS: { value: AdminDateFilter; label: string }[] = [
   { value: 'thisMonth', label: 'This month' },
 ];
 
-const ACTIVE_ESCALATIONS_PREVIEW_LIMIT = 10;
+const ACTIVE_ESCALATIONS_PREVIEW_LIMIT = 5;
 
 function matchesDateFilter(value: string, filter: AdminDateFilter): boolean {
   if (filter === 'all') return true;
@@ -136,7 +136,6 @@ export const Admindashboard: React.FC = () => {
     useState<AdminDateFilter>('all');
   const [incidentSearch, setIncidentSearch] = useState('');
   const [serviceSearch, setServiceSearch] = useState('');
-  const [showAllEscalations, setShowAllEscalations] = useState(false);
   const [recentTickets, setRecentTickets] = useState<{
     incidents: Ticket[];
     serviceRequests: Ticket[];
@@ -191,9 +190,7 @@ export const Admindashboard: React.FC = () => {
     [recentTickets, serviceSearch, serviceFilter, serviceDateFilter]
   );
   const escalations = useActiveEscalations();
-  const visibleEscalations = showAllEscalations
-    ? escalations.rows
-    : escalations.rows.slice(0, ACTIVE_ESCALATIONS_PREVIEW_LIMIT);
+  const visibleEscalations = escalations.rows.slice(0, ACTIVE_ESCALATIONS_PREVIEW_LIMIT);
   const openTicket = (ticketNumber: string, ticket?: Ticket) => {
     navigate(`/requests/${encodeURIComponent(ticketNumber)}`, {
       state: { ticket, from: '/admin' },
@@ -318,16 +315,15 @@ export const Admindashboard: React.FC = () => {
               <span className="admin-escalation-count" data-testid="admin-escalation-count">
                 {escalations.rows.length} active
               </span>
-              {escalations.rows.length > ACTIVE_ESCALATIONS_PREVIEW_LIMIT && (
+              {(escalations.rows.length > ACTIVE_ESCALATIONS_PREVIEW_LIMIT ||
+                escalations.truncated) && (
                 <button
                   type="button"
                   className="admin-btn-secondary"
-                  data-testid="admin-escalations-toggle"
-                  aria-expanded={showAllEscalations}
-                  aria-controls="active-escalations-table"
-                  onClick={() => setShowAllEscalations((showAll) => !showAll)}
+                  data-testid="admin-escalations-view-all"
+                  onClick={() => navigate('/admin/escalations')}
                 >
-                  {showAllEscalations ? 'Show fewer' : 'View all'}
+                  View all
                 </button>
               )}
             </div>

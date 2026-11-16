@@ -5,17 +5,23 @@ import {
   createGeneralFaq,
   deleteGeneralFaq,
   fetchAdminFaq,
+  fetchDepartments,
   fetchPopularFaqs,
   updateGeneralFaq,
 } from '../../api/ismp';
 import { toApiError } from '../../api/client';
-import type { GeneralFaqDto } from '../../api/types';
+import type { DepartmentDto, GeneralFaqDto } from '../../api/types';
 import { Modal } from '../../components/Modal';
 import { NavMenuButton } from '../../components/NavMenuButton';
 import './Admindashboard.css';
 
 export const AdminFaqManagement: React.FC = () => {
   const navigate = useNavigate();
+  const [departments, setDepartments] = useState<DepartmentDto[]>([]);
+  const [departmentLoading, setDepartmentLoading] = useState(true);
+  const [departmentError, setDepartmentError] = useState('');
+  const [departmentLoadAttempt, setDepartmentLoadAttempt] = useState(0);
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState('');
   const [faqs, setFaqs] = useState<GeneralFaqDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -30,6 +36,27 @@ export const AdminFaqManagement: React.FC = () => {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setDepartmentLoading(true);
+    setDepartmentError('');
+
+    fetchDepartments()
+      .then((results) => {
+        if (active) setDepartments(results);
+      })
+      .catch((error: unknown) => {
+        if (active) setDepartmentError(toApiError(error).message);
+      })
+      .finally(() => {
+        if (active) setDepartmentLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [departmentLoadAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -60,6 +87,13 @@ export const AdminFaqManagement: React.FC = () => {
     event.preventDefault();
     const question = newQuestion.trim();
     const answer = newAnswer.trim();
+    const department = departments.find(
+      (item) => String(item.id) === selectedDepartmentId
+    );
+    if (!department) {
+      setActionError('Select a category before adding an FAQ.');
+      return;
+    }
     if (!question || !answer) {
       setActionError('Enter both a question and an answer.');
       return;
@@ -68,7 +102,7 @@ export const AdminFaqManagement: React.FC = () => {
     setActionError('');
     setSuccessMessage('');
     try {
-      await createGeneralFaq({ question, answer });
+      await createGeneralFaq({ question, answer, department: department.id });
       setNewQuestion('');
       setNewAnswer('');
       setSuccessMessage('FAQ added.');
@@ -174,6 +208,47 @@ export const AdminFaqManagement: React.FC = () => {
           className="admin-faq-form"
           onSubmit={createFaq}
         >
+          <label htmlFor="faq-department">Category</label>
+          <select
+            id="faq-department"
+            value={selectedDepartmentId}
+            onChange={(event) =>
+              setSelectedDepartmentId(event.currentTarget.value)
+            }
+            disabled={departmentLoading || departments.length === 0 || saving}
+            required
+          >
+            <option value="">
+              {departmentLoading ? 'Loading categories…' : 'Select a category'}
+            </option>
+            {departments.map((department) => (
+              <option value={department.id} key={department.id}>
+                {department.name}
+              </option>
+            ))}
+          </select>
+          {departmentError && (
+            <div className="admin-faq-list-message" role="alert">
+              <p>Categories could not be loaded: {departmentError}</p>
+              <button
+                type="button"
+                className="admin-btn-secondary"
+                onClick={() =>
+                  setDepartmentLoadAttempt((attempt) => attempt + 1)
+                }
+              >
+                Try again
+              </button>
+            </div>
+          )}
+          {!departmentLoading &&
+            !departmentError &&
+            departments.length === 0 && (
+              <p className="admin-faq-list-message" role="status">
+                No categories are available.
+              </p>
+            )}
+
           <label htmlFor="faq-question">Question</label>
           <input
             id="faq-question"

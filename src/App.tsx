@@ -84,6 +84,11 @@ const Admindashboard = lazy(() =>
     default: m.Admindashboard,
   }))
 );
+const ActiveEscalationsPage = lazy(() =>
+  import('./pages/Admindashboard/ActiveEscalationsPage').then((m) => ({
+    default: m.ActiveEscalationsPage,
+  }))
+);
 const AdminFaqManagement = lazy(() =>
   import('./pages/Admindashboard/AdminFaqManagement').then((m) => ({
     default: m.AdminFaqManagement,
@@ -185,6 +190,14 @@ function StaffApp() {
               element={
                 <RoleGuard roles={ADMIN_PAGE_ROLES} page="the admin settings">
                   <Admindashboard />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/admin/escalations"
+              element={
+                <RoleGuard roles={ADMIN_PAGE_ROLES} page="the admin settings">
+                  <ActiveEscalationsPage />
                 </RoleGuard>
               }
             />
