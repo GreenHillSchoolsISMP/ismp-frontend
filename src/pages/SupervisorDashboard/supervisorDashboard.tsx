@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import type { OfficerQueueQuery } from '../../api/officer';
 import { useQueueList } from './useQueueList';
-import { toSupervisorIncident, toSupervisorTicket } from './supervisorTickets';
+import { toSupervisorIncident } from './supervisorTickets';
+import { toSupervisorRequest } from './supervisorRequests';
+import {RecentRequestsTable} from '../../components/RecentRequestsTable'
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CircleCheck, Clock, Tickets, Timer } from 'lucide-react';
 import './supervisorDashboard.css';
@@ -9,7 +11,6 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { MetricCard } from '../../components/metricCard';
 import { ActionBanner } from '../../components/ActionBanner';
 import { ActiveIncidentsTable } from '../../components/ActiveIncidentTable';
-import { RecentTicketsTable } from '../../components/RecentTicketsTable';
 import { ToastStack } from '../../components/ToastStack';
 import { IncidentDetailsPage } from './IncidentDetailsPage';
 import { RecentTicketDetailsPage } from './RecentTicketDetailsPage';
@@ -30,20 +31,12 @@ import { useTicketProgress, withProgress } from '../../utils/ticketProgress';
 import type { Incident, Priority, RecentTicket, TransferRequest } from '../../types';
 import { DEFAULT_CAMPUS, TECHNICIANS } from '../../data/mockData';
 
-// Incidents only for now: every incident has a priority and service requests do not.
-const INCIDENT_CODES = 'P1,P2,P3,P4';
+
 const ACTIVE_INCIDENTS_QUERY: OfficerQueueQuery = {
-  state: 'OPEN,IN_PROGRESS',
-  priority: INCIDENT_CODES,
-  ordering: 'priority',
-  page: 1,
-  pageSize: 25,
+  kind: 'incident', state: 'OPEN,IN_PROGRESS', ordering: 'priority', page: 1, pageSize: 25,
 };
-const RECENT_TICKETS_QUERY: OfficerQueueQuery = {
-  priority: INCIDENT_CODES,
-  ordering: '-created_at',
-  page: 1,
-  pageSize: 25,
+const RECENT_REQUESTS_QUERY: OfficerQueueQuery = {
+  kind: 'service', ordering: '-created_at', page: 1, pageSize: 5,
 };
 
 export const SupervisorDashboard: React.FC = () => {
@@ -56,13 +49,10 @@ export const SupervisorDashboard: React.FC = () => {
   const [incidents, setIncidents] = useState<Incident[]>(() => routeState?.incidents ?? []);
   const [tickets, setTickets] = useState<RecentTicket[]>(() => routeState?.tickets ?? []);
   const activeLoad = useQueueList(ACTIVE_INCIDENTS_QUERY, toSupervisorIncident);
-  const recentLoad = useQueueList(RECENT_TICKETS_QUERY, toSupervisorTicket);
+  const requestsLoad = useQueueList(RECENT_REQUESTS_QUERY, toSupervisorRequest);
   useEffect(() => {
     if (!routeState?.incidents && activeLoad.items) setIncidents(activeLoad.items);
   }, [routeState, activeLoad.items]);
-  useEffect(() => {
-    if (!routeState?.tickets && recentLoad.items) setTickets(recentLoad.items);
-  }, [routeState, recentLoad.items]);
   const ticketProgress = useTicketProgress();
   const currentTickets = React.useMemo(
     () => tickets.map((ticket) => withProgress(ticket, ticketProgress)),
@@ -95,10 +85,10 @@ export const SupervisorDashboard: React.FC = () => {
     navigate(`/incidents/${encodeURIComponent(id)}`, { state: { incidents } });
   };
 
-  const openRecentTicket = (id: string) => {
-    setTicketActionComment('');
-    navigate(`/dashboard/tickets/${encodeURIComponent(id)}`, { state: { tickets } });
-  };
+  const openRequest = (id: string) =>
+  navigate(`/requests/${encodeURIComponent(id)}`, {
+    state: { from: location.pathname, ticket: { id } },
+  });
 
   const recordSupervisorAction = (
     ticketId: string,
@@ -379,15 +369,15 @@ export const SupervisorDashboard: React.FC = () => {
           {activeLoad.loading && !activeLoad.items && (
             <p className="gh-muted" role="status">Loading tickets…</p>
           )}
-          {(activeLoad.error || recentLoad.error) && (
+          {(activeLoad.error || requestsLoad.error) && (
             <p className="gh-empty" role="alert">
-              Could not load tickets: {activeLoad.error ?? recentLoad.error}{' '}
+              Could not load tickets: {activeLoad.error ?? requestsLoad.error}{' '}
               <button
                 type="button"
                 className="gh-btn-outline"
                 onClick={() => {
                   activeLoad.reload();
-                  recentLoad.reload();
+                  requestsLoad.reload();
                 }}
               >
                 Retry
@@ -405,13 +395,18 @@ export const SupervisorDashboard: React.FC = () => {
           />
 
           <ActiveIncidentsTable
-            incidents={incidents}
-            technicians={tableTechnicians}
-            onView={openIncident}
+          incidents={incidents}
+          technicians={tableTechnicians}
+          onView={openIncident}
+          onViewAll={() => navigate('/dashboard/all-incidents')}
           />
-          <RecentTicketsTable
-            tickets={currentTickets}
-            onView={openRecentTicket}
+         <RecentRequestsTable
+          requests={requestsLoad.items ?? []}
+          total={requestsLoad.total}
+          loading={requestsLoad.loading && !requestsLoad.items}
+          error={Boolean(requestsLoad.error)}
+          onView={openRequest}
+          onViewAll={() => navigate('/dashboard/all-requests')}
           />
 
           {assignDialogOpen && (

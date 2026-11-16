@@ -49,6 +49,11 @@ const SupervisorDashboard = lazy(() =>
     default: m.SupervisorDashboard,
   }))
 );
+const QueueListPage = lazy(() =>
+  import('./pages/SupervisorDashboard/queueListPage').then((m) => ({
+    default: m.QueueListPage,
+  }))
+);
 const CampusActionOfficer = lazy(() =>
   import('./pages/CampusActionOfficer').then((m) => ({
     default: m.CampusActionOfficer,
@@ -153,6 +158,22 @@ function StaffApp() {
               element={
                 <RoleGuard roles={DASHBOARD_PAGE_ROLES} page="the dashboard">
                   <SupervisorDashboard />
+                </RoleGuard>
+              }
+            />
+              <Route
+              path="/dashboard/all-incidents"
+              element={
+                <RoleGuard roles={DASHBOARD_PAGE_ROLES} page="the dashboard">
+                  <QueueListPage kind="incident" />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/dashboard/all-requests"
+              element={
+                <RoleGuard roles={DASHBOARD_PAGE_ROLES} page="the dashboard">
+                  <QueueListPage kind="service" />
                 </RoleGuard>
               }
             />

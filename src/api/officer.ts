@@ -148,9 +148,11 @@ export interface OfficerQueueQuery {
   olderThanDays?: number;
   /** `created_at` (default), `priority`, `status` or `required_by`, `-` for desc. */
   ordering?: string;
-    /** Page number from 1. Asking for a page turns paging on. */
+  /** Page number from 1. Asking for a page turns paging on. */
   page?: number;
   pageSize?: number;
+  /** Limit the list to one kind of ticket. */
+  kind?: "incident" | "service";
 }
 
 const ticketPath = (ticketNumber: string) =>
@@ -171,6 +173,7 @@ export async function fetchOfficerQueue(
     params.older_than_days = query.olderThanDays;
   }
   if (query.ordering) params.ordering = query.ordering;
+  if (query.kind) params.kind = query.kind;
   if (query.page !== undefined) params.page = query.page;
   if (query.pageSize !== undefined) params.page_size = query.pageSize;
 

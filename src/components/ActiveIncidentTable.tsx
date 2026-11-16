@@ -6,13 +6,14 @@ interface Props {
   incidents: Incident[];
   technicians: Technician[];
   onView: (id: string) => void;
+  onViewAll?: () => void;
 }
 
 const badge = (p: Priority) => `gh-badge ${p.toLowerCase()}`;
 const sla = (s: string) => `gh-sla ${s.toLowerCase().replace(' ', '-')}`;
 
 export const ActiveIncidentsTable: React.FC<Props> = ({
-  incidents, technicians, onView,
+  incidents, technicians, onView, onViewAll,
 }) => {
   const list = useIncidentList(incidents);
 
@@ -84,7 +85,7 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
 
       {list.rows.length === 0 && <p className="gh-empty">No incidents match these filters.</p>}
 
-      <button data-testid="view-all-incidents" className="gh-view-all">
+      <button data-testid="view-all-incidents" className="gh-view-all" onClick={onViewAll}>
         View all Incidents ›
       </button>
     </div>
