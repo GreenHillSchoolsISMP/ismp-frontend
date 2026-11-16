@@ -112,7 +112,16 @@ export const AuditLog: React.FC = () => {
     setDetailError('');
     fetchAuditLog(id, controller.signal)
       .then((record) => {
-        if (active) setDetailEntry(normalizeServerEntry(record));
+        if (active) {
+          const details = normalizeServerEntry(record);
+          setDetailEntry({
+            ...details,
+            changedField: details.changedField ?? selectedEntry.changedField,
+            previousValue:
+              details.previousValue ?? selectedEntry.previousValue,
+            newValue: details.newValue ?? selectedEntry.newValue,
+          });
+        }
       })
       .catch((requestError: unknown) => {
         if (!active || isRequestCancelled(requestError, controller.signal)) {

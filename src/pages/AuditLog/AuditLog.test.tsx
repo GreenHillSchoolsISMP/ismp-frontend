@@ -332,6 +332,71 @@ describe('audit log served by the backend', () => {
     expect(within(rows[3]).getByTestId('audit-value-after')).toHaveTextContent('—');
   });
 
+  it('uses the preceding logged field value when the audit row omits its old value', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url === '/audit-log/actions/') {
+        return Promise.resolve({ data: { actions: [] } }) as never;
+      }
+      if (url === '/audit-log/actors/') {
+        return Promise.resolve({ data: { actors: [] } }) as never;
+      }
+      if (url === '/audit-log/2/') {
+        return Promise.resolve({
+          data: {
+            id: 2,
+            ticket_number: 'INC-20261115-0036',
+            action: 'SLA_ESCALATED',
+            field: 'sla_escalation',
+            old_value: '',
+            new_value: 'Breached',
+            created_at: '2026-11-16T12:30:38Z',
+          },
+        }) as never;
+      }
+      return Promise.resolve({
+        data: {
+          count: 2,
+          results: [
+            {
+              id: 2,
+              ticket_number: 'INC-20261115-0036',
+              action: 'SLA_ESCALATED',
+              field: 'sla_escalation',
+              old_value: '',
+              new_value: 'Breached',
+              created_at: '2026-11-16T12:30:38Z',
+            },
+            {
+              id: 1,
+              ticket_number: 'INC-20261115-0036',
+              action: 'SLA_ESCALATED',
+              field: 'sla_escalation',
+              old_value: '',
+              new_value: 'At risk',
+              created_at: '2026-11-16T11:30:10Z',
+            },
+          ],
+        },
+      }) as never;
+    });
+
+    renderPage();
+
+    const rows = await screen.findAllByTestId('audit-entry');
+    expect(within(rows[0]).getByTestId('audit-value-before')).toHaveTextContent(
+      'At risk'
+    );
+    expect(within(rows[0]).getByTestId('audit-value-after')).toHaveTextContent(
+      'Breached'
+    );
+
+    fireEvent.click(within(rows[0]).getByTestId('audit-view-details'));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Audit record details',
+    });
+    expect(within(dialog).getByText('At risk')).toBeInTheDocument();
+  });
+
   it('keeps only the new value when a field is set for the first time', async () => {
     renderPage();
 
