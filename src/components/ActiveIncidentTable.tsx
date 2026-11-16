@@ -7,13 +7,14 @@ interface Props {
   technicians: Technician[];
   onView: (id: string) => void;
   onViewAll?: () => void;
+  total?: number;
 }
 
 const badge = (p: Priority) => `gh-badge ${p.toLowerCase()}`;
 const sla = (s: string) => `gh-sla ${s.toLowerCase().replace(' ', '-')}`;
 
 export const ActiveIncidentsTable: React.FC<Props> = ({
-  incidents, technicians, onView, onViewAll,
+  incidents, technicians, onView, onViewAll,total
 }) => {
   const list = useIncidentList(incidents);
 
@@ -22,7 +23,7 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
       <div className="gh-table-head">
         <h2>Active Incidents</h2>
         <span className="gh-muted" data-testid="active-incident-count">
-          {list.rows.length} of {incidents.length}
+          {list.rows.length} of {total ?? incidents.length}
         </span>
       </div>
 
