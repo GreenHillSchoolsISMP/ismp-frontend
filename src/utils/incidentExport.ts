@@ -1,4 +1,4 @@
-import { DEFAULT_CAMPUS } from '../data/mockData';
+import { NO_CAMPUS } from './campus';
 import type { Incident, Technician } from '../types';
 import { toCsv } from './csv';
 import { assigneeName } from './incidentFilters';
@@ -26,7 +26,7 @@ export function incidentsToCsv(incidents: Incident[], technicians: Technician[])
       incident.title.trim(),
       incident.description ?? '',
       incident.department,
-      incident.campus ?? DEFAULT_CAMPUS,
+      incident.campus ?? NO_CAMPUS,
       incident.priority,
       incident.sla,
       incident.opened,

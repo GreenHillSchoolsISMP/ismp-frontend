@@ -16,7 +16,7 @@ const sla = (s: string) => `gh-sla ${s.toLowerCase().replace(' ', '-')}`;
 export const ActiveIncidentsTable: React.FC<Props> = ({
   incidents, technicians, onView, onViewAll,total
 }) => {
-  const list = useIncidentList(incidents);
+  const list = useIncidentList(incidents, technicians);
 
   return (
     <div className="gh-card">
