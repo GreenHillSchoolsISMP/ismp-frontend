@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { SlaEscalationDto } from '../../api/escalations';
 import type { OfficerQueueDto, OfficerQueueItemDto } from '../../api/officer';
 import { UserContext, type UserContextValue } from '../../context/UserContext';
@@ -136,9 +136,15 @@ const renderPage = (role: string, campus = 'Main Campus', department = 'ICT') =>
     can: (permission: string) => permissions.includes(permission as never),
   } as unknown as UserContextValue;
 
+  const LocationProbe = () => {
+    const location = useLocation();
+    return <span data-testid="current-path">{location.pathname}</span>;
+  };
+
   return render(
     <MemoryRouter initialEntries={['/escalations']}>
       <UserContext.Provider value={value}>
+        <LocationProbe />
         <EscalatedToMe />
       </UserContext.Provider>
     </MemoryRouter>
@@ -186,6 +192,7 @@ describe('Escalated to me: Department Supervisor', () => {
     expect(within(row).getByText(formatMoment('2026-11-04T08:15:00Z'))).toBeInTheDocument();
     expect(within(row).getByText(formatMoment('2026-11-04T07:00:00Z'))).toBeInTheDocument();
     expect(screen.getByTestId('escalation-count')).toHaveTextContent('1 escalation');
+    expect(screen.queryByTestId('escalations-dashboard-back')).not.toBeInTheDocument();
     // A supervisor reads the escalation queue, never the department queue.
     expect(fetchOfficerQueue).not.toHaveBeenCalled();
   });
@@ -436,5 +443,14 @@ describe('Escalated to me: Administrator', () => {
     ).toBeInTheDocument();
     expect(fetchSlaEscalations).toHaveBeenCalled();
     expect(fetchOfficerQueue).not.toHaveBeenCalled();
+  });
+
+  it('takes the administrator back to the dashboard', async () => {
+    renderPage('Administrator', '', '');
+
+    expect(await screen.findByTestId('escalation-row-INC-20261104-0014')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to dashboard' }));
+
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/admin');
   });
 });

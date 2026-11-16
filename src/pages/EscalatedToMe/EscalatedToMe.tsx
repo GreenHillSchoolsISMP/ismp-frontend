@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { CircleArrowUp } from 'lucide-react';
+import { ArrowLeft, CircleArrowUp } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import './escalatedToMe.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ApiNotice } from '../../components/ApiNotice';
@@ -33,6 +34,7 @@ const dash = '—';
 export const EscalatedToMe = () => {
   const { profile } = useUser();
   const { toasts, pushToast } = useToasts();
+  const navigate = useNavigate();
   const [pending, setPending] = useState<string | null>(null);
   const [showAllEscalations, setShowAllEscalations] = useState(false);
 
@@ -143,6 +145,16 @@ export const EscalatedToMe = () => {
       <div className="gh-section-head">
         <h2>Escalations addressed to you</h2>
         <div className="etm-escalation-actions">
+          {profile.role === 'Administrator' && (
+            <button
+              type="button"
+              className="gh-btn-outline"
+              data-testid="escalations-dashboard-back"
+              onClick={() => navigate('/admin')}
+            >
+              <ArrowLeft size={14} aria-hidden="true" /> Back to dashboard
+            </button>
+          )}
           <span className="gh-muted" data-testid="escalation-count">
             {rows.length} {rows.length === 1 ? 'escalation' : 'escalations'}
           </span>
