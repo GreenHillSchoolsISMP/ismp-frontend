@@ -28,7 +28,7 @@ const activeAnswer = queueAnswer([
     assigned_to_name: 'Ann Officer',
     sla_remaining_minutes: -30,
   }),
-]);
+], 25);
 
 const requestsAnswer = queueAnswer(
   [serviceItem({ ticket_number: 'REQ-R1', title: 'Book a bus' })],
@@ -92,6 +92,7 @@ describe('Supervisor dashboard tables', () => {
     expect(within(active).getByText('Ann Officer')).toBeInTheDocument();
     expect(screen.getByTestId('priority-INC-A1')).toHaveTextContent('Critical');
     expect(screen.getByTestId('sla-INC-A1')).toHaveTextContent('Breached');
+    expect(screen.getByTestId('active-incident-count')).toHaveTextContent('1 of 25');
 
     const request = await screen.findByTestId('request-row-REQ-R1');
     expect(within(request).getByText('Book a bus')).toBeInTheDocument();
