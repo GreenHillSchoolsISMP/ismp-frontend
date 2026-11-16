@@ -86,23 +86,6 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
 ];
 
 /**
- * Auditing who changed a ticket is an administrator job, so it gets its own
- * group instead of sitting between the everyday workspace entries. The group
- * only exists for a role the `/admin/audit-log` route guard lets through.
- */
-const ADMIN_GROUP: SideNavGroupConfig = {
-  label: 'Administration',
-  items: [
-    {
-      to: '/admin/audit-log',
-      label: 'Audit Log',
-      icon: ScrollText,
-      end: false,
-    },
-  ],
-};
-
-/**
  * The full left-hand navigation, grouped the way the app is used: check on
  * existing requests, raise something new, then manage the account.
  *
@@ -148,6 +131,16 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
           icon: Wrench,
           end: false,
         },
+        ...(ADMIN_PAGE_ROLES.includes(role)
+          ? [
+              {
+                to: '/admin/audit-log',
+                label: 'Audit Log',
+                icon: ScrollText,
+                end: false,
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -158,6 +151,5 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
         { to: '/faqs', label: 'Help & FAQs', icon: HelpCircle, end: false },
       ],
     },
-    ...(ADMIN_PAGE_ROLES.includes(role) ? [ADMIN_GROUP] : []),
   ];
 }

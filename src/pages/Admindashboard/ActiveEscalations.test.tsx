@@ -154,8 +154,13 @@ describe('Admindashboard active escalations', () => {
     expect(await screen.findByTestId('admin-escalation-row-INC-101')).toBeInTheDocument();
     expect(screen.getAllByTestId(/^admin-escalation-row-/)).toHaveLength(101);
     expect(screen.getByTestId('current-path')).toHaveTextContent('/admin/escalations');
-    expect(screen.getByRole('heading', { name: 'All active escalations' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
+    const heading = screen.getByRole('heading', { name: 'All active escalations' });
+    const backButton = screen.getByRole('button', { name: 'Back' });
+    expect(heading).toBeInTheDocument();
+    expect(backButton.closest('.admin-escalations-back')).toBeInTheDocument();
+    expect(backButton.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(backButton);
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/admin');
   });
 
   it('offers View all when more API pages exist even if the first page has five tickets or fewer', async () => {

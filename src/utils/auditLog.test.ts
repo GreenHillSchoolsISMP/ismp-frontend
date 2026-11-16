@@ -217,6 +217,34 @@ describe('normalizeServerEntry', () => {
     expect(row.newValue).toBe('Officer B');
   });
 
+  it('uses alternate before and after fields when primary values are empty', () => {
+    const row = normalizeServerEntry({
+      id: 12,
+      action: 'status_change',
+      field: 'status',
+      old_value: '',
+      before: 'Pending',
+      new_value: null,
+      after: 'In Progress',
+    });
+
+    expect(row.changedField).toBe('status');
+    expect(row.previousValue).toBe('Pending');
+    expect(row.newValue).toBe('In Progress');
+  });
+
+  it('preserves numeric and boolean audit values', () => {
+    const row = normalizeServerEntry({
+      id: 13,
+      action: 'field_edited',
+      old_value: 0,
+      new_value: false,
+    });
+
+    expect(row.previousValue).toBe('0');
+    expect(row.newValue).toBe('false');
+  });
+
   it('reads the current ticket number and reason fields for a public creation', () => {
     const row = normalizeServerEntry({
       id: 9,

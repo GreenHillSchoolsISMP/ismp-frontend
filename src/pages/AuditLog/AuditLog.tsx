@@ -69,14 +69,15 @@ export const AuditLog: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [page, setPage] = useState(1);
+  const [viewAll, setViewAll] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<AuditEntry | null>(null);
   const [detailEntry, setDetailEntry] = useState<AuditEntry | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
 
   const query = useMemo(
-    () => ({ search, actionType, actor, startDate, endDate, page }),
-    [search, actionType, actor, startDate, endDate, page]
+    () => ({ search, actionType, actor, startDate, endDate, page, viewAll }),
+    [search, actionType, actor, startDate, endDate, page, viewAll]
   );
   const {
     entries,
@@ -112,7 +113,16 @@ export const AuditLog: React.FC = () => {
     setDetailError('');
     fetchAuditLog(id, controller.signal)
       .then((record) => {
-        if (active) setDetailEntry(normalizeServerEntry(record));
+        if (active) {
+          const details = normalizeServerEntry(record);
+          setDetailEntry({
+            ...details,
+            changedField: details.changedField ?? selectedEntry.changedField,
+            previousValue:
+              details.previousValue ?? selectedEntry.previousValue,
+            newValue: details.newValue ?? selectedEntry.newValue,
+          });
+        }
       })
       .catch((requestError: unknown) => {
         if (!active || isRequestCancelled(requestError, controller.signal)) {
@@ -147,7 +157,21 @@ export const AuditLog: React.FC = () => {
 
       <div className="gh-card">
         <div className="gh-table-head audit-toolbar">
-          <h2>Recorded changes</h2>
+          <div className="audit-table-title">
+            <h2>Recorded changes</h2>
+            <button
+              type="button"
+              className="gh-btn-outline"
+              data-testid="audit-view-all"
+              disabled={loading}
+              onClick={() => {
+                setPage(1);
+                setViewAll((current) => !current);
+              }}
+            >
+              {viewAll ? 'Show paginated' : 'View all'}
+            </button>
+          </div>
 
           <div className="audit-controls">
             <label className="gh-sr-only" htmlFor="audit-search">
@@ -389,7 +413,7 @@ export const AuditLog: React.FC = () => {
         <p className="audit-count" data-testid="audit-count">
           {entries.length} of {total} {total === 1 ? 'entry' : 'entries'}
         </p>
-        {pageCount > 1 && (
+        {pageCount > 1 && !viewAll && (
           <nav className="audit-pagination" aria-label="Audit log pagination">
             <button
               type="button"
