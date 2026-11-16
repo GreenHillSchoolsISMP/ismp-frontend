@@ -81,6 +81,9 @@ export interface OfficerQueueItemDto {
 
 export interface OfficerQueueDto {
   count: number;
+  page?: number;
+  page_size?: number;
+  total_pages?: number;
   scope: OfficerQueueScope;
   results: OfficerQueueItemDto[];
 }
@@ -139,6 +142,9 @@ export interface OfficerQueueQuery {
   olderThanDays?: number;
   /** `created_at` (default), `priority`, `status` or `required_by`, `-` for desc. */
   ordering?: string;
+    /** Page number from 1. Asking for a page turns paging on. */
+  page?: number;
+  pageSize?: number;
 }
 
 const ticketPath = (ticketNumber: string) =>
@@ -159,6 +165,8 @@ export async function fetchOfficerQueue(
     params.older_than_days = query.olderThanDays;
   }
   if (query.ordering) params.ordering = query.ordering;
+  if (query.page !== undefined) params.page = query.page;
+  if (query.pageSize !== undefined) params.page_size = query.pageSize;
 
   const { data } = await apiClient.get<OfficerQueueDto>("/technician/queue/", {
     params: Object.keys(params).length > 0 ? params : undefined,
