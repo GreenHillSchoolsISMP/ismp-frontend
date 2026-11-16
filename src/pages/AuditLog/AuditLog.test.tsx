@@ -314,6 +314,23 @@ describe('audit log served by the backend', () => {
     ).toBeInTheDocument();
   });
 
+  it('places Back above the page title and View all below the entry count', async () => {
+    renderPage();
+
+    await screen.findAllByTestId('audit-entry');
+    const back = screen.getByRole('button', { name: 'Back to dashboard' });
+    const title = screen.getByRole('heading', { name: 'Ticket audit log' });
+    const count = screen.getByTestId('audit-count');
+    const viewAll = screen.getByTestId('audit-view-all');
+
+    expect(
+    back.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+    count.compareDocumentPosition(viewAll) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('shows an empty state when the server has no audit records', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({
       data: { count: 0, results: [] },

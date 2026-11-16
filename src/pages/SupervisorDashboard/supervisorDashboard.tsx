@@ -1,4 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import type { OfficerQueueQuery } from '../../api/officer';
+import { useQueueList } from './useQueueList';
+import { toSupervisorIncident } from './supervisorTickets';
+import { toSupervisorRequest } from './supervisorRequests';
+import {RecentRequestsTable} from '../../components/RecentRequestsTable'
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CircleCheck, Clock, Tickets, Timer } from 'lucide-react';
 import './supervisorDashboard.css';
@@ -6,13 +11,13 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { MetricCard } from '../../components/metricCard';
 import { ActionBanner } from '../../components/ActionBanner';
 import { ActiveIncidentsTable } from '../../components/ActiveIncidentTable';
-import { RecentTicketsTable } from '../../components/RecentTicketsTable';
 import { ToastStack } from '../../components/ToastStack';
 import { IncidentDetailsPage } from './IncidentDetailsPage';
 import { RecentTicketDetailsPage } from './RecentTicketDetailsPage';
 import { useToasts } from '../../hooks/useToasts';
 import { useCan } from '../../context/UserContext';
 import { addTicketMovement, useTicketMovements } from '../../utils/ticketMovements';
+import { useQueueSummary } from './useQueueSummary';
 import {
   addTicketCommunication,
   useTicketCommunications,
@@ -24,12 +29,15 @@ import {
 } from '../../utils/ticketEscalations';
 import { useTicketProgress, withProgress } from '../../utils/ticketProgress';
 import type { Incident, Priority, RecentTicket, TransferRequest } from '../../types';
-import {
-  DEFAULT_CAMPUS,
-  INITIAL_INCIDENTS,
-  RECENT_TICKETS,
-  TECHNICIANS,
-} from '../../data/mockData';
+import { DEFAULT_CAMPUS, TECHNICIANS } from '../../data/mockData';
+
+
+const ACTIVE_INCIDENTS_QUERY: OfficerQueueQuery = {
+  kind: 'incident', state: 'OPEN,IN_PROGRESS', ordering: 'priority', page: 1, pageSize: 25,
+};
+const RECENT_REQUESTS_QUERY: OfficerQueueQuery = {
+  kind: 'service', ordering: '-created_at', page: 1, pageSize: 5,
+};
 
 export const SupervisorDashboard: React.FC = () => {
   const can = useCan();
@@ -38,12 +46,13 @@ export const SupervisorDashboard: React.FC = () => {
   const location = useLocation();
   const { incidentId, ticketId } = useParams<{ incidentId: string; ticketId: string }>();
   const routeState = location.state as { incidents?: Incident[]; tickets?: RecentTicket[] } | null;
-  const [incidents, setIncidents] = useState<Incident[]>(
-    () => routeState?.incidents ?? INITIAL_INCIDENTS
-  );
-  const [tickets, setTickets] = useState<RecentTicket[]>(
-    () => routeState?.tickets ?? RECENT_TICKETS
-  );
+  const [incidents, setIncidents] = useState<Incident[]>(() => routeState?.incidents ?? []);
+  const [tickets, setTickets] = useState<RecentTicket[]>(() => routeState?.tickets ?? []);
+  const activeLoad = useQueueList(ACTIVE_INCIDENTS_QUERY, toSupervisorIncident);
+  const requestsLoad = useQueueList(RECENT_REQUESTS_QUERY, toSupervisorRequest);
+  useEffect(() => {
+    if (!routeState?.incidents && activeLoad.items) setIncidents(activeLoad.items);
+  }, [routeState, activeLoad.items]);
   const ticketProgress = useTicketProgress();
   const currentTickets = React.useMemo(
     () => tickets.map((ticket) => withProgress(ticket, ticketProgress)),
@@ -51,6 +60,13 @@ export const SupervisorDashboard: React.FC = () => {
   );
   const { escalations, error: escalationError } = useTicketEscalations(currentTickets);
   const { toasts, pushToast } = useToasts();
+  const queueSummary = useQueueSummary();
+  const cards = queueSummary.numbers;
+  const cardNote = queueSummary.error
+    ? 'Could not load this number'
+    : queueSummary.loading
+      ? 'Loading…'
+      : undefined;
   const ticketCommunications = useTicketCommunications();
   const ticketMovements = useTicketMovements();
   const [incidentActionComment, setIncidentActionComment] = useState('');
@@ -60,16 +76,19 @@ export const SupervisorDashboard: React.FC = () => {
   const viewing = incidents.find((i) => i.id === incidentId) ?? null;
   const viewingTicket = currentTickets.find((ticket) => ticket.id === ticketId) ?? null;
   const unassignedIncidents = incidents.filter((incident) => !incident.assigneeId);
+    // TEMPORARY: the assign dialog still offers the sample technicians. Drop
+  // TECHNICIANS here once assigning goes through the server.
+  const tableTechnicians = [...activeLoad.technicians, ...TECHNICIANS];
 
   const openIncident = (id: string) => {
     setIncidentActionComment('');
     navigate(`/incidents/${encodeURIComponent(id)}`, { state: { incidents } });
   };
 
-  const openRecentTicket = (id: string) => {
-    setTicketActionComment('');
-    navigate(`/dashboard/tickets/${encodeURIComponent(id)}`, { state: { tickets } });
-  };
+  const openRequest = (id: string) =>
+  navigate(`/requests/${encodeURIComponent(id)}`, {
+    state: { from: location.pathname, ticket: { id } },
+  });
 
   const recordSupervisorAction = (
     ticketId: string,
@@ -332,7 +351,7 @@ export const SupervisorDashboard: React.FC = () => {
           <div className="gh-section-head">
             <h2>Executive Overview</h2>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="gh-btn-outline" onClick={() => pushToast('Configure SLA timers', 'info')}>
+              <button className="gh-btn-outline" onClick={() => navigate('/sla-configuration')}>
                 ⚙ Configure SLA Timers
               </button>
               <button className="gh-btn-outline" onClick={() => pushToast('Campus report exported', 'success')}>
@@ -342,12 +361,29 @@ export const SupervisorDashboard: React.FC = () => {
           </div>
 
           <div className="gh-metrics">
-            <MetricCard title="Active Tickets" value={142} trend="12% vs last week" trendType="up" icon={Tickets} tone="blue" />
-            <MetricCard title="SLA Breached" value={8} trend="2% vs last week" trendType="down" icon={Timer} tone="rose" />
-            <MetricCard title="SLA At Risk" value={2} trend="1% vs last week" trendType="down" icon={Clock} tone="amber" />
-            <MetricCard title="Resolved Today" value={64} trend="12% vs last week" trendType="up" icon={CircleCheck} tone="green" />
+            <MetricCard title="Active Tickets" value={cards?.active ?? '—'} caption={cardNote ?? 'Open and in progress'} icon={Tickets} tone="blue" />
+            <MetricCard title="SLA Breached" value={cards?.breached ?? '—'} caption={cardNote ?? 'Past their deadline'} icon={Timer} tone="rose" />
+            <MetricCard title="SLA At Risk" value={cards?.atRisk ?? '—'} caption={cardNote ?? 'Used 75% of their time'} icon={Clock} tone="amber" />
+            <MetricCard title="Resolved Today" value={cards?.resolvedToday ?? '—'} caption={cardNote ?? 'Since midnight'} icon={CircleCheck} tone="green" />
           </div>
-
+          {activeLoad.loading && !activeLoad.items && (
+            <p className="gh-muted" role="status">Loading tickets…</p>
+          )}
+          {(activeLoad.error || requestsLoad.error) && (
+            <p className="gh-empty" role="alert">
+              Could not load tickets: {activeLoad.error ?? requestsLoad.error}{' '}
+              <button
+                type="button"
+                className="gh-btn-outline"
+                onClick={() => {
+                  activeLoad.reload();
+                  requestsLoad.reload();
+                }}
+              >
+                Retry
+              </button>
+            </p>
+          )}
           <ActionBanner
             onAssign={() => setAssignDialogOpen(true)}
             onEscalate={() =>
@@ -359,14 +395,18 @@ export const SupervisorDashboard: React.FC = () => {
           />
 
           <ActiveIncidentsTable
-            incidents={incidents}
-            technicians={TECHNICIANS}
-            onView={openIncident}
+          incidents={incidents}
+          technicians={tableTechnicians}
+          onView={openIncident}
+          onViewAll={() => navigate('/dashboard/all-incidents')}
           />
-
-          <RecentTicketsTable
-            tickets={currentTickets}
-            onView={openRecentTicket}
+         <RecentRequestsTable
+          requests={requestsLoad.items ?? []}
+          total={requestsLoad.total}
+          loading={requestsLoad.loading && !requestsLoad.items}
+          error={Boolean(requestsLoad.error)}
+          onView={openRequest}
+          onViewAll={() => navigate('/dashboard/all-requests')}
           />
 
           {assignDialogOpen && (
