@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { useActiveEscalations } from './activeEscalations';
@@ -15,6 +16,16 @@ export function ActiveEscalationsPage() {
 
   return (
     <DashboardLayout title="Active Escalations">
+      <div className="admin-escalations-back">
+        <button
+          type="button"
+          className="admin-btn-secondary"
+          onClick={() => navigate('/admin')}
+        >
+          <ArrowLeft size={15} aria-hidden="true" />
+          Back
+        </button>
+      </div>
       <section className="admin-table-card" aria-labelledby="all-active-escalations-title">
         <div className="admin-table-header">
           <div>
@@ -23,13 +34,6 @@ export function ActiveEscalationsPage() {
               {escalations.rows.length} active
             </span>
           </div>
-          <button
-            type="button"
-            className="admin-btn-secondary"
-            onClick={() => navigate('/admin')}
-          >
-            Back
-          </button>
         </div>
 
         {escalations.error && (
