@@ -51,7 +51,7 @@ const DATE_FILTER_OPTIONS: { value: AdminDateFilter; label: string }[] = [
   { value: 'thisMonth', label: 'This month' },
 ];
 
-const ACTIVE_ESCALATIONS_PREVIEW_LIMIT = 10;
+const ACTIVE_ESCALATIONS_PREVIEW_LIMIT = 5;
 
 function matchesDateFilter(value: string, filter: AdminDateFilter): boolean {
   if (filter === 'all') return true;

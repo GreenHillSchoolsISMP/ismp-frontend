@@ -147,7 +147,8 @@ describe('Admindashboard active escalations', () => {
     renderDashboard();
 
     expect(await screen.findByTestId('admin-escalation-row-INC-1')).toBeInTheDocument();
-    expect(screen.getAllByTestId(/^admin-escalation-row-/)).toHaveLength(10);
+    expect(screen.getAllByTestId(/^admin-escalation-row-/)).toHaveLength(5);
+    expect(screen.queryByTestId('admin-escalation-row-INC-6')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'View all' }));
     expect(await screen.findByTestId('admin-escalation-row-INC-101')).toBeInTheDocument();
@@ -157,7 +158,7 @@ describe('Admindashboard active escalations', () => {
     expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
   });
 
-  it('offers View all when more API pages exist even if the first page has ten tickets or fewer', async () => {
+  it('offers View all when more API pages exist even if the first page has five tickets or fewer', async () => {
     mockGet(async (page) => ({
       data:
         page === 1
