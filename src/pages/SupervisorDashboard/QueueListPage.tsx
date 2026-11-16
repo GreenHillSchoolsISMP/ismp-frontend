@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { DashboardLayout } from '../../components/DashboardLayout';
-import type { OfficerQueueQuery } from '../../api/officer';
+import type { OfficerQueueItemDto, OfficerQueueQuery } from '../../api/officer';
 import { useQueueList, type UseQueueListResult } from './useQueueList';
 import { toSupervisorIncident } from './supervisorTickets';
 import { toSupervisorRequest } from './supervisorRequests';
@@ -79,8 +79,14 @@ interface PaneProps {
   onOpen: (id: string) => void;
 }
 
+/** The dashboard's incident shape plus the status the server shows for it. */
+const toListIncident = (item: OfficerQueueItemDto) => ({
+  ...toSupervisorIncident(item),
+  status: item.state_label,
+});
+
 function IncidentsPane({ page, onPage, onOpen }: PaneProps) {
-  const list = useQueueList(queryFor('incident', page), toSupervisorIncident);
+  const list = useQueueList(queryFor('incident', page), toListIncident);
   const nameOf = (id?: string) =>
     list.technicians.find((technician) => technician.id === id)?.name ?? 'Unassigned';
 
@@ -90,7 +96,7 @@ function IncidentsPane({ page, onPage, onOpen }: PaneProps) {
         <table className="gh-table">
           <thead>
             <tr>
-              <th>ID</th><th>Title</th><th>Department</th><th>Priority</th>
+              <th>ID</th><th>Title</th><th>Department</th><th>Status</th><th>Priority</th>
               <th>SLA</th><th>Opened</th><th>Assignee</th><th>Actions</th>
             </tr>
           </thead>
@@ -100,6 +106,7 @@ function IncidentsPane({ page, onPage, onOpen }: PaneProps) {
                 <td className="gh-id">{incident.id}</td>
                 <td>{incident.title}</td>
                 <td className="gh-muted">{incident.department}</td>
+                <td>{incident.status}</td>
                 <td>
                   <span className={`gh-badge ${incident.priority.toLowerCase()}`}>
                     {incident.priority}

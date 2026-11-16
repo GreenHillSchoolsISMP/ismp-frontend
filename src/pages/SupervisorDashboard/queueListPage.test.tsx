@@ -76,6 +76,18 @@ describe('QueueListPage', () => {
     });
   });
 
+    it('shows the status of each incident, finished ones included', async () => {
+    mockQueue(() =>
+      queueAnswer([
+        queueItem({ ticket_number: 'INC-R1', state: 'RESOLVED', state_label: 'Resolved' }),
+      ])
+    );
+    renderPage('incident');
+
+    const row = await screen.findByTestId('all-incident-INC-R1');
+    expect(row).toHaveTextContent('Resolved');
+  });
+
   it('moves to the next page and back', async () => {
     const spy = mockQueue((params) =>
       queueAnswer(
