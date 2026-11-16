@@ -1,5 +1,4 @@
-import { useMemo } from 'react';
-import { TECHNICIANS } from '../data/mockData';
+import { useCallback, useMemo } from 'react';
 import { useFilterList } from '../hooks/useFilterList';
 import { UNASSIGNED } from '../utils/incidentFilters';
 import {
@@ -9,18 +8,37 @@ import {
   ticketsToCsv,
   type TicketFilters,
 } from '../utils/ticketFilters';
-import type { Priority, RecentTicket, RecentTicketStatus } from '../types';
+import type { Priority, RecentTicket, RecentTicketStatus, Technician } from '../types';
 import { FilterToolbar } from './FilterToolbar';
 
 const PRIORITIES: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
 const STATUSES: RecentTicketStatus[] = ['Pending', 'In Progress', 'Resolved'];
 
-const filter = (items: RecentTicket[], filters: TicketFilters) =>
-  filterTickets(items, filters, TECHNICIANS);
-const toCsv = (rows: RecentTicket[]) => ticketsToCsv(rows, TECHNICIANS);
+/** Nobody to pick as an assignee until the real technicians are known. */
+const NO_TECHNICIANS: Technician[] = [];
 
-export const useTicketList = (tickets: RecentTicket[]) =>
-  useFilterList({ items: tickets, store: ticketFilterStore, filter, toCsv, filePrefix: 'tickets' });
+export const useTicketList = (
+  tickets: RecentTicket[],
+  technicians: Technician[] = NO_TECHNICIANS
+) => {
+  const filter = useCallback(
+    (items: RecentTicket[], filters: TicketFilters) =>
+      filterTickets(items, filters, technicians),
+    [technicians]
+  );
+  const toCsv = useCallback(
+    (rows: RecentTicket[]) => ticketsToCsv(rows, technicians),
+    [technicians]
+  );
+  const list = useFilterList({
+    items: tickets,
+    store: ticketFilterStore,
+    filter,
+    toCsv,
+    filePrefix: 'tickets',
+  });
+  return { ...list, technicians };
+};
 
 export type TicketList = ReturnType<typeof useTicketList>;
 
@@ -91,7 +109,7 @@ export const TicketFilterBar = ({
           value: filters.assignee,
           options: [
             { value: UNASSIGNED, label: 'Unassigned' },
-            ...TECHNICIANS.map((t) => ({ value: t.id, label: t.name })),
+            ...list.technicians.map((t) => ({ value: t.id, label: t.name })),
           ],
           onChange: (value) => set('assignee', value),
         },

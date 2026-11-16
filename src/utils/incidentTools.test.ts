@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_CAMPUS, INITIAL_INCIDENTS, TECHNICIANS } from '../data/mockData';
+import { INITIAL_INCIDENTS, TECHNICIANS } from '../test/sampleTickets';
+import { NO_CAMPUS } from './campus';
 import { csvCell, toCsv } from './csv';
 import { EXPORT_HEADERS, exportFilename, incidentsToCsv } from './incidentExport';
 import {
@@ -103,7 +104,7 @@ describe('incidentsToCsv', () => {
         'Campus internet down during national/e-exams',
         'Campus internet is unavailable during national examinations.',
         'ICT',
-        DEFAULT_CAMPUS,
+        NO_CAMPUS,
         'High',
         'Breached',
         '5h ago',
