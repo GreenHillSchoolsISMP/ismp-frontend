@@ -40,8 +40,8 @@ function jsonResponse(payload: unknown, ok = true) {
 }
 
 /**
- * Answers only the two calls the sign-out path makes. Every other address would
- * reach the network, which a test must never do.
+ * Answers auth calls made while Settings initializes and signs out. Every
+ * other address would reach the network, which a test must never do.
  */
 function installFetch(logoutOk = true) {
   const calls: FetchCall[] = [];
@@ -60,6 +60,9 @@ function installFetch(logoutOk = true) {
       return logoutOk
         ? jsonResponse({ signed_in: false, logout_url: LOGOUT_URL })
         : jsonResponse({ detail: 'gone' }, false);
+    }
+    if (url === `${AUTH_API_URL}/auth/logout/`) {
+      return jsonResponse({ signed_in: false });
     }
     return jsonResponse({ detail: 'not mocked' }, false);
   });
@@ -138,7 +141,7 @@ describe('Settings — sign out with SSO on', () => {
     vi.clearAllMocks();
   });
 
-  it('ends the ISMP session and stays on the current page', async () => {
+  it('ends the ISMP session and redirects to auth sign-out', async () => {
     const calls = installFetch();
     spyOnRedirect();
 
@@ -147,7 +150,7 @@ describe('Settings — sign out with SSO on', () => {
     await waitFor(() =>
       expect(calls.some((call) => call.url.endsWith('/auth/logout/'))).toBe(true)
     );
-    expect(redirectTo).not.toHaveBeenCalled();
+    expect(redirectTo).toHaveBeenCalledWith(LOGOUT_URL);
 
     const logout = calls.find((call) => call.url.endsWith('/auth/logout/'));
     expect(logout?.init).toMatchObject({
@@ -163,7 +166,7 @@ describe('Settings — sign out with SSO on', () => {
     expect(LOGOUT_URL).toContain('state=st-9');
   });
 
-  it('leaves nothing token-shaped behind for the page to read', async () => {
+  it('redirects after sign-out without leaving token-shaped data in storage', async () => {
     const calls = installFetch();
     spyOnRedirect();
 
@@ -172,7 +175,7 @@ describe('Settings — sign out with SSO on', () => {
     await waitFor(() =>
       expect(calls.some((call) => call.url.endsWith('/auth/logout/'))).toBe(true)
     );
-    expect(redirectTo).not.toHaveBeenCalled();
+    expect(redirectTo).toHaveBeenCalledWith(LOGOUT_URL);
 
     expect(readableStorage().join(' ')).not.toMatch(
       /access[_-]?token|refresh[_-]?token|id[_-]?token|bearer/i
@@ -206,5 +209,18 @@ describe('Settings — sign out with SSO on', () => {
     );
 
     expect(redirectTo).not.toHaveBeenCalled();
+  });
+
+  it('redirects to sign-in after the legacy sign-out flow', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'false');
+    const calls = installFetch();
+    spyOnRedirect();
+
+    await logOut();
+
+    await waitFor(() => expect(redirectTo).toHaveBeenCalledWith('/login'));
+    expect(
+      calls.some((call) => call.url === `${AUTH_API_URL}/auth/logout/`)
+    ).toBe(true);
   });
 });

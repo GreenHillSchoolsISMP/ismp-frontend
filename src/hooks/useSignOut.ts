@@ -3,8 +3,12 @@ import { endSession, isSsoEnabled } from '../api/sso';
 import { useNotifications } from '../context/AppDataContext';
 import { useUser } from '../context/UserContext';
 
+const AUTH_API_URL = (
+  import.meta.env.VITE_AUTH_API_URL || 'http://localhost:8000'
+).replace(/\/$/, '');
+
 export interface SignOutState {
-  /** Ends the session and leaves the person on the current page. */
+  /** Ends the session and redirects the person to sign in. */
   signOut: () => Promise<void>;
   signingOut: boolean;
   error: string;
@@ -12,8 +16,8 @@ export interface SignOutState {
 
 /**
  * The one sign-out flow for the whole app: the sidebar account menu and the
- * settings page both end the session and clear local state without navigating
- * away from the current page.
+ * settings page both end the session, clear local state, and leave the
+ * protected page.
  */
 export function useSignOut(): SignOutState {
   const { resetProfile, signOut: markSignedOut } = useUser();
@@ -27,11 +31,12 @@ export function useSignOut(): SignOutState {
 
     if (isSsoEnabled()) {
       try {
-        await endSession();
+        const logoutUrl = await endSession();
         resetProfile();
         markSignedOut();
         clearAll();
         setSigningOut(false);
+        window.location.replace(logoutUrl);
       } catch (cause) {
         setError(
           cause instanceof Error
@@ -47,7 +52,7 @@ export function useSignOut(): SignOutState {
     markSignedOut();
     clearAll();
     try {
-      await fetch(`${import.meta.env.VITE_AUTH_API_URL}/auth/logout/`, {
+      await fetch(`${AUTH_API_URL}/auth/logout/`, {
         method: 'POST',
         credentials: 'include',
       });
@@ -55,6 +60,7 @@ export function useSignOut(): SignOutState {
       // The legacy sign-out still leaves ISMP if the auth service is offline.
     }
     setSigningOut(false);
+    window.location.replace('/login');
   }, [clearAll, markSignedOut, resetProfile]);
 
   return { signOut, signingOut, error };
