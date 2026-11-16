@@ -143,8 +143,8 @@ export const EscalatedToMe = () => {
   return shell(
     <>
       <div className="gh-section-head">
-        <h2>Escalations addressed to you</h2>
-        <div className="etm-escalation-actions">
+        <div className="etm-page-heading">
+          <h2>Escalations addressed to you</h2>
           {profile.role === 'Administrator' && (
             <button
               type="button"
@@ -152,9 +152,11 @@ export const EscalatedToMe = () => {
               data-testid="escalations-dashboard-back"
               onClick={() => navigate('/admin')}
             >
-              <ArrowLeft size={14} aria-hidden="true" /> Back to dashboard
+              <ArrowLeft size={14} aria-hidden="true" /> Back
             </button>
           )}
+        </div>
+        <div className="etm-escalation-actions">
           <span className="gh-muted" data-testid="escalation-count">
             {rows.length} {rows.length === 1 ? 'escalation' : 'escalations'}
           </span>

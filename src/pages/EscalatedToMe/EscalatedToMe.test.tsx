@@ -449,7 +449,10 @@ describe('Escalated to me: Administrator', () => {
     renderPage('Administrator', '', '');
 
     expect(await screen.findByTestId('escalation-row-INC-20261104-0014')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Back to dashboard' }));
+    const heading = screen.getByRole('heading', { name: 'Escalations addressed to you' });
+    const backButton = screen.getByRole('button', { name: 'Back' });
+    expect(heading.parentElement).toContainElement(backButton);
+    fireEvent.click(backButton);
 
     expect(screen.getByTestId('current-path')).toHaveTextContent('/admin');
   });
