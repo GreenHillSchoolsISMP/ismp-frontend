@@ -5,6 +5,12 @@
   gap: 12px;
 }
 
+.audit-table-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .audit-controls {
   display: flex;
   flex-wrap: wrap;
