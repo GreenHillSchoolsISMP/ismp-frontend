@@ -190,6 +190,33 @@ describe('Escalated to me: Department Supervisor', () => {
     expect(fetchOfficerQueue).not.toHaveBeenCalled();
   });
 
+  it('shows ten escalations initially and lets the user view all', async () => {
+    fetchSlaEscalations.mockResolvedValue({
+      count: 12,
+      next: null,
+      previous: null,
+      results: Array.from({ length: 12 }, (_, index) =>
+        escalation({
+          id: index + 1,
+          incident_ticket_number: `INC-${index + 1}`,
+        })
+      ),
+    });
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    expect(await screen.findByTestId('escalation-row-INC-1')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(10);
+    expect(screen.queryByTestId('escalation-row-INC-11')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'View all' }));
+    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(12);
+    expect(screen.getByTestId('escalation-row-INC-11')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(10);
+  });
+
   it('acknowledges an escalation and reports it', async () => {
     renderPage('Department Supervisor');
     await waitForQueue();

@@ -17,6 +17,7 @@ import {
   useEscalations,
 } from './useEscalations';
 const FINISHED = new Set(['RESOLVED', 'CLOSED']);
+const ESCALATIONS_PREVIEW_LIMIT = 10;
 const dash = '—';
 
 
@@ -33,6 +34,7 @@ export const EscalatedToMe = () => {
   const { profile } = useUser();
   const { toasts, pushToast } = useToasts();
   const [pending, setPending] = useState<string | null>(null);
+  const [showAllEscalations, setShowAllEscalations] = useState(false);
 
   const role = profile.role;
   const ssoEnabled = isSsoEnabled();
@@ -132,14 +134,31 @@ export const EscalatedToMe = () => {
   }
 
   const rows = escalations.rows;
+  const visibleRows = showAllEscalations
+    ? rows
+    : rows.slice(0, ESCALATIONS_PREVIEW_LIMIT);
 
   return shell(
     <>
       <div className="gh-section-head">
         <h2>Escalations addressed to you</h2>
-        <span className="gh-muted" data-testid="escalation-count">
-          {rows.length} {rows.length === 1 ? 'escalation' : 'escalations'}
-        </span>
+        <div className="etm-escalation-actions">
+          <span className="gh-muted" data-testid="escalation-count">
+            {rows.length} {rows.length === 1 ? 'escalation' : 'escalations'}
+          </span>
+          {rows.length > ESCALATIONS_PREVIEW_LIMIT && (
+            <button
+              type="button"
+              className="gh-btn-outline"
+              data-testid="escalations-toggle"
+              aria-expanded={showAllEscalations}
+              aria-controls="escalations-table"
+              onClick={() => setShowAllEscalations((showAll) => !showAll)}
+            >
+              {showAllEscalations ? 'Show fewer' : 'View all'}
+            </button>
+          )}
+        </div>
       </div>
 
       {rows.length === 0 ? (
@@ -151,7 +170,7 @@ export const EscalatedToMe = () => {
       ) : (
         <div className="gh-card">
           <div className="gh-table-wrap">
-            <table className="gh-table">
+            <table className="gh-table" id="escalations-table">
               <caption className="gh-sr-only">
                 Tickets escalated to you, newest first
               </caption>
@@ -169,7 +188,7 @@ export const EscalatedToMe = () => {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {visibleRows.map((row) => (
                   <tr key={row.key} data-testid={`escalation-row-${row.ticketNumber}`}>
                     <td className="gh-id">{row.ticketNumber}</td>
                     <td>{row.title}</td>
