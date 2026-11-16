@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { apiClient } from '../../api/client';
 import { SupervisorDashboard } from './supervisorDashboard';
 import { clearTicketMovements } from '../../utils/ticketMovements';
 import { TicketMovements } from '../TicketMovements/TicketMovements';
@@ -8,7 +9,14 @@ import { SlaEscalations } from '../SlaEscalations/SlaEscalations';
 import { DEFAULT_CAMPUS, INITIAL_INCIDENTS, RECENT_TICKETS } from '../../data/mockData';
 import { RoleProvider } from '../../test/RoleProvider';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+beforeEach(() => {
+  vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('not mocked in this test'));
+});
 
 const renderDashboard = () =>
   render(

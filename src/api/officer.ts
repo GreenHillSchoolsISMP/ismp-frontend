@@ -288,3 +288,23 @@ export async function createWorkNote(
   );
   return response.data;
 }
+
+export interface OfficerQueueSummaryDto {
+  total: number;
+  suggested_for_me: number;
+  sla_breached: number;
+  sla_at_risk: number;
+  resolved_today: number;
+  states: { state: OfficerQueueState; label: string; count: number }[];
+}
+
+/** `GET /api/v1/technician/queue/summary/` */
+export async function fetchQueueSummary(
+  signal?: AbortSignal
+): Promise<OfficerQueueSummaryDto> {
+  const { data } = await apiClient.get<OfficerQueueSummaryDto>(
+    "/technician/queue/summary/",
+    { signal }
+  );
+  return data;
+}

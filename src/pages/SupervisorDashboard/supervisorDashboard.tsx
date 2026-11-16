@@ -13,6 +13,7 @@ import { RecentTicketDetailsPage } from './RecentTicketDetailsPage';
 import { useToasts } from '../../hooks/useToasts';
 import { useCan } from '../../context/UserContext';
 import { addTicketMovement, useTicketMovements } from '../../utils/ticketMovements';
+import { useQueueSummary } from './useQueueSummary';
 import {
   addTicketCommunication,
   useTicketCommunications,
@@ -51,6 +52,13 @@ export const SupervisorDashboard: React.FC = () => {
   );
   const { escalations, error: escalationError } = useTicketEscalations(currentTickets);
   const { toasts, pushToast } = useToasts();
+  const queueSummary = useQueueSummary();
+  const cards = queueSummary.numbers;
+  const cardNote = queueSummary.error
+    ? 'Could not load this number'
+    : queueSummary.loading
+      ? 'Loading…'
+      : undefined;
   const ticketCommunications = useTicketCommunications();
   const ticketMovements = useTicketMovements();
   const [incidentActionComment, setIncidentActionComment] = useState('');
@@ -332,7 +340,7 @@ export const SupervisorDashboard: React.FC = () => {
           <div className="gh-section-head">
             <h2>Executive Overview</h2>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="gh-btn-outline" onClick={() => pushToast('Configure SLA timers', 'info')}>
+              <button className="gh-btn-outline" onClick={() => navigate('/sla-configuration')}>
                 ⚙ Configure SLA Timers
               </button>
               <button className="gh-btn-outline" onClick={() => pushToast('Campus report exported', 'success')}>
@@ -342,12 +350,11 @@ export const SupervisorDashboard: React.FC = () => {
           </div>
 
           <div className="gh-metrics">
-            <MetricCard title="Active Tickets" value={142} trend="12% vs last week" trendType="up" icon={Tickets} tone="blue" />
-            <MetricCard title="SLA Breached" value={8} trend="2% vs last week" trendType="down" icon={Timer} tone="rose" />
-            <MetricCard title="SLA At Risk" value={2} trend="1% vs last week" trendType="down" icon={Clock} tone="amber" />
-            <MetricCard title="Resolved Today" value={64} trend="12% vs last week" trendType="up" icon={CircleCheck} tone="green" />
+            <MetricCard title="Active Tickets" value={cards?.active ?? '—'} caption={cardNote ?? 'Open and in progress'} icon={Tickets} tone="blue" />
+            <MetricCard title="SLA Breached" value={cards?.breached ?? '—'} caption={cardNote ?? 'Past their deadline'} icon={Timer} tone="rose" />
+            <MetricCard title="SLA At Risk" value={cards?.atRisk ?? '—'} caption={cardNote ?? 'Used 75% of their time'} icon={Clock} tone="amber" />
+            <MetricCard title="Resolved Today" value={cards?.resolvedToday ?? '—'} caption={cardNote ?? 'Since midnight'} icon={CircleCheck} tone="green" />
           </div>
-
           <ActionBanner
             onAssign={() => setAssignDialogOpen(true)}
             onEscalate={() =>
