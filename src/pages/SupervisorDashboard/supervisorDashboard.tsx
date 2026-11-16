@@ -33,10 +33,10 @@ import { DEFAULT_CAMPUS, TECHNICIANS } from '../../data/mockData';
 
 
 const ACTIVE_INCIDENTS_QUERY: OfficerQueueQuery = {
-  kind: 'incident', state: 'OPEN,IN_PROGRESS', ordering: 'priority', page: 1, pageSize: 25,
+  kind: 'incident', state: 'OPEN,IN_PROGRESS', ordering: 'priority', page: 1, pageSize: 10,
 };
 const RECENT_REQUESTS_QUERY: OfficerQueueQuery = {
-  kind: 'service', ordering: '-created_at', page: 1, pageSize: 5,
+  kind: 'service', ordering: '-created_at', page: 1, pageSize: 10,
 };
 
 export const SupervisorDashboard: React.FC = () => {
@@ -397,6 +397,7 @@ export const SupervisorDashboard: React.FC = () => {
           <ActiveIncidentsTable
           incidents={incidents}
           technicians={tableTechnicians}
+          total={routeState?.incidents || !activeLoad.items ? undefined : activeLoad.total}
           onView={openIncident}
           onViewAll={() => navigate('/dashboard/all-incidents')}
           />
