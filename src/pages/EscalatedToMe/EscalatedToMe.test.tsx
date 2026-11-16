@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { SlaEscalationDto } from '../../api/escalations';
 import type { OfficerQueueDto, OfficerQueueItemDto } from '../../api/officer';
 import { UserContext, type UserContextValue } from '../../context/UserContext';
@@ -136,9 +136,15 @@ const renderPage = (role: string, campus = 'Main Campus', department = 'ICT') =>
     can: (permission: string) => permissions.includes(permission as never),
   } as unknown as UserContextValue;
 
+  const LocationProbe = () => {
+    const location = useLocation();
+    return <span data-testid="current-path">{location.pathname}</span>;
+  };
+
   return render(
     <MemoryRouter initialEntries={['/escalations']}>
       <UserContext.Provider value={value}>
+        <LocationProbe />
         <EscalatedToMe />
       </UserContext.Provider>
     </MemoryRouter>
@@ -186,8 +192,36 @@ describe('Escalated to me: Department Supervisor', () => {
     expect(within(row).getByText(formatMoment('2026-11-04T08:15:00Z'))).toBeInTheDocument();
     expect(within(row).getByText(formatMoment('2026-11-04T07:00:00Z'))).toBeInTheDocument();
     expect(screen.getByTestId('escalation-count')).toHaveTextContent('1 escalation');
+    expect(screen.queryByTestId('escalations-dashboard-back')).not.toBeInTheDocument();
     // A supervisor reads the escalation queue, never the department queue.
     expect(fetchOfficerQueue).not.toHaveBeenCalled();
+  });
+
+  it('shows ten escalations initially and lets the user view all', async () => {
+    fetchSlaEscalations.mockResolvedValue({
+      count: 12,
+      next: null,
+      previous: null,
+      results: Array.from({ length: 12 }, (_, index) =>
+        escalation({
+          id: index + 1,
+          incident_ticket_number: `INC-${index + 1}`,
+        })
+      ),
+    });
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    expect(await screen.findByTestId('escalation-row-INC-1')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(10);
+    expect(screen.queryByTestId('escalation-row-INC-11')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'View all' }));
+    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(12);
+    expect(screen.getByTestId('escalation-row-INC-11')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(10);
   });
 
   it('acknowledges an escalation and reports it', async () => {
@@ -409,5 +443,14 @@ describe('Escalated to me: Administrator', () => {
     ).toBeInTheDocument();
     expect(fetchSlaEscalations).toHaveBeenCalled();
     expect(fetchOfficerQueue).not.toHaveBeenCalled();
+  });
+
+  it('takes the administrator back to the dashboard', async () => {
+    renderPage('Administrator', '', '');
+
+    expect(await screen.findByTestId('escalation-row-INC-20261104-0014')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to dashboard' }));
+
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/admin');
   });
 });

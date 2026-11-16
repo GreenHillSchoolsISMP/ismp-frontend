@@ -65,7 +65,7 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
     roles: DASHBOARD_PAGE_ROLES,
     item: {
       to: '/dashboard',
-      label: 'Manage incidents',
+      label: 'Dashboard',
       icon: LayoutDashboard,
       end: false,
     },

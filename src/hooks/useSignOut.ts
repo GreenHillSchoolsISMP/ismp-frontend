@@ -4,7 +4,7 @@ import { useNotifications } from '../context/AppDataContext';
 import { useUser } from '../context/UserContext';
 
 export interface SignOutState {
-  /** Ends the ISMP session, then leaves for the sign-in page. */
+  /** Ends the session and leaves the person on the current page. */
   signOut: () => Promise<void>;
   signingOut: boolean;
   error: string;
@@ -12,11 +12,11 @@ export interface SignOutState {
 
 /**
  * The one sign-out flow for the whole app: the sidebar account menu and the
- * settings page both end the BFF session, clear local state, then hand over to
- * central auth so the person is not left half signed in.
+ * settings page both end the session and clear local state without navigating
+ * away from the current page.
  */
 export function useSignOut(): SignOutState {
-  const { resetProfile } = useUser();
+  const { resetProfile, signOut: markSignedOut } = useUser();
   const { clearAll } = useNotifications();
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
@@ -27,10 +27,11 @@ export function useSignOut(): SignOutState {
 
     if (isSsoEnabled()) {
       try {
-        const destination = await endSession();
+        await endSession();
         resetProfile();
+        markSignedOut();
         clearAll();
-        window.location.replace(destination);
+        setSigningOut(false);
       } catch (cause) {
         setError(
           cause instanceof Error
@@ -43,6 +44,7 @@ export function useSignOut(): SignOutState {
     }
 
     resetProfile();
+    markSignedOut();
     clearAll();
     try {
       await fetch(`${import.meta.env.VITE_AUTH_API_URL}/auth/logout/`, {
@@ -52,8 +54,8 @@ export function useSignOut(): SignOutState {
     } catch {
       // The legacy sign-out still leaves ISMP if the auth service is offline.
     }
-    window.location.href = import.meta.env.VITE_AUTH_LOGIN_URL;
-  }, [clearAll, resetProfile]);
+    setSigningOut(false);
+  }, [clearAll, markSignedOut, resetProfile]);
 
   return { signOut, signingOut, error };
 }

@@ -132,6 +132,12 @@
   font-weight: 600;
 }
 
+.admin-escalation-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .admin-escalation-ticket {
   display: grid;
   gap: 4px;

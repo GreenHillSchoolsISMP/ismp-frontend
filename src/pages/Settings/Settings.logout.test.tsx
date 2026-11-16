@@ -138,13 +138,16 @@ describe('Settings — sign out with SSO on', () => {
     vi.clearAllMocks();
   });
 
-  it('ends the session here, then leaves for auth to sign out everywhere', async () => {
+  it('ends the ISMP session and stays on the current page', async () => {
     const calls = installFetch();
     spyOnRedirect();
 
     await logOut();
 
-    await waitFor(() => expect(redirectTo).toHaveBeenCalledWith(LOGOUT_URL));
+    await waitFor(() =>
+      expect(calls.some((call) => call.url.endsWith('/auth/logout/'))).toBe(true)
+    );
+    expect(redirectTo).not.toHaveBeenCalled();
 
     const logout = calls.find((call) => call.url.endsWith('/auth/logout/'));
     expect(logout?.init).toMatchObject({
@@ -155,19 +158,21 @@ describe('Settings — sign out with SSO on', () => {
       (logout?.init?.headers as Record<string, string>)['X-CSRFToken']
     ).toBe('logout-csrf');
 
-    // The address auth answers with keeps the ID token hint, the return address
-    // and the state the backend chose; the frontend only checks it is auth's.
+    // The logout endpoint response is not used to navigate the browser.
     expect(LOGOUT_URL).toContain('id_token_hint=stored-id-token');
     expect(LOGOUT_URL).toContain('state=st-9');
   });
 
   it('leaves nothing token-shaped behind for the page to read', async () => {
-    installFetch();
+    const calls = installFetch();
     spyOnRedirect();
 
     await logOut();
 
-    await waitFor(() => expect(redirectTo).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(calls.some((call) => call.url.endsWith('/auth/logout/'))).toBe(true)
+    );
+    expect(redirectTo).not.toHaveBeenCalled();
 
     expect(readableStorage().join(' ')).not.toMatch(
       /access[_-]?token|refresh[_-]?token|id[_-]?token|bearer/i

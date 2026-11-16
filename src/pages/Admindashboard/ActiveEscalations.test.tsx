@@ -100,6 +100,34 @@ describe('Admindashboard active escalations', () => {
     expect(screen.getByTestId('admin-escalation-count')).toHaveTextContent('0 active');
   });
 
+  it('shows ten active escalations initially and lets the user view all', async () => {
+    mockGet(async () => ({
+      data: {
+        count: 12,
+        next: null,
+        previous: null,
+        results: Array.from({ length: 12 }, (_, index) =>
+          event({
+            id: index + 1,
+            incident_ticket_number: `INC-${index + 1}`,
+          })
+        ),
+      },
+    }));
+    renderDashboard();
+
+    expect(await screen.findByTestId('admin-escalation-row-INC-1')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^admin-escalation-row-/)).toHaveLength(10);
+    expect(screen.queryByTestId('admin-escalation-row-INC-11')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'View all' }));
+    expect(screen.getAllByTestId(/^admin-escalation-row-/)).toHaveLength(12);
+    expect(screen.getByTestId('admin-escalation-row-INC-11')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(screen.getAllByTestId(/^admin-escalation-row-/)).toHaveLength(10);
+  });
+
   it('shows an error with Retry instead of a count when the queue cannot load', async () => {
     mockGet(() => Promise.reject(new Error('boom')));
     renderDashboard();
