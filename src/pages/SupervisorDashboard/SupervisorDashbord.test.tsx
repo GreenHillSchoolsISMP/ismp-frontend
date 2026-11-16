@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { apiClient } from '../../api/client';
 import { SupervisorDashboard } from './supervisorDashboard';
 import { clearTicketMovements } from '../../utils/ticketMovements';
 import { TicketMovements } from '../TicketMovements/TicketMovements';
@@ -9,35 +10,21 @@ import {
   DEFAULT_CAMPUS,
   INITIAL_INCIDENTS,
   RECENT_TICKETS,
-  TECHNICIANS,
 } from '../../data/mockData';
 import { RoleProvider } from '../../test/RoleProvider';
 
-const TEST_TECHNICIANS = [
-  { id: 't1', name: 'Officer One' },
-  { id: 't2', name: 'Officer Two' },
-  { id: 't3', name: 'Officer Three' },
-];
-
-beforeEach(() => {
-  TECHNICIANS.push(...TEST_TECHNICIANS);
-  INITIAL_INCIDENTS[0].assigneeId = 't1';
-  INITIAL_INCIDENTS[1].assigneeId = 't2';
-  INITIAL_INCIDENTS[2].assigneeId = 't3';
-  INITIAL_INCIDENTS[4].assigneeId = 't2';
-});
-
 afterEach(() => {
   cleanup();
-  TECHNICIANS.splice(0, TECHNICIANS.length);
-  INITIAL_INCIDENTS.forEach((incident) => {
-    delete incident.assigneeId;
-  });
+  vi.restoreAllMocks();
 });
 
-const renderDashboard = () =>
+beforeEach(() => {
+  vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('not mocked in this test'));
+});
+
+const renderDashboard = (path = '/dashboard') =>
   render(
-    <MemoryRouter initialEntries={['/dashboard']}>
+    <MemoryRouter initialEntries={[path]}>
       <RoleProvider role="Department Supervisor">
         <Routes>
           <Route path="/dashboard" element={<SupervisorDashboard />} />
@@ -52,7 +39,6 @@ const renderDashboard = () =>
 describe('Supervisor Dashboard - Tier 2 Functionality', () => {
 
   it('does not offer fake officers when no real officer list is configured', () => {
-    TECHNICIANS.splice(0, TECHNICIANS.length);
     renderDashboard();
 
     fireEvent.click(screen.getByRole('button', { name: 'Assign Technician' }));
@@ -60,7 +46,6 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     const dialog = screen.getByRole('dialog', { name: 'Assign an unassigned incident' });
     expect(dialog).toHaveTextContent('No campus action officers are configured yet.');
     expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
-    expect(screen.queryByText('Officer One')).not.toBeInTheDocument();
   });
 
   it('navigates to the escalation page and displays escalated incidents in a card', () => {
@@ -78,42 +63,28 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens the unassigned incidents and assigns one to a selected technician', () => {
+  it('does not offer assignment controls until real officers are available', () => {
     renderDashboard();
 
     fireEvent.click(screen.getByRole('button', { name: 'Assign Technician' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Assign an unassigned incident' });
-    const incident = INITIAL_INCIDENTS.find((item) => !item.assigneeId)!;
-    expect(within(dialog).getByTestId(`unassigned-incident-${incident.id}`)).toBeInTheDocument();
-
-    fireEvent.change(within(dialog).getByLabelText(`Technician for ${incident.id}`), {
-      target: { value: 't3' },
-    });
-    fireEvent.click(within(dialog).getByTestId(`assign-incident-${incident.id}`));
-
-    expect(within(screen.getByTestId(`incident-row-${incident.id}`)).getByText('Officer Three')).toBeInTheDocument();
-    expect(within(dialog).queryByTestId(`unassigned-incident-${incident.id}`)).not.toBeInTheDocument();
-    expect(screen.getByText(`${incident.id} assigned to Officer Three`, { exact: false })).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('No campus action officers are configured yet.');
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
   });
 
-  it('allows the supervisor to reassign a ticket', () => {
- renderDashboard();
- const firstId = INITIAL_INCIDENTS[0].id;
+  it('shows incidents as unassigned when no real officers are configured', () => {
+    renderDashboard();
+    const firstId = INITIAL_INCIDENTS[0].id;
 
- expect(within(screen.getByTestId(`incident-row-${firstId}`)).getAllByRole('cell')[6])
-   .toHaveTextContent('Officer One');
+    expect(within(screen.getByTestId(`incident-row-${firstId}`)).getAllByRole('cell')[6])
+      .toHaveTextContent('Unassigned');
 
- fireEvent.click(screen.getByTestId(`actions-${firstId}`));
- fireEvent.change(screen.getByTestId(`incident-action-comment-${firstId}`), {
-   target: { value: 'Assigning to cover the ICT shift.' },
- });
- fireEvent.click(screen.getByTestId(`detail-reassign-${firstId}-t3`));
-
- fireEvent.click(screen.getByRole('button', { name: 'Back to incidents' }));
- expect(within(screen.getByTestId(`incident-row-${firstId}`)).getAllByRole('cell')[6])
-   .toHaveTextContent('Officer Three');
- expect(document.querySelector('.gh-toast-container')).toHaveTextContent(/reassigned to Officer Three/i);
+    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
+    const page = screen.getByTestId('incident-page');
+    expect(page).toHaveTextContent('No campus action officers are configured yet.');
+    expect(within(page).queryByTestId(new RegExp(`detail-reassign-${firstId}-`)))
+      .not.toBeInTheDocument();
   });
 
   it('allows the supervisor to change priority levels', () => {
@@ -168,7 +139,9 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
  expect(within(page).getByRole('heading', { name: firstId })).toBeInTheDocument();
  expect(within(page).getByText(INITIAL_INCIDENTS[0].title)).toBeInTheDocument();
  expect(within(page).getByTestId(`detail-escalate-${firstId}`)).toBeInTheDocument();
- expect(within(page).getByTestId(`detail-reassign-${firstId}-t3`)).toBeInTheDocument();
+ expect(page).toHaveTextContent('No campus action officers are configured yet.');
+ expect(within(page).queryByTestId(new RegExp(`detail-reassign-${firstId}-`)))
+   .not.toBeInTheDocument();
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
  fireEvent.click(screen.getByRole('button', { name: 'Back to incidents' }));
@@ -195,32 +168,24 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(within(page).getByText('Checking the reporter details before proceeding.')).toBeInTheDocument();
   });
 
-  it('allows a supervisor to reassign an incident from its detail actions', () => {
+  it('keeps other incident detail actions available without officer data', () => {
     renderDashboard();
     const incident = INITIAL_INCIDENTS[0];
     const page = () => screen.getByTestId('incident-page');
 
     fireEvent.click(screen.getByTestId(`view-incident-id-${incident.id}`));
-    fireEvent.change(within(page()).getByTestId(`incident-action-comment-${incident.id}`), {
-      target: { value: 'Assigning this to the next available technician.' },
-    });
-    fireEvent.click(within(page()).getByTestId(`detail-reassign-${incident.id}-t3`));
 
-    expect(within(page()).getByTestId(`detail-reassign-${incident.id}-t3`)).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText(`${incident.id} reassigned to Officer Three`, { exact: false })).toBeInTheDocument();
-    expect(within(page()).getByText('Assigning this to the next available technician.')).toBeInTheDocument();
+    expect(within(page()).getByTestId(`detail-priority-${incident.id}`)).toBeInTheDocument();
+    expect(within(page()).getByTestId(`detail-transfer-${incident.id}`)).toBeInTheDocument();
+    expect(page()).toHaveTextContent('No campus action officers are configured yet.');
   });
 
-  it('allows reassignment, escalation, and priority changes without requiring a comment', () => {
+  it('allows escalation and priority changes without requiring a comment', () => {
     renderDashboard();
     const incident = INITIAL_INCIDENTS[0];
     const page = () => screen.getByTestId('incident-page');
 
     fireEvent.click(screen.getByTestId(`view-incident-id-${incident.id}`));
-
-    fireEvent.click(within(page()).getByTestId(`detail-reassign-${incident.id}-t3`));
-    expect(within(page()).getByTestId(`detail-reassign-${incident.id}-t3`))
-      .toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(within(page()).getByTestId(`detail-escalate-${incident.id}`));
     expect(within(page()).getByText('Breached')).toBeInTheDocument();
@@ -229,10 +194,10 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
       target: { value: 'High' },
     });
     expect(within(page()).getByTestId(`detail-priority-${incident.id}`)).toHaveValue('High');
-    expect(within(page()).getAllByText('No additional comment provided.')).toHaveLength(3);
+    expect(within(page()).getAllByText('No additional comment provided.')).toHaveLength(2);
   });
 
-  it('opens recent ticket details and assigns it to a technician from the summary', () => {
+  it('opens recent ticket details and shows the no-officer assignment state', () => {
     renderDashboard();
     const ticketId = RECENT_TICKETS[0].id;
     const page = () => screen.getByTestId('recent-ticket-page');
@@ -243,16 +208,10 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(within(page()).getByText(RECENT_TICKETS[0].description)).toBeInTheDocument();
     expect(within(page()).getByRole('heading', { name: 'Actions' })).toBeInTheDocument();
     expect(within(page()).getByTestId(`detail-escalate-ticket-${ticketId}`)).toBeInTheDocument();
+    expect(page()).toHaveTextContent('No campus action officers are configured yet.');
+    expect(within(page()).queryByTestId(new RegExp(`detail-assign-ticket-${ticketId}-`)))
+      .not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-    fireEvent.change(within(page()).getByTestId(`ticket-action-comment-${ticketId}`), {
-      target: { value: 'Assigning this to the technician covering the library.' },
-    });
-    fireEvent.click(within(page()).getByTestId(`detail-assign-ticket-${ticketId}-t2`));
-
-    expect(screen.getByText(`${ticketId} assigned to Officer Two`, { exact: false })).toBeInTheDocument();
-    expect(within(page()).getByTestId(`detail-assign-ticket-${ticketId}-t2`)).toHaveAttribute('aria-pressed', 'true');
-    expect(within(page()).getByText('Assigning this to the technician covering the library.')).toBeInTheDocument();
   });
 
   it('changes a recent ticket priority from its summary', () => {
@@ -348,15 +307,10 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
   describe('tracking moved tickets', () => {
     beforeEach(clearTicketMovements);
 
-    it('records a transfer and a reassignment in the ticket history', () => {
+    it('records a transfer in the ticket history without an officer assignment', () => {
       renderDashboard();
       const incident = INITIAL_INCIDENTS[0];
       fireEvent.click(screen.getByTestId(`actions-${incident.id}`));
-
-      fireEvent.change(screen.getByTestId(`incident-action-comment-${incident.id}`), {
-        target: { value: 'Covering the evening shift.' },
-      });
-      fireEvent.click(screen.getByTestId(`detail-reassign-${incident.id}-t3`));
 
       fireEvent.click(screen.getByTestId(`detail-transfer-${incident.id}`));
       const dialog = screen.getByRole('dialog');
@@ -373,17 +327,23 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
         'Reason: This is a physical access issue.'
       );
       const history = screen.getByTestId('movement-history');
-      expect(history).toHaveTextContent('Reassigned · Officer One → Officer Three');
-            expect(history).toHaveTextContent('Reason: This is a physical access issue.');
+      expect(history).not.toHaveTextContent('Reassigned');
+      expect(history).toHaveTextContent('Reason: This is a physical access issue.');
       expect(history).toHaveTextContent(`Transferred · ICT, ${DEFAULT_CAMPUS} → Security, ${DEFAULT_CAMPUS}`);
-      expect(JSON.parse(window.localStorage.getItem('ismp.ticket-movements')!)).toHaveLength(2);
+      expect(JSON.parse(window.localStorage.getItem('ismp.ticket-movements')!)).toHaveLength(1);
     });
 
     it('lists every movement on the Ticket Movements page and filters by type', () => {
       renderDashboard();
       const incident = INITIAL_INCIDENTS[0];
       fireEvent.click(screen.getByTestId(`actions-${incident.id}`));
-      fireEvent.click(screen.getByTestId(`detail-reassign-${incident.id}-t3`));
+      fireEvent.click(screen.getByTestId(`detail-transfer-${incident.id}`));
+      const dialog = screen.getByRole('dialog');
+      fireEvent.change(within(dialog).getByTestId('transfer-department'), { target: { value: 'Security' } });
+      fireEvent.change(within(dialog).getByTestId('transfer-reason'), {
+        target: { value: 'This is a physical access issue.' },
+      });
+      fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
       cleanup();
 
       render(
@@ -391,9 +351,12 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
           <TicketMovements />
         </MemoryRouter>,
       );
-      expect(screen.getByTestId(`movement-row-${incident.id}`)).toHaveTextContent('Officer Three');
+      expect(screen.getByTestId(`movement-row-${incident.id}`)).toHaveTextContent('Transferred');
 
       fireEvent.change(screen.getByTestId('movement-filter'), { target: { value: 'transfer' } });
+      expect(screen.getByTestId(`movement-row-${incident.id}`)).toBeInTheDocument();
+
+      fireEvent.change(screen.getByTestId('movement-filter'), { target: { value: 'reassign' } });
       expect(screen.getByText('No tickets have been transferred or reassigned yet.')).toBeInTheDocument();
     });
   });

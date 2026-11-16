@@ -193,7 +193,11 @@ export const IncidentDetailsPage = ({
           <div className="gh-detail-action-group">
             <h5>Reassign to</h5>
             <div className="gh-detail-action-buttons">
-              {TECHNICIANS.map((technician) => (
+              {TECHNICIANS.length === 0 ? (
+                <p className="gh-empty">
+                  No campus action officers are configured yet.
+                </p>
+              ) : TECHNICIANS.map((technician) => (
                 <button
                   type="button"
                   key={technician.id}
