@@ -20,7 +20,7 @@ const incidentRows = {
       status: 'IN_PROGRESS',
       priority: 'P2',
       created_at: new Date().toISOString(),
-      reporter_name: 'Okello John',
+      reporter_name: 'Grace Nabwire',
     },
     {
       id: 2,
@@ -265,7 +265,7 @@ describe('Admindashboard', () => {
     }).closest('section');
 
     expect(incidentsTable).toHaveTextContent('Classroom 2A');
-    expect(incidentsTable).toHaveTextContent('Okello John');
+    expect(incidentsTable).toHaveTextContent('Grace Nabwire');
     fireEvent.change(incidentSearch, { target: { value: 'Bwaise' } });
     expect(incidentsTable?.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(servicesTable?.querySelectorAll('tbody tr')).toHaveLength(2);

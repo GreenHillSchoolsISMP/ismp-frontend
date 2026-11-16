@@ -21,7 +21,7 @@ const incidentRows = {
       status: 'IN_PROGRESS',
       priority: 'P2',
       created_at: new Date().toISOString(),
-      reporter_name: 'Okello John',
+      reporter_name: 'Grace Nabwire',
     },
   ],
 };
