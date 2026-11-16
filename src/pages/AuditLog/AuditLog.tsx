@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Lock, Search } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Lock, Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { Modal } from '../../components/Modal';
 import { fetchAuditLog } from '../../api/auditLog';
@@ -63,6 +64,7 @@ function formatTimestamp(timestamp: string) {
  * the backend recorded, newest first.
  */
 export const AuditLog: React.FC = () => {
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [actionType, setActionType] = useState<AuditActionType | 'all'>('all');
   const [actor, setActor] = useState('');
@@ -147,6 +149,16 @@ export const AuditLog: React.FC = () => {
       title="Audit Log"
       note="Every ticket modification, newest first"
     >
+      <div className="audit-back">
+        <button
+          type="button"
+          className="gh-btn-outline"
+          onClick={() => navigate('/admin')}
+        >
+          <ArrowLeft size={15} aria-hidden="true" />
+          Back to dashboard
+        </button>
+      </div>
       <div className="gh-section-head">
         <h2>Ticket audit log</h2>
         <span className="audit-readonly" data-testid="audit-readonly">
@@ -157,21 +169,7 @@ export const AuditLog: React.FC = () => {
 
       <div className="gh-card">
         <div className="gh-table-head audit-toolbar">
-          <div className="audit-table-title">
-            <h2>Recorded changes</h2>
-            <button
-              type="button"
-              className="gh-btn-outline"
-              data-testid="audit-view-all"
-              disabled={loading}
-              onClick={() => {
-                setPage(1);
-                setViewAll((current) => !current);
-              }}
-            >
-              {viewAll ? 'Show paginated' : 'View all'}
-            </button>
-          </div>
+          <h2>Recorded changes</h2>
 
           <div className="audit-controls">
             <label className="gh-sr-only" htmlFor="audit-search">
@@ -413,6 +411,20 @@ export const AuditLog: React.FC = () => {
         <p className="audit-count" data-testid="audit-count">
           {entries.length} of {total} {total === 1 ? 'entry' : 'entries'}
         </p>
+        <div className="audit-view-all-row">
+          <button
+            type="button"
+            className="gh-btn-outline"
+            data-testid="audit-view-all"
+            disabled={loading}
+            onClick={() => {
+              setPage(1);
+              setViewAll((current) => !current);
+            }}
+          >
+            {viewAll ? 'Show paginated' : 'View all'}
+          </button>
+        </div>
         {pageCount > 1 && !viewAll && (
           <nav className="audit-pagination" aria-label="Audit log pagination">
             <button
