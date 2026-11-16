@@ -18,7 +18,7 @@ import {
   useEscalations,
 } from './useEscalations';
 const FINISHED = new Set(['RESOLVED', 'CLOSED']);
-const ESCALATIONS_PREVIEW_LIMIT = 10;
+const ESCALATIONS_PREVIEW_LIMIT = 5;
 const dash = '—';
 
 
@@ -136,9 +136,10 @@ export const EscalatedToMe = () => {
   }
 
   const rows = escalations.rows;
+  const activeRows = rows.filter((row) => !FINISHED.has(row.status.toUpperCase()));
   const visibleRows = showAllEscalations
     ? rows
-    : rows.slice(0, ESCALATIONS_PREVIEW_LIMIT);
+    : activeRows.slice(0, ESCALATIONS_PREVIEW_LIMIT);
 
   return shell(
     <>
@@ -160,7 +161,7 @@ export const EscalatedToMe = () => {
           <span className="gh-muted" data-testid="escalation-count">
             {rows.length} {rows.length === 1 ? 'escalation' : 'escalations'}
           </span>
-          {rows.length > ESCALATIONS_PREVIEW_LIMIT && (
+          {(rows.length > ESCALATIONS_PREVIEW_LIMIT || activeRows.length < rows.length) && (
             <button
               type="button"
               className="gh-btn-outline"
@@ -175,10 +176,12 @@ export const EscalatedToMe = () => {
         </div>
       </div>
 
-      {rows.length === 0 ? (
+      {visibleRows.length === 0 ? (
         <div className="gh-card">
           <p className="gh-empty" data-testid="escalations-empty">
-            Nothing has been escalated to you.
+            {rows.length === 0
+              ? 'Nothing has been escalated to you.'
+              : 'No active tickets are escalated to you.'}
           </p>
         </div>
       ) : (
