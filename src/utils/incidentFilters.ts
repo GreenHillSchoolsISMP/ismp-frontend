@@ -1,4 +1,4 @@
-import { DEFAULT_CAMPUS } from '../data/mockData';
+import { NO_CAMPUS } from './campus';
 import type { Incident, Priority, SlaStatus, Technician } from '../types';
 import { createSavedFilterStore } from './savedFilters';
 
@@ -50,7 +50,7 @@ function matchesSearch(incident: Incident, search: string, technicians: Technici
     incident.title,
     incident.description,
     incident.department,
-    incident.campus ?? DEFAULT_CAMPUS,
+    incident.campus ?? NO_CAMPUS,
     assigneeName(incident, technicians),
   ]
     .join(' ')

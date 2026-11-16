@@ -48,7 +48,7 @@ describe('AppDataContext tickets', () => {
     window.localStorage.clear();
   });
 
-  test('routes a new ticket to the officer who owns the category', () => {
+  test('does not invent an officer for a new ticket: nobody is assigned until the server says so', () => {
     render(
       <AppProviders>
         <CreateTicketProbe />
@@ -57,7 +57,7 @@ describe('AppDataContext tickets', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Create ticket' }));
 
-    expect(screen.getByTestId('assignee')).toHaveTextContent('Ibrahim Bello');
+    expect(screen.getByTestId('assignee')).toHaveTextContent('none');
   });
 
   test('preserves submitted campus and location when refreshed ticket summary omits them', async () => {

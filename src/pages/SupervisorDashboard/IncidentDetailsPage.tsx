@@ -3,13 +3,15 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
 import { TicketMovementList, TransferNotice } from '../../components/TicketMovementList';
 import { TransferTicketDialog } from '../../components/TransferTicketDialog';
-import { DEFAULT_CAMPUS, TECHNICIANS } from '../../data/mockData';
+import { NO_CAMPUS } from '../../utils/campus';
 import type { TicketMovement } from '../../utils/ticketMovements';
-import type { Incident, Priority, Toast, TransferRequest } from '../../types';
+import type { Incident, Priority, Technician, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 
 interface IncidentDetailsPageProps {
   incident: Incident | null;
+  /** The real people this incident can be assigned to, as the server reports them. */
+  technicians?: Technician[];
   comments: TicketCommunication[];
   comment: string;
   setComment: Dispatch<SetStateAction<string>>;
@@ -29,6 +31,7 @@ interface IncidentDetailsPageProps {
 
 export const IncidentDetailsPage = ({
   incident,
+  technicians = [],
   comments,
   comment,
   setComment,
@@ -98,7 +101,7 @@ export const IncidentDetailsPage = ({
           </div>
           <div>
             <dt>Campus</dt>
-            <dd>{incident.campus ?? DEFAULT_CAMPUS}</dd>
+            <dd>{incident.campus ?? NO_CAMPUS}</dd>
           </div>
           <div>
             <dt>Priority</dt>
@@ -123,7 +126,7 @@ export const IncidentDetailsPage = ({
           <div>
             <dt>Assignee</dt>
             <dd>
-              {TECHNICIANS.find((technician) => technician.id === incident.assigneeId)?.name
+              {technicians.find((technician) => technician.id === incident.assigneeId)?.name
                 ?? 'Unassigned'}
             </dd>
           </div>
@@ -193,7 +196,7 @@ export const IncidentDetailsPage = ({
           <div className="gh-detail-action-group">
             <h5>Reassign to</h5>
             <div className="gh-detail-action-buttons">
-              {TECHNICIANS.map((technician) => (
+              {technicians.map((technician) => (
                 <button
                   type="button"
                   key={technician.id}
@@ -257,7 +260,7 @@ export const IncidentDetailsPage = ({
         <TransferTicketDialog
           ticketId={incident.id}
           currentDepartment={incident.department}
-          currentCampus={incident.campus ?? DEFAULT_CAMPUS}
+          currentCampus={incident.campus ?? NO_CAMPUS}
           onCancel={() => setTransferOpen(false)}
           onSubmit={(request) => {
             onTransfer(incident.id, request);

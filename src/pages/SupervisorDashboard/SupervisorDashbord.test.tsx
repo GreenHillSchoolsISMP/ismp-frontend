@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, within, cleanup, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { apiClient } from '../../api/client';
@@ -6,7 +7,13 @@ import { SupervisorDashboard } from './supervisorDashboard';
 import { clearTicketMovements } from '../../utils/ticketMovements';
 import { TicketMovements } from '../TicketMovements/TicketMovements';
 import { SlaEscalations } from '../SlaEscalations/SlaEscalations';
-import { DEFAULT_CAMPUS, INITIAL_INCIDENTS, RECENT_TICKETS } from '../../data/mockData';
+import {
+  INITIAL_INCIDENTS,
+  RECENT_TICKETS,
+  TECHNICIANS,
+} from '../../test/sampleTickets';
+import { queueAnswer, queueItem } from './queueFixtures';
+import { NO_CAMPUS } from '../../utils/campus';
 import { RoleProvider } from '../../test/RoleProvider';
 
 afterEach(() => {
@@ -14,12 +21,47 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/**
+ * The people tickets can be assigned to are the ones the server reports as
+ * holding tickets, so the queue answer carries one ticket for each of them.
+ */
+const queueWithTechnicians = queueAnswer(
+  TECHNICIANS.map((technician) =>
+    queueItem({
+      ticket_number: `INC-HELD-${technician.id}`,
+      assigned_to_id: technician.id as unknown as number,
+      assigned_to_name: technician.name,
+    })
+  )
+);
+
+/** The departments the server has: the transfer dialog offers exactly these. */
+const SERVER_DEPARTMENTS = ['ICT', 'Security', 'Administration'].map((name, index) => ({
+  id: index + 1,
+  name,
+  short_name: name,
+}));
+
 beforeEach(() => {
-  vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('not mocked in this test'));
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
+    if (url === '/technician/queue/') return { data: queueWithTechnicians };
+    if (url === '/departments/') return { data: SERVER_DEPARTMENTS };
+    throw new Error('not mocked in this test');
+  });
 });
 
-const renderDashboard = (path = '/dashboard') =>
+const renderDashboard = async (path = '/dashboard') => {
+  const view = renderDashboardNow(path);
+  // Let the queue answer arrive, so the real technicians are known.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  return view;
+};
+
+const renderDashboardNow = (path = '/dashboard') =>
   render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter
       initialEntries={[
         {
@@ -36,13 +78,14 @@ const renderDashboard = (path = '/dashboard') =>
           <Route path="/sla-escalations" element={<SlaEscalations />} />
         </Routes>
       </RoleProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 describe('Supervisor Dashboard - Tier 2 Functionality', () => {
 
-  it('navigates to the escalation page and displays escalated incidents in a card', () => {
-    renderDashboard();
+  it('navigates to the escalation page and displays escalated incidents in a card', async () => {
+    await renderDashboard();
 
     fireEvent.click(screen.getByRole('button', { name: 'SLA Escalation Queue' }));
 
@@ -56,8 +99,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens the unassigned incidents and assigns one to a selected technician', () => {
-    renderDashboard();
+  it('opens the unassigned incidents and assigns one to a selected technician', async () => {
+    await renderDashboard();
 
     fireEvent.click(screen.getByRole('button', { name: 'Assign Technician' }));
 
@@ -75,8 +118,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.getByText(`${incident.id} assigned to Sharon M.`, { exact: false })).toBeInTheDocument();
   });
 
-  it('allows the supervisor to reassign a ticket', () => {
-    renderDashboard();
+  it('allows the supervisor to reassign a ticket', async () => {
+    await renderDashboard();
     const firstId = INITIAL_INCIDENTS[0].id;
 
     expect(within(screen.getByTestId(`incident-row-${firstId}`)).getAllByRole('cell')[6])
@@ -94,8 +137,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(document.querySelector('.gh-toast-container')).toHaveTextContent(/reassigned to Sharon M./i);
   });
 
-  it('allows the supervisor to change priority levels', () => {
-    renderDashboard();
+  it('allows the supervisor to change priority levels', async () => {
+    await renderDashboard();
     const firstId = INITIAL_INCIDENTS[0].id;
 
     fireEvent.click(screen.getByTestId(`actions-${firstId}`));
@@ -110,8 +153,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
       .toHaveValue('High');
   });
 
-  it('allows the supervisor to approve minor expenditures', () => {
-    renderDashboard();
+  it('allows the supervisor to approve minor expenditures', async () => {
+    await renderDashboard();
     const firstId = INITIAL_INCIDENTS[0].id;
 
     fireEvent.click(screen.getByTestId(`actions-${firstId}`));
@@ -122,8 +165,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.getByText(/Expenditure approved for/i)).toBeInTheDocument();
   });
 
-  it('allows the supervisor to escalate an SLA breach', () => {
-    renderDashboard();
+  it('allows the supervisor to escalate an SLA breach', async () => {
+    await renderDashboard();
     const firstId = INITIAL_INCIDENTS[0].id;
 
     fireEvent.click(screen.getByTestId(`actions-${firstId}`));
@@ -136,8 +179,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.getByText(/escalated to Tier 3/i)).toBeInTheDocument();
   });
 
-  it('opens the incident detail page and shows its available actions from the table Open button', () => {
-    renderDashboard();
+  it('opens the incident detail page and shows its available actions from the table Open button', async () => {
+    await renderDashboard();
     const firstId = INITIAL_INCIDENTS[0].id;
 
     fireEvent.click(screen.getByTestId(`actions-${firstId}`));
@@ -153,8 +196,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.getByTestId(`incident-row-${firstId}`)).toBeInTheDocument();
   });
 
-  it('opens incident details from the ticket and supports review from the detail actions', () => {
-    renderDashboard();
+  it('opens incident details from the ticket and supports review from the detail actions', async () => {
+    await renderDashboard();
     const incident = INITIAL_INCIDENTS.find((item) => item.sla === 'Needs Review')!;
 
     fireEvent.click(screen.getByTestId(`view-incident-title-${incident.id}`));
@@ -173,8 +216,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(within(page).getByText('Checking the reporter details before proceeding.')).toBeInTheDocument();
   });
 
-  it('allows a supervisor to reassign an incident from its detail actions', () => {
-    renderDashboard();
+  it('allows a supervisor to reassign an incident from its detail actions', async () => {
+    await renderDashboard();
     const incident = INITIAL_INCIDENTS[0];
     const page = () => screen.getByTestId('incident-page');
 
@@ -189,8 +232,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(within(page()).getByText('Assigning this to the next available technician.')).toBeInTheDocument();
   });
 
-  it('allows reassignment, escalation, and priority changes without requiring a comment', () => {
-    renderDashboard();
+  it('allows reassignment, escalation, and priority changes without requiring a comment', async () => {
+    await renderDashboard();
     const incident = INITIAL_INCIDENTS[0];
     const page = () => screen.getByTestId('incident-page');
 
@@ -210,9 +253,9 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(within(page()).getAllByText('No additional comment provided.')).toHaveLength(3);
   });
 
-  it('opens recent ticket details and assigns it to a technician from the summary', () => {
+  it('opens recent ticket details and assigns it to a technician from the summary', async () => {
     const ticketId = RECENT_TICKETS[0].id;
-    renderDashboard(`/dashboard/tickets/${ticketId}`);
+    await renderDashboard(`/dashboard/tickets/${ticketId}`);
     const page = () => screen.getByTestId('recent-ticket-page');
 
     expect(within(page()).getByRole('heading', { name: ticketId })).toBeInTheDocument();
@@ -232,9 +275,9 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(within(page()).getByText('Assigning this to the technician covering the library.')).toBeInTheDocument();
   });
 
-  it('changes a recent ticket priority from its summary', () => {
+  it('changes a recent ticket priority from its summary', async () => {
     const ticketId = RECENT_TICKETS[0].id;
-    renderDashboard(`/dashboard/tickets/${ticketId}`);
+    await renderDashboard(`/dashboard/tickets/${ticketId}`);
 
     fireEvent.change(screen.getByTestId(`ticket-action-comment-${ticketId}`), {
       target: { value: 'Raised because multiple classes are affected.' },
@@ -247,9 +290,9 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.getByText(`${ticketId} priority set to Critical`, { exact: false })).toBeInTheDocument();
   });
 
-  it('escalates a recent ticket from its summary', () => {
+  it('escalates a recent ticket from its summary', async () => {
     const ticketId = RECENT_TICKETS[0].id;
-    renderDashboard(`/dashboard/tickets/${ticketId}`);
+    await renderDashboard(`/dashboard/tickets/${ticketId}`);
 
     fireEvent.change(screen.getByTestId(`ticket-action-comment-${ticketId}`), {
       target: { value: 'Escalating because the outage is ongoing.' },
@@ -262,9 +305,9 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(within(screen.getByTestId('recent-ticket-page')).getByText('Escalating because the outage is ongoing.')).toBeInTheDocument();
   });
 
-  it('returns to the dashboard from the recent ticket detail page', () => {
+  it('returns to the dashboard from the recent ticket detail page', async () => {
     const ticketId = RECENT_TICKETS[0].id;
-    renderDashboard(`/dashboard/tickets/${ticketId}`);
+    await renderDashboard(`/dashboard/tickets/${ticketId}`);
 
     const page = screen.getByTestId('recent-ticket-page');
     expect(within(page).getByRole('heading', { name: ticketId })).toBeInTheDocument();
@@ -275,16 +318,19 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
   });
 
   describe('transferring a ticket', () => {
-    const openTransfer = () => {
-      renderDashboard();
+    const openTransfer = async () => {
+      await renderDashboard();
       const incident = INITIAL_INCIDENTS[0];
       fireEvent.click(screen.getByTestId(`actions-${incident.id}`));
       fireEvent.click(screen.getByTestId(`detail-transfer-${incident.id}`));
-      return { incident, dialog: screen.getByRole('dialog', { name: `Transfer ${incident.id}` }) };
+      const dialog = screen.getByRole('dialog', { name: `Transfer ${incident.id}` });
+      // The destinations are the departments the server has, so wait for them.
+      await within(dialog).findByRole('option', { name: 'Security' });
+      return { incident, dialog };
     };
 
-    it('blocks a transfer to the same place or without a reason', () => {
-      const { dialog } = openTransfer();
+    it('blocks a transfer to the same place or without a reason', async () => {
+      const { dialog } = await openTransfer();
 
       fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
       expect(within(dialog).getByText('Pick a different department.')).toBeInTheDocument();
@@ -292,8 +338,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
-    it('moves the incident, clears the assignee and logs the reason', () => {
-      const { incident, dialog } = openTransfer();
+    it('moves the incident, clears the assignee and logs the reason', async () => {
+      const { incident, dialog } = await openTransfer();
 
       fireEvent.change(within(dialog).getByTestId('transfer-department'), { target: { value: 'Security' } });
       fireEvent.change(within(dialog).getByTestId('transfer-reason'), {
@@ -303,15 +349,15 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(screen.getByTestId('incident-page')).toHaveTextContent('Security');
-      expect(screen.getByTestId('incident-page')).toHaveTextContent(DEFAULT_CAMPUS);
+      expect(screen.getByTestId('incident-page')).toHaveTextContent(NO_CAMPUS);
       expect(screen.getByTestId('incident-page')).toHaveTextContent('This is a physical access issue.');
       expect(document.querySelector('.gh-toast-container')).toHaveTextContent(
-        `${incident.id} transferred to Security, ${DEFAULT_CAMPUS}`
+        `${incident.id} transferred to Security, ${NO_CAMPUS}`
       );
     });
 
-    it('closes without changes on Escape', () => {
-      openTransfer();
+    it('closes without changes on Escape', async () => {
+      await openTransfer();
       fireEvent.keyDown(document, { key: 'Escape' });
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -320,8 +366,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
   describe('tracking moved tickets', () => {
     beforeEach(clearTicketMovements);
 
-    it('records a transfer and a reassignment in the ticket history', () => {
-      renderDashboard();
+    it('records a transfer and a reassignment in the ticket history', async () => {
+      await renderDashboard();
       const incident = INITIAL_INCIDENTS[0];
       fireEvent.click(screen.getByTestId(`actions-${incident.id}`));
 
@@ -332,6 +378,7 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
 
       fireEvent.click(screen.getByTestId(`detail-transfer-${incident.id}`));
       const dialog = screen.getByRole('dialog');
+      await within(dialog).findByRole('option', { name: 'Security' });
       fireEvent.change(within(dialog).getByTestId('transfer-department'), { target: { value: 'Security' } });
       fireEvent.change(within(dialog).getByTestId('transfer-reason'), {
         target: { value: 'This is a physical access issue.' },
@@ -339,7 +386,7 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
       fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
 
       expect(screen.getByTestId('transfer-notice')).toHaveTextContent(
-        `From ICT, ${DEFAULT_CAMPUS} to Security, ${DEFAULT_CAMPUS}`
+        `From ICT, ${NO_CAMPUS} to Security, ${NO_CAMPUS}`
       );
       expect(screen.getByTestId('transfer-notice')).toHaveTextContent(
         'Reason: This is a physical access issue.'
@@ -347,12 +394,12 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
       const history = screen.getByTestId('movement-history');
       expect(history).toHaveTextContent('Reassigned · Daniel O. → Sharon M.');
       expect(history).toHaveTextContent('Reason: This is a physical access issue.');
-      expect(history).toHaveTextContent(`Transferred · ICT, ${DEFAULT_CAMPUS} → Security, ${DEFAULT_CAMPUS}`);
+      expect(history).toHaveTextContent(`Transferred · ICT, ${NO_CAMPUS} → Security, ${NO_CAMPUS}`);
       expect(JSON.parse(window.localStorage.getItem('ismp.ticket-movements')!)).toHaveLength(2);
     });
 
-    it('lists every movement on the Ticket Movements page and filters by type', () => {
-      renderDashboard();
+    it('lists every movement on the Ticket Movements page and filters by type', async () => {
+      await renderDashboard();
       const incident = INITIAL_INCIDENTS[0];
       fireEvent.click(screen.getByTestId(`actions-${incident.id}`));
       fireEvent.click(screen.getByTestId(`detail-reassign-${incident.id}-t3`));

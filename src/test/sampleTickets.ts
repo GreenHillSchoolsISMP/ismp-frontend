@@ -1,5 +1,9 @@
+/**
+ * Sample tickets and technicians used ONLY by tests. The app itself never
+ * imports this file: everything it shows comes from the backend.
+ */
 import type { Incident, RecentTicket, Technician } from '../types';
-import { FALLBACK_CAMPUSES } from './fallback';
+import { FALLBACK_CAMPUSES } from '../data/fallback';
 
 const [KIBULI, INTERNATIONAL, BUWAATE] = FALLBACK_CAMPUSES.map((campus) => campus.name);
 
@@ -10,20 +14,8 @@ export const TECHNICIANS: Technician[] = [
   { id: 't4', name: 'Peter N.' },
 ];
 
-/** Campus an incident belongs to when it does not record one. */
+/** The campus the sample tickets belong to. */
 export const DEFAULT_CAMPUS = KIBULI;
-
-export const TRANSFER_DEPARTMENTS = [
-  'Administration',
-  'Facilities Management',
-  'HR',
-  'ICT',
-  'Marketing',
-  'Pastoral',
-  'Security',
-  'Student Affairs',
-  'Transport',
-];
 
 export const INITIAL_INCIDENTS: Incident[] = [
   {
@@ -141,58 +133,3 @@ export const RECENT_TICKETS: RecentTicket[] = [
   },
 ];
 
-/**
- * The signed-in Campus Action Officer until the profile carries these. Maps to
- * a technician so the supervisor screens show the same name.
- */
-export const CURRENT_OFFICER = {
-  ...TECHNICIANS[0],
-  campus: DEFAULT_CAMPUS,
-  department: 'ICT',
-};
-
-/** Tickets routed to campus departments; each officer sees their own slice. */
-export const CAMPUS_QUEUE_TICKETS: RecentTicket[] = [
-  // Tickets already under way belong to someone; the rest await acceptance.
-  ...RECENT_TICKETS.map((ticket) =>
-    ticket.id === 'INC-20261104-0019'
-      ? { ...ticket, assigneeId: TECHNICIANS[1].id }
-      : ticket.id === 'INC-20261103-0006'
-        ? { ...ticket, assigneeId: TECHNICIANS[0].id }
-        : ticket
-  ),
-  {
-    id: 'INC-20261104-0021',
-    title: 'Printer in the staff room shows paper jam',
-    description: 'The staff room printer reports a paper jam but nothing is stuck in the tray.',
-    department: 'ICT',
-    priority: 'Medium',
-    status: 'Pending',
-    campus: DEFAULT_CAMPUS,
-    reportedOn: '40m ago',
-    reportedBy: 'Ms. Namatovu',
-    assigneeId: TECHNICIANS[0].id,
-  },
-  {
-    id: 'INC-20261104-0018',
-    title: 'New teacher needs a school email account',
-    description: 'A newly hired teacher starts Monday and needs an email account and timetable system login.',
-    department: 'ICT',
-    priority: 'Medium',
-    status: 'Pending',
-    campus: DEFAULT_CAMPUS,
-    reportedOn: '2h ago',
-    reportedBy: 'HR Office',
-  },
-  {
-    id: 'INC-20261104-0015',
-    title: 'Boundary gate camera offline',
-    description: 'The camera covering the boundary gate has no feed.',
-    department: 'Security',
-    priority: 'High',
-    status: 'Pending',
-    campus: DEFAULT_CAMPUS,
-    reportedOn: '3h ago',
-    reportedBy: 'Guard Post 1',
-  },
-];

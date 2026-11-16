@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { TRANSFER_DEPARTMENTS } from '../data/mockData';
+import { useDepartments } from '../hooks/useCatalogue';
 import type { TransferRequest } from '../types';
 
 export const MIN_REASON_LENGTH = 10;
@@ -26,9 +26,12 @@ export const TransferTicketDialog = ({
   const [submitted, setSubmitted] = useState(false);
   const departmentRef = useRef<HTMLSelectElement>(null);
 
-  const departments = TRANSFER_DEPARTMENTS.includes(currentDepartment)
-    ? TRANSFER_DEPARTMENTS
-    : [currentDepartment, ...TRANSFER_DEPARTMENTS];
+  // The departments the server really has, with the ticket's own always listed.
+  const { departments: catalogue } = useDepartments({ allowFallback: false });
+  const names = catalogue.map((entry) => entry.name);
+  const departments = names.includes(currentDepartment)
+    ? names
+    : [currentDepartment, ...names];
 
   const trimmed = reason.trim();
   // Tickets stay on their campus; only the department changes.

@@ -97,7 +97,7 @@ export function addTicketMovement(
   notifyListeners();
 }
 
-/** Empties the log (used by tests and a future "reset demo data" action). */
+/** Empties the log (used by tests). */
 export function clearTicketMovements(): void {
   movements = [];
   try {

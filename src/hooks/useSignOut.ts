@@ -1,23 +1,33 @@
 import { useCallback, useState } from 'react';
-import { endSession, isSsoEnabled } from '../api/sso';
-import { useNotifications } from '../context/AppDataContext';
+import { endLegacySession, endSession, forgetSignInState, isSsoEnabled } from '../api/sso';
 import { useUser } from '../context/UserContext';
+import { clearAccountData } from '../utils/accountStorage';
 
 export interface SignOutState {
-  /** Ends the session and leaves the person on the current page. */
+  /** Ends the session everywhere and takes the person to the sign-in page. */
   signOut: () => Promise<void>;
   signingOut: boolean;
   error: string;
 }
 
+/** Where a deployment without the GreenHill sign-out page sends people. */
+const SIGN_IN_PATH = '/login';
+
 /**
  * The one sign-out flow for the whole app: the sidebar account menu and the
- * settings page both end the session and clear local state without navigating
- * away from the current page.
+ * settings page both use it.
+ *
+ * 1. The session is ended on the server (tokens revoked, cookie cleared). If
+ *    that fails the person stays signed in and is told so; nothing is wiped.
+ * 2. This browser forgets them: their records, the half-finished sign-in and
+ *    the profile in memory. Their notifications on the server are left alone;
+ *    only this browser's copy goes.
+ * 3. The browser leaves for the sign-out page, which ends the sign-in
+ *    everywhere and returns to the sign-in page. Leaving with a full page load
+ *    also drops everything still held in memory.
  */
 export function useSignOut(): SignOutState {
   const { resetProfile, signOut: markSignedOut } = useUser();
-  const { clearAll } = useNotifications();
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
 
@@ -25,37 +35,31 @@ export function useSignOut(): SignOutState {
     setError('');
     setSigningOut(true);
 
-    if (isSsoEnabled()) {
-      try {
-        await endSession();
-        resetProfile();
-        markSignedOut();
-        clearAll();
-        setSigningOut(false);
-      } catch (cause) {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : 'Could not end the GreenHill sign-in session. Please try again.'
-        );
-        setSigningOut(false);
+    let destination = SIGN_IN_PATH;
+    try {
+      if (isSsoEnabled()) {
+        destination = await endSession();
+      } else {
+        await endLegacySession();
       }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Could not end the GreenHill sign-in session. Please try again.'
+      );
+      setSigningOut(false);
       return;
     }
 
+    clearAccountData();
+    forgetSignInState();
     resetProfile();
     markSignedOut();
-    clearAll();
-    try {
-      await fetch(`${import.meta.env.VITE_AUTH_API_URL}/auth/logout/`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-    } catch {
-      // The legacy sign-out still leaves ISMP if the auth service is offline.
-    }
-    setSigningOut(false);
-  }, [clearAll, markSignedOut, resetProfile]);
+
+    // Stays "signing out" until the page is replaced, so it cannot be pressed twice.
+    window.location.assign(destination);
+  }, [markSignedOut, resetProfile]);
 
   return { signOut, signingOut, error };
 }
