@@ -13,6 +13,7 @@ export interface Incident {
   opened: string;
   resolutionTarget?: string;
   assigneeId?: string;
+  assigneeName?: string;
   escalated?: boolean;
 }
 
