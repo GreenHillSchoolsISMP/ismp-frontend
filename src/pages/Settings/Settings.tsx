@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
+import { EmailText } from '../../components/EmailText';
 import { Modal } from '../../components/Modal';
 import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
@@ -212,9 +213,10 @@ export const Settings: React.FC = () => {
    * dropped rather than shown blank.
    */
   const accountFacts = useMemo(() => {
-    const facts: { label: string; value: string }[] = [];
+    const facts: { label: string; value: string; kind?: 'email' }[] = [];
     if (profile.fullName) facts.push({ label: 'Name', value: profile.fullName });
-    if (profile.email) facts.push({ label: 'Email', value: profile.email });
+    if (profile.email)
+      facts.push({ label: 'Email', value: profile.email, kind: 'email' });
     if (profile.username)
       facts.push({ label: 'Username', value: `@${profile.username}` });
     if (profile.role) facts.push({ label: 'Role', value: profile.role });
@@ -796,7 +798,13 @@ export const Settings: React.FC = () => {
               {accountFacts.map((fact) => (
                 <div key={fact.label}>
                   <dt>{fact.label}</dt>
-                  <dd>{fact.value}</dd>
+                  <dd>
+                    {fact.kind === 'email' ? (
+                      <EmailText email={fact.value} />
+                    ) : (
+                      fact.value
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>

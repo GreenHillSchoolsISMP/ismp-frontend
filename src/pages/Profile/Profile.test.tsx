@@ -86,7 +86,9 @@ describe('Profile — signed-in user', () => {
     expect(
       screen.getByRole('heading', { name: 'Amina Nakato' })
     ).toBeInTheDocument();
-    expect(screen.getByText('amina.nakato@greenhill.edu')).toBeInTheDocument();
+    expect(
+      screen.getByTitle('amina.nakato@greenhill.edu')
+    ).toHaveTextContent('amina.nakato@greenhill.edu');
 
     expect(screen.getByLabelText('Full name')).toHaveValue('Amina Nakato');
     expect(screen.getByLabelText('Username')).toHaveValue('amina.nakato');

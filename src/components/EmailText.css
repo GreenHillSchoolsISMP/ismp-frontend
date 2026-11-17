@@ -1,0 +1,21 @@
+/* A single word may not be split just to make it fit. */
+.email-text {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+/*
+ * Each half is one unbreakable unit. The `<wbr>` between them is the only
+ * place the address may wrap, so a half that is wider than the cell is
+ * ellipsized instead of spilling out of it.
+ */
+.email-text__part {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
