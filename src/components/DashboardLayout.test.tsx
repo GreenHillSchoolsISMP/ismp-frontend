@@ -100,39 +100,15 @@ describe('DashboardLayout', () => {
     );
   });
 
-  it('shows the signed-in user in the shared sidebar', async () => {
+  it('omits the signed-in user panel and help card from the shared sidebar', () => {
     renderLayout();
 
-    await waitFor(() =>
-      expect(screen.getByTestId('side-nav-user-name')).toHaveTextContent(
-        'Grace Nabwire'
-      )
-    );
-
-    expect(screen.getByTestId('side-nav-user-role')).toHaveTextContent(
-      'Department Supervisor'
-    );
-    expect(screen.getByTestId('side-nav-user-scope')).toHaveTextContent(
-      'Greenhill Kibuli · Administration'
-    );
-  });
-
-  it('has exactly one account menu, inside the shared sidebar', async () => {
-    renderLayout();
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Account options' })
-      ).toBeInTheDocument()
-    );
-
-    const triggers = screen.getAllByRole('button', {
-      name: 'Account options',
-    });
-    expect(triggers).toHaveLength(1);
-    expect(sharedDrawer()).toContainElement(triggers[0]);
+    const sidebar = within(sharedDrawer());
+    expect(sidebar.queryByTestId('side-nav-user-name')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'More options' })
+      sidebar.queryByRole('button', { name: 'Account options' })
     ).not.toBeInTheDocument();
+    expect(sidebar.queryByText('Need a hand?')).not.toBeInTheDocument();
+    expect(sidebar.queryByText('Browse help & FAQs')).not.toBeInTheDocument();
   });
 });
