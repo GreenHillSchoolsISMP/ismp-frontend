@@ -1,11 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { AppProviders } from '../context/AppProviders';
 import { installApiMock } from '../test/apiMock';
 import { RoleProvider } from '../test/RoleProvider';
 import { DashboardLayout } from './DashboardLayout';
 import { SideNavProvider } from './SideNav';
+
+const LocationProbe = () => {
+  const { pathname } = useLocation();
+  return <p data-testid="current-path">{pathname}</p>;
+};
 
 const renderLayout = (note?: string) =>
   render(
@@ -16,6 +21,7 @@ const renderLayout = (note?: string) =>
             <DashboardLayout title="Dashboard" note={note}>
               <p>content</p>
             </DashboardLayout>
+            <LocationProbe />
           </SideNavProvider>
         </RoleProvider>
       </AppProviders>
@@ -87,6 +93,19 @@ describe('DashboardLayout', () => {
     expect(within(header).getByText('GN')).toBeInTheDocument();
     expect(header).not.toHaveTextContent('Campus Lead');
     expect(header).not.toHaveTextContent('Tier 2 Dispatcher');
+  });
+
+  it('navigates to the profile when the signed-in user area is clicked', async () => {
+    renderLayout();
+
+    const profileLink = await screen.findByRole('link', {
+      name: 'View profile for Grace Nabwire',
+    });
+    expect(profileLink).toHaveAttribute('href', '/profile');
+
+    fireEvent.click(profileLink);
+
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/profile');
   });
 
   it('adds a page note after the signed-in role', async () => {

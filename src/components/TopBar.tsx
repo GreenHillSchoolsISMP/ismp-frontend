@@ -1,5 +1,6 @@
 ﻿import React from 'react';
 import { BellRing, Menu } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useIdentity } from '../hooks/useIdentity';
 import { withRole } from '../utils/identity';
 import { useSideNav } from './SideNav';
@@ -62,7 +63,11 @@ export const TopBar: React.FC<TopBarProps> = ({
           <BellRing size={20} aria-hidden="true" />
           <span className="gh-bell-dot" />
         </button>
-        <div className="gh-user">
+        <Link
+          to="/profile"
+          className="gh-user"
+          aria-label={`View profile for ${identity.name}`}
+        >
           <div className="gh-avatar" aria-hidden="true">
             {identity.initials}
           </div>
@@ -70,7 +75,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <strong>{identity.name}</strong>
             <small>{identity.role}</small>
           </div>
-        </div>
+        </Link>
       </div>
     </header>
   );
