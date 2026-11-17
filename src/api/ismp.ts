@@ -420,6 +420,44 @@ export async function deleteGeneralFaq(id: number): Promise<void> {
   await apiClient.delete(`/faq-admin/${encodeURIComponent(String(id))}/`);
 }
 
+export interface DepartmentFaqDto {
+  id: number;
+  department: number;
+  department_name: string;
+  question: string;
+  answer: string;
+  position: number;
+  is_active: boolean;
+}
+
+export interface DepartmentFaqPayload {
+  department: number;
+  question: string;
+  answer: string;
+}
+
+/** `GET /api/v1/faq-admin/?department=<id>` — a department's FAQs. */
+export async function fetchDepartmentFaqsForAdmin(
+  departmentId: number
+): Promise<DepartmentFaqDto[]> {
+  const { data } = await apiClient.get<
+    DepartmentFaqDto[] | { results: DepartmentFaqDto[] }
+  >("/faq-admin/", { params: { department: departmentId } });
+  const rows = Array.isArray(data) ? data : data.results ?? [];
+  // Deleting only deactivates a FAQ, so hide the inactive ones.
+  return rows.filter((faq) => faq.is_active);
+}
+
+/** `POST /api/v1/faq-admin/` — add a FAQ to a department. */
+export async function createDepartmentFaq(
+  payload: DepartmentFaqPayload
+): Promise<DepartmentFaqDto> {
+  const { data } = await apiClient.post<DepartmentFaqDto>(
+    "/faq-admin/",
+    payload
+  );
+  return data;
+}
 /** Departments highlighted by the "Popular Category" row. */
 export async function fetchPopularDepartments(): Promise<
   PopularDepartmentDto[]

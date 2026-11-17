@@ -2,17 +2,33 @@ export type Permission =
   | 'ticket:transfer'
   | 'ticket:self-assign'
   | 'ticket:update-status'
-  | 'ticket:work-notes';
+  | 'ticket:work-notes'
+  | 'ticket:assign'
+  | 'ticket:reassign'
+  | 'ticket:change-priority'
+  | 'ticket:escalate';
 
 /**
  * What a Level 2 (Campus Action Officer) may do in the campus department queue.
- * Mirrors the backend: `ASSIGN_ROLES`, `STATUS_UPDATE_ROLES` and
- * `NOTE_WRITE_ROLES` in `ismp/ticket_assignment.py`, `ismp/ticket_status.py`
- * and `ismp/work_notes.py` all hold the officer role only.
+ * Mirrors the backend: `ASSIGN_ROLES` and `STATUS_UPDATE_ROLES` hold the
+ * officer role only; `NOTE_WRITE_ROLES` also holds supervisors and heads.
  */
 const CAMPUS_ACTION_OFFICER: Permission[] = [
   'ticket:self-assign',
   'ticket:update-status',
+  'ticket:work-notes',
+];
+
+/**
+ * Supervisors and department heads share one dashboard. Mirrors
+ * `REASSIGN_ROLES`, `TRANSFER_ROLES`, `NOTE_WRITE_ROLES` and
+ * `CanChangeTicketPriority` on the backend.
+ */
+const SUPERVISION: Permission[] = [
+  'ticket:assign',
+  'ticket:reassign',
+  'ticket:change-priority',
+  'ticket:transfer',
   'ticket:work-notes',
 ];
 
@@ -30,11 +46,12 @@ const ROLE_PERMISSIONS: Record<string, Permission[]> = {
   Student: [],
   Parent: [],
   'Campus Action Officer': CAMPUS_ACTION_OFFICER,
-  // `TRANSFER_ROLES` in ismp/ticket_transfer.py
-  'Department Supervisor': ['ticket:transfer'],
-  'Department Head': [],
-  // An Administrator may transfer, but not accept or update an officer's ticket.
-  Administrator: ['ticket:transfer'],
+  // Only the supervisor escalates, and only to the head.
+  'Department Supervisor': [...SUPERVISION, 'ticket:escalate'],
+  'Department Head': SUPERVISION,
+  // An administrator may transfer and assign a ticket nobody holds yet, but
+  // not reassign one that already has an assignee.
+  Administrator: ['ticket:transfer', 'ticket:assign'],
 };
 
 /**

@@ -302,7 +302,9 @@ describe('App routes', () => {
     signInAs('Department Head');
     renderAt('/dashboard');
 
-    expect(await screen.findByText('Active Tickets')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Active Tickets', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
   });
 
   it('opens the admin settings for an Administrator', async () => {

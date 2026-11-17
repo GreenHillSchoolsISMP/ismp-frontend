@@ -18,6 +18,13 @@ import { useToasts } from '../../hooks/useToasts';
 import { useCan } from '../../context/UserContext';
 import { addTicketMovement, useTicketMovements } from '../../utils/ticketMovements';
 import { useQueueSummary } from './useQueueSummary';
+import { toApiError } from '../../api/client';
+import {
+  changeTicketPriority,
+  escalateTicket,
+  PRIORITY_TO_API,
+  reassignTicket,
+} from '../../api/supervisorActions';
 import {
   addTicketCommunication,
   useTicketCommunications,
@@ -42,6 +49,11 @@ const RECENT_REQUESTS_QUERY: OfficerQueueQuery = {
 export const SupervisorDashboard: React.FC = () => {
   const can = useCan();
   const canTransfer = can('ticket:transfer');
+  const canAssign = can('ticket:assign');
+  const canReassign = can('ticket:reassign');
+  const canChangePriority = can('ticket:change-priority');
+  const canEscalate = can('ticket:escalate');
+  const canAddNotes = can('ticket:work-notes');
   const navigate = useNavigate();
   const location = useLocation();
   const { incidentId, ticketId } = useParams<{ incidentId: string; ticketId: string }>();
@@ -76,8 +88,13 @@ export const SupervisorDashboard: React.FC = () => {
   const viewing = incidents.find((i) => i.id === incidentId) ?? null;
   const viewingTicket = currentTickets.find((ticket) => ticket.id === ticketId) ?? null;
   const unassignedIncidents = incidents.filter((incident) => !incident.assigneeId);
-  // Only the people the server reports can be assigned a ticket.
-  const tableTechnicians = activeLoad.technicians;
+  
+    // Names the server just gave us (after an assign/reassign) come first, so the
+  // table can show someone who held none of the loaded tickets before.
+  const assignedNames = incidents
+    .filter((incident) => incident.assigneeId && incident.assigneeName)
+    .map((incident) => ({ id: incident.assigneeId!, name: incident.assigneeName! }));
+  const tableTechnicians = [...assignedNames, ...activeLoad.technicians];
 
   const openIncident = (id: string) => {
     setIncidentActionComment('');
@@ -136,17 +153,71 @@ export const SupervisorDashboard: React.FC = () => {
     });
   };
 
-  // 1. Reassign tickets across campus technicians
-  const handleReassign = (id: string, technicianId: string) => {
-    const tech = tableTechnicians.find((t) => t.id === technicianId);
-    const incident = incidents.find((i) => i.id === id);
-    if (incident) trackReassignment(incident, technicianId, incidentActionComment);
-    setIncidents((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, assigneeId: technicianId } : i))
-    );
-    pushToast(`${id} reassigned to ${tech?.name}`, 'success');
+ 
+  // 3. Approve minor expenditures/requisitions
+  const handleApproveExpenditure = (id: string) => {
+    pushToast(`Expenditure approved for ${id}`, 'success');
   };
 
+    // Reassign / assign, priority and escalate now go to the server. Each says
+  // whether it worked so the page only clears the reason after a success.
+  const handleReassign = async (
+    id: string,
+    technicianId: string,
+    reason: string
+  ): Promise<boolean> => {
+    try {
+      const result = await reassignTicket(id, Number(technicianId), reason);
+      setIncidents((prev) =>
+        prev.map((i) =>
+          i.id === id
+            ? {
+                ...i,
+                assigneeId:
+                  result.assigned_to_id === null ? undefined : String(result.assigned_to_id),
+                assigneeName: result.assigned_to_name || undefined,
+              }
+            : i
+        )
+      );
+      pushToast(`${id} assigned to ${result.assigned_to_name}`, 'success');
+      return true;
+    } catch (error) {
+      pushToast(toApiError(error).message, 'error');
+      return false;
+    }
+  };
+
+  const handleChangePriority = async (
+    id: string,
+    priority: Priority,
+    reason: string
+  ): Promise<boolean> => {
+    try {
+      await changeTicketPriority(id, PRIORITY_TO_API[priority], reason);
+      setIncidents((prev) => prev.map((i) => (i.id === id ? { ...i, priority } : i)));
+      pushToast(`${id} priority set to ${priority}`, 'success');
+      return true;
+    } catch (error) {
+      pushToast(toApiError(error).message, 'error');
+      return false;
+    }
+  };
+
+  const handleEscalate = async (id: string, reason: string): Promise<boolean> => {
+    try {
+      await escalateTicket(id, reason);
+      setIncidents((prev) => prev.map((i) => (i.id === id ? { ...i, escalated: true } : i)));
+      pushToast(`${id} escalated`, 'warning');
+      return true;
+    } catch (error) {
+      pushToast(toApiError(error).message, 'error');
+      return false;
+    }
+  };
+
+    // TEMPORARY: the Assign dialog still uses the sample technicians and a
+  // browser-only record. Stage 2 moves it to the server.
   const handleAssignUnassigned = (id: string) => {
     const technicianId = selectedTechnicians[id];
     const technician = tableTechnicians.find((item) => item.id === technicianId);
@@ -167,29 +238,6 @@ export const SupervisorDashboard: React.FC = () => {
       return next;
     });
     pushToast(`${id} assigned to ${technician.name}`, 'success');
-  };
-
-  // 2. Change priority levels
-  const handleChangePriority = (id: string, priority: Priority) => {
-    setIncidents((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, priority } : i))
-    );
-    pushToast(`${id} priority set to ${priority}`, 'info');
-  };
-
-  // 3. Approve minor expenditures/requisitions
-  const handleApproveExpenditure = (id: string) => {
-    pushToast(`Expenditure approved for ${id}`, 'success');
-  };
-
-  // 4. Manage SLA breach escalations
-  const handleEscalate = (id: string) => {
-    setIncidents((prev) =>
-      prev.map((i) =>
-        i.id === id ? { ...i, sla: 'Breached' as const, escalated: true } : i
-      )
-    );
-    pushToast(`${id} escalated to Tier 3`, 'warning');
   };
 
   const handleReview = (id: string) => {
@@ -300,7 +348,6 @@ export const SupervisorDashboard: React.FC = () => {
     return (
       <IncidentDetailsPage
         incident={viewing}
-        technicians={tableTechnicians}
         comments={ticketCommunications.filter((entry) => entry.ticketId === incidentId)}
         comment={incidentActionComment}
         setComment={setIncidentActionComment}
@@ -315,6 +362,11 @@ export const SupervisorDashboard: React.FC = () => {
         onTransfer={handleTransfer}
         movements={ticketMovements.filter((entry) => entry.ticketId === incidentId)}
         canTransfer={canTransfer}
+        canAssign={canAssign}
+        canReassign={canReassign}
+        canChangePriority={canChangePriority}
+        canEscalate={canEscalate}
+        canAddNotes={canAddNotes}
       />
     );
   }
