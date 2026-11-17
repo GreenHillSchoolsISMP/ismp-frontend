@@ -177,12 +177,7 @@ export const SupervisorDashboard: React.FC = () => {
     pushToast(`${id} priority set to ${priority}`, 'info');
   };
 
-  // 3. Approve minor expenditures/requisitions
-  const handleApproveExpenditure = (id: string) => {
-    pushToast(`Expenditure approved for ${id}`, 'success');
-  };
-
-  // 4. Manage SLA breach escalations
+  // Manage SLA breach escalations
   const handleEscalate = (id: string) => {
     setIncidents((prev) =>
       prev.map((i) =>
@@ -309,7 +304,6 @@ export const SupervisorDashboard: React.FC = () => {
         onRecordAction={recordSupervisorAction}
         onEscalate={handleEscalate}
         onReview={handleReview}
-        onApproveExpenditure={handleApproveExpenditure}
         onReassign={handleReassign}
         onChangePriority={handleChangePriority}
         onTransfer={handleTransfer}

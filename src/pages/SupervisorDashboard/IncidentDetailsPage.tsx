@@ -20,7 +20,6 @@ interface IncidentDetailsPageProps {
   onRecordAction: (ticketId: string, action: string, comment: string) => boolean;
   onEscalate: (id: string) => void;
   onReview: (id: string) => void;
-  onApproveExpenditure: (id: string) => void;
   onReassign: (id: string, technicianId: string) => void;
   onChangePriority: (id: string, priority: Priority) => void;
   onTransfer: (id: string, request: TransferRequest) => void;
@@ -40,7 +39,6 @@ export const IncidentDetailsPage = ({
   onRecordAction,
   onEscalate,
   onReview,
-  onApproveExpenditure,
   onReassign,
   onChangePriority,
   onTransfer,
@@ -171,16 +169,6 @@ export const IncidentDetailsPage = ({
                 Review
               </button>
             )}
-            <button
-              type="button"
-              className="gh-btn-outline"
-              data-testid={`detail-approve-expenditure-${incident.id}`}
-              onClick={() =>
-                submitAction('Expenditure approved', () => onApproveExpenditure(incident.id))
-              }
-            >
-              Approve Expenditure
-            </button>
             {canTransfer && (
               <button
                 type="button"

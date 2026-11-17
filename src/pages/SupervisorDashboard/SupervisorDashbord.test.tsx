@@ -153,16 +153,17 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
       .toHaveValue('High');
   });
 
-  it('allows the supervisor to approve minor expenditures', async () => {
+  it('does not offer expenditure approval on incident details', async () => {
     await renderDashboard();
     const firstId = INITIAL_INCIDENTS[0].id;
 
     fireEvent.click(screen.getByTestId(`actions-${firstId}`));
-    fireEvent.change(screen.getByTestId(`incident-action-comment-${firstId}`), {
-      target: { value: 'The requested replacement is approved.' },
-    });
-    fireEvent.click(screen.getByTestId(`detail-approve-expenditure-${firstId}`));
-    expect(screen.getByText(/Expenditure approved for/i)).toBeInTheDocument();
+
+    expect(
+      within(screen.getByTestId('incident-page')).queryByRole('button', {
+        name: 'Approve Expenditure',
+      })
+    ).not.toBeInTheDocument();
   });
 
   it('allows the supervisor to escalate an SLA breach', async () => {
