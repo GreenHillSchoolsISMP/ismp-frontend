@@ -42,17 +42,68 @@ const SERVER_DEPARTMENTS = ['ICT', 'Security', 'Administration'].map((name, inde
   short_name: name,
 }));
 
+const UNASSIGNED_ID = 'INC-FREE-1';
+const unassignedQueue = queueAnswer([
+  queueItem({
+    ticket_number: UNASSIGNED_ID,
+    title: 'Projector not working',
+    assigned_to_id: null as never,
+    assigned_to_name: '',
+  }),
+  // The server should not send this one, and the dialog hides it if it does.
+  queueItem({
+    ticket_number: 'INC-HELD-3',
+    assigned_to_id: 3 as never,
+    assigned_to_name: 'Sharon M.',
+  }),
+]);
+
+const SERVER_CATEGORIES = [
+  { id: 21, name: 'Access Control', description: '', department: 2, department_name: 'Security' },
+];
+const SERVER_SUBCATEGORIES = [
+  { id: 31, name: 'Door access', priority: 'P3', sla: '1 day', description: '', category: 21 },
+];
+
+interface GetOptions {
+  /** `empty` answers no unassigned incidents. */
+  unassigned?: 'items' | 'empty';
+  /** How many unassigned-queue calls fail before one succeeds. */
+  unassignedFailures?: number;
+  exportFails?: boolean;
+}
+
 /** Only the calls the dashboard and the incident page make are answered. */
-const mockGets = (notes: unknown[] = []) =>
-  vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => {
-    if (url === '/technician/queue/') return { data: queueWithTechnicians };
+const mockGets = (notes: unknown[] = [], options: GetOptions = {}) => {
+  let failuresLeft = options.unassignedFailures ?? 0;
+  return vi.spyOn(apiClient, 'get').mockImplementation((async (
+    url: string,
+    config?: { params?: Record<string, unknown> }
+  ) => {
+    if (url === '/technician/queue/') {
+      if (config?.params?.assigned === 'unassigned') {
+        if (failuresLeft > 0) {
+          failuresLeft -= 1;
+          throw new Error('queue down');
+        }
+        return { data: options.unassigned === 'empty' ? queueAnswer([]) : unassignedQueue };
+      }
+      return { data: queueWithTechnicians };
+    }
+    if (url === '/technician/tickets/export/') {
+      if (options.exportFails) throw new Error('export down');
+      return { data: new Blob(['ticket_number\n']) };
+    }
     if (url === '/departments/') return { data: SERVER_DEPARTMENTS };
+    if (/subcategories/.test(url)) return { data: SERVER_SUBCATEGORIES };
+    if (/categories/.test(url)) return { data: SERVER_CATEGORIES };
     if (url.endsWith('/eligible-technicians/')) {
       return { data: { ticket_number: '', technicians: OFFICERS } };
     }
     if (url.endsWith('/notes/')) return { data: notes };
     throw new Error('not mocked in this test');
   }) as never);
+};
 
 const reassignAnswer = (ticketNumber: string) => ({
   data: {
@@ -85,7 +136,10 @@ const renderDashboardNow = (path = '/dashboard', role = 'Department Supervisor')
       initialEntries={[
         {
           pathname: path,
-          state: { incidents: INITIAL_INCIDENTS, tickets: RECENT_TICKETS },
+          state: {
+            incidents: INITIAL_INCIDENTS.map((incident) => ({ ...incident, campusId: 1 })),
+            tickets: RECENT_TICKETS,
+          },
         },
       ]}
     >
@@ -129,23 +183,116 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens the unassigned incidents and assigns one to a selected technician', async () => {
-    await renderDashboard();
+  describe('assigning from the Assign dialog', () => {
+    const openDialog = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Assign Technician' }));
+      return screen.getByRole('dialog', { name: 'Assign an unassigned incident' });
+    };
 
-    fireEvent.click(screen.getByRole('button', { name: 'Assign Technician' }));
+    it('lists the unassigned incidents and assigns one through the server', async () => {
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue(reassignAnswer(UNASSIGNED_ID) as never);
+      await renderDashboard();
+      const dialog = openDialog();
 
-    const dialog = screen.getByRole('dialog', { name: 'Assign an unassigned incident' });
-    const incident = INITIAL_INCIDENTS.find((item) => !item.assigneeId)!;
-    expect(within(dialog).getByTestId(`unassigned-incident-${incident.id}`)).toBeInTheDocument();
+      const row = await within(dialog).findByTestId(`unassigned-incident-${UNASSIGNED_ID}`);
+      expect(within(dialog).queryByTestId('unassigned-incident-INC-HELD-3')).not.toBeInTheDocument();
+      await within(row).findByRole('option', { name: /Sharon M\. \(2 active\)/ });
 
-    fireEvent.change(within(dialog).getByLabelText(`Technician for ${incident.id}`), {
-      target: { value: 't3' },
+      fireEvent.change(within(row).getByLabelText(`Technician for ${UNASSIGNED_ID}`), {
+        target: { value: '3' },
+      });
+      fireEvent.click(within(dialog).getByTestId(`assign-incident-${UNASSIGNED_ID}`));
+
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(ticketUrl(UNASSIGNED_ID, 'reassign'), {
+          technician_id: 3,
+          reason: 'Assigned from the unassigned queue',
+        })
+      );
+      await waitFor(() =>
+        expect(within(dialog).queryByTestId(`unassigned-incident-${UNASSIGNED_ID}`)).not.toBeInTheDocument()
+      );
+      expect(screen.getByText(`${UNASSIGNED_ID} assigned to Sharon M.`, { exact: false })).toBeInTheDocument();
     });
-    fireEvent.click(within(dialog).getByTestId(`assign-incident-${incident.id}`));
 
-    expect(within(screen.getByTestId(`incident-row-${incident.id}`)).getByText('Sharon M.')).toBeInTheDocument();
-    expect(within(dialog).queryByTestId(`unassigned-incident-${incident.id}`)).not.toBeInTheDocument();
-    expect(screen.getByText(`${incident.id} assigned to Sharon M.`, { exact: false })).toBeInTheDocument();
+    it('keeps the row and says so when the server refuses', async () => {
+      vi.spyOn(apiClient, 'post').mockRejectedValue(new Error('refused'));
+      await renderDashboard();
+      const dialog = openDialog();
+
+      const row = await within(dialog).findByTestId(`unassigned-incident-${UNASSIGNED_ID}`);
+      await within(row).findByRole('option', { name: /Sharon M\./ });
+      fireEvent.change(within(row).getByLabelText(`Technician for ${UNASSIGNED_ID}`), {
+        target: { value: '3' },
+      });
+      fireEvent.click(within(dialog).getByTestId(`assign-incident-${UNASSIGNED_ID}`));
+
+      await waitFor(() =>
+        expect(document.querySelector('.gh-toast-container')).not.toBeEmptyDOMElement()
+      );
+      expect(within(dialog).getByTestId(`unassigned-incident-${UNASSIGNED_ID}`)).toBeInTheDocument();
+    });
+
+    it('shows a loading state, then the empty state', async () => {
+      mockGets([], { unassigned: 'empty' });
+      await renderDashboard();
+      const dialog = openDialog();
+
+      expect(within(dialog).getByRole('status')).toHaveTextContent(/Loading unassigned incidents/i);
+      expect(await within(dialog).findByText('There are no unassigned incidents right now.')).toBeInTheDocument();
+    });
+
+    it('shows an error with Retry, and Retry loads the list', async () => {
+      mockGets([], { unassignedFailures: 1 });
+      await renderDashboard();
+      const dialog = openDialog();
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(/Could not load unassigned incidents/i);
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Retry' }));
+      expect(await within(dialog).findByTestId(`unassigned-incident-${UNASSIGNED_ID}`)).toBeInTheDocument();
+    });
+  });
+
+  describe('exporting the report', () => {
+    const stubDownload = () => {
+      const createUrl = vi.fn(() => 'blob:report');
+      const revokeUrl = vi.fn();
+      Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: revokeUrl });
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      return { createUrl, revokeUrl, click };
+    };
+
+    it.each([
+      ['csv', 'export-csv', 'CSV'],
+      ['xlsx', 'export-xlsx', 'XLSX'],
+    ])('downloads %s from the server and says so', async (format, testId, label) => {
+      const { createUrl, click } = stubDownload();
+      const get = mockGets();
+      await renderDashboard();
+
+      fireEvent.click(screen.getByRole('button', { name: /Export Report/ }));
+      fireEvent.click(screen.getByTestId(testId));
+
+      await waitFor(() => expect(click).toHaveBeenCalled());
+      expect(createUrl).toHaveBeenCalledWith(expect.any(Blob));
+      expect(get).toHaveBeenCalledWith(
+        '/technician/tickets/export/',
+        expect.objectContaining({ params: { export_format: format }, responseType: 'blob' })
+      );
+      expect(await screen.findByText(`Report exported as ${label}`)).toBeInTheDocument();
+    });
+
+    it('says so when the export fails and downloads nothing', async () => {
+      const { click } = stubDownload();
+      mockGets([], { exportFails: true });
+      await renderDashboard();
+
+      fireEvent.click(screen.getByRole('button', { name: /Export Report/ }));
+      fireEvent.click(screen.getByTestId('export-csv'));
+
+      expect(await screen.findByText(/Export failed/)).toBeInTheDocument();
+      expect(click).not.toHaveBeenCalled();
+    });
   });
 
   describe('reassigning through the server', () => {
@@ -507,6 +654,18 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     expect(screen.getByRole('heading', { name: 'Active Incidents' })).toBeInTheDocument();
   });
 
+  /** Pick Security, then the category and subcategory the server offers for it. */
+  const fillTransferForm = async (dialog: HTMLElement) => {
+    fireEvent.change(within(dialog).getByTestId('transfer-department'), { target: { value: 'Security' } });
+    await within(dialog).findByRole('option', { name: 'Access Control' });
+    fireEvent.change(within(dialog).getByTestId('transfer-category'), { target: { value: '21' } });
+    await within(dialog).findByRole('option', { name: 'Door access' });
+    fireEvent.change(within(dialog).getByTestId('transfer-subcategory'), { target: { value: '31' } });
+    fireEvent.change(within(dialog).getByTestId('transfer-reason'), {
+      target: { value: 'This is a physical access issue.' },
+    });
+  };
+
   describe('transferring a ticket', () => {
     const openTransfer = async () => {
       await renderDashboard();
@@ -520,30 +679,72 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     };
 
     it('blocks a transfer to the same place or without a reason', async () => {
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: {} } as never);
       const { dialog } = await openTransfer();
 
       fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
       expect(within(dialog).getByText('Pick a different department.')).toBeInTheDocument();
       expect(within(dialog).getByText(/at least 10 characters/i)).toBeInTheDocument();
       expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(post).not.toHaveBeenCalled();
     });
 
-    it('moves the incident, clears the assignee and logs the reason', async () => {
-      const { incident, dialog } = await openTransfer();
+    it('asks for a category and subcategory once the department changes', async () => {
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: {} } as never);
+      const { dialog } = await openTransfer();
 
+      expect(within(dialog).queryByTestId('transfer-category')).not.toBeInTheDocument();
       fireEvent.change(within(dialog).getByTestId('transfer-department'), { target: { value: 'Security' } });
+      expect(within(dialog).getByTestId('transfer-category')).toBeInTheDocument();
       fireEvent.change(within(dialog).getByTestId('transfer-reason'), {
         target: { value: 'This is a physical access issue.' },
       });
       fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(within(dialog).getByText('Pick a category.')).toBeInTheDocument();
+      expect(within(dialog).getByText('Pick a subcategory.')).toBeInTheDocument();
+      expect(post).not.toHaveBeenCalled();
+    });
+
+    it('sends the server ids, then moves the incident, clears the assignee and logs the reason', async () => {
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: {} } as never);
+      const { incident, dialog } = await openTransfer();
+
+      await fillTransferForm(dialog);
+      fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
+
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(ticketUrl(incident.id, 'transfer'), {
+          department_id: 2,
+          campus_id: 1,
+          reason: 'This is a physical access issue.',
+          category_id: 21,
+          subcategory_id: 31,
+        })
+      );
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(screen.getByTestId('incident-page')).toHaveTextContent('Security');
       expect(screen.getByTestId('incident-page')).toHaveTextContent(NO_CAMPUS);
       expect(screen.getByTestId('incident-page')).toHaveTextContent('This is a physical access issue.');
       expect(document.querySelector('.gh-toast-container')).toHaveTextContent(
         `${incident.id} transferred to Security, ${NO_CAMPUS}`
       );
+    });
+
+    it('keeps the dialog open and the incident where it was when the server refuses', async () => {
+      const post = vi.spyOn(apiClient, 'post').mockRejectedValue(new Error('refused'));
+      const { dialog } = await openTransfer();
+
+      await fillTransferForm(dialog);
+      fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
+
+      await waitFor(() => expect(post).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(document.querySelector('.gh-toast-container')).not.toBeEmptyDOMElement()
+      );
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.getByTestId('incident-page')).toHaveTextContent(INITIAL_INCIDENTS[0].department);
+      expect(document.querySelector('.gh-toast-container')).not.toHaveTextContent('transferred to');
     });
 
     it('closes without changes on Escape', async () => {
@@ -557,16 +758,15 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     beforeEach(clearTicketMovements);
 
     const transferFirstIncident = async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ data: {} } as never);
       const incident = INITIAL_INCIDENTS[0];
       fireEvent.click(screen.getByTestId(`actions-${incident.id}`));
       fireEvent.click(screen.getByTestId(`detail-transfer-${incident.id}`));
       const dialog = screen.getByRole('dialog');
       await within(dialog).findByRole('option', { name: 'Security' });
-      fireEvent.change(within(dialog).getByTestId('transfer-department'), { target: { value: 'Security' } });
-      fireEvent.change(within(dialog).getByTestId('transfer-reason'), {
-        target: { value: 'This is a physical access issue.' },
-      });
+      await fillTransferForm(dialog);
       fireEvent.click(within(dialog).getByTestId('transfer-confirm'));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       return incident;
     };
 
