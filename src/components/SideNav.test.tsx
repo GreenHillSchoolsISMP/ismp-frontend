@@ -194,37 +194,14 @@ describe('Side navigation', () => {
     expect(screen.getByText('home page')).toBeInTheDocument();
   });
 
-  test('shows the signed-in user in its bottom corner', async () => {
-    renderNav('/admin', 'Administrator');
-
-    await waitFor(() =>
-      expect(screen.getByTestId('side-nav-user-name')).toHaveTextContent(
-        'Grace Nabwire'
-      )
-    );
-
-    expect(screen.getByTestId('side-nav-user-role')).toHaveTextContent(
-      'Administrator'
-    );
-    expect(screen.getByTestId('side-nav-user-scope')).toHaveTextContent(
-      'Greenhill Kibuli · Administration'
-    );
-  });
-
-  test('carries the one account menu, in the user block', () => {
+  test('omits the signed-in user panel and help card from the sidebar', () => {
     renderNav();
 
     const rail = drawer();
-    const trigger = within(rail).getByRole('button', {
-      name: 'Account options',
-    });
-
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
-    // No other three-dots menu is left anywhere in the page chrome.
-    expect(
-      screen.queryByRole('button', { name: 'More options' })
-    ).not.toBeInTheDocument();
+    expect(within(rail).queryByTestId('side-nav-user-name')).toBeNull();
+    expect(within(rail).queryByRole('button', { name: 'Account options' })).toBeNull();
+    expect(within(rail).queryByText('Need a hand?')).toBeNull();
+    expect(within(rail).queryByText('Browse help & FAQs')).toBeNull();
   });
 
   describe('menu by role', () => {
@@ -413,7 +390,6 @@ describe('phone drawer', () => {
     for (const selector of [
       '.side-nav__head',
       '.side-nav__nav',
-      '.side-nav__bottom',
     ]) {
       expect(rule(selector)).toContain('flex: 0 0 auto');
     }
