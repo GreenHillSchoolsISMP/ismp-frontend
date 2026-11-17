@@ -32,7 +32,8 @@ interface IncidentDetailsPageProps {
   onChangePriority: (id: string, priority: Priority, reason: string) => Promise<boolean>;
   onReview: (id: string) => void;
   onApproveExpenditure: (id: string) => void;
-  onTransfer: (id: string, request: TransferRequest) => void;
+  /** Calls the server; `false` keeps the dialog open. */
+  onTransfer: (id: string, request: TransferRequest) => void | boolean | Promise<boolean>;
   /** Only supervisors, heads and administrators may transfer tickets. */
   canTransfer?: boolean;
   /** Assign a ticket nobody holds. */
@@ -449,10 +450,13 @@ export const IncidentDetailsPage = ({
           ticketId={incident.id}
           currentDepartment={incident.department}
           currentCampus={incident.campus ?? NO_CAMPUS}
+          campusId={incident.campusId}
+          kind="incident"
           onCancel={() => setTransferOpen(false)}
-          onSubmit={(request) => {
-            onTransfer(incident.id, request);
-            setTransferOpen(false);
+          onSubmit={async (request) => {
+            const ok = await onTransfer(incident.id, request);
+            if (ok !== false) setTransferOpen(false);
+            return ok;
           }}
         />
       )}

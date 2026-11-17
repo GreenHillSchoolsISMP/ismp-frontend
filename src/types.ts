@@ -14,6 +14,7 @@ export interface Incident {
   resolutionTarget?: string;
   assigneeId?: string;
   assigneeName?: string;
+  campusId?: number;
   escalated?: boolean;
 }
 
@@ -44,6 +45,10 @@ export interface TransferRequest {
   department: string;
   campus: string;
   reason: string;
+  departmentId?: number;
+  campusId?: number;
+  categoryId?: number;
+  subcategoryId?: number;
 }
 
 export interface Toast {

@@ -18,12 +18,15 @@ import { useToasts } from '../../hooks/useToasts';
 import { useCan } from '../../context/UserContext';
 import { addTicketMovement, useTicketMovements } from '../../utils/ticketMovements';
 import { useQueueSummary } from './useQueueSummary';
+import { AssignIncidentDialog } from './AssignIncidentDialog';
+import { ExportReportButton } from '../../components/ExportReportButton';
 import { toApiError } from '../../api/client';
 import {
   changeTicketPriority,
   escalateTicket,
   PRIORITY_TO_API,
   reassignTicket,
+  transferTicket as transferTicketOnServer,
 } from '../../api/supervisorActions';
 import {
   addTicketCommunication,
@@ -84,10 +87,8 @@ export const SupervisorDashboard: React.FC = () => {
   const [incidentActionComment, setIncidentActionComment] = useState('');
   const [ticketActionComment, setTicketActionComment] = useState('');
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
-  const [selectedTechnicians, setSelectedTechnicians] = useState<Record<string, string>>({});
   const viewing = incidents.find((i) => i.id === incidentId) ?? null;
   const viewingTicket = currentTickets.find((ticket) => ticket.id === ticketId) ?? null;
-  const unassignedIncidents = incidents.filter((incident) => !incident.assigneeId);
   
     // Names the server just gave us (after an assign/reassign) come first, so the
   // table can show someone who held none of the loaded tickets before.
@@ -216,28 +217,17 @@ export const SupervisorDashboard: React.FC = () => {
     }
   };
 
-    // TEMPORARY: the Assign dialog still uses the sample technicians and a
-  // browser-only record. Stage 2 moves it to the server.
-  const handleAssignUnassigned = (id: string) => {
-    const technicianId = selectedTechnicians[id];
-    const technician = tableTechnicians.find((item) => item.id === technicianId);
-    const incident = incidents.find((item) => item.id === id);
-
-    if (!incident || incident.assigneeId || !technician) {
-      pushToast('Choose a technician for an unassigned incident.', 'error');
-      return;
-    }
-
-    trackReassignment(incident, technician.id, 'Assigned from the unassigned queue');
+  // The Assign dialog saves through the server itself; this keeps the page in step.
+  const handleAssigned = (id: string, technicianId: number, technicianName: string) => {
     setIncidents((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, assigneeId: technician.id } : item))
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, assigneeId: String(technicianId), assigneeName: technicianName || undefined }
+          : item
+      )
     );
-    setSelectedTechnicians((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-    pushToast(`${id} assigned to ${technician.name}`, 'success');
+    pushToast(`${id} assigned to ${technicianName}`, 'success');
+    activeLoad.reload();
   };
 
   const handleReview = (id: string) => {
@@ -312,9 +302,26 @@ export const SupervisorDashboard: React.FC = () => {
     pushToast(`${id} transferred to ${destination}`, 'success');
   };
 
-  const handleTransfer = (id: string, request: TransferRequest) => {
+  // Incident transfers go to the server first; the page changes only if it accepts.
+  const handleTransfer = async (id: string, request: TransferRequest): Promise<boolean> => {
     const incident = incidents.find((i) => i.id === id);
-    if (!incident) return;
+    if (!incident) return false;
+    if (request.departmentId === undefined || request.campusId === undefined) {
+      pushToast('Could not work out where to send this ticket. Reload and try again.', 'error');
+      return false;
+    }
+    try {
+      await transferTicketOnServer(id, {
+        department_id: request.departmentId,
+        campus_id: request.campusId,
+        reason: request.reason,
+        category_id: request.categoryId,
+        subcategory_id: request.subcategoryId,
+      });
+    } catch (error) {
+      pushToast(toApiError(error).message, 'error');
+      return false;
+    }
     transferTicket(
       id,
       request,
@@ -323,11 +330,12 @@ export const SupervisorDashboard: React.FC = () => {
         setIncidents((prev) =>
           prev.map((i) =>
             i.id === id
-              ? { ...i, department: request.department, campus: request.campus, assigneeId: undefined }
+              ? { ...i, department: request.department, assigneeId: undefined, assigneeName: undefined }
               : i
           )
         )
     );
+    return true;
   };
 
   const handleTicketTransfer = (id: string, request: TransferRequest) => {
@@ -407,9 +415,7 @@ export const SupervisorDashboard: React.FC = () => {
               <button className="gh-btn-outline" onClick={() => navigate('/sla-configuration')}>
                 ⚙ Configure SLA Timers
               </button>
-              <button className="gh-btn-outline" onClick={() => pushToast('Campus report exported', 'success')}>
-                📄 Export Report
-              </button>
+              <ExportReportButton pushToast={pushToast} />
             </div>
           </div>
 
@@ -464,82 +470,11 @@ export const SupervisorDashboard: React.FC = () => {
           />
 
           {assignDialogOpen && (
-            <div
-              className="gh-modal-overlay"
-              data-testid="assign-dialog"
-              onClick={() => setAssignDialogOpen(false)}
-            >
-              <section
-                className="gh-modal gh-assign-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="assign-dialog-title"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="gh-modal-head">
-                  <div>
-                    <span className="gh-modal-eyebrow">Incident queue</span>
-                    <h3 id="assign-dialog-title">Assign an unassigned incident</h3>
-                  </div>
-                  <button
-                    type="button"
-                    className="gh-modal-close"
-                    aria-label="Close assign dialog"
-                    onClick={() => setAssignDialogOpen(false)}
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                {unassignedIncidents.length === 0 ? (
-                  <p className="gh-empty">There are no unassigned incidents right now.</p>
-                ) : (
-                  <ul className="gh-assign-list">
-                    {unassignedIncidents.map((incident) => (
-                      <li key={incident.id} data-testid={`unassigned-incident-${incident.id}`}>
-                        <div className="gh-assign-incident">
-                          <strong>{incident.id} · {incident.title}</strong>
-                          <span>{incident.department} · {incident.priority} priority</span>
-                        </div>
-                        <div className="gh-assign-controls">
-                          <label className="gh-sr-only" htmlFor={`assign-tech-${incident.id}`}>
-                            Technician for {incident.id}
-                          </label>
-                          <select
-                            id={`assign-tech-${incident.id}`}
-                            className="gh-select"
-                            value={selectedTechnicians[incident.id] ?? ''}
-                            onChange={(event) => {
-                              const technicianId = event.currentTarget.value;
-                              setSelectedTechnicians((prev) => ({
-                                ...prev,
-                                [incident.id]: technicianId,
-                              }));
-                            }}
-                          >
-                            <option value="">Select a technician</option>
-                            {tableTechnicians.map((technician) => (
-                              <option key={technician.id} value={technician.id}>
-                                {technician.name}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            className="gh-btn-primary"
-                            data-testid={`assign-incident-${incident.id}`}
-                            disabled={!selectedTechnicians[incident.id]}
-                            onClick={() => handleAssignUnassigned(incident.id)}
-                          >
-                            Assign
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            </div>
+            <AssignIncidentDialog
+              onClose={() => setAssignDialogOpen(false)}
+              onAssigned={handleAssigned}
+              pushToast={pushToast}
+            />
           )}
 
       <ToastStack toasts={toasts} />
