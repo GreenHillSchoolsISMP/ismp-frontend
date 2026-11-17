@@ -227,10 +227,19 @@ export function RequestsPage() {
             onClick={clearFilters}
             icon={<ClipboardList size={19} strokeWidth={1.9} />}
           />
+                    <StatCard
+            label="Open"
+            value={counts.awaiting}
+            hint="Submitted, not yet picked up"
+            tone="blue"
+            active={status === 'submitted'}
+            onClick={() => focusStatus('submitted')}
+            icon={<ClipboardList size={19} strokeWidth={1.9} />}
+          />
           <StatCard
             label="In progress"
-            value={counts.inProgress + counts.awaiting}
-            hint="Submitted, awaiting or being handled"
+            value={counts.inProgress}
+            hint="Being worked on"
             tone="purple"
             active={status === 'in-progress'}
             onClick={() => focusStatus('in-progress')}

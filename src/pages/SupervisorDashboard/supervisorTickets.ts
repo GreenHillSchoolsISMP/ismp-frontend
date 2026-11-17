@@ -57,6 +57,7 @@ export function toSupervisorIncident(item: OfficerQueueItemDto): Incident {
     opened: formatRelative(item.created_at),
     resolutionTarget: item.sla ? `Within ${item.sla}` : undefined,
     assigneeId: assigneeIdOf(item),
+    assigneeName: item.assigned_to_name || undefined,
     escalated: (item.current_escalation_tier ?? 0) > 0,
   };
 }
