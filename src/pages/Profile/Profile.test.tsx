@@ -266,7 +266,7 @@ describe('Profile — signed-in user', () => {
     // Neither identity is shown, so nothing is blended.
     expect(screen.queryByLabelText('Full name')).toBeNull();
     expect(screen.queryByText('amina.nakato@greenhill.edu')).toBeNull();
-    expect(screen.queryByText('okello.john@greenhill.edu')).toBeNull();
+    expect(screen.queryByText('grace.nabwire@greenhill.edu')).toBeNull();
     expect(screen.queryByDisplayValue('+256 72 000 0000')).toBeNull();
     expect(
       screen.queryByDisplayValue('Front office coordinator at GreenHill Schools.')

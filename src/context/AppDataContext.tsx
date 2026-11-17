@@ -66,64 +66,6 @@ export interface Ticket {
   attachments?: TicketAttachment[];
 }
 
-/**
- * Tickets are routed to the officer who owns the category, so every ticket
- * always has someone responsible for it.
- */
-const CATEGORY_ASSIGNEES: Record<string, TicketAssignee> = {
-  ict: { name: 'Daniel Mensah', role: 'IT Support Officer', team: 'ICT' },
-  security: { name: 'Samuel Adeyemi', role: 'Security Supervisor', team: 'Security' },
-  facilities: {
-    name: 'Grace Owusu',
-    role: 'Facilities Coordinator',
-    team: 'Facilities Management',
-  },
-  transport: { name: 'Ibrahim Bello', role: 'Transport Officer', team: 'Transport' },
-  'student-affairs': {
-    name: 'Naomi Boateng',
-    role: 'Student Affairs Officer',
-    team: 'Student Affairs',
-  },
-  hr: { name: 'Linda Ansah', role: 'HR Officer', team: 'Human Resources' },
-  administration: {
-    name: 'Peter Ayodele',
-    role: 'Administrative Officer',
-    team: 'Administration',
-  },
-  marketing: {
-    name: 'Esther Nwosu',
-    role: 'Communications Officer',
-    team: 'Marketing',
-  },
-  pastoral: { name: 'Rev. John Kariuki', role: 'Pastoral Lead', team: 'Pastoral Care' },
-};
-
-const UNROUTED_ASSIGNEE: TicketAssignee = {
-  name: 'Front Office',
-  role: 'Ticket triage',
-  team: 'Administration',
-};
-
-export function assigneeForCategory(
-  categoryId: string,
-  categoryName = ''
-): TicketAssignee {
-  const direct = CATEGORY_ASSIGNEES[categoryId.trim().toLowerCase()];
-  if (direct) return direct;
-
-  // Tickets that came from the backend carry a numeric department id as their
-  // category, so fall back to the department/category name.
-  const name = categoryName.trim().toLowerCase();
-  if (name) {
-    const match = Object.values(CATEGORY_ASSIGNEES).find(
-      (assignee) => assignee.team.toLowerCase() === name
-    );
-    if (match) return match;
-  }
-
-  return UNROUTED_ASSIGNEE;
-}
-
 export type NotificationKind = 'ticket' | 'reminder' | 'announcement';
 
 /** A ticket that was removed from the active list but can still be restored. */
@@ -419,7 +361,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
         ...input,
         status: 'Received',
         createdAt: new Date().toISOString(),
-        assignee: assigneeForCategory(input.categoryId),
+        // Nobody is assigned until the server says so: no officer is made up.
       };
       setTickets((prev) => [
         ticket,

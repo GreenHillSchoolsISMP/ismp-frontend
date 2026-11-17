@@ -1,4 +1,4 @@
-import { DEFAULT_CAMPUS } from '../data/mockData';
+import { NO_CAMPUS } from './campus';
 import type { Priority, RecentTicket, RecentTicketStatus, Technician } from '../types';
 import { toCsv } from './csv';
 import { UNASSIGNED } from './incidentFilters';
@@ -67,7 +67,7 @@ export function filterTickets(
       ticket.title,
       ticket.description,
       ticket.department,
-      ticket.campus || DEFAULT_CAMPUS,
+      ticket.campus || NO_CAMPUS,
       ticket.reportedBy,
       assigneeOf(ticket, technicians),
     ]

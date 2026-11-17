@@ -78,13 +78,13 @@ describe('DashboardLayout', () => {
     const header = screen.getByRole('banner');
 
     await waitFor(() =>
-      expect(within(header).getByText('Okello John')).toBeInTheDocument()
+      expect(within(header).getByText('Grace Nabwire')).toBeInTheDocument()
     );
 
     expect(
       within(header).getByText('Department Supervisor | Greenhill Kibuli · Administration')
     ).toBeInTheDocument();
-    expect(within(header).getByText('OJ')).toBeInTheDocument();
+    expect(within(header).getByText('GN')).toBeInTheDocument();
     expect(header).not.toHaveTextContent('Campus Lead');
     expect(header).not.toHaveTextContent('Tier 2 Dispatcher');
   });
@@ -105,7 +105,7 @@ describe('DashboardLayout', () => {
 
     await waitFor(() =>
       expect(screen.getByTestId('side-nav-user-name')).toHaveTextContent(
-        'Okello John'
+        'Grace Nabwire'
       )
     );
 

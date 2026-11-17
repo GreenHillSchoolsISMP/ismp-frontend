@@ -1,9 +1,11 @@
 import React from 'react';
-import { RecentTicket } from '../types';
+import { RecentTicket, Technician } from '../types';
 import { TicketFilterBar, useTicketList } from './TicketFilterBar';
 
 interface Props {
   tickets: RecentTicket[];
+  /** The real people tickets can be assigned to; the assignee filter offers them. */
+  technicians?: Technician[];
   onView: (id: string) => void;
 }
 
@@ -11,9 +13,9 @@ const badge = (p: string) => `gh-badge ${p.toLowerCase()}`;
 const statusCls = (s: string) => `gh-status ${s.toLowerCase().replace(' ', '')}`;
 
 export const RecentTicketsTable: React.FC<Props> = ({
-  tickets, onView,
+  tickets, technicians, onView,
 }) => {
-  const list = useTicketList(tickets);
+  const list = useTicketList(tickets, technicians);
 
   return (
   <div className="gh-card">

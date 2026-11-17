@@ -132,6 +132,12 @@
   font-weight: 600;
 }
 
+.admin-escalation-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .admin-escalation-ticket {
   display: grid;
   gap: 4px;
@@ -193,6 +199,10 @@
   padding: 18px 0 4px;
   color: #64748b;
   font-size: 13px;
+}
+
+.admin-escalations-back {
+  margin-bottom: 16px;
 }
 
 .admin-section-header h3,

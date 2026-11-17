@@ -199,7 +199,7 @@ describe('Side navigation', () => {
 
     await waitFor(() =>
       expect(screen.getByTestId('side-nav-user-name')).toHaveTextContent(
-        'Okello John'
+        'Grace Nabwire'
       )
     );
 
@@ -292,13 +292,6 @@ describe('Side navigation', () => {
           }
         }
 
-        // The Administration group only exists for a role the page guard lets in.
-        if (labels.includes('Audit Log')) {
-          expect(screen.getByText('Administration')).toBeInTheDocument();
-        } else {
-          expect(screen.queryByText('Administration')).toBeNull();
-        }
-
         // Every role keeps Home, its own requests and the shared entries.
         expect(
           screen.getByRole('link', { name: 'Home' })
@@ -309,6 +302,19 @@ describe('Side navigation', () => {
         );
       });
     }
+
+    test('places Audit Log next to Request a service for administrators', () => {
+      renderNav('/staff/home', 'Administrator');
+
+      const requestGroup = screen.getByText('Raise a request').parentElement;
+      expect(requestGroup).not.toBeNull();
+      const links = within(requestGroup!).getAllByRole('link');
+      expect(links.map((link) => link.textContent?.trim())).toEqual([
+        'Report an incident',
+        'Request a service',
+        'Audit Log',
+      ]);
+    });
   });
 });
 

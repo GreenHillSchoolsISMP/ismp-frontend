@@ -22,15 +22,26 @@ export interface AuditLogEntryDto {
   /** Ticket field the change touched, e.g. `status`, `assigned_to`. */
   field_name?: string | null;
   /** Field value before the change; empty when the field was newly set. */
-  old_value?: string | null;
+  old_value?: string | number | boolean | null;
   /** Field value the change wrote. */
-  new_value?: string | null;
+  new_value?: string | number | boolean | null;
   /** ISO-8601 timestamp of when the change happened. */
   created_at?: string;
   changed_field?: string | null;
   field?: string | null;
-  previous_value?: string | null;
-  value?: string | null;
+  previous_value?: string | number | boolean | null;
+  value?: string | number | boolean | null;
+  before?: string | number | boolean | null;
+  before_value?: string | number | boolean | null;
+  old?: string | number | boolean | null;
+  oldValue?: string | number | boolean | null;
+  previousValue?: string | number | boolean | null;
+  from?: string | number | boolean | null;
+  after?: string | number | boolean | null;
+  after_value?: string | number | boolean | null;
+  new?: string | number | boolean | null;
+  newValue?: string | number | boolean | null;
+  to?: string | number | boolean | null;
 }
 
 export interface AuditLogAction {
@@ -162,6 +173,27 @@ export async function fetchAuditLogs(
   } catch (error) {
     throw toApiError(error);
   }
+}
+
+/** Fetch every server page for the audit log's explicit "View all" mode. */
+export async function fetchAllAuditLogs(
+  signal?: AbortSignal
+): Promise<AuditLogPage> {
+  const pageSize = 100;
+  const firstPage = await fetchAuditLogs({ page: 1, pageSize, signal });
+  const entries = [...firstPage.entries];
+  let total = firstPage.total;
+  let page = 2;
+
+  while (entries.length < total) {
+    const nextPage = await fetchAuditLogs({ page, pageSize, signal });
+    if (nextPage.entries.length === 0) break;
+    entries.push(...nextPage.entries);
+    total = Math.max(total, nextPage.total);
+    page += 1;
+  }
+
+  return { entries, total: Math.max(total, entries.length) };
 }
 
 /** `GET /audit-log/<id>/` — the full, read-only record. */

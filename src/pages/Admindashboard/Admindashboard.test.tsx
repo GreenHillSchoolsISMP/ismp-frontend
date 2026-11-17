@@ -19,7 +19,7 @@ const incidentRows = {
       status: 'IN_PROGRESS',
       priority: 'P2',
       created_at: new Date().toISOString(),
-      reporter_name: 'Okello John',
+      reporter_name: 'Grace Nabwire',
     },
     {
       id: 2,
@@ -78,6 +78,17 @@ function mockAdminTicketEndpoints() {
           ? { count: 0, next: null, previous: null, results: [] }
         : url === '/reports/executive/'
           ? { totals: { sla: { met: 0, breached: 0, pending: 0, not_measured: 0, compliance_rate: null } } }
+        : url === '/departments/'
+          ? [
+              {
+                id: 1,
+                name: 'ICT',
+                description: '',
+                short_name: 'ICT',
+                tagline: '',
+                about: '',
+              },
+            ]
           : url === '/faqs/popular/'
             ? [
                 {
@@ -133,6 +144,8 @@ describe('Admindashboard', () => {
     expect(screen.queryByText('All Filters')).not.toBeInTheDocument();
     expect(screen.queryByText('Administrative Controls')).not.toBeInTheDocument();
   });
+
+
   it('loads real incident and service request data and searches independently', async () => {
     render(
       <MemoryRouter>
@@ -169,7 +182,7 @@ describe('Admindashboard', () => {
     }).closest('section');
 
     expect(incidentsTable).toHaveTextContent('Classroom 2A');
-    expect(incidentsTable).toHaveTextContent('Okello John');
+    expect(incidentsTable).toHaveTextContent('Grace Nabwire');
     fireEvent.change(incidentSearch, { target: { value: 'Bwaise' } });
     expect(incidentsTable?.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(servicesTable?.querySelectorAll('tbody tr')).toHaveLength(2);

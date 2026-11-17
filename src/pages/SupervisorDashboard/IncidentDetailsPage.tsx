@@ -3,7 +3,7 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
 import { TicketMovementList, TransferNotice } from '../../components/TicketMovementList';
 import { TransferTicketDialog } from '../../components/TransferTicketDialog';
-import { DEFAULT_CAMPUS } from '../../data/mockData';
+import { NO_CAMPUS } from '../../utils/campus';
 import { toApiError } from '../../api/client';
 import {
   addNote,
@@ -216,7 +216,7 @@ export const IncidentDetailsPage = ({
           </div>
           <div>
             <dt>Campus</dt>
-            <dd>{incident.campus ?? DEFAULT_CAMPUS}</dd>
+            <dd>{incident.campus ?? NO_CAMPUS}</dd>
           </div>
           <div>
             <dt>Priority</dt>
@@ -448,7 +448,7 @@ export const IncidentDetailsPage = ({
         <TransferTicketDialog
           ticketId={incident.id}
           currentDepartment={incident.department}
-          currentCampus={incident.campus ?? DEFAULT_CAMPUS}
+          currentCampus={incident.campus ?? NO_CAMPUS}
           onCancel={() => setTransferOpen(false)}
           onSubmit={(request) => {
             onTransfer(incident.id, request);

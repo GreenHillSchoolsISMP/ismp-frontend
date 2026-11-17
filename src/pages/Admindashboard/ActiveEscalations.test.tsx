@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Admindashboard } from './Admindashboard';
+import { ActiveEscalationsPage } from './ActiveEscalationsPage';
 import { apiClient } from '../../api/client';
 
 const emptyPage = { count: 0, next: null, previous: null, results: [] };
@@ -31,19 +32,34 @@ function event(overrides: Record<string, unknown>) {
   };
 }
 
-function mockGet(escalations: () => Promise<unknown>) {
-  vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => {
-    if (url === '/technician/sla-escalations/') return escalations();
+function mockGet(escalations: (page: number) => Promise<unknown>) {
+  vi.spyOn(apiClient, 'get').mockImplementation((async (
+    url: string,
+    config?: { params?: { page?: number } }
+  ) => {
+    if (url === '/technician/sla-escalations/') {
+      return escalations(config?.params?.page ?? 1);
+    }
     return { data: emptyPage };
   }) as never);
 }
 
-const renderDashboard = () =>
-  render(
-    <MemoryRouter>
-      <Admindashboard />
+function LocationProbe() {
+  const location = useLocation();
+  return <span data-testid="current-path">{location.pathname}</span>;
+}
+
+const renderDashboard = () => {
+  return render(
+    <MemoryRouter initialEntries={['/admin']}>
+      <LocationProbe />
+      <Routes>
+        <Route path="/admin" element={<Admindashboard />} />
+        <Route path="/admin/escalations" element={<ActiveEscalationsPage />} />
+      </Routes>
     </MemoryRouter>
   );
+};
 
 afterEach(() => {
   cleanup();
@@ -98,6 +114,85 @@ describe('Admindashboard active escalations', () => {
 
     expect(await screen.findByText('No open tickets are escalated.')).toBeInTheDocument();
     expect(screen.getByTestId('admin-escalation-count')).toHaveTextContent('0 active');
+  });
+
+  it('opens a page with every active escalation when View all is clicked', async () => {
+    const firstPageRows = Array.from({ length: 100 }, (_, index) =>
+      event({
+        id: index + 1,
+        incident_ticket_number: `INC-${index + 1}`,
+      })
+    );
+    mockGet(async (page) => ({
+      data:
+        page === 1
+          ? {
+              count: 101,
+              next: '/technician/sla-escalations/?page=2&page_size=100',
+              previous: null,
+              results: firstPageRows,
+            }
+          : {
+              count: 101,
+              next: null,
+              previous: '/technician/sla-escalations/?page=1&page_size=100',
+              results: [
+                event({
+                  id: 101,
+                  incident_ticket_number: 'INC-101',
+                }),
+              ],
+            },
+    }));
+    renderDashboard();
+
+    expect(await screen.findByTestId('admin-escalation-row-INC-1')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^admin-escalation-row-/)).toHaveLength(5);
+    expect(screen.queryByTestId('admin-escalation-row-INC-6')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'View all' }));
+    expect(await screen.findByTestId('admin-escalation-row-INC-101')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^admin-escalation-row-/)).toHaveLength(101);
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/admin/escalations');
+    const heading = screen.getByRole('heading', { name: 'All active escalations' });
+    const backButton = screen.getByRole('button', { name: 'Back' });
+    expect(heading).toBeInTheDocument();
+    expect(backButton.closest('.admin-escalations-back')).toBeInTheDocument();
+    expect(backButton.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(backButton);
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/admin');
+  });
+
+  it('offers View all when more API pages exist even if the first page has five tickets or fewer', async () => {
+    mockGet(async (page) => ({
+      data:
+        page === 1
+          ? {
+              count: 101,
+              next: '/technician/sla-escalations/?page=2&page_size=100',
+              previous: null,
+              results: Array.from({ length: 100 }, (_, index) =>
+                event({
+                  id: index + 1,
+                  incident_ticket_number: 'INC-A',
+                })
+              ),
+            }
+          : {
+              count: 101,
+              next: null,
+              previous: '/technician/sla-escalations/?page=1&page_size=100',
+              results: [event({ id: 101, incident_ticket_number: 'INC-B' })],
+            },
+    }));
+    renderDashboard();
+
+    expect(await screen.findByTestId('admin-escalation-row-INC-A')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^admin-escalation-row-/)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'View all' }));
+
+    expect(await screen.findByTestId('admin-escalation-row-INC-B')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^admin-escalation-row-/)).toHaveLength(2);
   });
 
   it('shows an error with Retry instead of a count when the queue cannot load', async () => {

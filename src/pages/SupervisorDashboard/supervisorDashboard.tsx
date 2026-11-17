@@ -36,7 +36,7 @@ import {
 } from '../../utils/ticketEscalations';
 import { useTicketProgress, withProgress } from '../../utils/ticketProgress';
 import type { Incident, Priority, RecentTicket, TransferRequest } from '../../types';
-import { DEFAULT_CAMPUS, TECHNICIANS } from '../../data/mockData';
+import { NO_CAMPUS } from '../../utils/campus';
 
 
 const ACTIVE_INCIDENTS_QUERY: OfficerQueueQuery = {
@@ -94,7 +94,7 @@ export const SupervisorDashboard: React.FC = () => {
   const assignedNames = incidents
     .filter((incident) => incident.assigneeId && incident.assigneeName)
     .map((incident) => ({ id: incident.assigneeId!, name: incident.assigneeName! }));
-  const tableTechnicians = [...assignedNames, ...activeLoad.technicians, ...TECHNICIANS];
+  const tableTechnicians = [...assignedNames, ...activeLoad.technicians];
 
   const openIncident = (id: string) => {
     setIncidentActionComment('');
@@ -134,7 +134,7 @@ export const SupervisorDashboard: React.FC = () => {
   };
 
   const technicianName = (technicianId?: string) =>
-    TECHNICIANS.find((t) => t.id === technicianId)?.name ?? 'Unassigned';
+    tableTechnicians.find((t) => t.id === technicianId)?.name ?? 'Unassigned';
 
   const trackReassignment = (
     ticket: { id: string; title: string; assigneeId?: string },
@@ -220,7 +220,7 @@ export const SupervisorDashboard: React.FC = () => {
   // browser-only record. Stage 2 moves it to the server.
   const handleAssignUnassigned = (id: string) => {
     const technicianId = selectedTechnicians[id];
-    const technician = TECHNICIANS.find((item) => item.id === technicianId);
+    const technician = tableTechnicians.find((item) => item.id === technicianId);
     const incident = incidents.find((item) => item.id === id);
 
     if (!incident || incident.assigneeId || !technician) {
@@ -251,7 +251,7 @@ export const SupervisorDashboard: React.FC = () => {
 
   // Recent ticket actions
   const handleAssignTicket = (id: string, technicianId: string) => {
-    const tech = TECHNICIANS.find((t) => t.id === technicianId);
+    const tech = tableTechnicians.find((t) => t.id === technicianId);
     const ticket = tickets.find((t) => t.id === id);
     if (ticket) trackReassignment(ticket, technicianId, ticketActionComment);
     setTickets((prev) =>
@@ -318,7 +318,7 @@ export const SupervisorDashboard: React.FC = () => {
     transferTicket(
       id,
       request,
-      { title: incident.title, department: incident.department, campus: incident.campus ?? DEFAULT_CAMPUS },
+      { title: incident.title, department: incident.department, campus: incident.campus ?? NO_CAMPUS },
       () =>
         setIncidents((prev) =>
           prev.map((i) =>
@@ -375,6 +375,7 @@ export const SupervisorDashboard: React.FC = () => {
     return (
       <RecentTicketDetailsPage
         ticket={viewingTicket}
+        technicians={tableTechnicians}
         escalation={escalationForTicket(ticketId, escalations)}
         escalationError={escalationError}
         comments={ticketCommunications.filter((entry) => entry.ticketId === ticketId)}
@@ -517,7 +518,7 @@ export const SupervisorDashboard: React.FC = () => {
                             }}
                           >
                             <option value="">Select a technician</option>
-                            {TECHNICIANS.map((technician) => (
+                            {tableTechnicians.map((technician) => (
                               <option key={technician.id} value={technician.id}>
                                 {technician.name}
                               </option>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Lock, Search } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Lock, Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { Modal } from '../../components/Modal';
 import { fetchAuditLog } from '../../api/auditLog';
@@ -63,20 +64,22 @@ function formatTimestamp(timestamp: string) {
  * the backend recorded, newest first.
  */
 export const AuditLog: React.FC = () => {
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [actionType, setActionType] = useState<AuditActionType | 'all'>('all');
   const [actor, setActor] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [page, setPage] = useState(1);
+  const [viewAll, setViewAll] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<AuditEntry | null>(null);
   const [detailEntry, setDetailEntry] = useState<AuditEntry | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
 
   const query = useMemo(
-    () => ({ search, actionType, actor, startDate, endDate, page }),
-    [search, actionType, actor, startDate, endDate, page]
+    () => ({ search, actionType, actor, startDate, endDate, page, viewAll }),
+    [search, actionType, actor, startDate, endDate, page, viewAll]
   );
   const {
     entries,
@@ -112,7 +115,16 @@ export const AuditLog: React.FC = () => {
     setDetailError('');
     fetchAuditLog(id, controller.signal)
       .then((record) => {
-        if (active) setDetailEntry(normalizeServerEntry(record));
+        if (active) {
+          const details = normalizeServerEntry(record);
+          setDetailEntry({
+            ...details,
+            changedField: details.changedField ?? selectedEntry.changedField,
+            previousValue:
+              details.previousValue ?? selectedEntry.previousValue,
+            newValue: details.newValue ?? selectedEntry.newValue,
+          });
+        }
       })
       .catch((requestError: unknown) => {
         if (!active || isRequestCancelled(requestError, controller.signal)) {
@@ -137,6 +149,16 @@ export const AuditLog: React.FC = () => {
       title="Audit Log"
       note="Every ticket modification, newest first"
     >
+      <div className="audit-back">
+        <button
+          type="button"
+          className="gh-btn-outline"
+          onClick={() => navigate('/admin')}
+        >
+          <ArrowLeft size={15} aria-hidden="true" />
+          Back to dashboard
+        </button>
+      </div>
       <div className="gh-section-head">
         <h2>Ticket audit log</h2>
         <span className="audit-readonly" data-testid="audit-readonly">
@@ -389,7 +411,21 @@ export const AuditLog: React.FC = () => {
         <p className="audit-count" data-testid="audit-count">
           {entries.length} of {total} {total === 1 ? 'entry' : 'entries'}
         </p>
-        {pageCount > 1 && (
+        <div className="audit-view-all-row">
+          <button
+            type="button"
+            className="gh-btn-outline"
+            data-testid="audit-view-all"
+            disabled={loading}
+            onClick={() => {
+              setPage(1);
+              setViewAll((current) => !current);
+            }}
+          >
+            {viewAll ? 'Show paginated' : 'View all'}
+          </button>
+        </div>
+        {pageCount > 1 && !viewAll && (
           <nav className="audit-pagination" aria-label="Audit log pagination">
             <button
               type="button"

@@ -3,16 +3,17 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
 import { TicketMovementList, TransferNotice } from '../../components/TicketMovementList';
 import { TransferTicketDialog } from '../../components/TransferTicketDialog';
-import { TECHNICIANS } from '../../data/mockData';
 import type { TicketMovement } from '../../utils/ticketMovements';
 import type { TicketEscalation } from '../../utils/ticketEscalations';
-import type { Priority, Toast, TransferRequest } from '../../types';
+import type { Priority, Technician, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 import type { OfficerTicket } from '../../utils/ticketProgress';
 import { statusLabel } from '../CampusActionOfficer/officerStatus';
 
 interface RecentTicketDetailsPageProps {
   ticket: OfficerTicket | null;
+  /** The real people this ticket can be assigned to, as the server reports them. */
+  technicians?: Technician[];
   escalation: TicketEscalation | null;
   escalationError: string | null;
   comments: TicketCommunication[];
@@ -32,6 +33,7 @@ interface RecentTicketDetailsPageProps {
 
 export const RecentTicketDetailsPage = ({
   ticket,
+  technicians = [],
   escalation,
   escalationError,
   comments,
@@ -107,7 +109,7 @@ export const RecentTicketDetailsPage = ({
           <div><dt>Reported On</dt><dd>{ticket.reportedOn}</dd></div>
           <div>
             <dt>Assignee</dt>
-            <dd>{TECHNICIANS.find((technician) => technician.id === ticket.assigneeId)?.name ?? 'Unassigned'}</dd>
+            <dd>{technicians.find((technician) => technician.id === ticket.assigneeId)?.name ?? 'Unassigned'}</dd>
           </div>
         </dl>
 
@@ -178,7 +180,7 @@ export const RecentTicketDetailsPage = ({
           <div className="gh-detail-action-group">
             <h5>Assign to technical team</h5>
             <div className="gh-detail-action-buttons">
-              {TECHNICIANS.map((technician) => (
+              {technicians.map((technician) => (
                 <button
                   type="button"
                   key={technician.id}

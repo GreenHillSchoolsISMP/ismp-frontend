@@ -1,5 +1,4 @@
-import { useMemo } from 'react';
-import { TECHNICIANS } from '../data/mockData';
+import { useCallback, useMemo } from 'react';
 import { useFilterList } from '../hooks/useFilterList';
 import { incidentsToCsv } from '../utils/incidentExport';
 import {
@@ -9,17 +8,40 @@ import {
   incidentFilterStore,
   type IncidentFilters,
 } from '../utils/incidentFilters';
-import type { Incident, Priority } from '../types';
+import type { Incident, Priority, Technician } from '../types';
 import { FilterToolbar } from './FilterToolbar';
 
 const PRIORITIES: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
 
-const filter = (items: Incident[], filters: IncidentFilters) =>
-  filterIncidents(items, filters, TECHNICIANS);
-const toCsv = (rows: Incident[]) => incidentsToCsv(rows, TECHNICIANS);
+/** Nobody to pick as an assignee until the real technicians are known. */
+const NO_TECHNICIANS: Technician[] = [];
 
-export const useIncidentList = (incidents: Incident[]) =>
-  useFilterList({ items: incidents, store: incidentFilterStore, filter, toCsv, filePrefix: 'incidents' });
+/**
+ * `technicians` are the real people the incidents can be assigned to, as the
+ * server reports them; the assignee filter offers exactly those.
+ */
+export const useIncidentList = (
+  incidents: Incident[],
+  technicians: Technician[] = NO_TECHNICIANS
+) => {
+  const filter = useCallback(
+    (items: Incident[], filters: IncidentFilters) =>
+      filterIncidents(items, filters, technicians),
+    [technicians]
+  );
+  const toCsv = useCallback(
+    (rows: Incident[]) => incidentsToCsv(rows, technicians),
+    [technicians]
+  );
+  const list = useFilterList({
+    items: incidents,
+    store: incidentFilterStore,
+    filter,
+    toCsv,
+    filePrefix: 'incidents',
+  });
+  return { ...list, technicians };
+};
 
 export type IncidentList = ReturnType<typeof useIncidentList>;
 
@@ -70,7 +92,7 @@ export const IncidentFilterBar = ({
           value: filters.assignee,
           options: [
             { value: UNASSIGNED, label: 'Unassigned' },
-            ...TECHNICIANS.map((t) => ({ value: t.id, label: t.name })),
+            ...list.technicians.map((t) => ({ value: t.id, label: t.name })),
           ],
           onChange: (value) => set('assignee', value),
         },

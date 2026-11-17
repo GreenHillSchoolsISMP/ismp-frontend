@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  fetchAllAuditLogs,
   fetchAuditLogActions,
   fetchAuditLogActors,
   fetchAuditLogs,
@@ -101,6 +102,7 @@ export interface AuditQuery {
   startDate?: string;
   endDate?: string;
   page?: number;
+  viewAll?: boolean;
 }
 
 /** Unknown keys from the server fall back to "Other change" instead of vanishing. */
@@ -183,11 +185,27 @@ export function auditFieldLabel(field: string): string {
 }
 
 /** Blank values and the stringified nulls some backends send mean "no value". */
-const cleanValue = (value: string | null | undefined): string | undefined => {
-  const trimmed = (value ?? '').trim();
+const cleanValue = (value: unknown): string | undefined => {
+  if (
+    value !== null &&
+    typeof value !== 'string' &&
+    typeof value !== 'number' &&
+    typeof value !== 'boolean'
+  ) {
+    return undefined;
+  }
+  const trimmed = String(value ?? '').trim();
   return !trimmed || /^(null|none|undefined)$/i.test(trimmed)
     ? undefined
     : trimmed;
+};
+
+const firstCleanValue = (...values: unknown[]): string | undefined => {
+  for (const value of values) {
+    const cleaned = cleanValue(value);
+    if (cleaned !== undefined) return cleaned;
+  }
+  return undefined;
 };
 
 const timeOf = (entry: AuditEntry): number => {
@@ -198,6 +216,29 @@ const timeOf = (entry: AuditEntry): number => {
 /** Newest change first: the trail reads backwards from now. */
 export const sortAuditEntries = (entries: AuditEntry[]): AuditEntry[] =>
   [...entries].sort((a, b) => timeOf(b) - timeOf(a));
+
+function inferMissingPreviousValues(entries: AuditEntry[]): AuditEntry[] {
+  const previousValues = new Map<string, string>();
+  const chronological = [...entries].reverse();
+
+  return chronological
+    .map((entry) => {
+      if (!entry.ticketReference || !entry.changedField) return entry;
+
+      const key = `${entry.ticketReference}\u0000${entry.changedField
+        .trim()
+        .toLowerCase()}`;
+      const previousValue = entry.previousValue ?? previousValues.get(key);
+      if (entry.newValue !== undefined) {
+        previousValues.set(key, entry.newValue);
+      }
+
+      return previousValue === entry.previousValue
+        ? entry
+        : { ...entry, previousValue };
+    })
+    .reverse();
+}
 
 /** Matches the ticket reference, the action, the person and the details. */
 export function filterAuditEntries(
@@ -345,7 +386,7 @@ export interface AuditLogView {
   filterOptionsError: string | null;
 }
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 5;
 
 function isApiError(error: unknown): error is ApiError {
   return (
@@ -389,6 +430,7 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
     null
   );
   const page = query.page ?? 1;
+  const viewAll = query.viewAll ?? false;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -396,7 +438,10 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
 
     setStatus('loading');
     setError(null);
-    fetchAuditLogs({ page, pageSize: PAGE_SIZE, signal: controller.signal })
+    const fetchPage = viewAll
+      ? fetchAllAuditLogs(controller.signal)
+      : fetchAuditLogs({ page, pageSize: PAGE_SIZE, signal: controller.signal });
+    fetchPage
       .then((page) => {
         if (!active) return;
         setServer({
@@ -416,7 +461,7 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
       active = false;
       controller.abort();
     };
-  }, [page]);
+  }, [page, viewAll]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -455,8 +500,10 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
     const total = fromServer ? server.total : deviceEntries.length;
     const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const rows = fromServer
-      ? allRows
-      : allRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+      ? inferMissingPreviousValues(allRows)
+      : viewAll
+        ? allRows
+        : allRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     return {
       entries: filterAuditEntries(rows, {
@@ -492,6 +539,7 @@ export function useAuditLog(query: AuditQuery): AuditLogView {
     startDate,
     endDate,
     page,
+    viewAll,
     error,
     filterOptionsError,
   ]);
@@ -513,10 +561,21 @@ export function normalizeServerEntry(dto: {
   /** Older rows spell the field differently; accept both. */
   changed_field?: string | null;
   field?: string | null;
-  old_value?: string | null;
-  previous_value?: string | null;
-  new_value?: string | null;
-  value?: string | null;
+  old_value?: string | number | boolean | null;
+  previous_value?: string | number | boolean | null;
+  new_value?: string | number | boolean | null;
+  value?: string | number | boolean | null;
+  before?: string | number | boolean | null;
+  before_value?: string | number | boolean | null;
+  old?: string | number | boolean | null;
+  oldValue?: string | number | boolean | null;
+  previousValue?: string | number | boolean | null;
+  from?: string | number | boolean | null;
+  after?: string | number | boolean | null;
+  after_value?: string | number | boolean | null;
+  new?: string | number | boolean | null;
+  newValue?: string | number | boolean | null;
+  to?: string | number | boolean | null;
 }): AuditEntry {
   const actionCode = dto.action?.trim();
   const actionKey = actionCode?.toLowerCase().replace(/[\s-]+/g, '_');
@@ -548,8 +607,25 @@ export function normalizeServerEntry(dto: {
     changedField: cleanValue(
       dto.field_name ?? dto.changed_field ?? dto.field
     ),
-    previousValue: cleanValue(dto.old_value ?? dto.previous_value),
-    newValue: cleanValue(dto.new_value ?? dto.value),
+    previousValue: firstCleanValue(
+      dto.old_value,
+      dto.previous_value,
+      dto.before_value,
+      dto.before,
+      dto.oldValue,
+      dto.previousValue,
+      dto.old,
+      dto.from
+    ),
+    newValue: firstCleanValue(
+      dto.new_value,
+      dto.value,
+      dto.after_value,
+      dto.after,
+      dto.newValue,
+      dto.new,
+      dto.to
+    ),
     occurredAt: dto.created_at ?? '',
     source: 'server',
     actionCode,

@@ -5,6 +5,18 @@
   display: contents;
 }
 
+.etm-page-heading {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.etm-escalation-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .etm-hint {
   display: flex;
   align-items: center;

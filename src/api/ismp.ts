@@ -384,9 +384,10 @@ export async function fetchPopularFaqs(): Promise<GeneralFaqDto[]> {
 export interface GeneralFaqPayload {
   question: string;
   answer: string;
+  department: number;
 }
 
-/** `POST /api/v1/faq-admin/` — create a general FAQ. */
+/** `POST /api/v1/faq-admin/` — create an FAQ for the selected department. */
 export async function createGeneralFaq(
   payload: GeneralFaqPayload
 ): Promise<GeneralFaqDto> {

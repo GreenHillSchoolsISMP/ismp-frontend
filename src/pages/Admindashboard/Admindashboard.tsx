@@ -51,6 +51,8 @@ const DATE_FILTER_OPTIONS: { value: AdminDateFilter; label: string }[] = [
   { value: 'thisMonth', label: 'This month' },
 ];
 
+const ACTIVE_ESCALATIONS_PREVIEW_LIMIT = 5;
+
 function matchesDateFilter(value: string, filter: AdminDateFilter): boolean {
   if (filter === 'all') return true;
   const date = new Date(value);
@@ -188,6 +190,7 @@ export const Admindashboard: React.FC = () => {
     [recentTickets, serviceSearch, serviceFilter, serviceDateFilter]
   );
   const escalations = useActiveEscalations();
+  const visibleEscalations = escalations.rows.slice(0, ACTIVE_ESCALATIONS_PREVIEW_LIMIT);
   const openTicket = (ticketNumber: string, ticket?: Ticket) => {
     navigate(`/requests/${encodeURIComponent(ticketNumber)}`, {
       state: { ticket, from: '/admin' },
@@ -308,9 +311,22 @@ export const Admindashboard: React.FC = () => {
                 close to or past their SLA target. Each ticket shows its highest tier.
               </p>
             </div>
-            <span className="admin-escalation-count" data-testid="admin-escalation-count">
-              {escalations.rows.length} active
-            </span>
+            <div className="admin-escalation-header-actions">
+              <span className="admin-escalation-count" data-testid="admin-escalation-count">
+                {escalations.rows.length} active
+              </span>
+              {(escalations.rows.length > ACTIVE_ESCALATIONS_PREVIEW_LIMIT ||
+                escalations.truncated) && (
+                <button
+                  type="button"
+                  className="admin-btn-secondary"
+                  data-testid="admin-escalations-view-all"
+                  onClick={() => navigate('/admin/escalations')}
+                >
+                  View all
+                </button>
+              )}
+            </div>
           </div>
 
           {escalations.error && (
@@ -324,7 +340,7 @@ export const Admindashboard: React.FC = () => {
 
           {escalations.rows.length > 0 ? (
             <div className="admin-table-responsive">
-              <table className="admin-data-table">
+              <table className="admin-data-table" id="active-escalations-table">
                 <thead>
                   <tr>
                     <th>Ticket</th>
@@ -337,7 +353,7 @@ export const Admindashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {escalations.rows.map((row) => (
+                  {visibleEscalations.map((row) => (
                     <tr key={row.ticketNumber} data-testid={`admin-escalation-row-${row.ticketNumber}`}>
                       <td>
                         <button

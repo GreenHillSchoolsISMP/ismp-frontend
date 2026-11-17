@@ -58,13 +58,37 @@ const PAGE_SIZE = 100;
 
 /** `GET /api/v1/technician/sla-escalations/` */
 export async function fetchSlaEscalations(
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  page = 1
 ): Promise<SlaEscalationPageDto> {
   const { data } = await apiClient.get<SlaEscalationPageDto>(
     "/technician/sla-escalations/",
-    { params: { page_size: PAGE_SIZE }, signal }
+    { params: { page, page_size: PAGE_SIZE }, signal }
   );
   return data;
+}
+
+/** Fetch every page of the escalation queue. */
+export async function fetchAllSlaEscalations(
+  signal?: AbortSignal
+): Promise<SlaEscalationPageDto> {
+  const firstPage = await fetchSlaEscalations(signal);
+  const results = [...firstPage.results];
+  let currentPage = firstPage;
+  let pageNumber = 1;
+
+  while (currentPage.next) {
+    if (currentPage.results.length === 0) break;
+    pageNumber += 1;
+    currentPage = await fetchSlaEscalations(signal, pageNumber);
+    results.push(...currentPage.results);
+  }
+
+  return {
+    ...firstPage,
+    results,
+    next: currentPage.next,
+  };
 }
 
 /**

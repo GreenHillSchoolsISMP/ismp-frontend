@@ -5,6 +5,14 @@
   gap: 12px;
 }
 
+.audit-back {
+  margin-bottom: 16px;
+}
+
+.audit-view-all-row {
+  margin-top: 8px;
+}
+
 .audit-controls {
   display: flex;
   flex-wrap: wrap;

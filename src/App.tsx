@@ -60,20 +60,6 @@ const CampusActionOfficer = lazy(() =>
   }))
 );
 const EscalatedToMe = lazy(() => import('./pages/EscalatedToMe/EscalatedToMe'));
-const Incidents = lazy(() =>
-  import('./pages/Incidents/Incidents').then((m) => ({ default: m.Incidents }))
-);
-const ChangeTicketPriority = lazy(() =>
-  import('./pages/ChangeTicketPriority/ChangeTicketPriority').then((m) => ({
-    default: m.ChangeTicketPriority,
-  }))
-);
-const Reports = lazy(() =>
-  import('./pages/Reports/Reports').then((m) => ({ default: m.Reports }))
-);
-const Team = lazy(() =>
-  import('./pages/Team/Team').then((m) => ({ default: m.Team }))
-);
 const SlaEscalations = lazy(() =>
   import('./pages/SlaEscalations/SlaEscalations').then((m) => ({
     default: m.SlaEscalations,
@@ -87,6 +73,11 @@ const TicketMovements = lazy(() =>
 const Admindashboard = lazy(() =>
   import('./pages/Admindashboard/Admindashboard').then((m) => ({
     default: m.Admindashboard,
+  }))
+);
+const ActiveEscalationsPage = lazy(() =>
+  import('./pages/Admindashboard/ActiveEscalationsPage').then((m) => ({
+    default: m.ActiveEscalationsPage,
   }))
 );
 const AdminFaqManagement = lazy(() =>
@@ -210,6 +201,14 @@ function StaffApp() {
               }
             />
             <Route
+              path="/admin/escalations"
+              element={
+                <RoleGuard roles={ADMIN_PAGE_ROLES} page="the admin settings">
+                  <ActiveEscalationsPage />
+                </RoleGuard>
+              }
+            />
+            <Route
               path="/admin/faqs"
               element={
                 <RoleGuard roles={ADMIN_PAGE_ROLES} page="FAQ management">
@@ -257,10 +256,6 @@ function StaffApp() {
                 </RoleGuard>
               }
             />
-            <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />
-            <Route path="/incidents" element={<Incidents />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/team" element={<Team />} />
             <Route
               path="/sla-escalations"
               element={

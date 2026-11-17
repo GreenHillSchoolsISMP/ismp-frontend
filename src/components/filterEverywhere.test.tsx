@@ -2,8 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FALLBACK_CAMPUSES } from '../data/fallback';
-import { INITIAL_INCIDENTS, RECENT_TICKETS, TECHNICIANS } from '../data/mockData';
-import { ChangeTicketPriority } from '../pages/ChangeTicketPriority/ChangeTicketPriority';
+import { INITIAL_INCIDENTS, RECENT_TICKETS, TECHNICIANS } from '../test/sampleTickets';
 import { SlaEscalations } from '../pages/SlaEscalations/SlaEscalations';
 import { ActiveIncidentsTable } from './ActiveIncidentTable';
 import { RecentTicketsTable } from './RecentTicketsTable';
@@ -144,7 +143,7 @@ describe('filters on every list', () => {
 
   it('filters the SLA escalation queue and tells empty from filtered', () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[{ pathname: '/', state: { incidents: INITIAL_INCIDENTS } }]}>
         <SlaEscalations />
       </MemoryRouter>,
     );
@@ -153,17 +152,17 @@ describe('filters on every list', () => {
     type('incident-search', 'zebra');
     expect(screen.getByText('No escalated incidents match these filters.')).toBeInTheDocument();
   });
+});
 
-  it('filters the change-priority table', () => {
+describe('SLA escalation queue with no incidents handed to it', () => {
+  it('shows nothing made up', () => {
     render(
       <MemoryRouter>
-        <ChangeTicketPriority />
+        <SlaEscalations />
       </MemoryRouter>,
     );
 
-    type('incident-search', 'projector');
-    expect(screen.getByTestId('priority-row-INC-20261104-0017')).toBeInTheDocument();
-    expect(screen.getByTestId('priority-row-INC-20261101-0003')).toBeInTheDocument();
-    expect(screen.queryByTestId('priority-row-INC-20261104-0012')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('escalation-row-INC-20261104-0012')).not.toBeInTheDocument();
+    expect(screen.getByText('There are no escalated incidents right now.')).toBeInTheDocument();
   });
 });
