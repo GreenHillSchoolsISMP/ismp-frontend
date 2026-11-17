@@ -117,6 +117,7 @@ describe('QueueListPage', () => {
 
   it('lists service requests, with their service and status', async () => {
     const spy = mockQueue(() => queueAnswer([serviceItem({ ticket_number: 'REQ-P1' })]));
+    vi.mocked(window.scrollTo).mockClear();
     renderPage('service');
 
     const row = await screen.findByTestId('all-request-REQ-P1');
@@ -125,6 +126,7 @@ describe('QueueListPage', () => {
     expect(row).toHaveTextContent('Open');
     expect(screen.getByRole('heading', { name: 'All service requests' })).toBeInTheDocument();
     expect(lastParams(spy)).toMatchObject({ kind: 'service' });
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
   });
 
   it('says so when the list cannot load, and loads on Retry', async () => {

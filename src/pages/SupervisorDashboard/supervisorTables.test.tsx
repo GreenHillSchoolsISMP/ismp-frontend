@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { RoleProvider } from '../../test/RoleProvider';
 import { SupervisorDashboard } from './supervisorDashboard';
+import { QueueListPage } from './QueueListPage';
 import { queueAnswer, queueItem, serviceItem } from './queueFixtures';
 
 const summary = {
@@ -37,7 +38,15 @@ const activeAnswer = queueAnswer([
 ], 25);
 
 const requestsAnswer = queueAnswer(
-  [serviceItem({ ticket_number: 'REQ-R1', title: 'Book a bus' })],
+  [
+    serviceItem({ ticket_number: 'REQ-R1', title: 'Book a bus' }),
+    ...Array.from({ length: 6 }, (_, index) =>
+      serviceItem({
+        ticket_number: `REQ-R${index + 2}`,
+        title: `Service request ${index + 2}`,
+      })
+    ),
+  ],
   12
 );
 
@@ -75,7 +84,7 @@ function renderDashboard() {
         <Routes>
           <Route path="/dashboard" element={<SupervisorDashboard />} />
           <Route path="/dashboard/all-incidents" element={<Where />} />
-          <Route path="/dashboard/all-requests" element={<Where />} />
+          <Route path="/dashboard/all-requests" element={<QueueListPage kind="service" />} />
           <Route path="/requests/:ticketId" element={<Where />} />
         </Routes>
       </RoleProvider>
@@ -109,7 +118,12 @@ describe('Supervisor dashboard tables', () => {
     expect(within(request).getByText('Book a bus')).toBeInTheDocument();
     expect(within(request).getByText('Bus booking')).toBeInTheDocument();
     expect(within(request).getByText('Esther W.')).toBeInTheDocument();
-    expect(screen.getByTestId('recent-request-count')).toHaveTextContent('1 of 12');
+    expect(screen.getByTestId('recent-request-count')).toHaveTextContent('12');
+    expect(screen.getByTestId('recent-request-count')).toHaveAccessibleName(
+      '12 service requests'
+    );
+    expect(screen.getAllByTestId(/^request-row-/)).toHaveLength(5);
+    expect(screen.queryByTestId('request-row-REQ-R6')).not.toBeInTheDocument();
   });
 
   it('asks the server for incidents and for service requests separately', async () => {
@@ -127,6 +141,13 @@ describe('Supervisor dashboard tables', () => {
         ([url, config]) =>
           url === '/technician/queue/' &&
           (config as { params: { kind: string } }).params.kind === 'incident'
+      )?.[1]
+    ).toMatchObject({ params: { page_size: 5 } });
+    expect(
+      spy.mock.calls.find(
+        ([url, config]) =>
+          url === '/technician/queue/' &&
+          (config as { params: { kind: string } }).params.kind === 'service'
       )?.[1]
     ).toMatchObject({ params: { page_size: 5 } });
   });
@@ -156,7 +177,10 @@ describe('Supervisor dashboard tables', () => {
     await screen.findByTestId('request-row-REQ-R1');
 
     fireEvent.click(screen.getByTestId('view-all-requests'));
-    expect(screen.getByTestId('where')).toHaveTextContent('/dashboard/all-requests');
+    expect(await screen.findByRole('heading', { name: 'All service requests' }))
+      .toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Executive Overview' }))
+      .not.toBeInTheDocument();
 
     cleanup();
     renderDashboard();

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { DashboardLayout } from '../../components/DashboardLayout';
@@ -194,6 +194,10 @@ export const QueueListPage: React.FC<{ kind: ListKind }> = ({ kind }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, []);
 
   const heading =
     kind === 'incident' ? 'All active incidents' : 'All service requests';

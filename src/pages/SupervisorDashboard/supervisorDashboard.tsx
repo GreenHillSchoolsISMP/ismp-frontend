@@ -3,7 +3,10 @@ import type { OfficerQueueQuery } from '../../api/officer';
 import { useQueueList } from './useQueueList';
 import { toSupervisorIncident } from './supervisorTickets';
 import { toSupervisorRequest } from './supervisorRequests';
-import {RecentRequestsTable} from '../../components/RecentRequestsTable'
+import {
+  RECENT_REQUESTS_PREVIEW_LIMIT,
+  RecentRequestsTable,
+} from '../../components/RecentRequestsTable';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CircleCheck, Clock, Tickets, Timer } from 'lucide-react';
 import './supervisorDashboard.css';
@@ -43,7 +46,10 @@ const ACTIVE_INCIDENTS_QUERY: OfficerQueueQuery = {
   pageSize: ACTIVE_INCIDENTS_PREVIEW_LIMIT,
 };
 const RECENT_REQUESTS_QUERY: OfficerQueueQuery = {
-  kind: 'service', ordering: '-created_at', page: 1, pageSize: 10,
+  kind: 'service',
+  ordering: '-created_at',
+  page: 1,
+  pageSize: RECENT_REQUESTS_PREVIEW_LIMIT,
 };
 
 export const SupervisorDashboard: React.FC = () => {

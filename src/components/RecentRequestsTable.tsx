@@ -14,6 +14,8 @@ interface Props {
 const statusClass = (status: string) =>
   `gh-status ${status.toLowerCase().replace(' ', '')}`;
 
+export const RECENT_REQUESTS_PREVIEW_LIMIT = 5;
+
 /** The newest service requests in the signed-in user's queue. */
 export const RecentRequestsTable: React.FC<Props> = ({
   requests,
@@ -26,8 +28,12 @@ export const RecentRequestsTable: React.FC<Props> = ({
   <div className="gh-card">
     <div className="gh-table-head">
       <h2>Recent Service Requests</h2>
-      <span className="gh-muted" data-testid="recent-request-count">
-        {requests.length} of {total}
+      <span
+        className="gh-recent-request-count"
+        data-testid="recent-request-count"
+        aria-label={`${total} service request${total === 1 ? '' : 's'}`}
+      >
+        {total}
       </span>
     </div>
 
@@ -48,7 +54,7 @@ export const RecentRequestsTable: React.FC<Props> = ({
             </tr>
           </thead>
           <tbody>
-            {requests.map((request) => (
+            {requests.slice(0, RECENT_REQUESTS_PREVIEW_LIMIT).map((request) => (
               <tr key={request.id} data-testid={`request-row-${request.id}`}>
                 <td className="gh-id">{request.id}</td>
                 <td>{request.title}</td>

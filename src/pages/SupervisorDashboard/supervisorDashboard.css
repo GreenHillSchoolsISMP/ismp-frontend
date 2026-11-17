@@ -404,7 +404,8 @@
   font-weight: 600; 
 }
 
-.gh-active-incident-count {
+.gh-active-incident-count,
+.gh-recent-request-count {
   display: inline-grid;
   min-width: 28px;
   height: 28px;
