@@ -422,16 +422,17 @@
 }
 
 .settings-facts div {
-  display: flex;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
   align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
   min-width: 0;
 }
 
 .settings-facts dt {
+  min-width: 0;
   font-size: 12.6px;
   color: var(--text-3);
 }
@@ -442,7 +443,6 @@
   font-size: 12.8px;
   font-weight: 600;
   color: var(--text);
-  text-align: right;
   overflow-wrap: anywhere;
   word-break: break-word;
 }

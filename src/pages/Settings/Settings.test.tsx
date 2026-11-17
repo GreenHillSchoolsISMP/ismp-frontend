@@ -44,7 +44,10 @@ describe('Settings — Account card', () => {
     const card = within(accountCard());
     expect(await card.findByText('Grace Nabwire')).toBeInTheDocument();
     expect(card.getByText('Email')).toBeInTheDocument();
-    expect(card.getByText('grace.nabwire@greenhill.edu')).toBeInTheDocument();
+    // The address renders as local part + "@domain" so it can only wrap there.
+    expect(card.getByTitle('grace.nabwire@greenhill.edu')).toHaveTextContent(
+      'grace.nabwire@greenhill.edu'
+    );
     expect(card.getByText('@grace.nabwire')).toBeInTheDocument();
     expect(card.getByText('Staff')).toBeInTheDocument();
     expect(card.getByText('Administration')).toBeInTheDocument();
