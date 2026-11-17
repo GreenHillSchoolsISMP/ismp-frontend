@@ -65,7 +65,7 @@ describe('QueueListPage', () => {
     renderPage('incident');
 
     expect(await screen.findByTestId('all-incident-INC-P1')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'All incidents' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'All active incidents' })).toBeInTheDocument();
     expect(screen.getByTestId('queue-total')).toHaveTextContent('30 in total');
     expect(screen.getByTestId('queue-page')).toHaveTextContent('Page 1 of 2');
     expect(lastParams(spy)).toMatchObject({
@@ -73,19 +73,25 @@ describe('QueueListPage', () => {
       page: 1,
       page_size: 25,
       ordering: '-created_at',
+      state: 'OPEN,IN_PROGRESS',
     });
   });
 
-    it('shows the status of each incident, finished ones included', async () => {
-    mockQueue(() =>
+  it('requests open and in-progress incidents only', async () => {
+    const spy = mockQueue(() =>
       queueAnswer([
-        queueItem({ ticket_number: 'INC-R1', state: 'RESOLVED', state_label: 'Resolved' }),
+        queueItem({
+          ticket_number: 'INC-ACTIVE',
+          state: 'IN_PROGRESS',
+          state_label: 'In Progress',
+        }),
       ])
     );
     renderPage('incident');
 
-    const row = await screen.findByTestId('all-incident-INC-R1');
-    expect(row).toHaveTextContent('Resolved');
+    const row = await screen.findByTestId('all-incident-INC-ACTIVE');
+    expect(row).toHaveTextContent('In Progress');
+    expect(lastParams(spy)).toMatchObject({ state: 'OPEN,IN_PROGRESS' });
   });
 
   it('moves to the next page and back', async () => {

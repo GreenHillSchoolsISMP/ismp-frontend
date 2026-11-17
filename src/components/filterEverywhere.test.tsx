@@ -97,7 +97,7 @@ describe('filters on every list', () => {
     );
 
     type('incident-search', 'projector');
-    expect(screen.getByTestId('active-incident-count')).toHaveTextContent('2 of 5');
+    expect(screen.getByTestId('active-incident-count')).toHaveTextContent('5');
     expect(screen.getByTestId('incident-row-INC-20261104-0017')).toBeInTheDocument();
     expect(screen.queryByTestId('incident-row-INC-20261104-0012')).not.toBeInTheDocument();
   });

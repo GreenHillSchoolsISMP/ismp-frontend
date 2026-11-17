@@ -10,6 +10,8 @@ interface Props {
   total?: number;
 }
 
+export const ACTIVE_INCIDENTS_PREVIEW_LIMIT = 5;
+
 const badge = (p: Priority) => `gh-badge ${p.toLowerCase()}`;
 const sla = (s: string) => `gh-sla ${s.toLowerCase().replace(' ', '-')}`;
 
@@ -17,13 +19,19 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
   incidents, technicians, onView, onViewAll,total
 }) => {
   const list = useIncidentList(incidents, technicians);
+  const visibleIncidents = list.rows.slice(0, ACTIVE_INCIDENTS_PREVIEW_LIMIT);
+  const totalIncidents = total ?? incidents.length;
 
   return (
-    <div className="gh-card">
+    <div className="gh-card gh-active-incidents-card">
       <div className="gh-table-head">
         <h2>Active Incidents</h2>
-        <span className="gh-muted" data-testid="active-incident-count">
-          {list.rows.length} of {total ?? incidents.length}
+        <span
+          className="gh-active-incident-count"
+          data-testid="active-incident-count"
+          aria-label={`${totalIncidents} active incident${totalIncidents === 1 ? '' : 's'}`}
+        >
+          {totalIncidents}
         </span>
       </div>
 
@@ -38,7 +46,7 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
             </tr>
           </thead>
           <tbody>
-            {list.rows.map((inc) => (
+            {visibleIncidents.map((inc) => (
               <tr key={inc.id} data-testid={`incident-row-${inc.id}`}>
                 <td className="gh-id">
                   <button

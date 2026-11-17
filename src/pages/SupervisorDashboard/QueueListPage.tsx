@@ -13,6 +13,7 @@ type ListKind = 'incident' | 'service';
 
 const queryFor = (kind: ListKind, page: number): OfficerQueueQuery => ({
   kind,
+  ...(kind === 'incident' ? { state: 'OPEN,IN_PROGRESS' } : {}),
   ordering: '-created_at',
   page,
   pageSize: PAGE_SIZE,
@@ -194,7 +195,8 @@ export const QueueListPage: React.FC<{ kind: ListKind }> = ({ kind }) => {
   const location = useLocation();
   const [page, setPage] = useState(1);
 
-  const heading = kind === 'incident' ? 'All incidents' : 'All service requests';
+  const heading =
+    kind === 'incident' ? 'All active incidents' : 'All service requests';
 
   // The page before this one, or the dashboard when this page was opened directly.
   const goBack = () => {

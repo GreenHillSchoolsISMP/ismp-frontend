@@ -10,7 +10,10 @@ import './supervisorDashboard.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { MetricCard } from '../../components/metricCard';
 import { ActionBanner } from '../../components/ActionBanner';
-import { ActiveIncidentsTable } from '../../components/ActiveIncidentTable';
+import {
+  ACTIVE_INCIDENTS_PREVIEW_LIMIT,
+  ActiveIncidentsTable,
+} from '../../components/ActiveIncidentTable';
 import { ToastStack } from '../../components/ToastStack';
 import { IncidentDetailsPage } from './IncidentDetailsPage';
 import { RecentTicketDetailsPage } from './RecentTicketDetailsPage';
@@ -33,7 +36,11 @@ import { NO_CAMPUS } from '../../utils/campus';
 
 
 const ACTIVE_INCIDENTS_QUERY: OfficerQueueQuery = {
-  kind: 'incident', state: 'OPEN,IN_PROGRESS', ordering: 'priority', page: 1, pageSize: 10,
+  kind: 'incident',
+  state: 'OPEN,IN_PROGRESS',
+  ordering: 'priority',
+  page: 1,
+  pageSize: ACTIVE_INCIDENTS_PREVIEW_LIMIT,
 };
 const RECENT_REQUESTS_QUERY: OfficerQueueQuery = {
   kind: 'service', ordering: '-created_at', page: 1, pageSize: 10,
@@ -392,7 +399,7 @@ export const SupervisorDashboard: React.FC = () => {
           <ActiveIncidentsTable
           incidents={incidents}
           technicians={tableTechnicians}
-          total={routeState?.incidents || !activeLoad.items ? undefined : activeLoad.total}
+          total={activeLoad.items ? activeLoad.total : undefined}
           onView={openIncident}
           onViewAll={() => navigate('/dashboard/all-incidents')}
           />

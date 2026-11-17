@@ -28,6 +28,12 @@ const activeAnswer = queueAnswer([
     assigned_to_name: 'Ann Officer',
     sla_remaining_minutes: -30,
   }),
+  ...Array.from({ length: 6 }, (_, index) =>
+    queueItem({
+      ticket_number: `INC-A${index + 2}`,
+      title: `Incident ${index + 2}`,
+    })
+  ),
 ], 25);
 
 const requestsAnswer = queueAnswer(
@@ -92,7 +98,12 @@ describe('Supervisor dashboard tables', () => {
     expect(within(active).getByText('Ann Officer')).toBeInTheDocument();
     expect(screen.getByTestId('priority-INC-A1')).toHaveTextContent('Critical');
     expect(screen.getByTestId('sla-INC-A1')).toHaveTextContent('Breached');
-    expect(screen.getByTestId('active-incident-count')).toHaveTextContent('1 of 25');
+    expect(screen.getByTestId('active-incident-count')).toHaveTextContent('25');
+    expect(screen.getByTestId('active-incident-count')).toHaveAccessibleName(
+      '25 active incidents'
+    );
+    expect(screen.getAllByTestId(/^incident-row-/)).toHaveLength(5);
+    expect(screen.queryByTestId('incident-row-INC-A6')).not.toBeInTheDocument();
 
     const request = await screen.findByTestId('request-row-REQ-R1');
     expect(within(request).getByText('Book a bus')).toBeInTheDocument();
@@ -111,6 +122,13 @@ describe('Supervisor dashboard tables', () => {
       .map(([, config]) => (config as { params: { kind: string } }).params.kind);
     expect(asked).toContain('incident');
     expect(asked).toContain('service');
+    expect(
+      spy.mock.calls.find(
+        ([url, config]) =>
+          url === '/technician/queue/' &&
+          (config as { params: { kind: string } }).params.kind === 'incident'
+      )?.[1]
+    ).toMatchObject({ params: { page_size: 5 } });
   });
 
   it('call the second table Recent Service Requests, not Recent Tickets', async () => {
