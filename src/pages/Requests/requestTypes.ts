@@ -54,6 +54,7 @@ export interface TicketAttachment {
   name: string;
   sizeKb: number;
   url?: string;
+  contentType?: string;
 }
 
 export type ApprovalState = 'pending' | 'approved' | 'rejected';

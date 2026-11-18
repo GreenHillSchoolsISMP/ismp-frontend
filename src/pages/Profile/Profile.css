@@ -307,9 +307,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
+  min-width: 0;
   font-size: 13px;
   color: var(--text-2);
   margin: 4px 0 0;
+}
+
+.profile-email svg {
+  flex: none;
 }
 
 .profile-footer {

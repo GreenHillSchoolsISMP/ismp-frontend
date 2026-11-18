@@ -43,7 +43,7 @@ import { NO_CAMPUS } from '../../utils/campus';
 
 
 const ACTIVE_INCIDENTS_QUERY: OfficerQueueQuery = {
-  kind: 'incident', state: 'OPEN,IN_PROGRESS', ordering: 'priority', page: 1, pageSize: 10,
+  kind: 'incident', state: 'OPEN,IN_PROGRESS', ordering: '-created_at', page: 1, pageSize: 10,
 };
 const RECENT_REQUESTS_QUERY: OfficerQueueQuery = {
   kind: 'service', ordering: '-created_at', page: 1, pageSize: 10,

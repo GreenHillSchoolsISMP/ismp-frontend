@@ -311,7 +311,18 @@ describe('Campus Action Officer queue', () => {
     renderAt();
     await screen.findByTestId('officer-row-INC-20261104-0014');
 
+    const reportedOnHeader = screen.getByTestId('queue-sort-reportedOn').closest('th');
+    expect(reportedOnHeader).toHaveAttribute('aria-sort', 'descending');
+    expect(rowIds()).toEqual([
+      'INC-20261104-0014',
+      'INC-20261104-0018',
+      'INC-20261104-0021',
+    ]);
+
     const idHeader = screen.getByTestId('queue-sort-id').closest('th');
+    expect(idHeader).toHaveAttribute('aria-sort', 'none');
+
+    fireEvent.click(screen.getByTestId('queue-sort-id'));
     expect(idHeader).toHaveAttribute('aria-sort', 'ascending');
     expect(rowIds()).toEqual([
       'INC-20261104-0014',

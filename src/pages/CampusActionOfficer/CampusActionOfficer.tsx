@@ -58,15 +58,6 @@ type QueueFilters = {
 const PRIORITY_ORDER: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
 const STATUS_ORDER: RecentTicketStatus[] = ['Pending', 'In Progress', 'Resolved'];
 
-function reportedAt(ticket: OfficerQueueRow): number | null {
-  const match = ticket.reportedOn.trim().toLowerCase().match(/^(\d+)\s*(m|min|minutes?|h|hours?|d|days?)\s*ago$/);
-  if (!match) return null;
-  const amount = Number(match[1]);
-  const unit = match[2];
-  const secondsPerUnit = unit.startsWith('m') ? 60 : unit.startsWith('h') ? 3600 : 86400;
-  return -amount * secondsPerUnit;
-}
-
 function compareTickets(
   a: OfficerQueueRow,
   b: OfficerQueueRow,
@@ -87,11 +78,11 @@ function compareTickets(
     case 'reportedBy':
       return a.reportedBy.localeCompare(b.reportedBy);
     case 'reportedOn': {
-      const ageA = reportedAt(a);
-      const ageB = reportedAt(b);
-      return ageA !== null && ageB !== null
-        ? ageA - ageB
-        : a.reportedOn.localeCompare(b.reportedOn);
+      const createdAtA = Date.parse(a.createdAt);
+      const createdAtB = Date.parse(b.createdAt);
+      return Number.isNaN(createdAtA) || Number.isNaN(createdAtB)
+        ? a.reportedOn.localeCompare(b.reportedOn)
+        : createdAtA - createdAtB;
     }
     case 'assignee':
       return assigneeA.localeCompare(assigneeB);
@@ -149,8 +140,8 @@ export const CampusActionOfficer = () => {
     assignee: 'all',
   });
   const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection }>({
-    key: 'id',
-    direction: 'asc',
+    key: 'reportedOn',
+    direction: 'desc',
   });
 
   const ssoEnabled = isSsoEnabled();

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
+import { EmailText } from '../../components/EmailText';
 import { useUser } from '../../context/UserContext';
 import { dtoToProfile } from '../../context/UserContext';
 import type { UserProfile } from '../../context/UserContext';
@@ -235,7 +236,7 @@ export const Profile: React.FC = () => {
 
             <p className="profile-email">
               <Mail size={14} aria-hidden="true" />
-              {dto?.email ?? profile.email}
+              <EmailText email={dto?.email ?? profile.email} />
             </p>
 
             <div className="profile-tags">
