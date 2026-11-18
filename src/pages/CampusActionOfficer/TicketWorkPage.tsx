@@ -8,6 +8,7 @@ import type { OfficerQueueRow, OfficerWorkNote } from './officerQueue';
 import { statusClass, statusLabel } from './officerStatus';
 import { StatusControls } from './StatusControls';
 import { WorkNotesPanel } from './WorkNotesPanel';
+import { AttachmentList } from '../Requests/components/AttachmentList';
 
 interface TicketWorkPageProps {
   ticket: OfficerQueueRow | null;
@@ -147,6 +148,13 @@ export const TicketWorkPage = ({
             <p data-testid="resolution-summary">{ticket.resolutionSummary}</p>
           </section>
         )}
+          <section className="gh-ticket-description att-scope" aria-label="Attachments">
+          <h4>Attachments</h4>
+          <AttachmentList
+            ticketNumber={ticket.id}
+            emptyLabel="No files were attached to this ticket."
+          />
+        </section>
 
         <StatusControls
           key={`${ticket.id}-${ticket.status}-${ticket.assigneeId ?? ''}-${awaitingAcceptance}`}

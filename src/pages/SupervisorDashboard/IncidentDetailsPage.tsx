@@ -5,6 +5,7 @@ import { TicketMovementList, TransferNotice } from '../../components/TicketMovem
 import { TransferTicketDialog } from '../../components/TransferTicketDialog';
 import { NO_CAMPUS } from '../../utils/campus';
 import { toApiError } from '../../api/client';
+import { AttachmentList } from '../Requests/components/AttachmentList';
 import {
   addNote,
   fetchEligibleTechnicians,
@@ -383,7 +384,15 @@ export const IncidentDetailsPage = ({
             </div>
           )}
         </section>
-
+        
+         <section className="gh-ticket-description att-scope" aria-label="Attachments">
+          <h4>Attachments</h4>
+          <AttachmentList
+            ticketNumber={incident.id}
+            emptyLabel="No files were attached to this ticket."
+          />
+        </section>
+        
         <section className="gh-action-history" aria-label="Work notes">
           <h4>Work notes</h4>
           {notesError && <p className="gh-field-error" role="alert">{notesError}</p>}
