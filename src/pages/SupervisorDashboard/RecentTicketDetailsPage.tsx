@@ -5,6 +5,7 @@ import { TicketMovementList, TransferNotice } from '../../components/TicketMovem
 import { TransferTicketDialog } from '../../components/TransferTicketDialog';
 import type { TicketMovement } from '../../utils/ticketMovements';
 import type { TicketEscalation } from '../../utils/ticketEscalations';
+import { AttachmentList } from '../Requests/components/AttachmentList';
 import type { Priority, Technician, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 import type { OfficerTicket } from '../../utils/ticketProgress';
@@ -161,6 +162,14 @@ export const RecentTicketDetailsPage = ({
           <p>{ticket.description}</p>
         </section>
 
+        <section className="gh-ticket-description att-scope" aria-label="Attachments">
+          <h4>Attachments</h4>
+          <AttachmentList
+            ticketNumber={ticket.id}
+            emptyLabel="No files were attached to this ticket."
+          />
+        </section>
+        
         <section className="gh-detail-actions" aria-label="Ticket actions">
           <h4>Actions</h4>
           <div className="gh-detail-action-group">

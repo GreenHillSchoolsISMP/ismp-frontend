@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FileText, Loader2 } from 'lucide-react';
 import type { TicketAttachment } from '../requestTypes';
 import { formatFileSize } from '../requestFormat';
+import './AttachmentList.css';
 import {
   fetchAttachmentBlob,
   fetchTicketAttachments,
