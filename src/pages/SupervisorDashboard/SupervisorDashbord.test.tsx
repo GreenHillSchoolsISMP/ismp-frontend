@@ -168,6 +168,23 @@ const page = () => screen.getByTestId('incident-page');
 
 describe('Supervisor Dashboard - Tier 2 Functionality', () => {
 
+  it('loads active incidents newest first', async () => {
+    await renderDashboard();
+
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/technician/queue/',
+      expect.objectContaining({
+        params: {
+          kind: 'incident',
+          state: 'OPEN,IN_PROGRESS',
+          ordering: '-created_at',
+          page: 1,
+          page_size: 10,
+        },
+      })
+    );
+  });
+
   it('navigates to the escalation page and displays escalated incidents in a card', async () => {
     await renderDashboard();
 
