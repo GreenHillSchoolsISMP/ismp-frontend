@@ -452,16 +452,26 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
     });
   });
 
-  it('allows the supervisor to approve minor expenditures', async () => {
-    await renderDashboard();
+  it.each([
+    'Staff',
+    'Teacher',
+    'Student',
+    'Parent',
+    'Campus Action Officer',
+    'Department Supervisor',
+    'Department Head',
+    'Administrator',
+  ])('does not offer Approve Expenditure to a %s', async (role) => {
     const firstId = INITIAL_INCIDENTS[0].id;
+    await renderDashboard(`/incidents/${firstId}`, role);
 
-    fireEvent.click(screen.getByTestId(`actions-${firstId}`));
-    fireEvent.change(screen.getByTestId(`incident-action-comment-${firstId}`), {
-      target: { value: 'The requested replacement is approved.' },
-    });
-    fireEvent.click(screen.getByTestId(`detail-approve-expenditure-${firstId}`));
-    expect(screen.getByText(/Expenditure approved for/i)).toBeInTheDocument();
+    const actions = within(page()).getByRole('region', { name: 'Incident actions' });
+    expect(
+      within(actions).queryByRole('button', { name: /Approve Expenditure/i })
+    ).not.toBeInTheDocument();
+    expect(
+      within(actions).queryByTestId(`detail-approve-expenditure-${firstId}`)
+    ).not.toBeInTheDocument();
   });
 
   describe('escalating through the server', () => {
