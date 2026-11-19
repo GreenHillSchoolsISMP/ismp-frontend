@@ -51,6 +51,7 @@ export default function ReporterFeedback() {
       <main className="reporter-feedback">
         <section className="reporter-feedback__content" aria-labelledby="feedback-title">
           <AppHeader
+            plain
             showBack
             onBack={() => navigate(`/requests/${encodeURIComponent(ticketId)}`)}
           />

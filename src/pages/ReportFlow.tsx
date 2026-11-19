@@ -156,7 +156,7 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
         header (back arrow, logo, reporter avatar), so this bar only carries the
         account menu, exactly like the one on the staff home.
       */}
-      <AppHeader hideBrand hideLeading showAvatar={false} />
+      <AppHeader hideBrand hideLeading showAvatar={false} plain />
 
       <ReportForm
         mode={mode}
