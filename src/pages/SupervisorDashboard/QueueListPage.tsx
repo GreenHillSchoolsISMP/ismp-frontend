@@ -6,16 +6,22 @@ import type { OfficerQueueItemDto, OfficerQueueQuery } from '../../api/officer';
 import { useQueueList, type UseQueueListResult } from './useQueueList';
 import { toSupervisorIncident } from './supervisorTickets';
 import { toSupervisorRequest } from './supervisorRequests';
+import { QueueStateCards, type CardKey } from './QueueStateCards';
 
 const PAGE_SIZE = 25;
 
 type ListKind = 'incident' | 'service';
 
-const queryFor = (kind: ListKind, page: number): OfficerQueueQuery => ({
+const queryFor = (
+  kind: ListKind,
+  page: number,
+  state: CardKey = 'ALL'
+): OfficerQueueQuery => ({
   kind,
   ordering: '-created_at',
   page,
   pageSize: PAGE_SIZE,
+  ...(state !== 'ALL' ? { state } : {}),
 });
 
 interface FrameProps {
@@ -75,6 +81,7 @@ function ListFrame({ list, page, onPage, empty, children }: FrameProps) {
 
 interface PaneProps {
   page: number;
+  state: CardKey;
   onPage: (page: number) => void;
   onOpen: (id: string) => void;
 }
@@ -85,13 +92,18 @@ const toListIncident = (item: OfficerQueueItemDto) => ({
   status: item.state_label,
 });
 
-function IncidentsPane({ page, onPage, onOpen }: PaneProps) {
-  const list = useQueueList(queryFor('incident', page), toListIncident);
+function IncidentsPane({ page, state, onPage, onOpen }: PaneProps) {
+  const list = useQueueList(queryFor('incident', page, state), toListIncident);
   const nameOf = (id?: string) =>
     list.technicians.find((technician) => technician.id === id)?.name ?? 'Unassigned';
 
   return (
-    <ListFrame list={list} page={page} onPage={onPage} empty="There are no incidents yet.">
+  <ListFrame
+      list={list}
+      page={page}
+      onPage={onPage}
+      empty={state === 'ALL' ? 'There are no incidents yet.' : 'No incidents in this state.'}
+    >
       <div className="gh-table-wrap">
         <table className="gh-table">
           <thead>
@@ -139,11 +151,16 @@ function IncidentsPane({ page, onPage, onOpen }: PaneProps) {
   );
 }
 
-function RequestsPane({ page, onPage, onOpen }: PaneProps) {
-  const list = useQueueList(queryFor('service', page), toSupervisorRequest);
+function RequestsPane({ page, state, onPage, onOpen }: PaneProps) {
+  const list = useQueueList(queryFor('service', page, state), toSupervisorRequest);
 
   return (
-    <ListFrame list={list} page={page} onPage={onPage} empty="There are no service requests yet.">
+  <ListFrame
+      list={list}
+      page={page}
+      onPage={onPage}
+      empty={state === 'ALL' ? 'There are no service requests yet.' : 'No service requests in this state.'}
+    >
       <div className="gh-table-wrap">
         <table className="gh-table">
           <thead>
@@ -193,6 +210,12 @@ export const QueueListPage: React.FC<{ kind: ListKind }> = ({ kind }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [page, setPage] = useState(1);
+  const [state, setState] = useState<CardKey>('ALL');
+
+  const selectCard = (key: CardKey) => {
+    setState(key);
+    setPage(1);
+  };
 
   const heading = kind === 'incident' ? 'All incidents' : 'All service requests';
 
@@ -224,11 +247,13 @@ export const QueueListPage: React.FC<{ kind: ListKind }> = ({ kind }) => {
         </div>
       </div>
 
+      <QueueStateCards kind={kind} active={state} onSelect={selectCard} />
+
       <div className="gh-card">
         {kind === 'incident' ? (
-          <IncidentsPane page={page} onPage={setPage} onOpen={open} />
+          <IncidentsPane page={page} state={state} onPage={setPage} onOpen={open} />
         ) : (
-          <RequestsPane page={page} onPage={setPage} onOpen={open} />
+          <RequestsPane page={page} state={state} onPage={setPage} onOpen={open} />
         )}
       </div>
     </DashboardLayout>

@@ -144,10 +144,9 @@ async function fetchFromApi(
   query: TicketQuery,
   signal?: AbortSignal
 ): Promise<TicketListResult> {
-  const windowSize = Math.min(
-    Math.max(query.page * query.pageSize, query.pageSize),
-    MAX_PAGE_SIZE
-  );
+  // Always read the biggest window the backend allows. The summary tiles count
+  // what was read, so a small window made them undercount the account.
+  const windowSize = MAX_PAGE_SIZE;
 
   const kinds: TicketKind[] =
     query.kind === 'all' ? ['incident', 'service'] : [query.kind];
