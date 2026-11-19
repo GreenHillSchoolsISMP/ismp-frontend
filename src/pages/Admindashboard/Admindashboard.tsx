@@ -287,14 +287,16 @@ export const Admindashboard: React.FC = () => {
               value={summaryValue(
                 summary.sla?.compliance_rate == null ? '—' : `${summary.sla.compliance_rate}%`
               )}
+              note="Resolved within their SLA"
               icon={ShieldCheck}
               tone="green"
             />
             <MetricCard
               title={`SLA Breaches (${SUMMARY_DAYS} days)`}
               value={summaryValue(String(summary.sla?.breached ?? 0))}
+              note="Past their deadline"
               icon={Activity}
-              tone="blue"
+              tone="rose"
             />
             <MetricCard
               title="Active Escalations"
@@ -305,6 +307,7 @@ export const Admindashboard: React.FC = () => {
                     ? '…'
                     : String(escalations.rows.length)
               }
+              note="Open and escalated"
               icon={AlertTriangle}
               tone="amber"
             />
@@ -327,7 +330,7 @@ export const Admindashboard: React.FC = () => {
                     : 'No ratings yet'
               }
               icon={Star}
-              tone="purple"
+              tone="blue"
             />
           </div>
         </section>
@@ -611,18 +614,18 @@ const MetricCard: React.FC<{
   title: string;
   value: string;
   icon: LucideIcon;
-  tone: 'green' | 'blue' | 'amber' | 'purple';
+  tone: 'green' | 'blue' | 'amber' | 'rose';
   note?: string;
 }> = ({ title, value, icon: Icon, tone, note }) => (
   <div className={`admin-metric-card tone-${tone}`}>
-    <span className="admin-metric-icon" aria-hidden="true">
-      <Icon size={20} strokeWidth={1.9} />
-    </span>
     <div className="admin-metric-body">
       <span className="admin-metric-title">{title}</span>
       <h2 className="admin-metric-value">{value}</h2>
       {note && <span className="admin-metric-note">{note}</span>}
     </div>
+    <span className="admin-metric-icon" aria-hidden="true">
+      <Icon size={20} strokeWidth={1.9} />
+    </span>
   </div>
 );
 
