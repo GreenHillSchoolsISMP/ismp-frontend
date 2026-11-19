@@ -19,7 +19,6 @@ import {
   Tags,
   Trash2,
   Undo2,
-  UserRound,
 } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
