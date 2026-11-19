@@ -10,6 +10,7 @@ import type { Priority, Technician, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 import type { OfficerTicket } from '../../utils/ticketProgress';
 import { statusLabel } from '../CampusActionOfficer/officerStatus';
+import { TicketDetailsSection } from '../../components/TicketDetailsSection';
 
 interface RecentTicketDetailsPageProps {
   ticket: OfficerTicket | null;
@@ -30,6 +31,8 @@ interface RecentTicketDetailsPageProps {
   /** Only supervisors and administrators may transfer tickets. */
   canTransfer?: boolean;
   movements?: TicketMovement[];
+  /** True while the ticket is being fetched, so the page does not say it is missing. */
+  loading?: boolean;
 }
 
 export const RecentTicketDetailsPage = ({
@@ -49,8 +52,19 @@ export const RecentTicketDetailsPage = ({
   onTransfer,
   canTransfer = true,
   movements = [],
+  loading = false,
 }: RecentTicketDetailsPageProps) => {
   const [transferOpen, setTransferOpen] = useState(false);
+
+  if (!ticket && loading) {
+    return (
+      <DashboardLayout title="Ticket details">
+        <p className="gh-empty" role="status">
+          Loading the ticket…
+        </p>
+      </DashboardLayout>
+    );
+  }
 
   if (!ticket) {
     return (
@@ -157,10 +171,17 @@ export const RecentTicketDetailsPage = ({
 
         <TransferNotice movements={movements} />
 
-        <section className="gh-ticket-description" aria-label="Ticket description">
-          <h4>Description</h4>
-          <p>{ticket.description}</p>
-        </section>
+        {ticket.description && (
+          <section className="gh-ticket-description" aria-label="Ticket description">
+            <h4>Description</h4>
+            <p>{ticket.description}</p>
+          </section>
+        )}
+
+        <TicketDetailsSection
+          ticketNumber={ticket.id}
+          withoutDescription={Boolean(ticket.description)}
+        />
 
         <section className="gh-ticket-description att-scope" aria-label="Attachments">
           <h4>Attachments</h4>

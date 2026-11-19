@@ -9,6 +9,7 @@ import { statusClass, statusLabel } from './officerStatus';
 import { StatusControls } from './StatusControls';
 import { WorkNotesPanel } from './WorkNotesPanel';
 import { AttachmentList } from '../Requests/components/AttachmentList';
+import { TicketDetailsSection } from '../../components/TicketDetailsSection';
 
 interface TicketWorkPageProps {
   ticket: OfficerQueueRow | null;
@@ -141,6 +142,11 @@ export const TicketWorkPage = ({
             <p>{ticket.description}</p>
           </section>
         )}
+
+        <TicketDetailsSection
+          ticketNumber={ticket.id}
+          withoutDescription={Boolean(ticket.description)}
+        />
 
         {ticket.resolutionSummary && (
           <section className="co-resolution" aria-label="Resolution summary">

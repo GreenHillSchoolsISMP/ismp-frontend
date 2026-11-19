@@ -1,0 +1,146 @@
+.td-details {
+  display: grid;
+  gap: 16px;
+  margin: 18px 0;
+}
+
+.td-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.td-card {
+  padding: 16px 18px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.td-card h4 {
+  margin: 0 0 10px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.td-card--good {
+  border-left: 4px solid #1fa855;
+}
+
+.td-description {
+  margin: 0;
+  color: #16203a;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.td-person,
+.td-contact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.td-contact a {
+  color: #2f6fe4;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.td-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2fb;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.td-dates {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.td-dates div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.td-dates dt {
+  color: #64748b;
+}
+
+.td-dates dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.td-history {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.td-history li {
+  display: flex;
+  gap: 12px;
+}
+
+.td-history p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.td-dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e8eefa;
+  color: #2f6fe4;
+}
+
+.td-change {
+  color: #475569;
+}
+
+.td-meta {
+  color: #64748b;
+  font-size: 12.5px !important;
+}
+
+.td-reason {
+  margin-top: 2px !important;
+  color: #475569;
+  font-style: italic;
+}
+
+.td-note {
+  margin: 0;
+  color: #64748b;
+  font-size: 13.5px;
+}
+
+.td-note--error {
+  color: #b42318;
+}
+
+@media (max-width: 720px) {
+  .td-two {
+    grid-template-columns: 1fr;
+  }
+}

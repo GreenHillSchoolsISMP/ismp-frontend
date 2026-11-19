@@ -16,6 +16,7 @@ import {
 import type { TicketMovement } from '../../utils/ticketMovements';
 import type { Incident, Priority, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
+import { TicketDetailsSection } from '../../components/TicketDetailsSection';
 
 interface IncidentDetailsPageProps {
   incident: Incident | null;
@@ -46,6 +47,8 @@ interface IncidentDetailsPageProps {
   canEscalate?: boolean;
   canAddNotes?: boolean;
   movements?: TicketMovement[];
+  /** True while the incident is being fetched, so the page does not say it is missing. */
+  loading?: boolean;
 }
 
 export const IncidentDetailsPage = ({
@@ -69,6 +72,7 @@ export const IncidentDetailsPage = ({
   canEscalate = false,
   canAddNotes = false,
   movements = [],
+  loading = false,
 }: IncidentDetailsPageProps) => {
   const [transferOpen, setTransferOpen] = useState(false);
   const [reasonError, setReasonError] = useState('');
@@ -124,6 +128,16 @@ export const IncidentDetailsPage = ({
       active = false;
     };
   }, [incidentId]);
+
+  if (!incident && loading) {
+    return (
+      <DashboardLayout title="Incident details">
+        <p className="gh-empty" role="status">
+          Loading the incident…
+        </p>
+      </DashboardLayout>
+    );
+  }
 
   if (!incident) {
     return (
@@ -251,6 +265,8 @@ export const IncidentDetailsPage = ({
         </dl>
 
         <TransferNotice movements={movements} />
+
+        <TicketDetailsSection ticketNumber={incident.id} />
 
         <section className="gh-detail-actions" aria-label="Incident actions">
           <h4>Actions</h4>
