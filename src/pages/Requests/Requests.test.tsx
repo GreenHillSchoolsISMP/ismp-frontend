@@ -220,11 +220,29 @@ describe('Requests data mapping', () => {
     ).toBeInTheDocument();
   });
 
-test('reports the attachment count the API returns', async () => {
+  test('lists the files the attachments endpoint returns', async () => {
     installApiMock({
       serviceDetail: {
         ...FIXTURES.serviceDetail,
         attachment_count: 2,
+      },
+      ticketAttachments: {
+        [FIXTURES.serviceDetail.ticketNumber]: [
+          {
+            id: 1,
+            original_name: 'receipt.pdf',
+            content_type: 'application/pdf',
+            size: 2048,
+            created_at: '2026-11-17T10:00:00Z',
+          },
+          {
+            id: 2,
+            original_name: 'photo.png',
+            content_type: 'image/png',
+            size: 4096,
+            created_at: '2026-11-17T10:01:00Z',
+          },
+        ],
       },
     });
     renderRequests();
@@ -233,11 +251,11 @@ test('reports the attachment count the API returns', async () => {
 
     await screen.findByRole('heading', { level: 1, name: 'New ID Badge' });
 
-    // Verify the attachments section or tab reflects the presence of files / count
+    expect(await screen.findByText('receipt.pdf')).toBeInTheDocument();
+    expect(screen.getByText('photo.png')).toBeInTheDocument();
     expect(
-      await screen.findByRole('tab', { name: /attachments/i })
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/^attachment-\d+$/)).not.toBeInTheDocument();
+      screen.getAllByRole('button', { name: 'Open' }).length
+    ).toBeGreaterThan(0);
   });
   
   test('shows the officer named by the tracking payload', async () => {
