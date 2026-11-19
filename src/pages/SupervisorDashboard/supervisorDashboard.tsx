@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import type { OfficerQueueQuery } from '../../api/officer';
+import { fetchTicketByNumber, type OfficerQueueQuery } from '../../api/officer';
 import { useQueueList } from './useQueueList';
-import { toSupervisorIncident } from './supervisorTickets';
+import { toSupervisorIncident, toSupervisorTicket } from './supervisorTickets';
 import { toSupervisorRequest } from './supervisorRequests';
 import {RecentRequestsTable} from '../../components/RecentRequestsTable'
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -90,6 +90,45 @@ export const SupervisorDashboard: React.FC = () => {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const viewing = incidents.find((i) => i.id === incidentId) ?? null;
   const viewingTicket = currentTickets.find((ticket) => ticket.id === ticketId) ?? null;
+
+  // A ticket opened from a link, an email or a search was never in the lists
+  // loaded here, so it is fetched by its number, inside the person's own scope.
+  const [lookup, setLookup] = useState<'idle' | 'loading' | 'missing'>('idle');
+  const wantedNumber = incidentId ?? ticketId;
+  const alreadyHave = incidentId ? Boolean(viewing) : Boolean(viewingTicket);
+  const activeStillLoading = incidentId ? activeLoad.loading : false;
+  useEffect(() => {
+    if (!wantedNumber || alreadyHave || activeStillLoading) {
+      setLookup('idle');
+      return;
+    }
+    const controller = new AbortController();
+    setLookup('loading');
+    fetchTicketByNumber(wantedNumber, controller.signal)
+      .then((row) => {
+        if (controller.signal.aborted) return;
+        if (!row) {
+          setLookup('missing');
+          return;
+        }
+        if (incidentId) {
+          const incident = toSupervisorIncident(row);
+          setIncidents((prev) =>
+            prev.some((item) => item.id === incident.id) ? prev : [...prev, incident]
+          );
+        } else {
+          const ticket = toSupervisorTicket(row);
+          setTickets((prev) =>
+            prev.some((item) => item.id === ticket.id) ? prev : [...prev, ticket]
+          );
+        }
+        setLookup('idle');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLookup('missing');
+      });
+    return () => controller.abort();
+  }, [wantedNumber, alreadyHave, activeStillLoading, incidentId]);
   
     // Names the server just gave us (after an assign/reassign) come first, so the
   // table can show someone who held none of the loaded tickets before.
@@ -370,6 +409,7 @@ export const SupervisorDashboard: React.FC = () => {
         canChangePriority={canChangePriority}
         canEscalate={canEscalate}
         canAddNotes={canAddNotes}
+        loading={lookup === 'loading' || (activeLoad.loading && !viewing)}
       />
     );
   }
@@ -393,6 +433,7 @@ export const SupervisorDashboard: React.FC = () => {
         onTransfer={handleTicketTransfer}
         movements={ticketMovements.filter((entry) => entry.ticketId === ticketId)}
         canTransfer={canTransfer}
+        loading={lookup === 'loading'}
       />
     );
   }

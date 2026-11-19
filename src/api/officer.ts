@@ -155,6 +155,35 @@ export interface OfficerQueueQuery {
   kind?: "incident" | "service";
 }
 
+/**
+ * One ticket by its number, inside the signed-in person's own scope, or `null`
+ * when it is not there. Uses `GET /api/v1/technician/tickets/search/`, so a
+ * ticket page can open from a link even when its list was never loaded.
+ */
+export async function fetchTicketByNumber(
+  ticketNumber: string,
+  signal?: AbortSignal
+): Promise<OfficerQueueItemDto | null> {
+  const number = ticketNumber.trim();
+  if (!number) return null;
+  const { data } = await apiClient.get<OfficerQueueDto>(
+    "/technician/tickets/search/",
+    {
+      params: {
+        q: number,
+        kind: number.toUpperCase().startsWith("INC-") ? "incident" : undefined,
+        page_size: 10,
+      },
+      signal,
+    }
+  );
+  return (
+    data.results.find(
+      (row) => row.ticket_number.toLowerCase() === number.toLowerCase()
+    ) ?? null
+  );
+}
+
 const ticketPath = (ticketNumber: string) =>
   `/technician/tickets/${encodeURIComponent(ticketNumber)}`;
 
