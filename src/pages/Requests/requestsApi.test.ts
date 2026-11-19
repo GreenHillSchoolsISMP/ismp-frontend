@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
-import { fetchRequestDetail, kindFromTicketNumber } from './requestsApi';
+import { fetchRequestDetail, fetchRequests, kindFromTicketNumber } from './requestsApi';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -54,5 +54,45 @@ describe('fetchRequestDetail from a notification', () => {
 
     expect(get).toHaveBeenCalledTimes(1);
     expect(String(get.mock.calls[0][0])).toContain('REQ-20261111-0004');
+  });
+});
+
+describe('fetchRequests counts', () => {
+  const incident = (n: number) => ({
+    ticket_number: `INC-20261119-${String(n).padStart(4, '0')}`,
+    title: `Incident ${n}`,
+    status: 'OPEN',
+    created_at: `2026-11-19T10:${String(n).padStart(2, '0')}:00Z`,
+  });
+
+  it('counts the whole account, even when only a few tickets are shown', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
+      if (String(url).includes('incidents')) {
+        return {
+          data: { count: 12, results: Array.from({ length: 12 }, (_, i) => incident(i + 1)) },
+        } as never;
+      }
+      return { data: { count: 0, results: [] } } as never;
+    });
+
+    const result = await fetchRequests({
+      kind: 'all',
+      scope: 'mine',
+      status: 'all',
+      priority: 'all',
+      search: '',
+      needsAction: false,
+      page: 1,
+      pageSize: 4,
+    });
+
+    // Four are shown, but the summary tiles describe all twelve.
+    expect(result.items).toHaveLength(4);
+    expect(result.counts.all).toBe(12);
+    expect(result.total).toBe(12);
+    // It always reads the backend's biggest window, never just the page asked for.
+    for (const call of get.mock.calls) {
+      expect((call[1] as { params: { page_size: number } }).params.page_size).toBe(100);
+    }
   });
 });

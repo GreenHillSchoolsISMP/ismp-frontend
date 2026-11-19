@@ -8,7 +8,10 @@ import {
   ChevronUp,
   ClipboardList,
   Clock3,
+  Inbox,
   RefreshCw,
+  TriangleAlert,
+  Wrench,
 } from 'lucide-react';
 import type {
   Ticket,
@@ -26,6 +29,7 @@ import { ErrorState } from './components/ErrorState';
 import { Pagination } from './components/Pagination';
 import { StatCard } from './components/StatCard';
 import { TableSkeleton } from './components/TableSkeleton';
+import { TicketPreview } from './components/TicketPreview';
 import { TicketTable } from './components/TicketTable';
 import './RequestsShared.css';
 import './Requests.css';
@@ -35,6 +39,12 @@ type StatusFilter = 'all' | TicketStatus;
 type PriorityFilter = 'all' | TicketPriority;
 
 const PAGE_SIZE = 10;
+
+/** The overview shows only this many of each kind; "View all" shows the rest. */
+const PREVIEW_COUNT = 4;
+
+/** How many tickets the overview reads at once (the backend's own limit). */
+const OVERVIEW_WINDOW = 100;
 
 /** On phones the list is trimmed to this many cards until "View all" is used. */
 const PHONE_PREVIEW_COUNT = 3;
@@ -110,11 +120,32 @@ export function RequestsPage() {
     [kind, scope, status, priority, onlyAction, page]
   );
 
+  // With no filter chosen, the page is a short overview: the newest few
+  // incidents and the newest few service requests, each with "View all".
+  const overview =
+    kind === 'all' && status === 'all' && priority === 'all' && !onlyAction;
+
+  // The overview reads everything in one go (up to the backend's window), so
+  // the cards and both short lists come from the same answer.
+  const listQuery = useMemo<TicketQuery>(
+    () => (overview ? { ...query, pageSize: OVERVIEW_WINDOW, page: 1 } : query),
+    [overview, query]
+  );
   const { data, loading, isInitialLoading, error, lastUpdatedAt, retry } =
-    useRequests(query);
+    useRequests(listQuery);
 
   const counts = data?.counts ?? NO_COUNTS;
   const items = data?.items ?? [];
+  const shareOf = (value: number) => (counts.all > 0 ? value / counts.all : 0);
+
+  const incidentsAll = useMemo(
+    () => items.filter((ticket) => ticket.kind === 'incident'),
+    [items]
+  );
+  const servicesAll = useMemo(
+    () => items.filter((ticket) => ticket.kind === 'service'),
+    [items]
+  );
 
   // A collapsed phone list should not stay collapsed-but-stale when the
   // results change, and it should not trim a long read mid-scroll either.
@@ -225,43 +256,47 @@ export function RequestsPage() {
             tone="blue"
             active={!hasActiveFilters}
             onClick={clearFilters}
-            icon={<ClipboardList size={19} strokeWidth={1.9} />}
+            icon={<ClipboardList size={20} strokeWidth={1.9} />}
           />
-                    <StatCard
+          <StatCard
             label="Open"
             value={counts.awaiting}
             hint="Submitted, not yet picked up"
-            tone="blue"
+            tone="amber"
+            share={shareOf(counts.awaiting)}
             active={status === 'submitted'}
             onClick={() => focusStatus('submitted')}
-            icon={<ClipboardList size={19} strokeWidth={1.9} />}
+            icon={<Inbox size={20} strokeWidth={1.9} />}
           />
           <StatCard
             label="In progress"
             value={counts.inProgress}
             hint="Being worked on"
             tone="purple"
+            share={shareOf(counts.inProgress)}
             active={status === 'in-progress'}
             onClick={() => focusStatus('in-progress')}
-            icon={<Clock3 size={19} strokeWidth={1.9} />}
+            icon={<Clock3 size={20} strokeWidth={1.9} />}
           />
           <StatCard
             label="Completed"
             value={counts.completed}
             hint="Work finished, awaiting closure"
             tone="green"
+            share={shareOf(counts.completed)}
             active={status === 'completed'}
             onClick={() => focusStatus('completed')}
-            icon={<CheckCircle2 size={19} strokeWidth={1.9} />}
+            icon={<CheckCircle2 size={20} strokeWidth={1.9} />}
           />
           <StatCard
             label="Rejected"
             value={counts.rejected}
             hint="Declined or closed without action"
             tone="red"
+            share={shareOf(counts.rejected)}
             active={status === 'rejected'}
             onClick={() => focusStatus('rejected')}
-            icon={<Ban size={19} strokeWidth={1.9} />}
+            icon={<Ban size={20} strokeWidth={1.9} />}
           />
         </section>
 
@@ -387,7 +422,46 @@ export function RequestsPage() {
             </div>
           </div>
 
-          {isInitialLoading ? (
+          {overview && error && !data ? (
+            <ErrorState error={error} onRetry={retry} />
+          ) : overview && data && counts.all === 0 ? (
+            <EmptyState variant="account" />
+          ) : overview ? (
+            <div className="overview">
+              <TicketPreview
+                title="Incidents"
+                tone="incident"
+                icon={<TriangleAlert size={18} strokeWidth={1.9} />}
+                tickets={incidentsAll.slice(0, PREVIEW_COUNT)}
+                total={incidentsAll.length}
+                loading={isInitialLoading}
+                error={error}
+                onRetry={retry}
+                onSelect={openTicket}
+                onViewAll={() => {
+                  setKind('incident');
+                  setPage(1);
+                }}
+                emptyText="You have not reported any incidents yet."
+              />
+              <TicketPreview
+                title="Service requests"
+                tone="service"
+                icon={<Wrench size={18} strokeWidth={1.9} />}
+                tickets={servicesAll.slice(0, PREVIEW_COUNT)}
+                total={servicesAll.length}
+                loading={isInitialLoading}
+                error={error}
+                onRetry={retry}
+                onSelect={openTicket}
+                onViewAll={() => {
+                  setKind('service');
+                  setPage(1);
+                }}
+                emptyText="You have not requested any services yet."
+              />
+            </div>
+          ) : isInitialLoading ? (
             <TableSkeleton rows={6} />
           ) : error && !data ? (
             <ErrorState error={error} onRetry={retry} />

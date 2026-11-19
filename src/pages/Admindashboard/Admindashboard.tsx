@@ -53,6 +53,9 @@ const DATE_FILTER_OPTIONS: { value: AdminDateFilter; label: string }[] = [
 
 const ACTIVE_ESCALATIONS_PREVIEW_LIMIT = 5;
 
+/** Each recent list shows this many rows; "View all" opens the full queue. */
+const RECENT_PREVIEW_LIMIT = 5;
+
 function matchesDateFilter(value: string, filter: AdminDateFilter): boolean {
   if (filter === 'all') return true;
   const date = new Date(value);
@@ -307,8 +310,7 @@ export const Admindashboard: React.FC = () => {
             <div>
               <h3 id="active-escalations-title">Active escalations</h3>
               <p className="admin-escalation-policy">
-                Open tickets that were escalated by hand, left unpicked, or ran
-                close to or past their SLA target. Each ticket shows its highest tier.
+                Open tickets escalated by hand, left unpicked, or close to or past their SLA target.
               </p>
             </div>
             <div className="admin-escalation-header-actions">
@@ -402,7 +404,14 @@ export const Admindashboard: React.FC = () => {
         {/* RECENT INCIDENTS TABLE */}
         <section className="admin-table-card">
           <div className="admin-table-header">
-            <h3>Recent Incidents</h3>
+            <div>
+              <h3>Recent Incidents</h3>
+              <p className="admin-table-sub">
+                {incidents.length > RECENT_PREVIEW_LIMIT
+                  ? `Showing the latest ${RECENT_PREVIEW_LIMIT} of ${incidents.length}`
+                  : `${incidents.length} shown`}
+              </p>
+            </div>
             <div className="admin-table-tools">
               <SearchField
                 label="Search recent incidents"
@@ -435,7 +444,7 @@ export const Admindashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {incidents.map((incident) => (
+                {incidents.slice(0, RECENT_PREVIEW_LIMIT).map((incident) => (
                 <IncidentRow key={incident.id} {...incident} onOpen={() => openTicket(incident.id, incident.ticket)} />
                 ))}
                 {incidents.length === 0 && (
@@ -472,7 +481,14 @@ export const Admindashboard: React.FC = () => {
         {/* RECENT SERVICE REQUESTS TABLE */}
         <section className="admin-table-card">
           <div className="admin-table-header">
-            <h3>Recent Service Requests</h3>
+            <div>
+              <h3>Recent Service Requests</h3>
+              <p className="admin-table-sub">
+                {serviceRequests.length > RECENT_PREVIEW_LIMIT
+                  ? `Showing the latest ${RECENT_PREVIEW_LIMIT} of ${serviceRequests.length}`
+                  : `${serviceRequests.length} shown`}
+              </p>
+            </div>
             <div className="admin-table-tools">
               <SearchField
                 label="Search recent service requests"
@@ -505,7 +521,7 @@ export const Admindashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {serviceRequests.map((request) => (
+                {serviceRequests.slice(0, RECENT_PREVIEW_LIMIT).map((request) => (
                   <IncidentRow key={request.id} {...request} onOpen={() => openTicket(request.id, request.ticket)} />
                 ))}
                 {serviceRequests.length === 0 && (
@@ -578,7 +594,6 @@ const MetricCard: React.FC<{
       <span className="admin-metric-title">{title}</span>
       <h2 className="admin-metric-value">{value}</h2>
     </div>
-    <span className="admin-metric-arrow">›</span>
   </div>
 );
 
