@@ -40,6 +40,8 @@ interface IncidentDetailsPageProps {
   canAssign?: boolean;
   /** Move a ticket from one officer to another. */
   canReassign?: boolean;
+  /** Move an escalated ticket to any officer (the administrator). */
+  canReassignEscalated?: boolean;
   canChangePriority?: boolean;
   canEscalate?: boolean;
   canAddNotes?: boolean;
@@ -62,6 +64,7 @@ export const IncidentDetailsPage = ({
   canTransfer = true,
   canAssign = false,
   canReassign = false,
+  canReassignEscalated = false,
   canChangePriority = false,
   canEscalate = false,
   canAddNotes = false,
@@ -83,7 +86,10 @@ export const IncidentDetailsPage = ({
   const incidentId = incident?.id;
   const assigneeId = incident?.assigneeId;
   // A ticket nobody holds is "assigned"; one somebody holds is "reassigned".
-  const mayChangeAssignee = assigneeId ? canReassign : canAssign;
+  const mayChangeAssignee = assigneeId
+    ? canReassign || (canReassignEscalated && Boolean(incident?.escalated))
+    : canAssign;
+  const showPlace = canReassignEscalated && Boolean(incident?.escalated);
 
   useEffect(() => {
     if (!incidentId || !mayChangeAssignee) return;
@@ -318,7 +324,11 @@ export const IncidentDetailsPage = ({
                   <option value="">Select an officer</option>
                   {choices.map((item) => (
                     <option key={item.technician_id} value={String(item.technician_id)}>
-                      {item.name} ({item.active_ticket_count} active)
+                      {item.name}
+                      {showPlace && item.campus && item.department
+                        ? ` · ${item.campus} / ${item.department}`
+                        : ''}{' '}
+                      ({item.active_ticket_count} active)
                     </option>
                   ))}
                 </select>

@@ -17,6 +17,9 @@ export interface EligibleTechnician {
   technician_id: number;
   name: string;
   active_ticket_count: number;
+  /** Where the officer works; shown when an administrator picks from every officer. */
+  campus?: string;
+  department?: string;
 }
 
 /** `GET technician/tickets/<n>/eligible-technicians/` */

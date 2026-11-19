@@ -54,6 +54,7 @@ export const SupervisorDashboard: React.FC = () => {
   const canTransfer = can('ticket:transfer');
   const canAssign = can('ticket:assign');
   const canReassign = can('ticket:reassign');
+  const canReassignEscalated = can('ticket:reassign-escalated');
   const canChangePriority = can('ticket:change-priority');
   const canEscalate = can('ticket:escalate');
   const canAddNotes = can('ticket:work-notes');
@@ -365,6 +366,7 @@ export const SupervisorDashboard: React.FC = () => {
         canTransfer={canTransfer}
         canAssign={canAssign}
         canReassign={canReassign}
+        canReassignEscalated={canReassignEscalated}
         canChangePriority={canChangePriority}
         canEscalate={canEscalate}
         canAddNotes={canAddNotes}
