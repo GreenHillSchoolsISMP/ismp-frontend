@@ -1691,3 +1691,16 @@
 .admin-overview-actions .admin-btn-secondary {
   border-radius: 999px;
 }
+
+/* ---- Customer satisfaction card ---- */
+.admin-metric-card.tone-purple { --tone: #7c3aed; --tone-soft: #efe7fd; --tone-ink: #5b21b6; }
+
+.admin-metric-note {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-metrics-grid {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}

@@ -1,21 +1,37 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { MessageSquare, RotateCcw, Send, Star } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { useUser } from '../../context/UserContext';
-import { addTicketCommunication } from '../../utils/ticketCommunications';
+import {
+  fetchTicketFeedback,
+  submitTicketFeedback,
+  type TicketFeedbackDto,
+} from '../../api/feedback';
+import { errorMessage, isApiError } from '../Requests/apiErrors';
+import { FeedbackForm, GivenRating } from './FeedbackForm';
 import './ReporterFeedback.css';
 
 export default function ReporterFeedback() {
   const navigate = useNavigate();
   const { ticketId = '' } = useParams<{ ticketId: string }>();
   const { profile } = useUser();
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [ticket, setTicket] = useState<TicketFeedbackDto | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setTicket(null);
+    setLoadError(null);
+    fetchTicketFeedback(ticketId, controller.signal)
+      .then(setTicket)
+      .catch((cause: unknown) => {
+        if (isApiError(cause) && cause.code === 'aborted') return;
+        setLoadError(errorMessage(cause));
+      });
+    return () => controller.abort();
+  }, [ticketId]);
 
   const reporterName =
     profile.fullName.trim() || profile.username.trim() || 'Reporter';
@@ -26,34 +42,8 @@ export default function ReporterFeedback() {
     .join('')
     .toUpperCase();
 
-  const submitFeedback = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (rating === 0) {
-      setError('Choose a star rating before submitting your feedback.');
-      return;
-    }
-
-    const message = comment.trim()
-      ? `Rating: ${rating}/5 stars\n\nComment: ${comment.trim()}`
-      : `Rating: ${rating}/5 stars.`;
-
-    try {
-      addTicketCommunication({
-        ticketId,
-        author: 'Ticket submitter',
-        type: 'feedback',
-        action: 'Feedback',
-        message,
-      });
-      setError(null);
-      setSubmitted(true);
-    } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : 'Could not save your feedback. Please try again.'
-      );
-    }
+  const save = async (rating: number, comment: string) => {
+    await submitTicketFeedback(ticketId, { rating, comment });
   };
 
   return (
@@ -78,67 +68,43 @@ export default function ReporterFeedback() {
             <span className="reporter-feedback__online" />
           </div>
           <p className="reporter-feedback__name">{reporterName}</p>
-          <p className="reporter-feedback__prompt">
-            How was your experience with the support provided for this ticket?
-          </p>
+          {ticket && (
+            <p className="reporter-feedback__ticket">
+              {ticket.ticket_number} · {ticket.title}
+            </p>
+          )}
 
-          <form onSubmit={submitFeedback}>
-            <div className="reporter-feedback__rating" role="group" aria-label="Rate your experience">
-              {Array.from({ length: 5 }, (_, index) => {
-                const value = index + 1;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    className={`reporter-feedback__star${rating >= value ? ' is-selected' : ''}`}
-                    aria-label={`Rate ${value} ${value === 1 ? 'star' : 'stars'}`}
-                    aria-pressed={rating === value}
-                    onClick={() => {
-                      setRating(value);
-                      setError(null);
-                    }}
-                    disabled={submitted}
-                  >
-                    <Star size={30} strokeWidth={2.2} aria-hidden="true" />
-                  </button>
-                );
-              })}
-            </div>
-
-            <label className="reporter-feedback__label" htmlFor="feedback-comment">
-              <MessageSquare size={15} aria-hidden="true" />
-              Additional Comments (Optional)
-            </label>
-            <textarea
-              id="feedback-comment"
-              className="reporter-feedback__textarea"
-              value={comment}
-              onChange={(event) => setComment(event.currentTarget.value)}
-              placeholder="Tell us more about the service provided..."
-              rows={3}
-              disabled={submitted}
-            />
-
-            {error && (
-              <p className="reporter-feedback__message is-error" role="alert">
-                {error}
+          {loadError ? (
+            <p className="reporter-feedback__message is-error" role="alert">
+              {loadError}
+            </p>
+          ) : !ticket ? (
+            <p className="reporter-feedback__message" role="status">
+              Loading…
+            </p>
+          ) : ticket.feedback ? (
+            <>
+              <p className="reporter-feedback__prompt">
+                You have already rated this ticket. Thank you.
               </p>
-            )}
-            {submitted && (
-              <p className="reporter-feedback__message" role="status">
-                Thank you. Your feedback has been saved.
+              <GivenRating
+                rating={ticket.feedback.rating}
+                comment={ticket.feedback.comment}
+              />
+            </>
+          ) : !ticket.can_rate ? (
+            <p className="reporter-feedback__prompt">
+              You can rate this ticket once it has been resolved.
+            </p>
+          ) : (
+            <>
+              <p className="reporter-feedback__prompt">
+                How was your experience with the support provided for this
+                ticket?
               </p>
-            )}
-
-            <button
-              type="submit"
-              className="reporter-feedback__submit"
-              disabled={submitted}
-            >
-              <Send size={15} aria-hidden="true" />
-              {submitted ? 'Feedback submitted' : 'Submit Feedback'}
-            </button>
-          </form>
+              <FeedbackForm onSubmit={save} />
+            </>
+          )}
 
           <button
             type="button"
