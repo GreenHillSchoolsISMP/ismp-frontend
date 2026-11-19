@@ -84,9 +84,9 @@ export function RequestsPage() {
   const [kind, setKind] = useState<KindFilter>(
     KIND_TABS.some((tab) => tab.key === startKind) ? (startKind as KindFilter) : 'all'
   );
-  const startScope = (routeLocation.state as { scope?: string } | null)?.scope;
-  const scope: 'mine' | 'all' = startScope === 'all' ? 'all' : 'mine';
-  const showingAll = scope === 'all';
+    // My tickets only ever shows the signed-in person's own submissions.
+  const scope = 'mine' as const;
+  const showingAll = false;
   const [status, setStatus] = useState<StatusFilter>('all');
   const [priority, setPriority] = useState<PriorityFilter>('all');
   const [onlyAction, setOnlyAction] = useState(false);
