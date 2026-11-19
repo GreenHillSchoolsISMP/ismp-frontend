@@ -305,7 +305,7 @@
 .demo-login .demo-login__foot {
   margin: 34px 0 0;
   color: var(--dl-muted);
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   letter-spacing: 0.32em;
   text-transform: uppercase;
 }
@@ -313,7 +313,7 @@
 .demo-login .demo-login__demo {
   margin: 6px 0 0;
   color: var(--dl-muted);
-  font-size: 0.6rem;
+  font-size: 0.72rem;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   opacity: 0.8;

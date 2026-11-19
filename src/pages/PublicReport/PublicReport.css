@@ -697,7 +697,7 @@
 }
 
 .pr-dept-label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1718,7 +1718,7 @@
 
 .pr-modal-about {
   width: min(520px, 100%);
-  font-family: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .pr-modal-about h2 {
