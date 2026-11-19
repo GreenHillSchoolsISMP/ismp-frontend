@@ -155,10 +155,12 @@ const httpError = (status: number, data: unknown) =>
 interface RenderOptions {
   campus?: string;
   department?: string;
+  role?: string;
 }
 
 const renderAt = (path = '/officer', options: RenderOptions = {}) => {
-  const permissions = permissionsFor('Campus Action Officer');
+  const role = options.role ?? 'Campus Action Officer';
+  const permissions = permissionsFor(role);
   const value = {
     profile: {
       fullName: 'Grace Achieng',
@@ -167,7 +169,7 @@ const renderAt = (path = '/officer', options: RenderOptions = {}) => {
       phone: '',
       campus: options.campus ?? 'Main Campus',
       department: options.department ?? 'ICT',
-      role: 'Campus Action Officer',
+      role,
       bio: '',
       avatar: '',
     },
@@ -524,6 +526,23 @@ describe('Campus Action Officer ticket page', () => {
     expect(await within(screen.getByTestId('work-notes')).findByRole('alert')).toHaveTextContent(
       'Not found.'
     );
+  });
+});
+
+describe('An administrator opening the campus queue', () => {
+  it('sees the queue without a campus or department of their own', async () => {
+    renderAt('/officer', { role: 'Administrator', campus: '', department: '' });
+
+    expect(await screen.findAllByTestId(/^officer-row-/)).not.toHaveLength(0);
+    expect(screen.queryByTestId('officer-missing-scope')).not.toBeInTheDocument();
+    expect(fetchOfficerQueue).toHaveBeenCalled();
+  });
+
+  it('still asks a supervisor without a place to be given one', async () => {
+    renderAt('/officer', { role: 'Department Supervisor', campus: '', department: '' });
+
+    expect(await screen.findByTestId('officer-missing-scope')).toBeInTheDocument();
+    expect(fetchOfficerQueue).not.toHaveBeenCalled();
   });
 });
 

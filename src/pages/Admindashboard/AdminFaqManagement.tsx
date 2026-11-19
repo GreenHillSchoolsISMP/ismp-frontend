@@ -11,7 +11,7 @@ import type { DepartmentFaqDto } from '../../api/ismp';
 import { toApiError } from '../../api/client';
 import { useDepartments } from '../../hooks/useCatalogue';
 import { Modal } from '../../components/Modal';
-import { NavMenuButton } from '../../components/NavMenuButton';
+import { PageBanner } from '../../components/PageBanner';
 import './Admindashboard.css';
 
 export const AdminFaqManagement: React.FC = () => {
@@ -138,23 +138,20 @@ export const AdminFaqManagement: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page admin-faq-page">
-      <header className="sla-page-header">
-        <div className="nav-lead">
-          <NavMenuButton />
-          <div>
-            <h1 className="admin-topbar-title">Manage FAQs</h1>
-            <p>Pick a department, then add, edit, or remove its questions.</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="admin-btn-secondary"
-          onClick={() => navigate('/admin')}
-        >
-          <ArrowLeft size={15} aria-hidden="true" />
-          Back to dashboard
-        </button>
-      </header>
+      <PageBanner
+        title="Manage FAQs"
+        subtitle="Pick a department, then add, edit, or remove its questions."
+        actions={
+          <button
+            type="button"
+            className="page-banner__btn"
+            onClick={() => navigate('/admin')}
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+            Back to dashboard
+          </button>
+        }
+      />
 
       <section className="admin-section-card admin-faq-form-card">
         <div className="admin-faq-form-heading">

@@ -97,7 +97,7 @@
 .co-escalation-history time {
   grid-column: 2;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 * { 
@@ -222,7 +222,7 @@
 
 .gh-user-text small { 
   color: var(--text-muted); 
-  font-size: 10px; 
+  font-size: 11px; 
 }
 
 /* ============================== CONTENT ============================== */
@@ -428,7 +428,7 @@
 
 .gh-table thead th {
   text-align: left; 
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase; 
   color: var(--text-muted);
   letter-spacing: 0.5px; 
@@ -579,7 +579,7 @@
   display: inline-block;
   margin-left: 6px;
   padding: 2px 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.3px;
@@ -622,7 +622,7 @@
 
 .gh-menu-label {
   padding: 8px 12px 4px; 
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase; 
   color: var(--text-light);
   letter-spacing: 0.5px;
@@ -781,7 +781,7 @@
 }
 
 .gh-modal-eyebrow {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-light);
@@ -818,7 +818,7 @@
 }
 
 .gh-modal-grid dt {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-light);
@@ -838,7 +838,7 @@
 .gh-ticket-description h4 {
   margin: 0 0 6px;
   color: var(--text-light);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -976,7 +976,7 @@
 
 .gh-action-history li time {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 /* ============================== TOASTS ============================== */

@@ -9,9 +9,16 @@
 
 :root {
   --side-nav-width: 236px;
-  --side-nav-gap: 16px;
+  --side-nav-gap: var(--gutter, 20px);
   --side-nav-radius: 24px;
   --side-nav-space: 0px;
+
+  /* The rail's rhythm. It scales smoothly with the window height, so every
+     role (an administrator has the most links) keeps the same even spacing and
+     the same proportions instead of jumping at a few breakpoints. */
+  --rail-item-py: clamp(3px, calc((100dvh - 690px) / 28), 8px);
+  --rail-group-gap: clamp(12px, calc((100dvh - 560px) / 26), 14px);
+  --rail-logo: clamp(44px, 10dvh, 80px);
 }
 
 @media (min-width: 1024px) {
@@ -110,8 +117,8 @@
 }
 
 .side-nav__logo {
-  width: 124px;
-  height: 124px;
+  width: var(--rail-logo);
+  height: var(--rail-logo);
   box-shadow: 0 14px 30px rgba(6, 20, 46, 0.5),
     0 0 0 3px rgba(255, 255, 255, 0.2);
 }
@@ -150,21 +157,21 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--rail-group-gap);
 }
 
 .side-nav__group {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .side-nav__group-label {
   margin: 0 0 4px;
-  padding: 0 13px;
+  padding: 0 14px;
   /* 0.6 white keeps the caption above 4.5:1 on the rail (0.42 measured 3.45). */
   color: rgba(255, 255, 255, 0.6);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -173,8 +180,8 @@
 .side-nav__item {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 10px 13px;
+  gap: 12px;
+  padding: var(--rail-item-py) 14px;
   border-radius: 12px;
   color: rgba(255, 255, 255, 0.74);
   font-size: 13px;
@@ -205,10 +212,15 @@
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
 }
 
+/* One fixed box for every icon, so the labels start on the same line. */
 .side-nav__icon {
   position: relative;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
+  width: 20px;
+  height: 20px;
 }
 
 .side-nav__label {
@@ -225,7 +237,7 @@
   border-radius: 999px;
   background: var(--danger);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 16px;
   text-align: center;
@@ -268,7 +280,7 @@
   .side-nav__group-label {
     margin-bottom: 3px;
     padding: 0 11px;
-    font-size: 8.5px;
+    font-size: 11px;
   }
 
   .side-nav__item {
@@ -301,7 +313,8 @@
     left: var(--side-nav-gap);
     z-index: 30;
     width: var(--side-nav-width);
-    padding: 20px 14px;
+    gap: var(--rail-group-gap);
+    padding: 18px 12px;
     border-radius: var(--side-nav-radius);
     box-shadow: 0 20px 44px rgba(10, 28, 60, 0.28);
     transform: none;
@@ -310,7 +323,7 @@
   }
 
   .side-nav__head {
-    padding-top: 4px;
+    padding: 0;
   }
 
   .side-nav__close {

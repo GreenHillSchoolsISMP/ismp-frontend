@@ -455,7 +455,7 @@ button.fs-btn-step:hover .fs-dot {
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -559,7 +559,7 @@ button.photo-thumb:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #dbe3f7;
-  font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
 }

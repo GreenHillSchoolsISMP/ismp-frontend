@@ -4,12 +4,14 @@ import {
   fireEvent,
   cleanup,
   within,
+  waitFor,
 } from '@testing-library/react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
 import { FIXTURES, installApiMock } from '../../test/apiMock';
+import { apiClient } from '../../api/client';
 import { Settings } from './Settings';
 
 function renderSettings() {
@@ -22,12 +24,12 @@ function renderSettings() {
   );
 }
 
-/** The Account card, so assertions never match the same text elsewhere on the page. */
+/** The profile card, so assertions never match the same text elsewhere on the page. */
 function accountCard(): HTMLElement {
   return screen.getByRole('region', { name: 'Account' });
 }
 
-describe('Settings — Account card', () => {
+describe('Settings — profile banner', () => {
   beforeEach(() => {
     installApiMock();
   });
@@ -43,14 +45,31 @@ describe('Settings — Account card', () => {
 
     const card = within(accountCard());
     expect(await card.findByText('Grace Nabwire')).toBeInTheDocument();
-    expect(card.getByText('Email')).toBeInTheDocument();
     // The address renders as local part + "@domain" so it can only wrap there.
     expect(card.getByTitle('grace.nabwire@greenhill.edu')).toHaveTextContent(
       'grace.nabwire@greenhill.edu'
     );
-    expect(card.getByText('@grace.nabwire')).toBeInTheDocument();
+    // The role and place sit under the name as short tags.
     expect(card.getByText('Staff')).toBeInTheDocument();
     expect(card.getByText('Administration')).toBeInTheDocument();
+    expect(card.getByRole('button', { name: 'Edit profile' })).toBeInTheDocument();
+  });
+
+  it('opens the profile page from Edit profile', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/settings']}>
+        <AppProviders>
+          <Routes>
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/profile" element={<p>Profile page</p>} />
+          </Routes>
+        </AppProviders>
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }));
+    expect(screen.getByText('Profile page')).toBeInTheDocument();
   });
 
   it('shows a loading state while the user is being loaded', () => {
@@ -101,14 +120,16 @@ describe('Settings — Account card', () => {
 
     const card = within(accountCard());
     expect(await card.findByText('Grace Nabwire')).toBeInTheDocument();
-    expect(card.queryByText('Email')).not.toBeInTheDocument();
-    expect(card.queryByText('Department')).not.toBeInTheDocument();
-    expect(card.getByText('Role')).toBeInTheDocument();
-    expect(card.getByText('Username')).toBeInTheDocument();
+    expect(
+      card.queryByTitle('grace.nabwire@greenhill.edu')
+    ).not.toBeInTheDocument();
+    // The role stays; the department, which the backend left empty, is not shown.
+    expect(card.getByText('Staff')).toBeInTheDocument();
+    expect(card.queryByText('Administration')).not.toBeInTheDocument();
   });
 });
 
-describe('Settings — About the system card', () => {
+describe('Settings — the list and its panels', () => {
   beforeEach(() => {
     installApiMock();
   });
@@ -119,55 +140,128 @@ describe('Settings — About the system card', () => {
     window.localStorage.clear();
   });
 
-  function aboutToggle(): HTMLElement {
-    return screen.getByRole('button', { name: /About the system/i });
-  }
+  const item = (name: RegExp | string) =>
+    screen.getByRole('button', { name });
 
-  it('is closed by default and only shows its header', () => {
+  /** The server keeps what was saved, as the real one does. */
+  const saveLikeTheServer = () => {
+    let saved = { ...FIXTURES.profile };
+    vi.mocked(apiClient.patch).mockImplementation((async (
+      url: string,
+      body: Record<string, unknown>
+    ) => {
+      if (url === '/profile/settings/') saved = { ...saved, ...body };
+      return { data: saved };
+    }) as never);
+  };
+
+  it('lists every section on one screen, with nothing open', () => {
     renderSettings();
 
-    const toggle = aboutToggle();
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).toHaveTextContent('Version details and legal information.');
-    expect(screen.getByText('Application')).not.toBeVisible();
+    for (const name of [
+      'Appearance',
+      'Notifications',
+      'Security',
+      'Bin storage',
+      'Help and feedback',
+      'About the system',
+      'Restore default settings',
+      'Log out',
+    ]) {
+      expect(item(new RegExp(`^${name}`))).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Application')).not.toBeInTheDocument();
   });
 
-  it('opens and closes when the header is clicked', async () => {
+  it('shows a short note on the right of the list items that have one', () => {
+    renderSettings();
+
+    expect(item(/^Appearance/)).toHaveTextContent('Light');
+    expect(item(/^Notifications/)).toHaveTextContent('3 of 3 on');
+    expect(item(/^Bin storage/)).toHaveTextContent('0 deleted');
+    expect(item(/^Security/)).toHaveTextContent('Two-factor');
+  });
+
+  it('opens the about panel with the version details, and closes it again', async () => {
     const user = userEvent.setup();
     renderSettings();
 
-    await user.click(aboutToggle());
-    expect(aboutToggle()).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Application')).toBeVisible();
-    expect(screen.getByText('Version')).toBeVisible();
-    expect(screen.getByText('Build')).toBeVisible();
-    expect(screen.getByText('Environment')).toBeVisible();
-    expect(screen.getByText('Campus')).toBeVisible();
+    await user.click(item(/^About the system/));
 
-    await user.click(aboutToggle());
-    expect(aboutToggle()).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByText('Application')).not.toBeVisible();
+    const panel = within(screen.getByRole('dialog', { name: 'About the system' }));
+    expect(panel.getByText('Application')).toBeInTheDocument();
+    expect(panel.getByText('Version')).toBeInTheDocument();
+    expect(panel.getByText('Build')).toBeInTheDocument();
+    expect(panel.getByText('Environment')).toBeInTheDocument();
+    expect(panel.getByText('Campus')).toBeInTheDocument();
+
+    await user.click(panel.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('links the button to the details with aria-controls', () => {
+  it('closes a panel with Escape', async () => {
+    const user = userEvent.setup();
     renderSettings();
 
-    const controls = aboutToggle().getAttribute('aria-controls');
-    expect(controls).toBeTruthy();
-    expect(document.getElementById(controls!)).toHaveTextContent(
-      'Application'
+    await user.click(item(/^Appearance/));
+    expect(screen.getByRole('dialog', { name: 'Appearance' })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('changes the notification settings from their panel, and the list note follows', async () => {
+    saveLikeTheServer();
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.click(item(/^Notifications/));
+    const panel = within(screen.getByRole('dialog', { name: 'Notifications' }));
+    await user.click(panel.getByRole('switch', { name: 'Ticket updates' }));
+    await user.click(panel.getByRole('button', { name: 'Close' }));
+
+    await waitFor(() =>
+      expect(item(/^Notifications/)).toHaveTextContent('2 of 3 on')
     );
   });
 
-  it('toggles with the keyboard', async () => {
+  it('switches the theme from the appearance panel', async () => {
     const user = userEvent.setup();
     renderSettings();
 
-    aboutToggle().focus();
-    await user.keyboard('{Enter}');
-    expect(aboutToggle()).toHaveAttribute('aria-expanded', 'true');
+    await user.click(item(/^Appearance/));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Appearance' })).getByRole('radio', {
+        name: 'Dark',
+      })
+    );
+    await user.keyboard('{Escape}');
 
-    await user.keyboard('[Space]');
-    expect(aboutToggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(item(/^Appearance/)).toHaveTextContent('Dark');
+  });
+
+  it('restores the default settings from the list', async () => {
+    saveLikeTheServer();
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.click(item(/^Notifications/));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Notifications' })).getByRole('switch', {
+        name: 'Ticket updates',
+      })
+    );
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(item(/^Notifications/)).toHaveTextContent('2 of 3 on')
+    );
+
+    await user.click(item(/^Restore default settings/));
+
+    await waitFor(() =>
+      expect(item(/^Notifications/)).toHaveTextContent('3 of 3 on')
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Default settings restored.');
   });
 });

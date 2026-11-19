@@ -76,7 +76,7 @@
   border-radius: 999px;
   background: var(--blue-bg);
   color: var(--blue-text);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
   text-transform: uppercase;
@@ -97,7 +97,7 @@
   max-width: 230px;
   margin-top: 4px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.4;
   white-space: normal;
 }
@@ -137,7 +137,7 @@
 .co-visibility {
   margin-left: 6px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -173,7 +173,7 @@
   border-radius: 999px;
   background: var(--orange-bg);
   color: var(--orange-text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -209,7 +209,7 @@
 
 .co-note-list time {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .co-back {
@@ -254,13 +254,11 @@
 
 /* Tablet */
 @media (max-width: 1024px) {
-  .gh-dashboard:has(.co-page) .gh-content { padding: 24px; }
   .gh-dashboard:has(.co-page) .gh-topbar { padding: 14px 24px; gap: 12px; flex-wrap: wrap; }
 }
 
 /* Large phone / small tablet */
 @media (max-width: 768px) {
-  .gh-dashboard:has(.co-page) .gh-content { padding: 16px; }
   .gh-dashboard:has(.co-page) .gh-topbar { padding: 12px 16px; }
   .gh-dashboard:has(.co-page) .gh-topbar-actions { width: 100%; flex-wrap: wrap; gap: 10px; }
   .gh-dashboard:has(.co-page) .gh-search { flex: 1 1 140px; width: auto; min-width: 0; }
@@ -311,7 +309,6 @@
 
 /* Small phone */
 @media (max-width: 520px) {
-  .gh-dashboard:has(.co-page) .gh-content { padding: 12px; }
   .gh-dashboard:has(.co-page) .gh-card { padding: 12px; }
   .co-queue-filters { margin: 0 -12px 14px; }
   .gh-dashboard:has(.co-page) .gh-metrics { gap: 8px; }

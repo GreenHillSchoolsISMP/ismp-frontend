@@ -28,7 +28,7 @@ import {
   useSubcategories,
 } from '../../hooks/useCatalogue';
 import './AdminCatalogue.css';
-import { NavMenuButton } from '../../components/NavMenuButton';
+import { PageBanner } from '../../components/PageBanner';
 
 type TabKey = 'incidents' | 'services';
 
@@ -330,25 +330,19 @@ export const AdminCatalogue: React.FC = () => {
 
   return (
     <main className="catalogue-page">
-      <header className="catalogue-page__header">
-        <div className="nav-lead">
-          <NavMenuButton />
-          <div>
-            <h1>Catalogue management</h1>
-            <p>
-              Add or edit the incident and service categories staff choose from,
-              and the entries underneath them.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="catalogue-btn"
-          onClick={() => navigate('/admin')}
-        >
-          Back to dashboard
-        </button>
-      </header>
+      <PageBanner
+        title="Catalogue management"
+        subtitle="Add or edit the incident and service categories staff choose from, and the entries underneath them."
+        actions={
+          <button
+            type="button"
+            className="page-banner__btn"
+            onClick={() => navigate('/admin')}
+          >
+            Back to dashboard
+          </button>
+        }
+      />
 
       <div className="catalogue-tabs" role="tablist" aria-label="Catalogue area">
         {TABS.map((item) => (

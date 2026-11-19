@@ -18,6 +18,11 @@ interface AppHeaderProps {
    * pages whose own card already provides a way back.
    */
   hideLeading?: boolean;
+  /**
+   * Leaves the header as a bare row instead of the navy band. For a header
+   * that sits inside a card, or one with nothing in it to put on a band.
+   */
+  plain?: boolean;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
@@ -26,6 +31,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   showAvatar = true,
   hideBrand = false,
   hideLeading = false,
+  plain = false,
 }) => {
   const navigate = useNavigate();
   const { profile, dto, initials, isLoggedIn } = useUser();
@@ -38,7 +44,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
   return (
     <>
-      <header className="app-header">
+      <header className={`app-header${plain ? '' : ' app-header--band'}`}>
         <div className="app-header__side">
           {!hideLeading && (
             <>
@@ -103,7 +109,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                   <span className="app-header__account-name">
                     {displayName}
                   </span>
-                  <span className="app-header__account-role">
+                  <span className="app-header__account-role" title={displayRole}>
                     {displayRole}
                   </span>
                 </span>
