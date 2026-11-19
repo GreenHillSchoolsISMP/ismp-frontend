@@ -1,5 +1,6 @@
 import React from 'react';
 import type { SupervisorRequest } from '../pages/SupervisorDashboard/supervisorRequests';
+import { rowOpen } from '../utils/rowOpen';
 
 interface Props {
   requests: SupervisorRequest[];
@@ -49,7 +50,7 @@ export const RecentRequestsTable: React.FC<Props> = ({
           </thead>
           <tbody>
             {requests.map((request) => (
-              <tr key={request.id} data-testid={`request-row-${request.id}`}>
+              <tr key={request.id} data-testid={`request-row-${request.id}`} {...rowOpen(() => onView(request.id))}>
                 <td className="gh-id">{request.id}</td>
                 <td>{request.title}</td>
                 <td className="gh-muted">{request.service}</td>

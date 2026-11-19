@@ -1,6 +1,7 @@
 import React from 'react';
 import { Incident, Priority, Technician } from '../types';
 import { IncidentFilterBar, useIncidentList } from './IncidentFilterBar';
+import { rowOpen } from '../utils/rowOpen';
 
 interface Props {
   incidents: Incident[];
@@ -39,7 +40,7 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
           </thead>
           <tbody>
             {list.rows.map((inc) => (
-              <tr key={inc.id} data-testid={`incident-row-${inc.id}`}>
+              <tr key={inc.id} data-testid={`incident-row-${inc.id}`} {...rowOpen(() => onView(inc.id))}>
                 <td className="gh-id">
                   <button
                     type="button"

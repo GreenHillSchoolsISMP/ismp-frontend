@@ -27,6 +27,7 @@ import { downloadExecutiveReportCsv, lastDaysPeriod } from '../../api/executiveR
 import { saveBlob } from '../../utils/saveBlob';
 import { SUMMARY_DAYS, useSlaSummary } from './slaSummary';
 import { useFeedbackSummary } from './feedbackSummary';
+import { rowOpen } from '../../utils/rowOpen';
 
 
 interface AdminRecentRow {
@@ -386,7 +387,7 @@ export const Admindashboard: React.FC = () => {
                 </thead>
                 <tbody>
                   {visibleEscalations.map((row) => (
-                    <tr key={row.ticketNumber} data-testid={`admin-escalation-row-${row.ticketNumber}`}>
+                    <tr key={row.ticketNumber} data-testid={`admin-escalation-row-${row.ticketNumber}`} {...rowOpen(() => openTicket(row.ticketNumber))}>
                       <td>
                         <button
                           type="button"
@@ -679,7 +680,7 @@ const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: s
   };
 
   return (
-    <tr>
+    <tr {...rowOpen(onOpen)}>
       <td className="cell-id"><button type="button" className="admin-row-link" onClick={onOpen}>{id}</button></td>
       <td className="cell-title">{title}</td>
       <td className="cell-type">{type}</td>

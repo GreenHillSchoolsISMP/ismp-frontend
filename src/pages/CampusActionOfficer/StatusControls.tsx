@@ -79,7 +79,7 @@ export const StatusControls = ({
           data-testid={`assign-${ticketId}`}
           onClick={onAssignToMe}
         >
-          <UserRoundPlus size={14} aria-hidden="true" /> Assign to me
+          <UserRoundPlus size={14} aria-hidden="true" /> Self assign
         </button>
       </>
     ) : (
