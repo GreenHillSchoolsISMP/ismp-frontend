@@ -13,6 +13,7 @@ import {
   fetchAuthStatus,
 } from '../api/auth';
 import { fetchSession, isSsoEnabled, startSignIn } from '../api/sso';
+import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from '../api/demoLogin';
 import { isRequestCancelled } from '../api/client';
 import {
   changePassword as changePasswordRequest,
@@ -305,6 +306,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         }
 
         if (session.state === 'signed-out') {
+          // The demo sign-in has its own form; there is no auth page to ask.
+          if (isDemoLoginEnabled()) {
+            window.location.replace(DEMO_LOGIN_PATH);
+            return;
+          }
           // Ask auth quietly: someone still signed in there is let in without a
           // sign-in page, and auth answers so itself when nobody is.
           try {

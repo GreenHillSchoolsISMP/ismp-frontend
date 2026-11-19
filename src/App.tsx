@@ -13,6 +13,7 @@ import { RoleLanding } from './components/RoleLanding';
 import { RoleGuard } from './components/RoleGuard';
 import { useUser } from './context/UserContext';
 import { isSsoEnabled } from './api/sso';
+import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from './api/demoLogin';
 import {
   ADMIN_PAGE_ROLES,
   DASHBOARD_PAGE_ROLES,
@@ -26,6 +27,7 @@ import {
  */
 const Home = lazy(() => import('./pages/Home/Home'));
 const ReportFlow = lazy(() => import('./pages/ReportFlow'));
+const DemoLogin = lazy(() => import('./pages/DemoLogin/DemoLogin'));
 const RateByLink = lazy(() => import('./pages/ReporterFeedback/RateByLink'));
 const ReporterFeedback = lazy(
   () => import('./pages/ReporterFeedback/ReporterFeedback')
@@ -111,7 +113,13 @@ export default function App() {
       <Route
         path="/"
         element={
-          isSsoEnabled() ? <Navigate to="/staff" replace /> : <SignInRedirect />
+          isDemoLoginEnabled() ? (
+            <Navigate to={DEMO_LOGIN_PATH} replace />
+          ) : isSsoEnabled() ? (
+            <Navigate to="/staff" replace />
+          ) : (
+            <SignInRedirect />
+          )
         }
       />
       <Route path="/report" element={<PublicReportRoute />} />
@@ -127,7 +135,27 @@ export default function App() {
       />
 
       {/* Sign in lives in the auth front end, so /login leaves the same way. */}
-      <Route path="/login" element={<SignInRedirect />} />
+      <Route
+        path="/login"
+        element={
+          isDemoLoginEnabled() ? (
+            <Navigate to={DEMO_LOGIN_PATH} replace />
+          ) : (
+            <SignInRedirect />
+          )
+        }
+      />
+      {/* Demo sign-in for the demo accounts; it only exists when the build turns it on. */}
+      {isDemoLoginEnabled() && (
+        <Route
+          path={DEMO_LOGIN_PATH}
+          element={
+            <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
+              <DemoLogin />
+            </Suspense>
+          }
+        />
+      )}
       <Route path="/callback" element={<Callback />} />
 
       <Route path="*" element={<StaffApp />} />

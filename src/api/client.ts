@@ -1,5 +1,6 @@
 import axios, { AxiosError } from "axios";
 import { csrfToken, isSsoEnabled, startSignIn } from "./sso";
+import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from "./demoLogin";
 
 export type HealthResponse = {
   status: string;
@@ -70,6 +71,13 @@ apiClient.interceptors.response.use(
       error.response?.status === 401 &&
       window.location.pathname !== "/report"
     ) {
+      if (isDemoLoginEnabled()) {
+        // The demo sign-in has its own form; there is no auth page to ask.
+        if (window.location.pathname !== DEMO_LOGIN_PATH) {
+          window.location.replace(DEMO_LOGIN_PATH);
+        }
+        return Promise.reject(error);
+      }
       void startSignIn({ quiet: true }).catch(() => undefined);
     }
     return Promise.reject(error);
