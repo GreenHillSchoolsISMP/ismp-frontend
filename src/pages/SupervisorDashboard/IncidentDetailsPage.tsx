@@ -19,7 +19,7 @@ import type { TicketCommunication } from '../../utils/ticketCommunications';
 
 interface IncidentDetailsPageProps {
   incident: Incident | null;
-  /** Browser-only history, still used by Review, Approve and Transfer. */
+  /** Browser-only history, still used by Review and Transfer. */
   comments: TicketCommunication[];
   /** The reason typed for the next action. */
   comment: string;
@@ -32,7 +32,6 @@ interface IncidentDetailsPageProps {
   onReassign: (id: string, technicianId: string, reason: string) => Promise<boolean>;
   onChangePriority: (id: string, priority: Priority, reason: string) => Promise<boolean>;
   onReview: (id: string) => void;
-  onApproveExpenditure: (id: string) => void;
   /** Calls the server; `false` keeps the dialog open. */
   onTransfer: (id: string, request: TransferRequest) => void | boolean | Promise<boolean>;
   /** Only supervisors, heads and administrators may transfer tickets. */
@@ -57,7 +56,6 @@ export const IncidentDetailsPage = ({
   onRecordAction,
   onEscalate,
   onReview,
-  onApproveExpenditure,
   onReassign,
   onChangePriority,
   onTransfer,
@@ -135,7 +133,7 @@ export const IncidentDetailsPage = ({
     );
   }
 
-  /** Review, Approve and Transfer still keep a browser-only record. */
+  /** Review and Transfer still keep a browser-only record. */
   const submitAction = (action: string, callback: () => void) => {
     const actionComment = comment.trim() || 'No additional comment provided.';
     if (onRecordAction(incident.id, action, actionComment)) {
@@ -292,16 +290,6 @@ export const IncidentDetailsPage = ({
                 Review
               </button>
             )}
-            <button
-              type="button"
-              className="gh-btn-outline"
-              data-testid={`detail-approve-expenditure-${incident.id}`}
-              onClick={() =>
-                submitAction('Expenditure approved', () => onApproveExpenditure(incident.id))
-              }
-            >
-              Approve Expenditure
-            </button>
             {canTransfer && (
               <button
                 type="button"

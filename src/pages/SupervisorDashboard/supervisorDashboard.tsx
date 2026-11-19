@@ -154,12 +154,6 @@ export const SupervisorDashboard: React.FC = () => {
     });
   };
 
- 
-  // 3. Approve minor expenditures/requisitions
-  const handleApproveExpenditure = (id: string) => {
-    pushToast(`Expenditure approved for ${id}`, 'success');
-  };
-
     // Reassign / assign, priority and escalate now go to the server. Each says
   // whether it worked so the page only clears the reason after a success.
   const handleReassign = async (
@@ -364,7 +358,6 @@ export const SupervisorDashboard: React.FC = () => {
         onRecordAction={recordSupervisorAction}
         onEscalate={handleEscalate}
         onReview={handleReview}
-        onApproveExpenditure={handleApproveExpenditure}
         onReassign={handleReassign}
         onChangePriority={handleChangePriority}
         onTransfer={handleTransfer}
