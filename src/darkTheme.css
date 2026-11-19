@@ -1,0 +1,308 @@
+/* ==========================================================================
+   Dark theme for the staff dashboards and admin pages
+   --------------------------------------------------------------------------
+   These pages were drawn with fixed light colours (white cards, near-black
+   text), so switching the theme left them light. This file swaps those for
+   the theme tokens (--surface, --text...) so they follow the theme the same
+   way Home, Settings and the other pages already do. The selectors start with
+   `html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body` so they win over the page styles that load
+   later. The navy header bands and the side rail are dark in both themes, so
+   they are not touched.
+   ========================================================================== */
+
+/* ---- The dashboards keep their own colour variables ---------------------
+   supervisorDashboard.css scopes --text, --card, --border... to .gh-dashboard
+   so the app's tokens cannot reach it. In the dark theme those local
+   variables are remapped, and everything built on them follows. */
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-dashboard {
+  --bg: var(--bg-app);
+  --card: var(--surface);
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #e9effc;
+  --text-muted: #93a2c0;
+  --text-light: #6d7b99;
+  --gray-bg: var(--surface-alt);
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.5);
+  --red-bg: rgba(239, 68, 68, 0.18);
+  --red-text: #fca5a5;
+  --orange-bg: rgba(249, 115, 22, 0.18);
+  --orange-text: #fdba74;
+  --blue-bg: rgba(59, 130, 246, 0.2);
+  --blue-text: #93c5fd;
+}
+
+/* ---- Page backgrounds --------------------------------------------------- */
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-dashboard {
+  background:
+    radial-gradient(900px 380px at 100% -80px, rgba(44, 91, 224, 0.16), transparent 70%),
+    radial-gradient(700px 320px at 0% 0%, rgba(30, 155, 215, 0.1), transparent 65%),
+    var(--bg-app);
+  color: var(--text);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-dashboard-wrapper,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page {
+  background: var(--bg-app);
+  color: var(--text);
+}
+
+/* ---- Cards and tiles ---------------------------------------------------- */
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-card,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-banner,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-section-card,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-table-card,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-card,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content .admin-metric-card,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page section,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page section {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-banner {
+  background: linear-gradient(90deg, var(--surface-alt), var(--surface));
+}
+
+/* ---- Text --------------------------------------------------------------- */
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content h2,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content h3,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content h2,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content h3,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page h2,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page h3,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page h2,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page h3,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric-value,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-value,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content .admin-metric-value,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-row-link,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .cell-title,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .cell-type,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .cell-campus,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .cell-opened,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .cell-owner,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-id,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-view-all,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-when__date,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-field,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-value,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content td,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content td,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page label,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page label {
+  color: var(--text);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-when__time,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-title,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-note,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content .admin-metric-title,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content .admin-metric-note,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-card p,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-section-card p,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-table-card p {
+  color: var(--text-3);
+}
+
+/* ---- Controls ----------------------------------------------------------- */
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content .gh-btn-outline,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content .gh-select,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content .gh-toolbar-search,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content input,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content select,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content textarea,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content .admin-btn-secondary,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content input,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content select,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-search-box,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-filter-pills,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-pill-btn,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page input,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page select,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page textarea,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page .admin-btn-secondary,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page input,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page select,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page .catalogue-btn,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-tab,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .co-tabs,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-search {
+  background: var(--surface-alt);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content input::placeholder,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content input::placeholder,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page input::placeholder,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page input::placeholder {
+  color: var(--text-faint);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content .gh-btn-outline:hover,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content .admin-btn-secondary:hover,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page .catalogue-btn:hover {
+  background: var(--surface-hover);
+}
+
+/* The selected filter or tab keeps a strong fill that reads on dark. */
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-btn-outline.selected,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-pill-btn.active,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-tab.is-active,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-tab[aria-selected='true'] {
+  background: var(--brand-2);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+/* ---- Tables ------------------------------------------------------------- */
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content th,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content th {
+  background: var(--surface-alt);
+  border-color: var(--border);
+  color: var(--text-2);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content td,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content td {
+  border-color: var(--border);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content tbody tr,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content tbody tr {
+  background: transparent;
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-content tbody tr:hover,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+/* ---- The side rail gets a hairline so its edge shows on the dark page ---- */
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .side-nav {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 44px rgba(0, 0, 0, 0.5);
+}
+
+/* ---- Wide tables: edge fades and outline match the card ------------------ */
+
+@media (min-width: 769px) {
+  html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-dashboard .gh-table-wrap {
+    border-color: var(--border);
+    background:
+      linear-gradient(to right, var(--surface) 30%, rgba(22, 34, 59, 0)) left center / 40px 100% no-repeat local,
+      linear-gradient(to left, var(--surface) 30%, rgba(22, 34, 59, 0)) right center / 40px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0)) left center / 12px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0)) right center / 12px 100% no-repeat scroll;
+  }
+
+  html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-dashboard .gh-table thead th {
+    background: var(--surface-alt);
+    color: var(--text-2);
+  }
+
+  html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-dashboard .gh-table tbody td {
+    border-bottom-color: var(--border);
+  }
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+/* ---- Tinted icon tiles and pills: dark tints, light glyphs --------------- */
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-icon {
+  background: var(--surface-alt);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric-icon.blue,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-icon.tone-blue { background: rgba(47, 111, 228, 0.2); color: #93b4f5; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric-icon.rose,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-icon.tone-rose { background: rgba(225, 29, 72, 0.2); color: #fda4af; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric-icon.amber,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-icon.tone-amber { background: rgba(240, 161, 21, 0.2); color: #fcd34d; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric-icon.green,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-icon.tone-green { background: rgba(31, 168, 85, 0.2); color: #86efac; }
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-action { background: var(--surface-alt); color: var(--text-2); }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-action--blue { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-action--green { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-action--amber { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-action--rose { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+
+/* ---- My tickets ----------------------------------------------------------- */
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .requests-page .stat-card {
+  background: var(--surface);
+  color: var(--text);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .requests-page .tabs {
+  background: var(--surface-alt);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .requests-page .tab.is-active {
+  background: var(--brand-2);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .requests-page .panel__foot {
+  background: var(--surface-alt);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .requests-page .stat-card__value {
+  color: var(--text);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .requests-page .stat-card__icon {
+  background: var(--surface-alt);
+}
+
+/* ---- SLA configuration: the inner groups sit one step above the card ------ */
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-settings-group,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-holiday-list li {
+  background: var(--surface-alt);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-settings-group legend,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-inline-field,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-hours-grid label,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-holiday-entry label,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-days-grid label,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-settings-group label,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-settings-group span {
+  color: var(--text);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-field-help,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-timezone,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-configuration-card > p {
+  color: var(--text-3);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-configuration-card > h2 {
+  color: var(--text);
+}
+
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-settings-group input:not([type='checkbox']),
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .sla-holiday-entry input {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
