@@ -136,7 +136,6 @@ export function RequestsPage() {
 
   const counts = data?.counts ?? NO_COUNTS;
   const items = data?.items ?? [];
-  const shareOf = (value: number) => (counts.all > 0 ? value / counts.all : 0);
 
   const incidentsAll = useMemo(
     () => items.filter((ticket) => ticket.kind === 'incident'),
@@ -263,7 +262,6 @@ export function RequestsPage() {
             value={counts.awaiting}
             hint="Submitted, not yet picked up"
             tone="amber"
-            share={shareOf(counts.awaiting)}
             active={status === 'submitted'}
             onClick={() => focusStatus('submitted')}
             icon={<Inbox size={20} strokeWidth={1.9} />}
@@ -273,7 +271,6 @@ export function RequestsPage() {
             value={counts.inProgress}
             hint="Being worked on"
             tone="purple"
-            share={shareOf(counts.inProgress)}
             active={status === 'in-progress'}
             onClick={() => focusStatus('in-progress')}
             icon={<Clock3 size={20} strokeWidth={1.9} />}
@@ -283,7 +280,6 @@ export function RequestsPage() {
             value={counts.completed}
             hint="Work finished, awaiting closure"
             tone="green"
-            share={shareOf(counts.completed)}
             active={status === 'completed'}
             onClick={() => focusStatus('completed')}
             icon={<CheckCircle2 size={20} strokeWidth={1.9} />}
@@ -293,7 +289,6 @@ export function RequestsPage() {
             value={counts.rejected}
             hint="Declined or closed without action"
             tone="red"
-            share={shareOf(counts.rejected)}
             active={status === 'rejected'}
             onClick={() => focusStatus('rejected')}
             icon={<Ban size={20} strokeWidth={1.9} />}

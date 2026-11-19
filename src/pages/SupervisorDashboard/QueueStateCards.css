@@ -1,54 +1,99 @@
+/* Summary cards: plain white, a thin coloured edge on the left, a soft icon,
+   an uppercase label and a bold number, like the other dashboards. */
 .qs-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
 }
 .qs-card {
+  --tone: #2f6fe4;
+  --tone-soft: #e8eefa;
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid rgba(128, 128, 128, 0.3);
-  border-radius: 12px;
-  background: transparent;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  padding: 18px 18px 16px 22px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+.qs-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--tone);
+}
+.qs-card--blue   { --tone: #2f6fe4; --tone-soft: #e8eefa; }
+.qs-card--amber  { --tone: #f0a115; --tone-soft: #fdf0dc; }
+.qs-card--purple { --tone: #6d5bd0; --tone-soft: #eeebfb; }
+.qs-card--green  { --tone: #1fa855; --tone-soft: #e6f6ec; }
+.qs-card--slate  { --tone: #64748b; --tone-soft: #eef1f5; }
 .qs-card:hover {
-  border-color: rgba(128, 128, 128, 0.6);
+  border-color: #cfd8ea;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+.qs-card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  outline-offset: 2px;
 }
 .qs-card.is-active {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+  border-color: var(--tone);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 20%, transparent);
+}
+.qs-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.qs-card__label {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
 }
 .qs-card__icon {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
+  margin: -4px -2px 0 0;
   border-radius: 8px;
-  background: rgba(37, 99, 235, 0.12);
-  color: #2563eb;
-}
-.qs-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.qs-card__label {
-  font-size: 0.85em;
-  opacity: 0.8;
+  background: var(--tone-soft);
+  color: var(--tone);
 }
 .qs-card__count {
-  font-size: 1.6em;
+  margin-top: 4px;
+  font-size: 30px;
+  font-weight: 700;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 .qs-card small {
-  opacity: 0.65;
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.35;
+}
+@media (max-width: 560px) {
+  .qs-card {
+    padding: 14px 14px 13px 18px;
+  }
+  .qs-card__count {
+    font-size: 26px;
+  }
 }
