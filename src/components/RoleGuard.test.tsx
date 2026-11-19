@@ -50,7 +50,7 @@ const ROLE_CASES: {
   },
   {
     role: 'Department Supervisor',
-    officer: false,
+    officer: true,
     dashboard: true,
     escalation: true,
     admin: false,

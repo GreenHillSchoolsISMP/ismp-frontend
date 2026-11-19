@@ -6,12 +6,14 @@
  * never offer a page the guard would refuse.
  *
  * They follow the backend role sets in `ismp/campus_queue.py`:
- * - the campus queue is the officer's page (administrators may open everything),
+ * - the campus queue is where tickets are picked up and worked: the officer's
+ *   page, which supervisors and administrators may use too,
  * - the department dashboard belongs to the supervisors and heads,
  * - the admin pages belong to the administrator.
  */
 export const OFFICER_PAGE_ROLES: string[] = [
   'Campus Action Officer',
+  'Department Supervisor',
   'Administrator',
 ];
 
