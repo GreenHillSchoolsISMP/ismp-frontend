@@ -7,6 +7,7 @@ import { useQueueList, type UseQueueListResult } from './useQueueList';
 import { toSupervisorIncident } from './supervisorTickets';
 import { toSupervisorRequest } from './supervisorRequests';
 import { QueueStateCards, type CardKey } from './QueueStateCards';
+import { rowOpen } from '../../utils/rowOpen';
 
 const PAGE_SIZE = 25;
 
@@ -114,7 +115,7 @@ function IncidentsPane({ page, state, onPage, onOpen }: PaneProps) {
           </thead>
           <tbody>
             {(list.items ?? []).map((incident) => (
-              <tr key={incident.id} data-testid={`all-incident-${incident.id}`}>
+              <tr key={incident.id} data-testid={`all-incident-${incident.id}`} {...rowOpen(() => onOpen(incident.id))}>
                 <td className="gh-id">{incident.id}</td>
                 <td>{incident.title}</td>
                 <td className="gh-muted">{incident.department}</td>
@@ -172,7 +173,7 @@ function RequestsPane({ page, state, onPage, onOpen }: PaneProps) {
           </thead>
           <tbody>
             {(list.items ?? []).map((request) => (
-              <tr key={request.id} data-testid={`all-request-${request.id}`}>
+              <tr key={request.id} data-testid={`all-request-${request.id}`} {...rowOpen(() => onOpen(request.id))}>
                 <td className="gh-id">{request.id}</td>
                 <td>{request.title}</td>
                 <td className="gh-muted">{request.service}</td>

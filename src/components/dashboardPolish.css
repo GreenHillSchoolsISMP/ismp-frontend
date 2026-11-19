@@ -499,3 +499,20 @@
       transform: none;
     }
 }
+
+/* ---- Rows that open their ticket ---- */
+
+tr[data-row-open] {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+tr[data-row-open]:hover {
+  background: rgba(47, 111, 228, 0.06);
+}
+
+tr[data-row-open]:focus-visible {
+  outline: 2px solid #2f6fe4;
+  outline-offset: -2px;
+  background: rgba(47, 111, 228, 0.08);
+}

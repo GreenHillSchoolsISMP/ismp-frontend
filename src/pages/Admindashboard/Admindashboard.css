@@ -1770,3 +1770,18 @@
   color: var(--tone);
   box-shadow: none;
 }
+
+/* ---- Rows that open their ticket ---- */
+.admin-data-table tr[data-row-open] {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.admin-data-table tr[data-row-open]:hover {
+  background: rgba(47, 111, 228, 0.06);
+}
+
+.admin-data-table tr[data-row-open]:focus-visible {
+  outline: 2px solid #2f6fe4;
+  outline-offset: -2px;
+}

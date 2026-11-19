@@ -29,6 +29,7 @@ import { backendStatusFor, statusClass, statusLabel } from './officerStatus';
 import { TicketWorkPage } from './TicketWorkPage';
 import { useOfficerQueue } from './useOfficerQueue';
 import { useTicketNotes } from './useTicketNotes';
+import { rowOpen } from '../../utils/rowOpen';
 
 type QueueView = 'all' | 'unassigned' | 'mine' | 'resolved';
 
@@ -530,7 +531,7 @@ export const CampusActionOfficer = () => {
                 const rowRouting = routing.get(ticket.id);
                 const busy = busyTicketId === ticket.id;
                 return (
-                  <tr key={ticket.id} data-testid={`officer-row-${ticket.id}`}>
+                  <tr key={ticket.id} data-testid={`officer-row-${ticket.id}`} {...rowOpen(() => openTicket(ticket.id))}>
                     <td className="gh-id">{ticket.id}</td>
                     <td>
                       <button
@@ -566,11 +567,11 @@ export const CampusActionOfficer = () => {
                           type="button"
                           className="gh-btn-primary"
                           data-testid={`queue-assign-${ticket.id}`}
-                          aria-label={`Assign ticket ${ticket.id} to me`}
+                          aria-label={`Self assign ticket ${ticket.id}`}
                           disabled={busy}
                           onClick={() => claim(ticket)}
                         >
-                          <UserRoundPlus size={13} aria-hidden="true" /> {busy ? 'Assigning...' : 'Assign to me'}
+                          <UserRoundPlus size={13} aria-hidden="true" /> {busy ? 'Assigning...' : 'Self assign'}
                         </button>
                       )}
                       {canAccept && isMine(ticket) && Boolean(ticket.assigneeId) && !ticket.acceptedAt && (
