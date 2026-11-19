@@ -383,3 +383,59 @@
     transition: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Short laptop screens: the rail tightens so every link shows without
+   scrolling, whatever the role (an administrator has the most links).
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 1024px) and (max-height: 960px) {
+  .side-nav,
+  .side-nav.is-open {
+    gap: 12px;
+    padding: 14px 12px;
+  }
+
+  .side-nav__logo {
+    width: 84px;
+    height: 84px;
+  }
+
+  .side-nav__head {
+    gap: 8px;
+    padding: 0;
+  }
+
+  .side-nav__nav {
+    gap: 10px;
+  }
+
+  .side-nav__group {
+    gap: 1px;
+  }
+
+  .side-nav__group-label {
+    margin-bottom: 2px;
+  }
+
+  .side-nav__item {
+    gap: 10px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  .side-nav__logo {
+    width: 56px;
+    height: 56px;
+  }
+
+  .side-nav__nav {
+    gap: 7px;
+  }
+
+  .side-nav__item {
+    padding: 5px 12px;
+  }
+}

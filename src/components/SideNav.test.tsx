@@ -219,6 +219,9 @@ describe('Side navigation', () => {
         'Escalated to me',
         'Dashboard',
         'Audit Log',
+        'SLA timers',
+        'Catalogue',
+        'FAQ editor',
       ],
       'Unrecognized role': [],
     };
@@ -229,6 +232,9 @@ describe('Side navigation', () => {
       'Manage tickets',
       'Escalated to me',
       'Audit Log',
+      'SLA timers',
+      'Catalogue',
+      'FAQ editor',
     ];
 
     /** Every guarded entry, so the menu and the route guard cannot drift apart. */
@@ -238,6 +244,9 @@ describe('Side navigation', () => {
       'Manage tickets': '/dashboard',
       'Escalated to me': '/escalations',
       'Audit Log': '/admin/audit-log',
+      'SLA timers': '/sla-configuration',
+      Catalogue: '/admin/catalogue',
+      'FAQ editor': '/admin/faqs',
     };
 
     test('places the administrator dashboard immediately after Home', () => {
@@ -280,17 +289,36 @@ describe('Side navigation', () => {
       });
     }
 
-    test('places Audit Log next to Request a service for administrators', () => {
+    test('keeps Raise a request to the two things anyone can raise', () => {
       renderNav('/staff/home', 'Administrator');
 
       const requestGroup = screen.getByText('Raise a request').parentElement;
-      expect(requestGroup).not.toBeNull();
       const links = within(requestGroup!).getAllByRole('link');
       expect(links.map((link) => link.textContent?.trim())).toEqual([
         'Report an incident',
         'Request a service',
-        'Audit Log',
       ]);
+    });
+
+    test('gives administrators their own Administration group', () => {
+      renderNav('/staff/home', 'Administrator');
+
+      const group = screen.getByText('Administration').parentElement;
+      const links = within(group!).getAllByRole('link');
+      expect(links.map((link) => link.textContent?.trim())).toEqual([
+        'Audit Log',
+        'SLA timers',
+        'Catalogue',
+        'FAQ editor',
+      ]);
+    });
+
+    test('shows the Administration group to no one else', () => {
+      for (const role of ['Staff', 'Campus Action Officer', 'Department Supervisor', 'Department Head']) {
+        const { unmount } = renderNav('/staff/home', role);
+        expect(screen.queryByText('Administration')).toBeNull();
+        unmount();
+      }
     });
   });
 });

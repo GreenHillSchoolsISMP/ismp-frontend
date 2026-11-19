@@ -147,7 +147,9 @@ export const CampusActionOfficer = () => {
 
   const ssoEnabled = isSsoEnabled();
   /** The backend scopes a queue by the campus and department of the account. */
-  const scopeIsSet = Boolean(profile.campus && profile.department);
+  const scopeIsSet =
+    profile.role === 'Administrator' ||
+    Boolean(profile.campus && profile.department);
   const queue = useOfficerQueue(ssoEnabled && scopeIsSet);
   const ticketNotes = useTicketNotes(ticketId);
 
@@ -404,7 +406,11 @@ export const CampusActionOfficer = () => {
     <DashboardLayout title="Action Queue">
       <div className="co-page" />
       <div className="gh-section-head">
-        <h2>Your campus department queue</h2>
+        <h2>
+          {profile.role === 'Administrator'
+            ? 'Every campus and department'
+            : 'Your campus department queue'}
+        </h2>
       </div>
 
       <div className="gh-metrics">

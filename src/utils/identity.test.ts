@@ -112,3 +112,30 @@ describe('withRole', () => {
     expect(withRole(identityFor(null), 'Breach Queue')).toBe('Breach Queue');
   });
 });
+
+describe('identityFor — roles that are not tied to one place', () => {
+  it('shows an administrator as working across every campus and department', () => {
+    const identity = identityFor({ role: 'Administrator' });
+    expect(identity.scope).toBe('All campuses · All departments');
+    expect(identity.line).toBe('Administrator | All campuses · All departments');
+  });
+
+  it('shows a department head across every campus, with their own department', () => {
+    const identity = identityFor({ role: 'Department Head', department: 'ICT' });
+    expect(identity.scope).toBe('All campuses · ICT');
+  });
+
+  it('still prefers a real campus and department when an administrator has them', () => {
+    const identity = identityFor({
+      role: 'Administrator',
+      campus: 'Main Campus',
+      department: 'ICT',
+    });
+    expect(identity.scope).toBe('Main Campus · ICT');
+  });
+
+  it('keeps the dash for roles that should have a place and do not', () => {
+    expect(identityFor({ role: 'Campus Action Officer' }).scope).toBe(`${NO_VALUE} · ${NO_VALUE}`);
+    expect(identityFor({ role: 'Department Supervisor' }).scope).toBe(`${NO_VALUE} · ${NO_VALUE}`);
+  });
+});
