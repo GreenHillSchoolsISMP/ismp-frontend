@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   ScrollText,
   SlidersHorizontal,
+  Star,
   Tags,
   type LucideIcon,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ import type { Ticket } from '../Requests/requestTypes';
 import { downloadExecutiveReportCsv, lastDaysPeriod } from '../../api/executiveReport';
 import { saveBlob } from '../../utils/saveBlob';
 import { SUMMARY_DAYS, useSlaSummary } from './slaSummary';
+import { useFeedbackSummary } from './feedbackSummary';
 
 
 interface AdminRecentRow {
@@ -200,6 +202,10 @@ export const Admindashboard: React.FC = () => {
     });
   };
   const summary = useSlaSummary();
+  const feedback = useFeedbackSummary();
+  const lowRatings =
+    (feedback.summary?.distribution?.['1'] ?? 0) +
+    (feedback.summary?.distribution?.['2'] ?? 0);
   const summaryValue = (value: string): string =>
     summary.failed ? '—' : summary.loading ? '…' : value;
   const [exporting, setExporting] = useState(false);
@@ -301,6 +307,27 @@ export const Admindashboard: React.FC = () => {
               }
               icon={AlertTriangle}
               tone="amber"
+            />
+            <MetricCard
+              title={`Customer satisfaction (${SUMMARY_DAYS} days)`}
+              value={
+                feedback.failed
+                  ? '—'
+                  : feedback.loading
+                    ? '…'
+                    : feedback.summary?.average == null
+                      ? '—'
+                      : `${feedback.summary.average.toFixed(1)} / 5`
+              }
+              note={
+                feedback.summary && feedback.summary.count > 0
+                  ? `${feedback.summary.count} ${feedback.summary.count === 1 ? 'rating' : 'ratings'}${lowRatings > 0 ? ` · ${lowRatings} low` : ''}`
+                  : feedback.loading || feedback.failed
+                    ? undefined
+                    : 'No ratings yet'
+              }
+              icon={Star}
+              tone="purple"
             />
           </div>
         </section>
@@ -584,8 +611,9 @@ const MetricCard: React.FC<{
   title: string;
   value: string;
   icon: LucideIcon;
-  tone: 'green' | 'blue' | 'amber';
-}> = ({ title, value, icon: Icon, tone }) => (
+  tone: 'green' | 'blue' | 'amber' | 'purple';
+  note?: string;
+}> = ({ title, value, icon: Icon, tone, note }) => (
   <div className={`admin-metric-card tone-${tone}`}>
     <span className="admin-metric-icon" aria-hidden="true">
       <Icon size={20} strokeWidth={1.9} />
@@ -593,6 +621,7 @@ const MetricCard: React.FC<{
     <div className="admin-metric-body">
       <span className="admin-metric-title">{title}</span>
       <h2 className="admin-metric-value">{value}</h2>
+      {note && <span className="admin-metric-note">{note}</span>}
     </div>
   </div>
 );

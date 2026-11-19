@@ -240,3 +240,26 @@
     border-radius: 18px;
   }
 }
+
+.reporter-feedback__ticket {
+  margin: 4px 0 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.reporter-feedback__given {
+  margin: 8px 0 16px;
+}
+
+.reporter-feedback__given .reporter-feedback__star {
+  cursor: default;
+}
+
+.reporter-feedback__comment {
+  max-width: 280px;
+  margin: 8px auto 0;
+  color: var(--text-2, var(--text));
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.5;
+}

@@ -118,7 +118,7 @@ describe('Admindashboard', () => {
     mockAdminTicketEndpoints();
   });
 
-  it('shows uptime, SLA compliance, and active escalations as three metrics', () => {
+  it('shows uptime, SLA compliance, and active escalations, and customer satisfaction as four metrics', () => {
     render(
       <MemoryRouter>
         <Admindashboard />
@@ -127,7 +127,8 @@ describe('Admindashboard', () => {
     expect(screen.getByText('Incident SLA Compliance (30 days)')).toBeInTheDocument();
     expect(screen.getByText('SLA Breaches (30 days)')).toBeInTheDocument();
     expect(screen.getByText('Active Escalations')).toBeInTheDocument();
-    expect(document.querySelectorAll('.admin-metrics-grid .admin-metric-card')).toHaveLength(3);
+    expect(screen.getByText('Customer satisfaction (30 days)')).toBeInTheDocument();
+    expect(document.querySelectorAll('.admin-metrics-grid .admin-metric-card')).toHaveLength(4);
   });
 
   it('omits procurement and root-cause controls while retaining other controls', () => {

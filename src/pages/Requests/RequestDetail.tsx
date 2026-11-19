@@ -32,6 +32,7 @@ import {
 import { AttachmentList } from './components/AttachmentList';
 import { ErrorState } from './components/ErrorState';
 import { StatusPill } from './components/StatusPill';
+import { TicketRating } from './components/TicketRating';
 import { TypeBadge } from './components/TypeBadge';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
@@ -489,6 +490,8 @@ export function RequestDetail() {
                 </div>
               </div>
             )}
+
+            {record.status === 'completed' && <TicketRating ticketId={record.id} />}
 
             <div className="detail-grid">
               <section className="detail-card detail-card--assignee">

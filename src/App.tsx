@@ -26,6 +26,7 @@ import {
  */
 const Home = lazy(() => import('./pages/Home/Home'));
 const ReportFlow = lazy(() => import('./pages/ReportFlow'));
+const RateByLink = lazy(() => import('./pages/ReporterFeedback/RateByLink'));
 const ReporterFeedback = lazy(
   () => import('./pages/ReporterFeedback/ReporterFeedback')
 );
@@ -114,6 +115,16 @@ export default function App() {
         }
       />
       <Route path="/report" element={<PublicReportRoute />} />
+
+      {/* The stars in the "resolved" email: rating needs no sign in. */}
+      <Route
+        path="/rate/:token"
+        element={
+          <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
+            <RateByLink />
+          </Suspense>
+        }
+      />
 
       {/* Sign in lives in the auth front end, so /login leaves the same way. */}
       <Route path="/login" element={<SignInRedirect />} />
