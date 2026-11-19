@@ -996,3 +996,53 @@ padding-left: 13px;
   outline: 3px solid var(--gold, #f5c518);
   outline-offset: 2px;
 }
+
+/* ---- Rating of a resolved ticket ---- */
+.ticket-detail-page .detail-rating {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 13px 16px;
+  border: 1px solid #f1e3a6;
+  border-radius: 13px;
+  background: #fffbea;
+  color: #5b4a00;
+}
+
+.ticket-detail-page .detail-rating p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.ticket-detail-page .detail-rating--ask > svg {
+  flex: none;
+  color: #f5a800;
+}
+
+.ticket-detail-page .detail-rating--ask .btn {
+  margin-left: auto;
+  flex: none;
+}
+
+.ticket-detail-page .detail-rating__stars {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  color: #d3c58a;
+}
+
+.ticket-detail-page .detail-rating__stars .is-on {
+  color: #f5a800;
+  fill: #f5a800;
+}
+
+@media (max-width: 560px) {
+  .ticket-detail-page .detail-rating--ask {
+    flex-wrap: wrap;
+  }
+  .ticket-detail-page .detail-rating--ask .btn {
+    width: 100%;
+    margin-left: 0;
+  }
+}

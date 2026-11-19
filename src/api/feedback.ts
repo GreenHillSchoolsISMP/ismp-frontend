@@ -1,0 +1,106 @@
+import { apiClient } from "./client";
+import type { ReportPeriod } from "./executiveReport";
+
+/** A rating someone gave a resolved ticket. */
+export interface FeedbackDto {
+  rating: number;
+  comment: string;
+  channel: "app" | "email";
+  created_at: string;
+}
+
+/** What the rating page needs to know about one ticket. */
+export interface TicketFeedbackDto {
+  ticket_number: string;
+  title: string;
+  kind: "incident" | "service";
+  status: string;
+  department: string;
+  /** True while the ticket is resolved or closed and nobody has rated it. */
+  can_rate: boolean;
+  feedback: FeedbackDto | null;
+}
+
+export interface FeedbackInput {
+  rating: number;
+  comment?: string;
+}
+
+export interface FeedbackSummaryDto {
+  count: number;
+  average: number | null;
+  /** Number of ratings per star, keyed "1" to "5". */
+  distribution: Record<string, number>;
+  by_department: { department: string; count: number; average: number }[];
+  needs_attention: {
+    ticket_number: string;
+    rating: number;
+    comment: string;
+    department: string;
+    created_at: string;
+  }[];
+}
+
+const ticketPath = (ticketNumber: string) =>
+  `/tickets/${encodeURIComponent(ticketNumber)}/feedback/`;
+const linkPath = (token: string) =>
+  `/feedback/link/${encodeURIComponent(token)}/`;
+
+/** `GET /api/v1/tickets/<number>/feedback/` (the requester, resolver or an admin). */
+export async function fetchTicketFeedback(
+  ticketNumber: string,
+  signal?: AbortSignal
+): Promise<TicketFeedbackDto> {
+  const { data } = await apiClient.get<TicketFeedbackDto>(
+    ticketPath(ticketNumber),
+    { signal }
+  );
+  return data;
+}
+
+/** `POST /api/v1/tickets/<number>/feedback/` (only the requester, once). */
+export async function submitTicketFeedback(
+  ticketNumber: string,
+  input: FeedbackInput
+): Promise<TicketFeedbackDto> {
+  const { data } = await apiClient.post<TicketFeedbackDto>(
+    ticketPath(ticketNumber),
+    input
+  );
+  return data;
+}
+
+/** `GET /api/v1/feedback/link/<token>/`: the page behind the email link. */
+export async function fetchFeedbackByLink(
+  token: string,
+  signal?: AbortSignal
+): Promise<TicketFeedbackDto> {
+  const { data } = await apiClient.get<TicketFeedbackDto>(linkPath(token), {
+    signal,
+  });
+  return data;
+}
+
+/** `POST /api/v1/feedback/link/<token>/`: rate without signing in. */
+export async function submitFeedbackByLink(
+  token: string,
+  input: FeedbackInput
+): Promise<TicketFeedbackDto> {
+  const { data } = await apiClient.post<TicketFeedbackDto>(
+    linkPath(token),
+    input
+  );
+  return data;
+}
+
+/** `GET /api/v1/reports/feedback/` (Administrator or Department Head). */
+export async function fetchFeedbackSummary(
+  period: ReportPeriod,
+  signal?: AbortSignal
+): Promise<FeedbackSummaryDto> {
+  const { data } = await apiClient.get<FeedbackSummaryDto>(
+    "/reports/feedback/",
+    { params: period, signal }
+  );
+  return data;
+}
