@@ -334,7 +334,6 @@ describe('App routes', () => {
     ['Department Supervisor', '/admin/audit-log', 'the audit log'],
     ['Campus Action Officer', '/dashboard', 'the dashboard'],
     ['Campus Action Officer', '/admin', 'the admin settings'],
-    ['Department Supervisor', '/officer', 'the campus queue'],
     ['Department Supervisor', '/admin', 'the admin settings'],
     ['Department Head', '/officer', 'the campus queue'],
     ['Department Head', '/admin', 'the admin settings'],

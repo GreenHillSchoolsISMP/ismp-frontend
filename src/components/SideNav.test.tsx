@@ -211,7 +211,7 @@ describe('Side navigation', () => {
       Student: [],
       Parent: [],
       'Campus Action Officer': ['Campus queue'],
-      'Department Supervisor': ['Dashboard', 'Escalated to me'],
+      'Department Supervisor': ['Campus queue', 'Dashboard', 'Escalated to me'],
       'Department Head': ['Dashboard', 'Escalated to me'],
       Administrator: [
         'Campus queue',

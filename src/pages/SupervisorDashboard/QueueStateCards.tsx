@@ -40,38 +40,40 @@ export function QueueStateCards({ kind, active, onSelect }: Props) {
     key: CardKey;
     label: string;
     hint: string;
+    tone: 'blue' | 'amber' | 'purple' | 'green' | 'slate';
     Icon: typeof Inbox;
   }[] = [
     {
       key: 'ALL',
       label: kind === 'incident' ? 'All incidents' : 'All requests',
       hint: 'Everything in your view',
+      tone: 'blue',
       Icon: ClipboardList,
     },
-    { key: 'OPEN', label: 'Open', hint: 'Submitted, not yet picked up', Icon: Inbox },
-    { key: 'IN_PROGRESS', label: 'In progress', hint: 'Being worked on', Icon: Clock3 },
-    { key: 'RESOLVED', label: 'Completed', hint: 'Work finished, awaiting closure', Icon: CheckCircle2 },
-    { key: 'CLOSED', label: 'Closed', hint: 'Confirmed and closed', Icon: Archive },
+    { key: 'OPEN', label: 'Open', hint: 'Submitted, not yet picked up', tone: 'amber', Icon: Inbox },
+    { key: 'IN_PROGRESS', label: 'In progress', hint: 'Being worked on', tone: 'purple', Icon: Clock3 },
+    { key: 'RESOLVED', label: 'Completed', hint: 'Work finished, awaiting closure', tone: 'green', Icon: CheckCircle2 },
+    { key: 'CLOSED', label: 'Closed', hint: 'Confirmed and closed', tone: 'slate', Icon: Archive },
   ];
 
   return (
     <section className="qs-cards" aria-label="Ticket summary">
-      {cards.map(({ key, label, hint, Icon }) => (
+      {cards.map(({ key, label, hint, tone, Icon }) => (
         <button
           key={key}
           type="button"
-          className={`qs-card${active === key ? ' is-active' : ''}`}
+          className={`qs-card qs-card--${tone}${active === key ? ' is-active' : ''}`}
           aria-pressed={active === key}
           onClick={() => onSelect(key)}
         >
-          <span className="qs-card__icon">
-            <Icon size={18} aria-hidden="true" />
-          </span>
-          <span className="qs-card__body">
+          <span className="qs-card__top">
             <span className="qs-card__label">{label}</span>
-            <strong className="qs-card__count">{counts?.[key] ?? '—'}</strong>
-            <small>{hint}</small>
+            <span className="qs-card__icon">
+              <Icon size={18} aria-hidden="true" />
+            </span>
           </span>
+          <strong className="qs-card__count">{counts?.[key] ?? '—'}</strong>
+          <small>{hint}</small>
         </button>
       ))}
     </section>
