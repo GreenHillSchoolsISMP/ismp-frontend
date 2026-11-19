@@ -60,19 +60,17 @@ describe('Requests list scope', () => {
     }
   });
 
-  test('is All tickets and asks for everyone when the dashboard sends scope all', async () => {
+  test('stays My tickets and asks only for its own tickets even when sent scope all', async () => {
     const historyCalls = watchHistoryCalls();
     renderListWith({ kind: 'incident', scope: 'all' });
 
     expect(
-      await screen.findByRole('heading', { name: 'All tickets' })
+      await screen.findByRole('heading', { name: 'My tickets' })
     ).toBeInTheDocument();
     const calls = historyCalls();
     expect(calls.length).toBeGreaterThan(0);
     for (const [, config] of calls) {
-      expect((config as { params: object }).params).toMatchObject({
-        scope: 'all',
-      });
+      expect((config as { params: object }).params).not.toHaveProperty('scope');
     }
   });
 
