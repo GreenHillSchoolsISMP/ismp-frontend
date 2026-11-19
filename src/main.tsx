@@ -5,6 +5,8 @@ import '@fontsource-variable/montserrat';
 import App from './App';
 import { logApiBaseUrl } from './api/devLog';
 import './index.css';
+import './layoutFrame.css';
+import './darkTheme.css';
 
 logApiBaseUrl();
 

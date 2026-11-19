@@ -1,0 +1,202 @@
+/* ==========================================================================
+   The page frame
+   --------------------------------------------------------------------------
+   One set of distances for every signed-in page, so the screens line up with
+   each other and with the side rail:
+
+     --gutter  the space around the page, and between the rail and the page
+     --gap     the space between any two blocks (the header band, a card, a
+               row of cards) one above the other
+
+   Each page used to carry its own margins (16px, 20px, 28px, 36px, 48px...),
+   so the top band started at a different height on every screen. They now all
+   start at the gutter, line up with the top of the rail, and stack with the
+   same gap. The selectors start with `html body` so they win over the page
+   styles that load after this file.
+   ========================================================================== */
+
+/* ---- Every page root: the same inset on every side ---------------------- */
+
+html body .gh-dashboard,
+html body .home-wrapper,
+html body .page-shell,
+html body .admin-dashboard-wrapper,
+html body .admin-sla-page,
+html body .catalogue-page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-top: var(--gutter);
+  padding-right: var(--gutter);
+  padding-left: var(--gutter);
+}
+
+@media (min-width: 1024px) {
+  html body .gh-dashboard,
+  html body .home-wrapper,
+  html body .page-shell,
+  html body .admin-dashboard-wrapper,
+  html body .admin-sla-page,
+  html body .catalogue-page {
+    padding-bottom: var(--gutter);
+    padding-left: var(--side-nav-space);
+  }
+}
+
+/* ---- Blocks stack with one gap ------------------------------------------ */
+
+html body .gh-dashboard .gh-main,
+html body .gh-dashboard .gh-content,
+html body .page-shell,
+html body .home-wrapper,
+html body .admin-main-content,
+html body .admin-sla-page,
+html body .catalogue-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+html body .gh-dashboard .gh-content,
+html body .admin-main-content:not(.admin-sla-page) {
+  padding: 0;
+}
+
+/* The gap does the spacing, so no block keeps a margin of its own. */
+html body .gh-content.gh-content > *,
+html body .page-shell.page-shell > *,
+html body .home-wrapper.home-wrapper > *,
+html body .admin-main-content.admin-main-content > *,
+html body .admin-sla-page.admin-sla-page > *,
+html body .catalogue-page.catalogue-page > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+/* ---- The navy band is the first block, level with the top of the rail --- */
+
+html body .gh-dashboard .gh-topbar,
+html body .app-header--band {
+  margin: 0;
+}
+
+/* Every band is the same height and has the same side padding, whichever page
+   or role it belongs to. */
+html body .gh-dashboard .gh-topbar,
+html body .app-header--band {
+  box-sizing: border-box;
+  min-height: 84px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+/* ---- Page titles: the title and its line sit together, the gap does the rest */
+
+html body .page-subtitle:last-child {
+  margin-bottom: 0;
+}
+
+/* ---- Rows and grids of blocks use the same gap -------------------------- */
+
+html body .gh-metrics,
+html body .admin-main-content .admin-metrics-grid,
+html body .stats,
+html body .settings-tiles,
+html body .action-cards,
+html body .faqs-grid,
+html body .faqs-dept-grid {
+  gap: var(--gap);
+}
+
+/* ---- Cards: one radius and one inner padding ---------------------------- */
+
+html body .gh-card,
+html body .gh-banner,
+html body .admin-section-card,
+html body .admin-table-card,
+html body .profile-hero,
+html body .profile-form {
+  padding: var(--card-pad);
+  border-radius: var(--card-radius);
+}
+
+html body .gh-dashboard .gh-topbar,
+html body .app-header--band,
+html body .page-banner,
+html body .requests-page .panel,
+html body .settings-tile,
+html body .empty-state {
+  border-radius: var(--card-radius);
+}
+
+/* ---- A heading and the line under it stay together ---------------------- */
+
+html body .home-wrapper.home-wrapper > .faqs-hint {
+  margin-top: -14px;
+}
+
+html body .home-wrapper.home-wrapper > .popular-title {
+  margin-bottom: -8px;
+}
+
+html body .categories-section-title,
+html body .faqs-section-title {
+  margin: 0 0 12px;
+}
+
+html body .categories-grid,
+html body .categories-popular-grid {
+  gap: var(--gap);
+}
+
+/* The SLA form fills the frame like every other card. */
+html body .sla-configuration-card {
+  max-width: none;
+}
+
+/* ---- SLA working days: one aligned row per day -------------------------- */
+
+html body .sla-day-row {
+  display: grid;
+  grid-template-columns: 150px 140px 140px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+html body .sla-day-row > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+html body .sla-day-row input[type='time'] {
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  html body .sla-day-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  html body .sla-day-row > label,
+  html body .sla-day-row > small {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Type: buttons and drawer links never read smaller than the body ----- */
+
+html body .gh-btn-outline,
+html body .admin-btn-secondary,
+html body .catalogue-btn {
+  font-size: 12.5px;
+}
+
+@media (max-width: 767.98px) {
+  html body .side-nav__item {
+    font-size: 13px;
+  }
+}

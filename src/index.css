@@ -34,9 +34,23 @@
 
   --radius: 16px;
   --radius-sm: 10px;
+
+  /* Page frame: see layoutFrame.css. */
+  --gutter: 20px;
+  --gap: 20px;
+  --card-pad: 24px;
+  --card-radius: 20px;
   --ring: 0 0 0 3px rgba(37, 99, 235, 0.28);
 
   color-scheme: light;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --gutter: 16px;
+    --gap: 16px;
+    --card-pad: 18px;
+  }
 }
 
 [data-theme="dark"] {
@@ -81,6 +95,13 @@ html,
 body,
 #root {
   min-height: 100%;
+}
+
+/* Montserrat everywhere, including form controls and pseudo-elements. */
+*,
+*::before,
+*::after {
+  font-family: var(--font-sans);
 }
 
 html {
