@@ -34,6 +34,8 @@ describe('permissionsFor', () => {
     expect(permissionsFor('Department Supervisor')).toEqual([
       ...shared,
       'ticket:escalate',
+      'ticket:self-assign',
+      'ticket:update-status',
     ]);
   });
 
@@ -43,18 +45,21 @@ describe('permissionsFor', () => {
     expect(permissionsFor('Administrator')).not.toContain('ticket:escalate');
   });
 
-  it('lets an administrator transfer and assign, but not reassign or change priority', () => {
+  it('lets an administrator work tickets and move only an escalated one to any officer', () => {
     expect(permissionsFor('Administrator')).toEqual([
       'ticket:transfer',
       'ticket:assign',
+      'ticket:self-assign',
+      'ticket:update-status',
+      'ticket:reassign-escalated',
     ]);
+    expect(permissionsFor('Administrator')).not.toContain('ticket:reassign');
+    expect(permissionsFor('Administrator')).not.toContain('ticket:change-priority');
   });
 
-  it('keeps the officer-only actions away from supervisors and heads', () => {
-    for (const role of ['Department Supervisor', 'Department Head']) {
-      expect(permissionsFor(role)).not.toContain('ticket:self-assign');
-      expect(permissionsFor(role)).not.toContain('ticket:update-status');
-    }
+  it('keeps picking up and working tickets away from the department head', () => {
+    expect(permissionsFor('Department Head')).not.toContain('ticket:self-assign');
+    expect(permissionsFor('Department Head')).not.toContain('ticket:update-status');
   });
 
   it('adds explicit grants on top of the role permissions', () => {
