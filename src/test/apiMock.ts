@@ -447,6 +447,8 @@ export interface ApiMockOptions {
   departmentFaqs?: DepartmentFaqsDto;
   popularFaqs?: GeneralFaqDto[];
   attachmentRules?: AttachmentRules;
+    /** Files returned by GET /tickets/<number>/attachments/, keyed by ticket number. */
+  ticketAttachments?: Record<string, unknown[]>;
   incidentHistory?: unknown;
   serviceHistory?: unknown;
   serviceDetail?: unknown;
@@ -508,6 +510,16 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url === "/notifications/") return { data: FIXTURES.notifications };
     if (url === "/tickets/bin/") return { data: FIXTURES.bin };
     if (url === "/tickets/") return { data: FIXTURES.bin };
+    const attachmentsMatch = url.match(/^\/tickets\/([^/]+)\/attachments\/$/);
+    if (attachmentsMatch) {
+      const number = decodeURIComponent(attachmentsMatch[1]);
+      return {
+        data: {
+          ticket_number: number,
+          attachments: options.ticketAttachments?.[number] ?? [],
+        },
+      };
+    }
     if (url === "/categories/") return { data: FIXTURES.categories };
     if (url === "/service-categories/")
       return { data: FIXTURES.serviceCategories };
