@@ -85,8 +85,10 @@ const Toggle: React.FC<ToggleProps> = ({ label, checked, onChange }) => (
 type Panel = 'appearance' | 'notifications' | 'security' | 'bin' | 'help' | 'about' | 'catalogue';
 
 /**
- * One tile of the settings grid: an icon, a name, one line about what is
- * inside, and a short live note. On a phone it collapses to a plain row.
+ * One card of the settings grid: a tinted icon on the left, the name and one
+ * line about what is inside in the middle, then the live note and the chevron
+ * on the right. The row is centred, so a card without a note is the same
+ * height as one with it.
  */
 const SettingsTile: React.FC<{
   icon: React.ReactNode;
@@ -110,7 +112,7 @@ const SettingsTile: React.FC<{
       <span className="settings-tile__about">{about}</span>
     </span>
     <span className="settings-tile__foot" aria-hidden="true">
-      {hint ? <span className="settings-tile__hint">{hint}</span> : <span />}
+      {hint && <span className="settings-tile__hint">{hint}</span>}
       <ChevronRight size={16} className="settings-tile__chevron" />
     </span>
   </button>
@@ -271,6 +273,108 @@ export const Settings: React.FC = () => {
     setNotice('Default settings restored.');
   };
 
+  /* The grid, grouped the way the sidebar groups the app. Roles that see
+     nothing under a heading do not get the heading either. */
+  const settingsGroups: {
+    key: string;
+    heading: string;
+    tiles: React.ReactNode[];
+  }[] = [
+    {
+      key: 'preferences',
+      heading: 'Preferences',
+      tiles: [
+        <SettingsTile
+          key="appearance"
+          icon={<Sun size={20} />}
+          label="Appearance"
+          about="Theme and motion on this device."
+          hint={theme === 'dark' ? 'Dark' : 'Light'}
+          onClick={() => setPanel('appearance')}
+        />,
+        <SettingsTile
+          key="notifications"
+          icon={<Bell size={20} />}
+          label="Notifications"
+          about="Choose what ISMP tells you about."
+          hint={`${notificationsOn} of 3 on`}
+          onClick={() => setPanel('notifications')}
+        />,
+        <SettingsTile
+          key="security"
+          icon={<ShieldCheck size={20} />}
+          label="Security"
+          about="Password, sign-in alerts and devices."
+          hint={settings.twoFactor ? 'Two-factor on' : 'Two-factor off'}
+          onClick={() => setPanel('security')}
+        />,
+      ],
+    },
+    {
+      key: 'workspace',
+      heading: 'Workspace',
+      tiles: [
+        <SettingsTile
+          key="bin"
+          icon={<Trash2 size={20} />}
+          label="Bin storage"
+          about="Deleted tickets you can still restore."
+          hint={`${deletedTickets.length} deleted`}
+          onClick={() => setPanel('bin')}
+        />,
+        ...(isAdministrator
+          ? [
+              <SettingsTile
+                key="catalogue"
+                icon={<Tags size={20} />}
+                label="Catalogue"
+                about="Categories and services staff choose from."
+                onClick={() => setPanel('catalogue')}
+              />,
+            ]
+          : []),
+        <SettingsTile
+          key="help"
+          icon={<LifeBuoy size={20} />}
+          label="Help and feedback"
+          about="Guides, support and your ideas."
+          onClick={() => setPanel('help')}
+        />,
+        <SettingsTile
+          key="about"
+          icon={<Info size={20} />}
+          label="About the system"
+          about="Version and build details."
+          hint={appInfo.version}
+          onClick={() => setPanel('about')}
+        />,
+      ],
+    },
+    {
+      key: 'account',
+      heading: 'Account',
+      tiles: [
+        <SettingsTile
+          key="restore"
+          icon={<RotateCcw size={20} />}
+          label="Restore default settings"
+          about="Put every setting back the way it was."
+          onClick={handleRestoreDefaults}
+        />,
+        <SettingsTile
+          key="logout"
+          icon={<LogOut size={20} />}
+          label="Log out"
+          about="End your session on this browser."
+          tone="danger"
+          onClick={() => {
+            setLogoutStage('confirm');
+          }}
+        />,
+      ],
+    },
+  ];
+
   return (
     <div className="page-shell settings-page">
       <AppHeader showBack />
@@ -351,71 +455,15 @@ export const Settings: React.FC = () => {
         </button>
       </section>
 
-      <div className="settings-tiles">
-        <SettingsTile
-          icon={<Sun size={20} />}
-          label="Appearance"
-          about="Theme and motion on this device."
-          hint={theme === 'dark' ? 'Dark' : 'Light'}
-          onClick={() => setPanel('appearance')}
-        />
-        <SettingsTile
-          icon={<Bell size={20} />}
-          label="Notifications"
-          about="Choose what ISMP tells you about."
-          hint={`${notificationsOn} of 3 on`}
-          onClick={() => setPanel('notifications')}
-        />
-        <SettingsTile
-          icon={<ShieldCheck size={20} />}
-          label="Security"
-          about="Password, sign-in alerts and devices."
-          hint={settings.twoFactor ? 'Two-factor on' : 'Two-factor off'}
-          onClick={() => setPanel('security')}
-        />
-        <SettingsTile
-          icon={<Trash2 size={20} />}
-          label="Bin storage"
-          about="Deleted tickets you can still restore."
-          hint={`${deletedTickets.length} deleted`}
-          onClick={() => setPanel('bin')}
-        />
-        <SettingsTile
-          icon={<LifeBuoy size={20} />}
-          label="Help and feedback"
-          about="Guides, support and your ideas."
-          onClick={() => setPanel('help')}
-        />
-        <SettingsTile
-          icon={<Info size={20} />}
-          label="About the system"
-          about="Version and build details."
-          hint={appInfo.version}
-          onClick={() => setPanel('about')}
-        />
-        {isAdministrator && (
-          <SettingsTile
-            icon={<Tags size={20} />}
-            label="Catalogue"
-            about="Categories and services staff choose from."
-            onClick={() => setPanel('catalogue')}
-          />
+      <div className="settings-groups">
+        {settingsGroups.map((group) =>
+          group.tiles.length === 0 ? null : (
+            <section className="settings-group" key={group.key}>
+              <h2 className="settings-group__label">{group.heading}</h2>
+              <div className="settings-tiles">{group.tiles}</div>
+            </section>
+          )
         )}
-        <SettingsTile
-          icon={<RotateCcw size={20} />}
-          label="Restore default settings"
-          about="Put every setting back the way it was."
-          onClick={handleRestoreDefaults}
-        />
-        <SettingsTile
-          icon={<LogOut size={20} />}
-          label="Log out"
-          about="End your session on this browser."
-          tone="danger"
-          onClick={() => {
-            setLogoutStage('confirm');
-          }}
-        />
       </div>
 
       {/* ------------------------------------------------------------ */}

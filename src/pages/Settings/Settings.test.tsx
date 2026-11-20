@@ -183,6 +183,48 @@ describe('Settings — the list and its panels', () => {
     expect(item(/^Security/)).toHaveTextContent('Two-factor');
   });
 
+  /** The cards that sit under one of the group headings. */
+  const groupOf = (name: string) => {
+    const section = screen.getByRole('heading', { name }).closest('section');
+    if (!section) throw new Error(`No group heading called ${name}`);
+    return within(section);
+  };
+
+  it('groups the cards under the same headings as the sidebar', () => {
+    renderSettings();
+
+    const preferences = groupOf('Preferences');
+    expect(preferences.getByRole('button', { name: /^Appearance/ })).toBeInTheDocument();
+    expect(preferences.getByRole('button', { name: /^Notifications/ })).toBeInTheDocument();
+    expect(preferences.getByRole('button', { name: /^Security/ })).toBeInTheDocument();
+
+    const workspace = groupOf('Workspace');
+    expect(workspace.getByRole('button', { name: /^Bin storage/ })).toBeInTheDocument();
+    expect(workspace.getByRole('button', { name: /^Help and feedback/ })).toBeInTheDocument();
+    expect(workspace.getByRole('button', { name: /^About the system/ })).toBeInTheDocument();
+    // Staff cannot see the catalogue, and the heading still stands for the rest.
+    expect(workspace.queryByRole('button', { name: /^Catalogue/ })).not.toBeInTheDocument();
+
+    const account = groupOf('Account');
+    expect(
+      account.getByRole('button', { name: /^Restore default settings/ })
+    ).toBeInTheDocument();
+    expect(account.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+  });
+
+  it('keeps the catalogue in the workspace group for an administrator', async () => {
+    vi.restoreAllMocks();
+    installApiMock({ profile: { ...FIXTURES.profile, role: 'Admin' } });
+    renderSettings();
+
+    const workspace = await waitFor(() => groupOf('Workspace'));
+    await waitFor(() =>
+      expect(
+        workspace.getByRole('button', { name: /^Catalogue/ })
+      ).toBeInTheDocument()
+    );
+  });
+
   it('opens the about panel with the version details, and closes it again', async () => {
     const user = userEvent.setup();
     renderSettings();

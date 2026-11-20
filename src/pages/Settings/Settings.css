@@ -636,41 +636,60 @@
   color: #ffffff;
 }
 
+/* ---- Groups ---- */
+.settings-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The same small-caps caption the sidebar uses for WORKSPACE and ACCOUNT. */
+.settings-group__label {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
 /* ---- Tiles ---- */
 .settings-tiles {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
+/* One centred row: icon, then the text, then the note and the chevron. */
 .settings-tile {
-  grid-column: span 2;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 10px;
-  min-height: 128px;
-  padding: 18px 22px 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  min-height: 84px;
+  padding: 12px 18px;
   border: 1px solid var(--border);
-  border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow-1);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* A last row of two shares the width instead of leaving a gap. */
-.settings-tile:nth-child(3n + 1):nth-last-child(2),
-.settings-tile:nth-child(3n + 2):last-child {
-  grid-column: span 3;
-}
-
-.settings-tile:hover {
-  transform: translateY(-3px);
+/* Only the border colour and a soft shadow move, so nothing shifts. */
+.settings-tile:hover,
+.settings-tile:focus-visible {
   border-color: var(--brand-2);
-  box-shadow: 0 16px 32px rgba(26, 43, 76, 0.12);
+  box-shadow: var(--shadow-2);
 }
 
 .settings-tile:focus-visible {
@@ -680,12 +699,14 @@
 
 .settings-tile__icon {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   background: var(--brand-soft);
   color: var(--brand);
+  transition: background-color 0.15s ease;
 }
 
 [data-theme='dark'] .settings-tile__icon {
@@ -694,32 +715,41 @@
 
 .settings-tile__text {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
 .settings-tile__label {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: break-word;
 }
 
+/* Two lines at most, so a long description cannot stretch the card. */
 .settings-tile__about {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text-3);
-  font-size: 13.5px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: break-word;
 }
 
 .settings-tile__foot {
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 26px;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .settings-tile__hint {
-  padding: 3px 11px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--surface-alt);
   color: var(--text-2);
@@ -729,16 +759,17 @@
 }
 
 .settings-tile__chevron {
-  margin-left: auto;
+  flex: none;
   color: var(--text-3);
-  transition: transform 0.16s ease, color 0.16s ease;
+  transition: color 0.15s ease;
 }
 
-.settings-tile:hover .settings-tile__chevron {
+.settings-tile:hover .settings-tile__chevron,
+.settings-tile:focus-visible .settings-tile__chevron {
   color: var(--brand-2);
-  transform: translateX(3px);
 }
 
+/* Actions read differently from the pages: red on hover. */
 .settings-tile--danger .settings-tile__icon {
   background: var(--danger-soft, #fde8e6);
   color: var(--danger, #b42318);
@@ -748,20 +779,30 @@
   color: var(--danger, #b42318);
 }
 
-.settings-tile--danger:hover {
+.settings-tile--danger:hover,
+.settings-tile--danger:focus-visible {
   border-color: var(--danger, #b42318);
 }
 
-/* ---- Tablet: two to a row ---- */
-@media (max-width: 1000px) {
+.settings-tile--danger:hover .settings-tile__chevron,
+.settings-tile--danger:focus-visible .settings-tile__chevron {
+  color: var(--danger, #b42318);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-tile,
+  .settings-tile__icon,
+  .settings-tile__chevron {
+    transition: none;
+  }
+}
+
+/* ---- Tablet and small laptop: two to a row ----
+   The sidebar takes roughly 300px of the window, so a third card only fits once
+   the window is wide enough to leave the tiles about 320px each. */
+@media (max-width: 1279px) {
   .settings-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .settings-tile,
-  .settings-tile:nth-child(3n + 1):nth-last-child(2),
-  .settings-tile:nth-child(3n + 2):last-child {
-    grid-column: auto;
   }
 
   .settings-banner {
@@ -769,7 +810,7 @@
   }
 }
 
-/* ---- Phone: the banner stacks and the tiles become plain rows ---- */
+/* ---- Phone: the banner stacks ---- */
 @media (max-width: 640px) {
   .settings-banner {
     grid-template-columns: 1fr;
@@ -792,33 +833,20 @@
   .settings-banner__chips {
     justify-content: center;
   }
+}
 
+/* ---- One card a row on phones and narrow windows ----
+   Two 288px cards cannot hold an icon, a title and a pill side by side. */
+@media (max-width: 719px) {
   .settings-tiles {
-    grid-template-columns: 1fr;
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .settings-tile {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto;
-    align-items: center;
-    min-height: 0;
-    padding: 12px 14px;
-    border-radius: 14px;
-  }
-
-  .settings-tile__icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-  }
-
+/* The narrowest phones keep the card to the title alone, so it cannot grow. */
+@media (max-width: 479px) {
   .settings-tile__about {
     display: none;
-  }
-
-  .settings-tile__foot {
-    min-height: 0;
   }
 }
 
