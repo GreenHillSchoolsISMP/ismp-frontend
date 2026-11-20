@@ -1692,7 +1692,9 @@
    ---------------------------------------------------------------- */
 
 /* "Navy" is data-theme="dark", which brand.css already defines with the same
-   navy, blue and gold palette, so every screen keeps its tokens. */
+   navy, blue and gold palette, so every screen keeps its tokens. Anything the
+   browser paints itself (the open dropdown list, for one) has to be told a
+   colour too - see the `select option` rule in brand.css. */
 
 /* Large text scales the whole page, so labels, hints and buttons grow together
    rather than only the paragraphs. */
