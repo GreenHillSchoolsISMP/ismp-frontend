@@ -195,6 +195,13 @@ const rowIds = () =>
     .getAllByTestId(/^officer-row-/)
     .map((row) => within(row).getByText(/^INC-/).textContent);
 
+/** The base queue plus a few extra tickets, for one-off cases. */
+const queueWith = (...extra: OfficerQueueItemDto[]): OfficerQueueDto => ({
+  ...QUEUE,
+  count: QUEUE.count + extra.length,
+  results: [...QUEUE.results, ...extra],
+});
+
 beforeEach(() => {
   vi.stubEnv('VITE_SSO_ENABLED', 'true');
   fetchOfficerQueue.mockReset().mockResolvedValue(QUEUE);
@@ -219,6 +226,102 @@ describe('Campus Action Officer queue', () => {
     expect(screen.getByTestId('officer-row-INC-20261104-0018')).toBeInTheDocument();
     expect(screen.getByTestId('officer-ticket-count')).toHaveTextContent('3 of 3');
     expect(fetchOfficerQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts closed tickets on the COMPLETED card and filters the queue to them', async () => {
+    fetchOfficerQueue.mockResolvedValue({
+      ...QUEUE,
+      count: 4,
+      results: [
+        ...QUEUE.results,
+        ticket({
+          ticket_number: 'INC-20261104-0025',
+          title: 'Lab desktop in Block C will not boot',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          state_label: 'Closed',
+          assigned_to_id: ME,
+          assigned_to_name: 'Grace Achieng',
+          accepted_at: hoursAgo(50),
+          created_at: hoursAgo(72),
+          age_days: 3,
+        }),
+      ],
+    });
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    // A closed ticket counts as completed only, never as resolved.
+    expect(screen.getByTestId('officer-stat-resolved')).toHaveTextContent('0');
+    const completed = screen.getByTestId('officer-stat-completed');
+    expect(completed.tagName).toBe('BUTTON');
+    expect(completed).toHaveTextContent('COMPLETED');
+    expect(completed).toHaveTextContent('1');
+    expect(completed).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(completed);
+
+    expect(completed).toHaveAttribute('aria-pressed', 'true');
+    expect(rowIds()).toEqual(['INC-20261104-0025']);
+    expect(screen.getByTestId('officer-ticket-count')).toHaveTextContent('1 of 1');
+  });
+
+  it('shows a resolved ticket as Resolved plus "Awaiting confirmation"', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueWith(
+        ticket({
+          ticket_number: 'INC-20261104-0031',
+          title: 'Lab desktop in Block C will not boot',
+          status: 'RESOLVED',
+          state: 'RESOLVED',
+          state_label: 'Resolved',
+          assigned_to_id: ME,
+          assigned_to_name: 'Grace Achieng',
+          accepted_at: hoursAgo(30),
+          created_at: hoursAgo(50),
+          age_days: 2,
+        })
+      )
+    );
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    const status = screen.getByTestId('officer-status-INC-20261104-0031');
+    expect(status).toHaveClass('gh-status-stack');
+    expect(status).toHaveAttribute('aria-label', 'Resolved, awaiting confirmation');
+    expect(within(status).getByText('Resolved')).toBeInTheDocument();
+    const waiting = within(status).getByText('Awaiting confirmation');
+    expect(waiting).toHaveClass('gh-status', 'gh-status--awaiting');
+    // The outlined badge swaps the status dot for a clock icon.
+    expect(waiting.querySelector('svg')).not.toBeNull();
+  });
+
+  it('keeps a closed ticket on the single Closed badge', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueWith(
+        ticket({
+          ticket_number: 'INC-20261104-0025',
+          title: 'Lab desktop in Block C will not boot',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          state_label: 'Closed',
+          assigned_to_id: ME,
+          assigned_to_name: 'Grace Achieng',
+          accepted_at: hoursAgo(50),
+          created_at: hoursAgo(72),
+          age_days: 3,
+        })
+      )
+    );
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    const status = screen.getByTestId('officer-status-INC-20261104-0025');
+    expect(status).toHaveTextContent('Closed');
+    expect(status).toHaveClass('gh-status', 'resolved');
+    expect(status).not.toHaveClass('gh-status-stack');
+    expect(status).not.toHaveAttribute('aria-label');
+    expect(status.querySelector('.gh-status--awaiting')).toBeNull();
   });
 
   it('shows the backend resolver, or the suggestion when nobody holds the ticket', async () => {

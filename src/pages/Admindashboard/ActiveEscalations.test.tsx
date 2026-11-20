@@ -105,7 +105,7 @@ describe('Admindashboard active escalations', () => {
 
     expect(screen.queryByTestId('admin-escalation-row-INC-B')).not.toBeInTheDocument();
     expect(screen.getByTestId('admin-escalation-count')).toHaveTextContent('2 active');
-    expect(screen.getByText('Active Escalations').closest('.admin-metric-card')).toHaveTextContent('2');
+    expect(screen.getByText('ACTIVE ESCALATIONS').closest('.stat-tile')).toHaveTextContent('2');
   });
 
   it('says so when no open ticket is escalated', async () => {
@@ -201,7 +201,7 @@ describe('Admindashboard active escalations', () => {
 
     const alert = await screen.findByText(/Unable to load escalations/);
     expect(alert).toBeInTheDocument();
-    expect(screen.getByText('Active Escalations').closest('.admin-metric-card')).toHaveTextContent('—');
+    expect(screen.getByText('ACTIVE ESCALATIONS').closest('.stat-tile')).toHaveTextContent('—');
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
 
     mockGet(async () => ({ data: { count: 1, next: null, previous: null, results: [event({})] } }));

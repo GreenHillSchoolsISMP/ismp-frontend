@@ -124,11 +124,11 @@ describe('Admindashboard', () => {
         <Admindashboard />
       </MemoryRouter>
     );
-    expect(screen.getByText('Incident SLA Compliance (30 days)')).toBeInTheDocument();
-    expect(screen.getByText('SLA Breaches (30 days)')).toBeInTheDocument();
-    expect(screen.getByText('Active Escalations')).toBeInTheDocument();
-    expect(screen.getByText('Customer satisfaction (30 days)')).toBeInTheDocument();
-    expect(document.querySelectorAll('.admin-metrics-grid .admin-metric-card')).toHaveLength(4);
+    expect(screen.getByText('SLA COMPLIANCE')).toBeInTheDocument();
+    expect(screen.getByText('SLA BREACHES')).toBeInTheDocument();
+    expect(screen.getByText('ACTIVE ESCALATIONS')).toBeInTheDocument();
+    expect(screen.getByText('CUSTOMER SATISFACTION')).toBeInTheDocument();
+    expect(document.querySelectorAll('.admin-metrics-grid .stat-tile')).toHaveLength(4);
   });
 
   it('omits procurement and root-cause controls while retaining other controls', () => {

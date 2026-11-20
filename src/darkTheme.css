@@ -57,8 +57,7 @@ html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-banner,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-section-card,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-table-card,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-card,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content .admin-metric-card,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .stat-tile,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-page section,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page section {
   background: var(--surface);
@@ -82,8 +81,7 @@ html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-sla-pa
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page h2,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-page h3,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric-value,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-value,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content .admin-metric-value,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .stat-tile__value,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-row-link,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .cell-title,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .cell-type,
@@ -103,10 +101,8 @@ html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-pa
 }
 
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-when__time,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-title,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-note,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content .admin-metric-title,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-main-content .admin-metric-note,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .stat-tile__label,
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .stat-tile__subtitle,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-card p,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-section-card p,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-table-card p {
@@ -223,18 +219,15 @@ html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-table tbo
 
 /* ---- Tinted icon tiles and pills: dark tints, light glyphs --------------- */
 
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-icon {
-  background: var(--surface-alt);
-}
-
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric-icon.blue,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-icon.tone-blue { background: rgba(47, 111, 228, 0.2); color: #93b4f5; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .stat-tile--blue .stat-tile__icon { background: rgba(47, 111, 228, 0.2); color: #93b4f5; }
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric-icon.rose,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-icon.tone-rose { background: rgba(225, 29, 72, 0.2); color: #fda4af; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .stat-tile--rose .stat-tile__icon { background: rgba(225, 29, 72, 0.2); color: #fda4af; }
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric-icon.amber,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-icon.tone-amber { background: rgba(240, 161, 21, 0.2); color: #fcd34d; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .stat-tile--amber .stat-tile__icon { background: rgba(240, 161, 21, 0.2); color: #fcd34d; }
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric-icon.green,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-metric-icon.tone-green { background: rgba(31, 168, 85, 0.2); color: #86efac; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .stat-tile--green .stat-tile__icon { background: rgba(31, 168, 85, 0.2); color: #86efac; }
+html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .stat-tile--purple .stat-tile__icon { background: rgba(124, 58, 237, 0.2); color: #c4b5fd; }
 
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-action { background: var(--surface-alt); color: var(--text-2); }
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .audit-action--blue { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; }
