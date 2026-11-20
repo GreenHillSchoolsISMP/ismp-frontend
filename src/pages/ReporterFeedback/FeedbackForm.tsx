@@ -1,20 +1,118 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
-import { MessageSquare, Send, Star } from 'lucide-react';
+import type { FormEvent, ReactNode } from 'react';
+import { CheckCircle2, MessageSquare, RotateCcw, Send, Star } from 'lucide-react';
+import { StaffLogo } from '../../components/StaffLogo';
+import type { ResolutionActions } from '../../api/feedback';
 import { errorMessage } from '../Requests/apiErrors';
+import { ResolutionDialog } from './ResolutionDialog';
+import type { Outcome } from './ResolutionDialog';
 import './ReporterFeedback.css';
+
+const STAR_WORDS = ['Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+const MAX_COMMENT = 1000;
+
+/** The card both feedback pages sit in: a navy band, then the content. */
+export function FeedbackCard({
+  children,
+  labelledBy,
+}: {
+  children: ReactNode;
+  labelledBy: string;
+}) {
+  return (
+    <section className="reporter-feedback__content" aria-labelledby={labelledBy}>
+      <div className="reporter-feedback__band">
+        <span className="reporter-feedback__orb" aria-hidden="true" />
+        <StaffLogo alt="" className="reporter-feedback__logo" />
+        <div>
+          <p className="reporter-feedback__brand">GreenHill Schools</p>
+          <p className="reporter-feedback__brand-sub">Service feedback</p>
+        </div>
+      </div>
+      <div className="reporter-feedback__body">{children}</div>
+    </section>
+  );
+}
+
+/** The ticket this feedback is about. */
+export function TicketChip({ number, title }: { number: string; title: string }) {
+  return (
+    <p className="reporter-feedback__ticket">
+      <span className="reporter-feedback__ticket-number">{number}</span>
+      <span className="reporter-feedback__ticket-title">{title}</span>
+    </p>
+  );
+}
+
+/**
+ * What happened to the ticket, or the way to decide. After a rating it opens
+ * the "Is the problem fixed?" dialog by itself; a reporter who put it off can
+ * open it again from the button.
+ */
+export function ResolutionControl({
+  actions,
+  autoOpen = false,
+}: {
+  actions: ResolutionActions;
+  autoOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(autoOpen);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+
+  if (outcome === 'closed') {
+    return (
+      <p className="reporter-feedback__outcome is-closed" role="status">
+        <CheckCircle2 size={18} aria-hidden="true" />
+        The ticket is closed. Thank you for confirming.
+      </p>
+    );
+  }
+  if (outcome === 'reopened') {
+    return (
+      <p className="reporter-feedback__outcome is-reopened" role="status">
+        <RotateCcw size={18} aria-hidden="true" />
+        The ticket is reopened. The team has been told and will look at it again.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="reporter-feedback__decide"
+        onClick={() => setOpen(true)}
+      >
+        Close or reopen this ticket
+      </button>
+      <ResolutionDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        actions={actions}
+        onDecided={setOutcome}
+      />
+    </>
+  );
+}
 
 interface FeedbackFormProps {
   /** Stars already chosen, for example from the star tapped in an email. */
   initialRating?: number;
   onSubmit: (rating: number, comment: string) => Promise<void>;
+  /** When set, a saved rating is followed by the close-or-reopen question. */
+  resolution?: ResolutionActions;
 }
 
 /** Star rating and optional comment, shared by the in-app and email-link pages. */
-export function FeedbackForm({ initialRating = 0, onSubmit }: FeedbackFormProps) {
+export function FeedbackForm({
+  initialRating = 0,
+  onSubmit,
+  resolution,
+}: FeedbackFormProps) {
   const [rating, setRating] = useState(
     initialRating >= 1 && initialRating <= 5 ? Math.round(initialRating) : 0
   );
+  const [hover, setHover] = useState(0);
   const [comment, setComment] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -39,13 +137,15 @@ export function FeedbackForm({ initialRating = 0, onSubmit }: FeedbackFormProps)
   };
 
   const locked = saving || submitted;
+  const shown = hover || rating;
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} className="reporter-feedback__form">
       <div
         className="reporter-feedback__rating"
         role="group"
         aria-label="Rate your experience"
+        onMouseLeave={() => setHover(0)}
       >
         {Array.from({ length: 5 }, (_, index) => {
           const value = index + 1;
@@ -53,20 +153,24 @@ export function FeedbackForm({ initialRating = 0, onSubmit }: FeedbackFormProps)
             <button
               key={value}
               type="button"
-              className={`reporter-feedback__star${rating >= value ? ' is-selected' : ''}`}
+              className={`reporter-feedback__star${shown >= value ? ' is-selected' : ''}`}
               aria-label={`Rate ${value} ${value === 1 ? 'star' : 'stars'}`}
               aria-pressed={rating === value}
               onClick={() => {
                 setRating(value);
                 setError(null);
               }}
+              onMouseEnter={() => !locked && setHover(value)}
               disabled={locked}
             >
-              <Star size={30} strokeWidth={2.2} aria-hidden="true" />
+              <Star size={38} strokeWidth={1.8} aria-hidden="true" />
             </button>
           );
         })}
       </div>
+      <p className="reporter-feedback__word" aria-live="polite">
+        {shown ? STAR_WORDS[shown - 1] : 'Tap a star to rate'}
+      </p>
 
       <label className="reporter-feedback__label" htmlFor="feedback-comment">
         <MessageSquare size={15} aria-hidden="true" />
@@ -78,10 +182,13 @@ export function FeedbackForm({ initialRating = 0, onSubmit }: FeedbackFormProps)
         value={comment}
         onChange={(event) => setComment(event.currentTarget.value)}
         placeholder="Tell us more about the service provided..."
-        rows={3}
-        maxLength={1000}
+        rows={4}
+        maxLength={MAX_COMMENT}
         disabled={locked}
       />
+      <span className="reporter-feedback__count" aria-hidden="true">
+        {comment.length}/{MAX_COMMENT}
+      </span>
 
       {error && (
         <p className="reporter-feedback__message is-error" role="alert">
@@ -99,9 +206,13 @@ export function FeedbackForm({ initialRating = 0, onSubmit }: FeedbackFormProps)
         className="reporter-feedback__submit"
         disabled={locked}
       >
-        <Send size={15} aria-hidden="true" />
+        <Send size={16} aria-hidden="true" />
         {submitted ? 'Feedback submitted' : saving ? 'Saving…' : 'Submit Feedback'}
       </button>
+
+      {submitted && resolution && (
+        <ResolutionControl actions={resolution} autoOpen />
+      )}
     </form>
   );
 }
@@ -127,7 +238,7 @@ export function GivenRating({
             className={`reporter-feedback__star${rating >= index + 1 ? ' is-selected' : ''}`}
             aria-hidden="true"
           >
-            <Star size={26} strokeWidth={2.2} />
+            <Star size={32} strokeWidth={1.8} />
           </span>
         ))}
       </div>

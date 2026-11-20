@@ -93,6 +93,40 @@ export async function submitFeedbackByLink(
   return data;
 }
 
+/** What the reporter decides once they have rated a resolved ticket. */
+export interface ResolutionActions {
+  /** Satisfied: close the ticket. */
+  confirm: () => Promise<void>;
+  /** Not satisfied: reopen it, with the reason the team will read. */
+  reopen: (reason: string) => Promise<void>;
+}
+
+/** Close or reopen from the signed-in ticket page. */
+export function ticketResolution(ticketNumber: string): ResolutionActions {
+  const base = `/tickets/${encodeURIComponent(ticketNumber)}`;
+  return {
+    confirm: async () => {
+      await apiClient.post(`${base}/confirm/`, {});
+    },
+    reopen: async (reason) => {
+      await apiClient.post(`${base}/reopen/`, { reason });
+    },
+  };
+}
+
+/** Close or reopen from the rating link in the email, no sign in needed. */
+export function linkResolution(token: string): ResolutionActions {
+  const base = linkPath(token);
+  return {
+    confirm: async () => {
+      await apiClient.post(`${base}confirm/`, {});
+    },
+    reopen: async (reason) => {
+      await apiClient.post(`${base}reopen/`, { reason });
+    },
+  };
+}
+
 /** `GET /api/v1/reports/feedback/` (Administrator or Department Head). */
 export async function fetchFeedbackSummary(
   period: ReportPeriod,
