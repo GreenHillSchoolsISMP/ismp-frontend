@@ -11,6 +11,12 @@ import './ReporterFeedback.css';
 const STAR_WORDS = ['Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
 const MAX_COMMENT = 1000;
 
+/**
+ * Three stars or more means the reporter is satisfied, so the ticket can only
+ * be closed; only a one- or two-star rating offers reopening it.
+ */
+export const canReopenAfter = (rating: number) => rating < 3;
+
 /** The card both feedback pages sit in: a navy band, then the content. */
 export function FeedbackCard({
   children,
@@ -109,10 +115,13 @@ export function FeedbackDone({
 export function ResolutionControl({
   actions,
   autoOpen = false,
+  allowReopen = true,
   onDecided,
 }: {
   actions: ResolutionActions;
   autoOpen?: boolean;
+  /** Hidden when the rating says the reporter is satisfied. */
+  allowReopen?: boolean;
   onDecided: (outcome: Outcome) => void;
 }) {
   const [open, setOpen] = useState(autoOpen);
@@ -124,12 +133,13 @@ export function ResolutionControl({
         className="reporter-feedback__decide"
         onClick={() => setOpen(true)}
       >
-        Close or reopen this ticket
+        {allowReopen ? 'Close or reopen this ticket' : 'Close this ticket'}
       </button>
       <ResolutionDialog
         open={open}
         onClose={() => setOpen(false)}
         actions={actions}
+        allowReopen={allowReopen}
         onDecided={onDecided}
       />
     </>
@@ -255,7 +265,12 @@ export function FeedbackForm({
       </button>
 
       {submitted && resolution && onOutcome && (
-        <ResolutionControl actions={resolution} autoOpen onDecided={onOutcome} />
+      <ResolutionControl
+          actions={resolution}
+          allowReopen={canReopenAfter(rating)}
+          autoOpen
+          onDecided={onOutcome}
+        />
       )}
     </form>
   );

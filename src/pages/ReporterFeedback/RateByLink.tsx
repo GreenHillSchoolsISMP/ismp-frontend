@@ -8,6 +8,7 @@ import {
 } from '../../api/feedback';
 import { errorMessage, isApiError } from '../Requests/apiErrors';
 import {
+  canReopenAfter,
   FeedbackCard,
   FeedbackDone,
   FeedbackForm,
@@ -90,6 +91,7 @@ export default function RateByLink() {
                   {canDecide && (
                     <ResolutionControl
                       actions={resolution}
+                      allowReopen={canReopenAfter(ticket.feedback.rating)}
                       onDecided={setOutcome}
                     />
                   )}
