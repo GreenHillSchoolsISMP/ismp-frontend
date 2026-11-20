@@ -126,12 +126,64 @@ describe('ReporterFeedback', () => {
     mockFeedbackApi();
     renderFeedbackPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Rate 5 stars' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Rate 2 stars' }));
     fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
 
     const dialog = await screen.findByRole('dialog', { name: /is the problem fixed/i });
     expect(within(dialog).getByRole('radio', { name: /close ticket/i })).toBeInTheDocument();
     expect(within(dialog).getByRole('radio', { name: /reopen ticket/i })).toBeInTheDocument();
+  });
+
+  it('only offers to close the ticket when the reporter rated it three stars or more', async () => {
+    const { post } = mockFeedbackApi();
+    renderFeedbackPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Rate 4 stars' }));
+    fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /is the problem fixed/i });
+    expect(within(dialog).getByRole('radio', { name: /close ticket/i })).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('radio', { name: /reopen ticket/i })
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('button', { name: /^reopen ticket$/i })
+    ).not.toBeInTheDocument();
+
+    // Closing is already picked, so the dialog can be finished straight away.
+    fireEvent.click(within(dialog).getByRole('button', { name: /^close ticket$/i }));
+
+    expect(await screen.findByText(/the ticket is closed/i)).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/tickets/INC-101/confirm/', {});
+  });
+
+  it('shows what the server said when closing fails', async () => {
+    mockFeedbackApi();
+    const post = vi.spyOn(apiClient, 'post').mockImplementation(((url: string) => {
+      if (/\/confirm\/$/.test(url)) {
+        return Promise.reject({
+          isAxiosError: true,
+          response: { status: 404, data: { detail: 'Ticket not found.' } },
+        });
+      }
+      return Promise.resolve({
+        data: ticket({
+          can_rate: false,
+          feedback: { rating: 5, comment: '', channel: 'app', created_at: '' },
+        }),
+      });
+    }) as never);
+    renderFeedbackPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Rate 5 stars' }));
+    fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /^close ticket$/i }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Ticket not found.'
+    );
+    expect(post).toHaveBeenCalledWith('/tickets/INC-101/confirm/', {});
   });
 
   it('closes the ticket when the reporter is satisfied', async () => {
@@ -177,14 +229,32 @@ describe('ReporterFeedback', () => {
     mockFeedbackApi(
       ticket({
         can_rate: false,
-        feedback: { rating: 4, comment: '', channel: 'app', created_at: '' },
+        feedback: { rating: 2, comment: '', channel: 'app', created_at: '' },
       })
     );
     renderFeedbackPage();
 
     fireEvent.click(await screen.findByRole('button', { name: /close or reopen this ticket/i }));
 
-    expect(await screen.findByRole('dialog', { name: /is the problem fixed/i })).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: /is the problem fixed/i });
+    expect(within(dialog).getByRole('radio', { name: /reopen ticket/i })).toBeInTheDocument();
+  });
+
+  it('only lets a reporter who rated earlier close when the rating was three stars or more', async () => {
+    mockFeedbackApi(
+      ticket({
+        can_rate: false,
+        feedback: { rating: 5, comment: '', channel: 'app', created_at: '' },
+      })
+    );
+    renderFeedbackPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: /^close this ticket$/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /is the problem fixed/i });
+    expect(
+      within(dialog).queryByRole('radio', { name: /reopen ticket/i })
+    ).not.toBeInTheDocument();
   });
 
   it('does not ask about a ticket that is already closed', async () => {

@@ -10,6 +10,7 @@ import {
 } from '../../api/feedback';
 import { errorMessage, isApiError } from '../Requests/apiErrors';
 import {
+  canReopenAfter,
   FeedbackCard,
   FeedbackForm,
   GivenRating,
@@ -78,7 +79,12 @@ export default function ReporterFeedback() {
                 rating={ticket.feedback.rating}
                 comment={ticket.feedback.comment}
               />
-              {canDecide && <ResolutionControl actions={resolution} />}
+              {canDecide && (
+                <ResolutionControl
+                  actions={resolution}
+                  allowReopen={canReopenAfter(ticket.feedback.rating)}
+                />
+              )}
             </>
           ) : !ticket.can_rate ? (
             <p className="reporter-feedback__prompt">
