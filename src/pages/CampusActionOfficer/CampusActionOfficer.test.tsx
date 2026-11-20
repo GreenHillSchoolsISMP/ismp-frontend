@@ -221,6 +221,44 @@ describe('Campus Action Officer queue', () => {
     expect(fetchOfficerQueue).toHaveBeenCalledTimes(1);
   });
 
+  it('counts closed tickets on the COMPLETED card and filters the queue to them', async () => {
+    fetchOfficerQueue.mockResolvedValue({
+      ...QUEUE,
+      count: 4,
+      results: [
+        ...QUEUE.results,
+        ticket({
+          ticket_number: 'INC-20261104-0025',
+          title: 'Lab desktop in Block C will not boot',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          state_label: 'Closed',
+          assigned_to_id: ME,
+          assigned_to_name: 'Grace Achieng',
+          accepted_at: hoursAgo(50),
+          created_at: hoursAgo(72),
+          age_days: 3,
+        }),
+      ],
+    });
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    // A closed ticket counts as completed only, never as resolved.
+    expect(screen.getByTestId('officer-stat-resolved')).toHaveTextContent('0');
+    const completed = screen.getByTestId('officer-stat-completed');
+    expect(completed.tagName).toBe('BUTTON');
+    expect(completed).toHaveTextContent('COMPLETED');
+    expect(completed).toHaveTextContent('1');
+    expect(completed).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(completed);
+
+    expect(completed).toHaveAttribute('aria-pressed', 'true');
+    expect(rowIds()).toEqual(['INC-20261104-0025']);
+    expect(screen.getByTestId('officer-ticket-count')).toHaveTextContent('1 of 1');
+  });
+
   it('shows the backend resolver, or the suggestion when nobody holds the ticket', async () => {
     renderAt();
     await screen.findByTestId('officer-row-INC-20261104-0014');
