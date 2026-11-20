@@ -144,8 +144,61 @@ describe('ReporterFeedback', () => {
     fireEvent.click(within(dialog).getByRole('radio', { name: /close ticket/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /^close ticket$/i }));
 
-    expect(await screen.findByText(/the ticket is closed/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', {
+        name: /thank you, your ticket is closed/i,
+      })
+    ).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith('/tickets/INC-101/confirm/', {});
+  });
+
+  it('replaces the form with the done state and keeps the ticket pill', async () => {
+    mockFeedbackApi();
+    renderFeedbackPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Rate 5 stars' }));
+    fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('radio', { name: /close ticket/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^close ticket$/i }));
+
+    await screen.findByRole('heading', { name: /your ticket is closed/i });
+
+    // The ticket under "How did we do?" is still shown in the same pill.
+    expect(screen.getByText('INC-101')).toBeInTheDocument();
+    expect(screen.getByText('Projector not working')).toBeInTheDocument();
+    expect(screen.getByText(/you can now close this tab/i)).toBeInTheDocument();
+
+    // Nothing of the form is left behind.
+    expect(
+      screen.queryByRole('button', { name: /submit feedback/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /feedback submitted/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/additional comments/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: /rate your experience/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /close or reopen this ticket/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('moves focus to the done heading when the ticket is closed', async () => {
+    mockFeedbackApi();
+    renderFeedbackPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Rate 5 stars' }));
+    fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('radio', { name: /close ticket/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^close ticket$/i }));
+
+    const heading = await screen.findByRole('heading', {
+      name: /thank you, your ticket is closed/i,
+    });
+    expect(heading).toHaveFocus();
   });
 
   it('reopens the ticket with a reason when the reporter is not satisfied', async () => {
@@ -167,7 +220,16 @@ describe('ReporterFeedback', () => {
     });
     fireEvent.click(within(dialog).getByRole('button', { name: /^reopen ticket$/i }));
 
-    expect(await screen.findByText(/the ticket is reopened/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', {
+        name: /we've reopened your ticket/i,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText('INC-101')).toBeInTheDocument();
+    expect(screen.getByText(/you can now close this tab/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /submit feedback/i })
+    ).not.toBeInTheDocument();
     expect(post).toHaveBeenCalledWith('/tickets/INC-101/reopen/', {
       reason: 'It broke again this morning.',
     });

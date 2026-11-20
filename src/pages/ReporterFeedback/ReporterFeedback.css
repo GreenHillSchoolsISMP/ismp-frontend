@@ -320,32 +320,64 @@
   background: var(--surface-hover);
 }
 
-.reporter-feedback__outcome {
+/* ---- The done screen: the ticket was closed or reopened ---------------------- */
+
+.reporter-feedback__done {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin: 18px 0 0;
-  padding: 14px 16px;
-  border-radius: 14px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.45;
-  text-align: left;
+  padding: 8px 0 4px;
+  animation: reporter-feedback-done-in 240ms ease-out;
 }
 
-.reporter-feedback__outcome svg {
-  flex: none;
+@keyframes reporter-feedback-done-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.reporter-feedback__outcome.is-closed {
-  background: var(--success-soft);
+@media (prefers-reduced-motion: reduce) {
+  .reporter-feedback__done {
+    animation: none;
+  }
+}
+
+.reporter-feedback__done-icon {
+  display: block;
+  margin: 0 auto;
+}
+
+.reporter-feedback__done-icon.is-closed {
   color: var(--success);
 }
 
-.reporter-feedback__outcome.is-reopened {
-  background: var(--info-soft);
+.reporter-feedback__done-icon.is-reopened {
   color: var(--info);
+}
+
+.reporter-feedback__done-title {
+  margin: 18px 0 0;
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.reporter-feedback__done-title:focus {
+  outline: none;
+}
+
+.reporter-feedback__hint {
+  margin: 10px 0 0;
+  color: var(--text-faint);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 /* ---- A rating that was already given ------------------------------------------ */
@@ -570,6 +602,10 @@
 
   .reporter-feedback__title {
     font-size: 22px;
+  }
+
+  .reporter-feedback__done-title {
+    font-size: 21px;
   }
 
   .reporter-feedback__star {

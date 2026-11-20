@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { CheckCircle2, MessageSquare, RotateCcw, Send, Star } from 'lucide-react';
 import { StaffLogo } from '../../components/StaffLogo';
@@ -26,7 +26,7 @@ export function FeedbackCard({
         <StaffLogo alt="" className="reporter-feedback__logo" />
         <div>
           <p className="reporter-feedback__brand">GreenHill Schools</p>
-          <p className="reporter-feedback__brand-sub">Service feedback</p>
+          <p className="reporter-feedback__brand-sub">Feedback</p>
         </div>
       </div>
       <div className="reporter-feedback__body">{children}</div>
@@ -44,37 +44,78 @@ export function TicketChip({ number, title }: { number: string; title: string })
   );
 }
 
+/** The last screen: the reporter has closed or reopened the ticket. */
+export function FeedbackDone({
+  outcome,
+  number,
+  title,
+}: {
+  outcome: Outcome;
+  number: string;
+  title: string;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const closed = outcome === 'closed';
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+
+  return (
+    <div className="reporter-feedback__done">
+      {closed ? (
+        <CheckCircle2
+          size={56}
+          strokeWidth={1.8}
+          className="reporter-feedback__done-icon is-closed"
+          aria-hidden="true"
+        />
+      ) : (
+        <RotateCcw
+          size={56}
+          strokeWidth={1.8}
+          className="reporter-feedback__done-icon is-reopened"
+          aria-hidden="true"
+        />
+      )}
+      <h1
+        ref={heading}
+        id="feedback-title"
+        className="reporter-feedback__done-title"
+        tabIndex={-1}
+      >
+        {closed
+          ? 'Thank you, your ticket is closed'
+          : "Thank you, we've reopened your ticket"}
+      </h1>
+
+      <TicketChip number={number} title={title} />
+
+      <p className="reporter-feedback__prompt">
+        {closed
+          ? "We've recorded your feedback. If the problem comes back, you can report it again."
+          : "We've recorded your feedback and the team will follow up. You'll get an email when there is an update."}
+      </p>
+      <p className="reporter-feedback__hint">You can now close this tab.</p>
+    </div>
+  );
+}
+
 /**
- * What happened to the ticket, or the way to decide. After a rating it opens
- * the "Is the problem fixed?" dialog by itself; a reporter who put it off can
- * open it again from the button.
+ * The way to decide what happens to the ticket. After a rating it opens the
+ * "Is the problem fixed?" dialog by itself; a reporter who put it off can open
+ * it again from the button.
  */
 export function ResolutionControl({
   actions,
   autoOpen = false,
+  onDecided,
 }: {
   actions: ResolutionActions;
   autoOpen?: boolean;
+  onDecided: (outcome: Outcome) => void;
 }) {
   const [open, setOpen] = useState(autoOpen);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-
-  if (outcome === 'closed') {
-    return (
-      <p className="reporter-feedback__outcome is-closed" role="status">
-        <CheckCircle2 size={18} aria-hidden="true" />
-        The ticket is closed. Thank you for confirming.
-      </p>
-    );
-  }
-  if (outcome === 'reopened') {
-    return (
-      <p className="reporter-feedback__outcome is-reopened" role="status">
-        <RotateCcw size={18} aria-hidden="true" />
-        The ticket is reopened. The team has been told and will look at it again.
-      </p>
-    );
-  }
 
   return (
     <>
@@ -89,7 +130,7 @@ export function ResolutionControl({
         open={open}
         onClose={() => setOpen(false)}
         actions={actions}
-        onDecided={setOutcome}
+        onDecided={onDecided}
       />
     </>
   );
@@ -101,6 +142,8 @@ interface FeedbackFormProps {
   onSubmit: (rating: number, comment: string) => Promise<void>;
   /** When set, a saved rating is followed by the close-or-reopen question. */
   resolution?: ResolutionActions;
+  /** Told once the ticket has been closed or reopened. */
+  onOutcome?: (outcome: Outcome) => void;
 }
 
 /** Star rating and optional comment, shared by the in-app and email-link pages. */
@@ -108,6 +151,7 @@ export function FeedbackForm({
   initialRating = 0,
   onSubmit,
   resolution,
+  onOutcome,
 }: FeedbackFormProps) {
   const [rating, setRating] = useState(
     initialRating >= 1 && initialRating <= 5 ? Math.round(initialRating) : 0
@@ -210,8 +254,8 @@ export function FeedbackForm({
         {submitted ? 'Feedback submitted' : saving ? 'Saving…' : 'Submit Feedback'}
       </button>
 
-      {submitted && resolution && (
-        <ResolutionControl actions={resolution} autoOpen />
+      {submitted && resolution && onOutcome && (
+        <ResolutionControl actions={resolution} autoOpen onDecided={onOutcome} />
       )}
     </form>
   );
