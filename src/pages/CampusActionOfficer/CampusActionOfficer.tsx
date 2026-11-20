@@ -6,6 +6,7 @@ import {
   ArrowUp,
   CheckCheck,
   CircleCheck,
+  Clock,
   Hand,
   Inbox,
   Pause,
@@ -582,9 +583,25 @@ export const CampusActionOfficer = () => {
                       )}
                     </td>
                     <td>
-                      <span className={statusClass(ticket.status)} data-testid={`officer-status-${ticket.id}`}>
-                        {statusLabel(ticket.status, ticket.closed)}
-                      </span>
+                      {/* Resolved but not confirmed: the state and what happens next, stacked. */}
+                      {ticket.status === 'Resolved' && !ticket.closed ? (
+                        <span
+                          className="gh-status-stack"
+                          role="group"
+                          aria-label="Resolved, awaiting confirmation"
+                          data-testid={`officer-status-${ticket.id}`}
+                        >
+                          <span className="gh-status resolved">Resolved</span>{' '}
+                          <span className="gh-status resolved gh-status--awaiting">
+                            <Clock size={12} aria-hidden="true" />
+                            Awaiting confirmation
+                          </span>
+                        </span>
+                      ) : (
+                        <span className={statusClass(ticket.status)} data-testid={`officer-status-${ticket.id}`}>
+                          {statusLabel(ticket.status, ticket.closed)}
+                        </span>
+                      )}
                     </td>
                     <td className="gh-reporter">{ticket.reportedBy}</td>
                     <td className="gh-muted">{ticket.reportedOn}</td>

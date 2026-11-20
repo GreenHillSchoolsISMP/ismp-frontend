@@ -375,8 +375,9 @@
   box-shadow: 0 4px 10px rgba(30, 52, 104, 0.3);
 }
 
-/* The long "Resolved – Awaiting Confirmation" label wraps inside its pill in the queue.
-   The extra .gh-table keeps this ahead of the shared one-line pill whatever the CSS load order. */
+/* Older queue labels could wrap inside their pill; kept as a safety net for the
+   single-badge cells. The extra .gh-table keeps it ahead of the shared one-line
+   pill whatever the CSS load order. */
 .gh-dashboard:has(.co-page) .gh-table .gh-status {
   max-width: 120px;
   border-radius: 12px;
@@ -386,6 +387,39 @@
 .gh-dashboard:has(.co-page) .gh-modal-grid .gh-status {
   max-width: none;
   white-space: nowrap;
+}
+
+/* A resolved ticket is waiting on the requester, so the queue stacks two badges:
+   the state, then the step it is stuck on. */
+.gh-dashboard:has(.co-page) .gh-table .gh-status-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+/* Both badges in the stack are one line, whatever the wrapping rule above says. */
+.gh-dashboard:has(.co-page) .gh-table .gh-status-stack .gh-status {
+  max-width: none;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Same green as the Closed badge, outlined so it reads as one step less final.
+   The text is darkened from --green-dark to keep WCAG AA on the row background:
+   5.2:1 on white, 4.7:1 on the hover tint. */
+.gh-dashboard .gh-status.gh-status--awaiting {
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: color-mix(in srgb, var(--green-dark) 75%, #052e21);
+  font-size: 10.5px;
+}
+
+/* The clock replaces the status dot. */
+.gh-dashboard .gh-status.gh-status--awaiting::before {
+  display: none;
 }
 
 .gh-dashboard:has(.co-page) .co-routing-reason {
