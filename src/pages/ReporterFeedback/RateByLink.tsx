@@ -4,10 +4,17 @@ import {
   fetchFeedbackByLink,
   linkResolution,
   submitFeedbackByLink,
+  type ResolutionActions,
   type TicketFeedbackDto,
 } from '../../api/feedback';
-import { errorMessage, isApiError } from '../Requests/apiErrors';
 import {
+  alreadyClosedConflict,
+  errorMessage,
+  isApiError,
+  type AlreadyClosedConflict,
+} from '../Requests/apiErrors';
+import {
+  AlreadyClosed,
   canReopenAfter,
   FeedbackCard,
   FeedbackDone,
@@ -30,6 +37,7 @@ export default function RateByLink() {
   const [ticket, setTicket] = useState<TicketFeedbackDto | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [conflict, setConflict] = useState<AlreadyClosedConflict | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,15 +55,45 @@ export default function RateByLink() {
     await submitFeedbackByLink(token, { rating, comment });
   };
 
-  const resolution = useMemo(() => linkResolution(token), [token]);
+  /**
+   * The link can be opened twice and the button pressed twice. Whichever
+   * request loses is told the ticket is closed already, which ends on the
+   * same calm screen as loading a closed ticket.
+   */
+  const resolution = useMemo<ResolutionActions>(() => {
+    const actions = linkResolution(token);
+    return {
+      confirm: async () => {
+        try {
+          await actions.confirm();
+        } catch (cause) {
+          const alreadyClosed = alreadyClosedConflict(cause);
+          if (alreadyClosed === null) throw cause;
+          setConflict(alreadyClosed);
+        }
+      },
+      reopen: actions.reopen,
+    };
+  }, [token]);
+
   // Only a resolved ticket can still be closed or reopened.
   const canDecide = ticket?.status === 'RESOLVED';
+  const isClosed =
+    ticket !== null && (ticket.status === 'CLOSED' || conflict !== null);
+  const closedBy =
+    ticket?.status === 'CLOSED' ? ticket.closed_by : (conflict?.closedBy ?? null);
 
   return (
     <div className="page-shell reporter-feedback-page reporter-feedback-page--public">
       <main className="reporter-feedback">
         <FeedbackCard labelledBy="feedback-title">
-          {outcome && ticket ? (
+          {isClosed && ticket ? (
+            <AlreadyClosed
+              number={ticket.ticket_number}
+              title={ticket.title}
+              closedBy={closedBy}
+            />
+          ) : outcome && ticket ? (
             <FeedbackDone
               outcome={outcome}
               number={ticket.ticket_number}

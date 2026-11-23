@@ -7,7 +7,7 @@ import type {
   Technician,
 } from '../../types';
 import { formatRelative } from '../../utils/format';
-import { officerStatus } from '../CampusActionOfficer/officerStatus';
+import { officerStatus, ticketIsClosed } from '../CampusActionOfficer/officerStatus';
 
 /** A running ticket that has used this much of its SLA time is at risk. */
 const AT_RISK_PERCENT = 75;
@@ -73,6 +73,7 @@ export function toSupervisorTicket(item: OfficerQueueItemDto): RecentTicket {
     campus: item.campus,
     priority: priorityOf(item),
     status: officerStatus(item.status, item.state),
+    closed: ticketIsClosed(item),
     reportedBy: item.reported_by,
     reportedOn: formatRelative(item.created_at),
     createdAt: item.created_at,

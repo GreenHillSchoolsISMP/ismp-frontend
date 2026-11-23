@@ -18,7 +18,7 @@ export interface TicketProgress {
   updatedAt: string;
 }
 
-const STATUSES: RecentTicketStatus[] = ['Pending', 'In Progress', 'Resolved'];
+const STATUSES: RecentTicketStatus[] = ['Pending', 'In Progress', 'Resolved', 'Closed'];
 
 const isProgress = (value: unknown): value is TicketProgress =>
   isRecord(value) &&
@@ -72,7 +72,8 @@ export function withProgress(
   if (!entry) return ticket;
   return {
     ...ticket,
-    status: entry.status,
+    // A closed ticket stays closed: a stored progress entry must not reopen it.
+    status: ticket.closed ? 'Closed' : entry.status,
     assigneeId: entry.assigneeId,
     routingReason: entry.routingReason,
     resolutionSummary: entry.resolutionSummary,

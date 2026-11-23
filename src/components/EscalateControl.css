@@ -1,0 +1,21 @@
+.escalate-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #b42318;
+}
+
+.escalate-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Colour only: the border width stays the same, so nothing moves. */
+html body textarea.gh-action-comment[aria-invalid="true"] {
+  border-color: #b42318;
+  background: rgba(180, 35, 24, 0.06);
+}

@@ -118,7 +118,7 @@ export const RecentTicketDetailsPage = ({
             <dt>Priority</dt>
             <dd><span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span></dd>
           </div>
-          <div><dt>Status</dt><dd>{statusLabel(ticket.status)}</dd></div>
+          <div><dt>Status</dt><dd>{statusLabel(ticket.status, ticket.closed)}</dd></div>
           <div>
             <dt>Escalation</dt>
             <dd>{escalation?.currentTier ? `Tier ${escalation.currentTier}` : 'Not escalated'}</dd>

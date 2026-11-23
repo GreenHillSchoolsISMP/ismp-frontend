@@ -9,12 +9,17 @@ export interface FeedbackDto {
   created_at: string;
 }
 
+/** Who ended the ticket: the requester who confirmed it, or the 48-hour job. */
+export type ClosedBy = "requester" | "auto";
+
 /** What the rating page needs to know about one ticket. */
 export interface TicketFeedbackDto {
   ticket_number: string;
   title: string;
   kind: "incident" | "service";
   status: string;
+  /** Set once the ticket is closed, so the page can say how it ended. */
+  closed_by: ClosedBy | null;
   department: string;
   /** True while the ticket is resolved or closed and nobody has rated it. */
   can_rate: boolean;

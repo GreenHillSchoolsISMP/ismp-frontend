@@ -10,7 +10,7 @@ import type {
 import type { Priority, RecentTicketStatus } from '../../types';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
 import { formatRelative } from '../../utils/format';
-import { officerStatus } from './officerStatus';
+import { officerStatus, ticketAwaitsConfirmation, ticketIsClosed } from './officerStatus';
 
 const PRIORITY_BY_CODE: Record<string, Priority> = {
   P1: 'Critical',
@@ -44,6 +44,8 @@ export interface OfficerQueueRow {
   state: OfficerQueueState;
   stateLabel: string;
   closed: boolean;
+  /** Resolved and not closed yet: the requester still has to answer. */
+  awaitingConfirmation: boolean;
   /** True once an officer is assigned *and* has accepted the ticket. */
   pickedUp: boolean;
   acceptedAt: string | null;
@@ -79,7 +81,8 @@ export const toOfficerQueueRow = (item: OfficerQueueItemDto): OfficerQueueRow =>
     backendStatus: item.status,
     state: item.state,
     stateLabel: item.state_label,
-    closed: item.status === 'CLOSED' || item.state === 'CLOSED',
+    closed: ticketIsClosed(item),
+    awaitingConfirmation: ticketAwaitsConfirmation(item),
     pickedUp: item.picked_up,
     acceptedAt: item.accepted_at,
     autoAssigned: item.auto_assigned,
@@ -162,6 +165,7 @@ export const withStatusResult = (
   status: officerStatus(result.status, row.state),
   stateLabel: result.status_label,
   closed: result.status === 'CLOSED',
+  awaitingConfirmation: result.status === 'RESOLVED',
   closureDeadlineAt: result.closure_deadline_at ?? row.closureDeadlineAt,
   resolutionSummary: result.resolution_summary ?? row.resolutionSummary,
 });
