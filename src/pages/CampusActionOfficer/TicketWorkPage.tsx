@@ -146,6 +146,7 @@ export const TicketWorkPage = ({
         <TicketDetailsSection
           ticketNumber={ticket.id}
           withoutDescription={Boolean(ticket.description)}
+          hideEmailIcon
         />
 
         {ticket.resolutionSummary && (
