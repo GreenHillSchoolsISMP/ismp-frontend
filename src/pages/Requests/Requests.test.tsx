@@ -251,7 +251,7 @@ describe('Requests overview', () => {
     renderRequests();
     await screen.findByRole('region', { name: 'Incidents' });
 
-    fireEvent.click(screen.getByRole('button', { name: /^rejected/i }));
+        fireEvent.click(screen.getByRole('button', { name: /^completed/i }));
 
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Incidents' })).toBeNull());
   });

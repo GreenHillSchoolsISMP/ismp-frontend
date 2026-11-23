@@ -136,6 +136,6 @@ export interface TicketCounts {
   awaiting: number;
   inProgress: number;
   completed: number;
-  rejected: number;
+  closed: number;
   needsAction: number;
 }
