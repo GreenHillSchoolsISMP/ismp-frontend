@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Check, CircleCheck, Hand, Pause, Play, UserRoundPlus } from 'lucide-react';
 import type { RecentTicketStatus } from '../../types';
-import { MIN_RESOLUTION_SUMMARY, OFFICER_STATUSES } from './officerStatus';
+import { MIN_RESOLUTION_SUMMARY, OFFICER_STATUSES, type OfficerStatus } from './officerStatus';
 
 const STATUS_ICON = { 'In Progress': Play, Pending: Pause, Resolved: CircleCheck } as const;
 
@@ -19,7 +19,7 @@ interface StatusControlsProps {
   onAssignToMe: () => void;
   onAccept: () => void;
   /** Resolves with an error message when the update was refused, else null. */
-  onUpdate: (status: RecentTicketStatus, message: string) => Promise<string | null>;
+  onUpdate: (status: OfficerStatus, message: string) => Promise<string | null>;
 }
 
 /**
@@ -38,7 +38,7 @@ export const StatusControls = ({
   onAccept,
   onUpdate,
 }: StatusControlsProps) => {
-  const [next, setNext] = useState<RecentTicketStatus | null>(null);
+  const [next, setNext] = useState<OfficerStatus | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);

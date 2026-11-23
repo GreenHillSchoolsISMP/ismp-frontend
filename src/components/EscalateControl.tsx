@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react';
-import { CircleArrowUp } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { AlertCircle, CircleArrowUp, Eye } from 'lucide-react';
 import { toApiError } from '../api/client';
 import { escalateTicket, type EscalationTier } from '../api/officer';
 import { useUser } from '../context/UserContext';
+import { Modal } from './Modal';
+import './EscalateControl.css';
 
 const OFFICER = 'Campus Action Officer';
 const SUPERVISOR = 'Department Supervisor';
@@ -38,6 +40,9 @@ export const EscalateControl = ({
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [doneTier, setDoneTier] = useState<EscalationTier | null>(null);
+  const [reasonInvalid, setReasonInvalid] = useState(false);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
+  const [tierInfoOpen, setTierInfoOpen] = useState(false);
 
   if (role !== OFFICER && role !== SUPERVISOR && role !== ADMINISTRATOR) {
     return null;
@@ -60,11 +65,14 @@ export const EscalateControl = ({
     if (submitting) return;
     const text = reason.trim();
     if (!text) {
-      setError('Say why you are escalating this ticket.');
+      setError('Add a reason before escalating.');
+      setReasonInvalid(true);
+      reasonRef.current?.focus();
       return;
     }
     setSubmitting(true);
     setError('');
+    setReasonInvalid(false);
     try {
       await escalateTicket(ticketNumber, text, fixedTier === null ? tier : undefined);
       setDoneTier(tier);
@@ -112,22 +120,32 @@ export const EscalateControl = ({
           Why are you escalating this ticket? (required)
         </label>
         <textarea
+          ref={reasonRef}
           id={`escalate-reason-${ticketNumber}`}
           className="gh-action-comment"
           data-testid={`escalate-reason-${ticketNumber}`}
           rows={3}
           maxLength={500}
           value={reason}
+          aria-invalid={reasonInvalid}
+          aria-describedby={error ? `escalate-error-${ticketNumber}` : undefined}
           onChange={(event) => {
             setReason(event.target.value);
             setError('');
+            setReasonInvalid(false);
           }}
         />
       </div>
 
       {error && (
-        <p role="alert" data-testid={`escalate-error-${ticketNumber}`}>
-          {error}
+        <p
+          id={`escalate-error-${ticketNumber}`}
+          className="escalate-error"
+          role="alert"
+          data-testid={`escalate-error-${ticketNumber}`}
+        >
+          <AlertCircle size={14} aria-hidden="true" />
+          <span>{error}</span>
         </p>
       )}
 
@@ -143,9 +161,10 @@ export const EscalateControl = ({
         <button
           type="button"
           className="gh-btn-outline"
-          onClick={() => {
+            onClick={() => {
             setOpen(false);
             setError('');
+            setReasonInvalid(false);
           }}
         >
           Cancel

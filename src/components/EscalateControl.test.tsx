@@ -71,9 +71,23 @@ describe('EscalateControl', () => {
     send();
 
     expect(screen.getByTestId('escalate-error-INC-1')).toHaveTextContent(
-      'Say why you are escalating this ticket.'
+            'Add a reason before escalating.'
     );
     expect(escalateTicket).not.toHaveBeenCalled();
+  });
+
+    it('marks the reason box invalid, focuses it, and clears when typing', () => {
+    renderControl('Campus Action Officer');
+    openForm();
+    send();
+
+    const box = screen.getByTestId('escalate-reason-INC-1');
+    expect(box).toHaveAttribute('aria-invalid', 'true');
+    expect(box).toHaveFocus();
+
+    typeReason('Need help');
+    expect(box).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByTestId('escalate-error-INC-1')).not.toBeInTheDocument();
   });
 
   it('escalates an officer to Tier 2 with the trimmed reason', async () => {

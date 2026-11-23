@@ -1,5 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
+import { Eye } from 'lucide-react';
 import { DashboardLayout } from '../../components/DashboardLayout';
+import { Modal } from '../../components/Modal';
 import { ToastStack } from '../../components/ToastStack';
 import { TicketMovementList, TransferNotice } from '../../components/TicketMovementList';
 import { TransferTicketDialog } from '../../components/TransferTicketDialog';
@@ -55,6 +57,7 @@ export const RecentTicketDetailsPage = ({
   loading = false,
 }: RecentTicketDetailsPageProps) => {
   const [transferOpen, setTransferOpen] = useState(false);
+  const [tierInfoOpen, setTierInfoOpen] = useState(false);
 
   if (!ticket && loading) {
     return (
@@ -115,7 +118,7 @@ export const RecentTicketDetailsPage = ({
             <dt>Priority</dt>
             <dd><span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span></dd>
           </div>
-          <div><dt>Status</dt><dd>{statusLabel(ticket.status)}</dd></div>
+          <div><dt>Status</dt><dd>{statusLabel(ticket.status, ticket.closed)}</dd></div>
           <div>
             <dt>Escalation</dt>
             <dd>{escalation?.currentTier ? `Tier ${escalation.currentTier}` : 'Not escalated'}</dd>
@@ -229,17 +232,27 @@ export const RecentTicketDetailsPage = ({
           </div>
 
           <div className="gh-detail-action-buttons">
-            <button
-              type="button"
-              className="gh-btn-outline danger"
-              data-testid={`detail-escalate-ticket-${ticket.id}`}
-              disabled={(escalation?.currentTier ?? 0) >= 3 || ticket.escalated || !comment.trim()}
-              onClick={() => runAction('Escalated', () => onEscalate(ticket.id))}
-            >
-              {ticket.escalated || (escalation?.currentTier ?? 0) >= 3
-                ? 'Already at Tier 3'
-                : 'Escalate to Tier 3'}
-            </button>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                className="gh-btn-outline danger"
+                data-testid={`detail-escalate-ticket-${ticket.id}`}
+                disabled={(escalation?.currentTier ?? 0) >= 3 || ticket.escalated || !comment.trim()}
+                onClick={() => runAction('Escalated', () => onEscalate(ticket.id))}
+              >
+                {ticket.escalated || (escalation?.currentTier ?? 0) >= 3
+                  ? 'Already at Tier 3'
+                  : 'Escalate to Tier 3'}
+              </button>
+              <button
+                type="button"
+                className="gh-btn-outline"
+                aria-label="View Tier 3 escalation recipients"
+                onClick={() => setTierInfoOpen(true)}
+              >
+                <Eye size={16} aria-hidden="true" />
+              </button>
+            </span>
             {canTransfer && (
               <button
                 type="button"
@@ -251,6 +264,16 @@ export const RecentTicketDetailsPage = ({
               </button>
             )}
           </div>
+          <Modal
+            open={tierInfoOpen}
+            onClose={() => setTierInfoOpen(false)}
+            title="TIER 3 – EXECUTIVE"
+          >
+            <ul>
+              <li>Department Head</li>
+              <li>System Administrator</li>
+            </ul>
+          </Modal>
 
           <div className="gh-detail-action-group">
             <label htmlFor={`detail-ticket-priority-${ticket.id}`}>Change priority</label>

@@ -358,10 +358,39 @@ describe('Campus Action Officer queue', () => {
 
     const status = screen.getByTestId('officer-status-INC-20261104-0025');
     expect(status).toHaveTextContent('Closed');
-    expect(status).toHaveClass('gh-status', 'resolved');
+    expect(status).toHaveClass('gh-status', 'closed');
     expect(status).not.toHaveClass('gh-status-stack');
     expect(status).not.toHaveAttribute('aria-label');
     expect(status.querySelector('.gh-status--awaiting')).toBeNull();
+    expect(screen.queryByText('Awaiting confirmation')).not.toBeInTheDocument();
+  });
+
+  it('trusts the backend closed flag over a stale resolved status', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueWith(
+        ticket({
+          ticket_number: 'INC-20261104-0033',
+          title: 'Projector in the main hall is dead',
+          status: 'RESOLVED',
+          state: 'RESOLVED',
+          state_label: 'Resolved',
+          closed: true,
+          awaiting_confirmation: false,
+          assigned_to_id: ME,
+          assigned_to_name: 'Grace Achieng',
+          accepted_at: hoursAgo(30),
+          created_at: hoursAgo(50),
+          age_days: 2,
+        })
+      )
+    );
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    const status = screen.getByTestId('officer-status-INC-20261104-0033');
+    expect(status).toHaveTextContent('Closed');
+    expect(status).not.toHaveClass('gh-status-stack');
+    expect(screen.queryByText('Awaiting confirmation')).not.toBeInTheDocument();
   });
 
   it('shows the backend resolver, or the suggestion when nobody holds the ticket', async () => {

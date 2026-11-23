@@ -2,14 +2,22 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
+import { useTicketRefresh } from '../../context/AppDataContext';
 import {
   fetchTicketFeedback,
   submitTicketFeedback,
   ticketResolution,
+  type ResolutionActions,
   type TicketFeedbackDto,
 } from '../../api/feedback';
-import { errorMessage, isApiError } from '../Requests/apiErrors';
 import {
+  alreadyClosedConflict,
+  errorMessage,
+  isApiError,
+  type AlreadyClosedConflict,
+} from '../Requests/apiErrors';
+import {
+  AlreadyClosed,
   canReopenAfter,
   FeedbackCard,
   FeedbackDone,
@@ -27,6 +35,8 @@ export default function ReporterFeedback() {
   const [ticket, setTicket] = useState<TicketFeedbackDto | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [conflict, setConflict] = useState<AlreadyClosedConflict | null>(null);
+  const refreshTickets = useTicketRefresh();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -42,9 +52,40 @@ export default function ReporterFeedback() {
     return () => controller.abort();
   }, [ticketId]);
 
-  const resolution = useMemo(() => ticketResolution(ticketId), [ticketId]);
+  /**
+   * The button can be pressed twice. Whichever request loses is told the
+   * ticket is closed already, which ends on the same calm screen as loading a
+   * closed ticket instead of an error.
+   */
+  const resolution = useMemo<ResolutionActions>(() => {
+    const actions = ticketResolution(ticketId);
+    // Closing changes the answer the ticket list gives, so the list is
+    // re-read as soon as the change is seen here.
+    const done = () => refreshTickets();
+    return {
+      confirm: async () => {
+        try {
+          await actions.confirm();
+        } catch (cause) {
+          const alreadyClosed = alreadyClosedConflict(cause);
+          if (alreadyClosed === null) throw cause;
+          setConflict(alreadyClosed);
+        }
+        done();
+      },
+      reopen: async (reason: string) => {
+        await actions.reopen(reason);
+        done();
+      },
+    };
+  }, [ticketId, refreshTickets]);
+
   // Only a resolved ticket can still be closed or reopened.
   const canDecide = ticket?.status === 'RESOLVED';
+  const isClosed =
+    ticket !== null && (ticket.status === 'CLOSED' || conflict !== null);
+  const closedBy =
+    ticket?.status === 'CLOSED' ? ticket.closed_by : (conflict?.closedBy ?? null);
 
   const save = async (rating: number, comment: string) => {
     await submitTicketFeedback(ticketId, { rating, comment });
@@ -59,7 +100,13 @@ export default function ReporterFeedback() {
 
       <main className="reporter-feedback">
         <FeedbackCard labelledBy="feedback-title">
-          {outcome && ticket ? (
+          {isClosed && ticket ? (
+            <AlreadyClosed
+              number={ticket.ticket_number}
+              title={ticket.title}
+              closedBy={closedBy}
+            />
+          ) : outcome && ticket ? (
             <FeedbackDone
               outcome={outcome}
               number={ticket.ticket_number}

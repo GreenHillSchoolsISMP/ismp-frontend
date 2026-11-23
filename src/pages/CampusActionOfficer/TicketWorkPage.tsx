@@ -5,10 +5,10 @@ import { toApiError } from '../../api/client';
 import { EscalateControl } from '../../components/EscalateControl';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
-import type { RecentTicketStatus, Toast } from '../../types';
+import type { Toast } from '../../types';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
 import type { OfficerQueueRow, OfficerWorkNote } from './officerQueue';
-import { statusClass, statusLabel } from './officerStatus';
+import { statusClass, statusLabel, type OfficerStatus } from './officerStatus';
 import { StatusControls } from './StatusControls';
 import { WorkNotesPanel } from './WorkNotesPanel';
 import { AttachmentList } from '../Requests/components/AttachmentList';
@@ -30,7 +30,7 @@ interface TicketWorkPageProps {
   onAccept: (ticket: OfficerQueueRow) => void;
   onUpdate: (
     ticket: OfficerQueueRow,
-    status: RecentTicketStatus,
+    status: OfficerStatus,
     message: string
   ) => Promise<string | null>;
   onAddNote: (ticket: OfficerQueueRow, body: string) => Promise<boolean>;

@@ -51,6 +51,10 @@ export interface OfficerQueueItemDto {
   status: string;
   state: OfficerQueueState;
   state_label: string;
+  /** True once the ticket is closed, by the requester or automatically. */
+  closed?: boolean;
+  /** Resolved and waiting for the requester's confirmation. */
+  awaiting_confirmation?: boolean;
   priority: OfficerPriorityCode | null;
   sla: string | null;
   required_by: string | null;

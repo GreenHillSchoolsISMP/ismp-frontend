@@ -23,7 +23,7 @@ export interface Technician {
   name: string;
 }
 
-export type RecentTicketStatus = 'Pending' | 'In Progress' | 'Resolved';
+export type RecentTicketStatus = 'Pending' | 'In Progress' | 'Resolved' | 'Closed';
 
 export interface RecentTicket {
   id: string;
@@ -33,6 +33,8 @@ export interface RecentTicket {
   campus: string;
   priority: Priority;
   status: RecentTicketStatus;
+  /** True once the requester confirmed the resolution, or 48 hours passed. */
+  closed?: boolean;
   reportedBy: string;
   reportedOn: string;
   createdAt?: string;

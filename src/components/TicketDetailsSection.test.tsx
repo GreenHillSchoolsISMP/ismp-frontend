@@ -77,6 +77,15 @@ describe('TicketDetailsSection', () => {
     expect(screen.queryByText('No signal since 8am.')).not.toBeInTheDocument();
   });
 
+  it('can leave out the email icon while keeping the address a link', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: details() } as never);
+    render(<TicketDetailsSection ticketNumber="INC-1" hideEmailIcon />);
+
+    const link = await screen.findByRole('link', { name: 'belinda@example.com' });
+    expect(link).toHaveAttribute('href', 'mailto:belinda@example.com');
+    expect(link.closest('.td-contact')?.querySelector('svg')).toBeNull();
+  });
+
   it('says so when the history is empty', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: details({ history: [] }) } as never);
     render(<TicketDetailsSection ticketNumber="INC-1" />);
