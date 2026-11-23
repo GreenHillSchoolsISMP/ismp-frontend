@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import {
   Bell,
   BookOpen,
-  ChevronDown,
+  ChevronRight,
   Info,
   KeyRound,
   LifeBuoy,
   LogOut,
   Mail,
   MessageSquare,
+  Pencil,
   Moon,
   RotateCcw,
   ShieldCheck,
@@ -18,10 +19,10 @@ import {
   Tags,
   Trash2,
   Undo2,
-  UserRound,
 } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
+import { EmailText } from '../../components/EmailText';
 import { Modal } from '../../components/Modal';
 import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
@@ -45,6 +46,11 @@ function formatMoment(value: string | null | undefined): string {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+/** `jane` becomes `@jane`; a username that is already an email address stays as it is. */
+function handle(username: string): string {
+  return username.includes('@') ? username : `@${username}`;
 }
 
 function formatBytes(bytes: number): string {
@@ -76,85 +82,41 @@ const Toggle: React.FC<ToggleProps> = ({ label, checked, onChange }) => (
   </button>
 );
 
-interface SettingsCardProps {
-  id: string;
+type Panel = 'appearance' | 'notifications' | 'security' | 'bin' | 'help' | 'about' | 'catalogue';
+
+/**
+ * One card of the settings grid: a tinted icon on the left, the name and one
+ * line about what is inside in the middle, then the live note and the chevron
+ * on the right. The row is centred, so a card without a note is the same
+ * height as one with it.
+ */
+const SettingsTile: React.FC<{
   icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  /** Renders the header as a disclosure button that shows the body when open. */
-  collapsible?: boolean;
-  children: React.ReactNode;
-}
-
-const SettingsCard: React.FC<SettingsCardProps> = ({
-  id,
-  icon,
-  title,
-  subtitle,
-  collapsible = false,
-  children,
-}) => {
-  const [open, setOpen] = useState(false);
-
-  if (collapsible) {
-    const bodyId = `${id}-body`;
-    return (
-      <section
-        className="settings-card settings-card--collapsible"
-        aria-labelledby={id}
-      >
-        <h2 className="settings-card__title" id={id}>
-          <button
-            type="button"
-            className="settings-card__toggle"
-            aria-expanded={open}
-            aria-controls={bodyId}
-            onClick={() => setOpen((prev) => !prev)}
-          >
-            <span className="settings-card__icon" aria-hidden="true">
-              {icon}
-            </span>
-            <span className="settings-card__text">
-              <span className="settings-card__title-text">{title}</span>
-              <span className="settings-card__subtitle">{subtitle}</span>
-            </span>
-            <ChevronDown
-              size={18}
-              aria-hidden="true"
-              className="settings-card__chevron"
-            />
-          </button>
-        </h2>
-        <div className="settings-card__collapse" data-open={open}>
-          <div
-            className="settings-card__body"
-            id={bodyId}
-            style={{ visibility: open ? 'visible' : 'hidden' }}
-          >
-            {children}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section className="settings-card" aria-labelledby={id}>
-      <header className="settings-card__head">
-        <span className="settings-card__icon" aria-hidden="true">
-          {icon}
-        </span>
-        <span className="settings-card__text">
-          <h2 className="settings-card__title" id={id}>
-            {title}
-          </h2>
-          <p className="settings-card__subtitle">{subtitle}</p>
-        </span>
-      </header>
-      <div className="settings-card__body">{children}</div>
-    </section>
-  );
-};
+  label: string;
+  about: string;
+  hint?: string;
+  tone?: 'danger';
+  onClick: () => void;
+}> = ({ icon, label, about, hint, tone, onClick }) => (
+  <button
+    type="button"
+    className={`settings-tile${tone === 'danger' ? ' settings-tile--danger' : ''}`}
+    aria-label={label}
+    onClick={onClick}
+  >
+    <span className="settings-tile__icon" aria-hidden="true">
+      {icon}
+    </span>
+    <span className="settings-tile__text" aria-hidden="true">
+      <span className="settings-tile__label">{label}</span>
+      <span className="settings-tile__about">{about}</span>
+    </span>
+    <span className="settings-tile__foot" aria-hidden="true">
+      {hint && <span className="settings-tile__hint">{hint}</span>}
+      <ChevronRight size={16} className="settings-tile__chevron" />
+    </span>
+  </button>
+);
 
 /* -------------------------------------------------------------------------- */
 /* Page                                                                       */
@@ -181,6 +143,9 @@ export const Settings: React.FC = () => {
 
   const [notice, setNotice] = useState('');
   const [dialog, setDialog] = useState<'password' | 'feedback' | null>(null);
+  // The small panel opened from the list, if any.
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const closePanel = () => setPanel(null);
   // Catalogue maintenance is an administrator-only surface; the backend still
   // enforces its own permissions on the write endpoints.
   const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
@@ -212,11 +177,12 @@ export const Settings: React.FC = () => {
    * dropped rather than shown blank.
    */
   const accountFacts = useMemo(() => {
-    const facts: { label: string; value: string }[] = [];
+    const facts: { label: string; value: string; kind?: 'email' }[] = [];
     if (profile.fullName) facts.push({ label: 'Name', value: profile.fullName });
-    if (profile.email) facts.push({ label: 'Email', value: profile.email });
+    if (profile.email)
+      facts.push({ label: 'Email', value: profile.email, kind: 'email' });
     if (profile.username)
-      facts.push({ label: 'Username', value: `@${profile.username}` });
+      facts.push({ label: 'Username', value: handle(profile.username) });
     if (profile.role) facts.push({ label: 'Role', value: profile.role });
     if (profile.department)
       facts.push({ label: 'Department', value: profile.department });
@@ -224,6 +190,29 @@ export const Settings: React.FC = () => {
   }, [profile]);
 
   const showAccountError = !isUserLoading && accountFacts.length === 0;
+
+  /** The role and place shown under the name: only what the backend has. */
+  const profileChips = [
+    profile.role,
+    profile.department,
+    dto?.campus_name || profile.campus,
+  ].filter((chip): chip is string => Boolean(chip));
+
+  const notificationsOn = [
+    settings.notifyTicketUpdates,
+    settings.notifyReminders,
+    settings.notifyAnnouncements,
+  ].filter(Boolean).length;
+
+  const displayName = profile.fullName || profile.username || 'your account';
+  const initials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || '?';
 
   const handleSavePassword = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -284,6 +273,108 @@ export const Settings: React.FC = () => {
     setNotice('Default settings restored.');
   };
 
+  /* The grid, grouped the way the sidebar groups the app. Roles that see
+     nothing under a heading do not get the heading either. */
+  const settingsGroups: {
+    key: string;
+    heading: string;
+    tiles: React.ReactNode[];
+  }[] = [
+    {
+      key: 'preferences',
+      heading: 'Preferences',
+      tiles: [
+        <SettingsTile
+          key="appearance"
+          icon={<Sun size={20} />}
+          label="Appearance"
+          about="Theme and motion on this device."
+          hint={theme === 'dark' ? 'Dark' : 'Light'}
+          onClick={() => setPanel('appearance')}
+        />,
+        <SettingsTile
+          key="notifications"
+          icon={<Bell size={20} />}
+          label="Notifications"
+          about="Choose what ISMP tells you about."
+          hint={`${notificationsOn} of 3 on`}
+          onClick={() => setPanel('notifications')}
+        />,
+        <SettingsTile
+          key="security"
+          icon={<ShieldCheck size={20} />}
+          label="Security"
+          about="Password, sign-in alerts and devices."
+          hint={settings.twoFactor ? 'Two-factor on' : 'Two-factor off'}
+          onClick={() => setPanel('security')}
+        />,
+      ],
+    },
+    {
+      key: 'workspace',
+      heading: 'Workspace',
+      tiles: [
+        <SettingsTile
+          key="bin"
+          icon={<Trash2 size={20} />}
+          label="Bin storage"
+          about="Deleted tickets you can still restore."
+          hint={`${deletedTickets.length} deleted`}
+          onClick={() => setPanel('bin')}
+        />,
+        ...(isAdministrator
+          ? [
+              <SettingsTile
+                key="catalogue"
+                icon={<Tags size={20} />}
+                label="Catalogue"
+                about="Categories and services staff choose from."
+                onClick={() => setPanel('catalogue')}
+              />,
+            ]
+          : []),
+        <SettingsTile
+          key="help"
+          icon={<LifeBuoy size={20} />}
+          label="Help and feedback"
+          about="Guides, support and your ideas."
+          onClick={() => setPanel('help')}
+        />,
+        <SettingsTile
+          key="about"
+          icon={<Info size={20} />}
+          label="About the system"
+          about="Version and build details."
+          hint={appInfo.version}
+          onClick={() => setPanel('about')}
+        />,
+      ],
+    },
+    {
+      key: 'account',
+      heading: 'Account',
+      tiles: [
+        <SettingsTile
+          key="restore"
+          icon={<RotateCcw size={20} />}
+          label="Restore default settings"
+          about="Put every setting back the way it was."
+          onClick={handleRestoreDefaults}
+        />,
+        <SettingsTile
+          key="logout"
+          icon={<LogOut size={20} />}
+          label="Log out"
+          about="End your session on this browser."
+          tone="danger"
+          onClick={() => {
+            setLogoutStage('confirm');
+          }}
+        />,
+      ],
+    },
+  ];
+
   return (
     <div className="page-shell settings-page">
       <AppHeader showBack />
@@ -291,9 +382,7 @@ export const Settings: React.FC = () => {
       <header className="settings-hero">
         <h1 className="page-title">Settings</h1>
         <p className="page-subtitle">
-          Signed in as{' '}
-          <strong>@{dto?.username || profile.username}</strong>
-          {dto?.role ? ` · ${dto.role}` : ''}
+          Manage your account, notifications and security.
         </p>
       </header>
 
@@ -312,16 +401,76 @@ export const Settings: React.FC = () => {
         </div>
       )}
 
-      <div className="settings-grid">
-        {/* ---------------------------------------------------------- */}
-        {/* Appearance                                                 */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-appearance"
-          icon={<Sun size={18} />}
-          title="Appearance"
-          subtitle="How ISMP looks and moves on this device."
+      <section className="settings-banner" aria-label="Account">
+        <span className="settings-banner__orb settings-banner__orb--one" aria-hidden="true" />
+        <span className="settings-banner__orb settings-banner__orb--two" aria-hidden="true" />
+
+        <div className="settings-banner__avatar" aria-hidden="true">
+          {profile.avatar ? <img src={profile.avatar} alt="" /> : <span>{initials}</span>}
+        </div>
+
+        <div className="settings-banner__who">
+          {isUserLoading && accountFacts.length === 0 ? (
+            <p className="settings-account-status" role="status">
+              Loading your account…
+            </p>
+          ) : showAccountError ? (
+            <div className="settings-account-status" role="alert">
+              <strong>Could not load your account.</strong>
+              <button
+                type="button"
+                className="settings-banner__retry"
+                onClick={() => void refreshUser()}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                Try again
+              </button>
+            </div>
+          ) : (
+            <>
+              <h2 className="settings-banner__name">
+                {profile.fullName || handle(profile.username)}
+              </h2>
+              {profile.email && (
+                <p className="settings-banner__email">
+                  <EmailText email={profile.email} />
+                </p>
+              )}
+              <ul className="settings-banner__chips" aria-label="Your role and place">
+                {profileChips.map((chip) => (
+                  <li key={chip}>{chip}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="settings-banner__edit"
+          onClick={() => navigate('/profile')}
         >
+          <Pencil size={15} aria-hidden="true" />
+          Edit profile
+        </button>
+      </section>
+
+      <div className="settings-groups">
+        {settingsGroups.map((group) =>
+          group.tiles.length === 0 ? null : (
+            <section className="settings-group" key={group.key}>
+              <h2 className="settings-group__label">{group.heading}</h2>
+              <div className="settings-tiles">{group.tiles}</div>
+            </section>
+          )
+        )}
+      </div>
+
+      {/* ------------------------------------------------------------ */}
+      {/* One small panel for each list item                            */}
+      {/* ------------------------------------------------------------ */}
+      <Modal open={panel === 'appearance'} onClose={closePanel} title="Appearance" variant="center">
+        <div className="settings-panel">
           <div
             className="settings-segmented"
             role="radiogroup"
@@ -362,17 +511,11 @@ export const Settings: React.FC = () => {
               onChange={(next) => updateSettings({ reduceMotion: next })}
             />
           </div>
-        </SettingsCard>
+        </div>
+      </Modal>
 
-        {/* ---------------------------------------------------------- */}
-        {/* Notifications                                              */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-notifications"
-          icon={<Bell size={18} />}
-          title="Notifications"
-          subtitle="Choose what lands in your feed and inbox."
-        >
+      <Modal open={panel === 'notifications'} onClose={closePanel} title="Notifications" variant="center">
+        <div className="settings-panel">
           <div className="settings-row">
             <span className="settings-row__text">
               <span className="settings-row__label">Ticket updates</span>
@@ -415,30 +558,32 @@ export const Settings: React.FC = () => {
             />
           </div>
 
-          <button
-            type="button"
-            className="btn btn-ghost settings-inline-action"
-            onClick={() => navigate('/notifications')}
-          >
-            <Bell size={15} aria-hidden="true" />
-            Open notifications
-          </button>
-        </SettingsCard>
+          <div className="settings-row">
+            <span className="settings-row__text">
+              <span className="settings-row__label">Notification feed</span>
+              <span className="settings-row__desc">
+                See everything ISMP has sent you.
+              </span>
+            </span>
+            <button
+              type="button"
+              className="btn btn-ghost settings-row__btn"
+              onClick={() => navigate('/notifications')}
+            >
+              <Bell size={15} aria-hidden="true" />
+              Open notifications
+            </button>
+          </div>
+        </div>
+      </Modal>
 
-        {/* ---------------------------------------------------------- */}
-        {/* Security                                                   */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-security"
-          icon={<ShieldCheck size={18} />}
-          title="Security"
-          subtitle="Password, sign-in alerts and this device."
-        >
+      <Modal open={panel === 'security'} onClose={closePanel} title="Security" variant="center">
+        <div className="settings-panel">
           <div className="settings-row">
             <span className="settings-row__text">
               <span className="settings-row__label">Password</span>
               <span className="settings-row__desc">
-                Last changed {formatMoment(dto?.password_changed_at)}.
+                Last changed: {formatMoment(dto?.password_changed_at)}
               </span>
             </span>
             <button
@@ -538,17 +683,11 @@ export const Settings: React.FC = () => {
               ))}
             </ul>
           )}
-        </SettingsCard>
+        </div>
+      </Modal>
 
-        {/* ---------------------------------------------------------- */}
-        {/* Bin storage                                                */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-bin"
-          icon={<Trash2 size={18} />}
-          title="Bin storage"
-          subtitle="Deleted ticket details you can still recover — nothing is ever erased."
-        >
+      <Modal open={panel === 'bin'} onClose={closePanel} title="Bin storage" variant="center">
+        <div className="settings-panel">
           <div className="settings-bin-summary">
             <div>
               <strong>{deletedTickets.length}</strong>
@@ -615,51 +754,11 @@ export const Settings: React.FC = () => {
               </p>
             </>
           )}
-        </SettingsCard>
+        </div>
+      </Modal>
 
-        {/* ---------------------------------------------------------- */}
-        {/* About the system                                           */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-about"
-          icon={<Info size={18} />}
-          title="About the system"
-          subtitle="Version details and legal information."
-          collapsible
-        >
-          <dl className="settings-facts">
-            <div>
-              <dt>Application</dt>
-              <dd>{appInfo.application}</dd>
-            </div>
-            <div>
-              <dt>Version</dt>
-              <dd>{appInfo.version}</dd>
-            </div>
-            <div>
-              <dt>Build</dt>
-              <dd>{appInfo.build}</dd>
-            </div>
-            <div>
-              <dt>Environment</dt>
-              <dd>{appInfo.environment}</dd>
-            </div>
-            <div>
-              <dt>Campus</dt>
-              <dd>{dto?.campus_name || profile.campus}</dd>
-            </div>
-          </dl>
-        </SettingsCard>
-
-        {/* ---------------------------------------------------------- */}
-        {/* Help and feedback                                          */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-help"
-          icon={<LifeBuoy size={18} />}
-          title="Help and feedback"
-          subtitle="Get answers or tell us what to improve."
-        >
+      <Modal open={panel === 'help'} onClose={closePanel} title="Help and feedback" variant="center">
+        <div className="settings-panel">
           <div className="settings-row">
             <span className="settings-row__text">
               <span className="settings-row__label">Help centre</span>
@@ -716,18 +815,39 @@ export const Settings: React.FC = () => {
               Thanks! Your feedback was sent to the ISMP team.
             </p>
           )}
-        </SettingsCard>
+        </div>
+      </Modal>
 
-        {/* ---------------------------------------------------------- */}
-        {/* Catalogue (administrators only)                            */}
-        {/* ---------------------------------------------------------- */}
-        {isAdministrator && (
-          <SettingsCard
-            id="settings-catalogue"
-            icon={<Tags size={18} />}
-            title="Catalogue"
-            subtitle="Categories and subcategories staff choose from."
-          >
+      <Modal open={panel === 'about'} onClose={closePanel} title="About the system" variant="center">
+        <div className="settings-panel">
+          <dl className="settings-facts">
+            <div>
+              <dt>Application</dt>
+              <dd>{appInfo.application}</dd>
+            </div>
+            <div>
+              <dt>Version</dt>
+              <dd>{appInfo.version}</dd>
+            </div>
+            <div>
+              <dt>Build</dt>
+              <dd>{appInfo.build}</dd>
+            </div>
+            <div>
+              <dt>Environment</dt>
+              <dd>{appInfo.environment}</dd>
+            </div>
+            <div>
+              <dt>Campus</dt>
+              <dd>{dto?.campus_name || profile.campus}</dd>
+            </div>
+          </dl>
+        </div>
+      </Modal>
+
+      {isAdministrator && (
+        <Modal open={panel === 'catalogue'} onClose={closePanel} title="Catalogue" variant="center">
+          <div className="settings-panel">
             <div className="settings-row">
               <span className="settings-row__text">
                 <span className="settings-row__label">
@@ -763,83 +883,9 @@ export const Settings: React.FC = () => {
                 Manage
               </button>
             </div>
-          </SettingsCard>
-        )}
-
-        {/* ---------------------------------------------------------- */}
-        {/* Account                                                    */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-account"
-          icon={<UserRound size={18} />}
-          title="Account"
-          subtitle="Your account details and session."
-        >
-          {isUserLoading && accountFacts.length === 0 ? (
-            <p className="settings-account-status" role="status">
-              Loading your account…
-            </p>
-          ) : showAccountError ? (
-            <div className="settings-account-status" role="alert">
-              <strong>Could not load your account.</strong>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => void refreshUser()}
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                Try again
-              </button>
-            </div>
-          ) : (
-            <dl className="settings-facts">
-              {accountFacts.map((fact) => (
-                <div key={fact.label}>
-                  <dt>{fact.label}</dt>
-                  <dd>{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Profile details</span>
-              <span className="settings-row__desc">
-                Photo, phone number and bio.
-              </span>
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost settings-row__btn"
-              onClick={() => navigate('/profile')}
-            >
-              <UserRound size={15} aria-hidden="true" />
-              Profile
-            </button>
           </div>
-
-          <button
-            type="button"
-            className="btn btn-danger settings-inline-action"
-            onClick={() => {
-              setLogoutStage('confirm');
-            }}
-          >
-            <LogOut size={15} aria-hidden="true" />
-            Log out
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-ghost settings-inline-action"
-            onClick={handleRestoreDefaults}
-          >
-            <RotateCcw size={15} aria-hidden="true" />
-            Restore default settings
-          </button>
-        </SettingsCard>
-      </div>
+        </Modal>
+      )}
 
       {/* ------------------------------------------------------------ */}
       {/* Change password                                               */}
@@ -848,7 +894,7 @@ export const Settings: React.FC = () => {
         open={dialog === 'password'}
         onClose={() => setDialog(null)}
         title="Change password"
-        variant="sheet"
+        variant="center"
       >
         <form className="settings-dialog-form" onSubmit={handleSavePassword}>
           <label className="settings-dialog-field">
@@ -913,7 +959,7 @@ export const Settings: React.FC = () => {
         open={dialog === 'feedback'}
         onClose={() => setDialog(null)}
         title="Send feedback"
-        variant="sheet"
+        variant="center"
       >
         <form className="settings-dialog-form" onSubmit={handleSendFeedback}>
           <label className="settings-dialog-field">

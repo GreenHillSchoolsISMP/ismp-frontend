@@ -86,7 +86,9 @@ describe('Profile — signed-in user', () => {
     expect(
       screen.getByRole('heading', { name: 'Amina Nakato' })
     ).toBeInTheDocument();
-    expect(screen.getByText('amina.nakato@greenhill.edu')).toBeInTheDocument();
+    expect(
+      screen.getByTitle('amina.nakato@greenhill.edu')
+    ).toHaveTextContent('amina.nakato@greenhill.edu');
 
     expect(screen.getByLabelText('Full name')).toHaveValue('Amina Nakato');
     expect(screen.getByLabelText('Username')).toHaveValue('amina.nakato');
@@ -266,7 +268,7 @@ describe('Profile — signed-in user', () => {
     // Neither identity is shown, so nothing is blended.
     expect(screen.queryByLabelText('Full name')).toBeNull();
     expect(screen.queryByText('amina.nakato@greenhill.edu')).toBeNull();
-    expect(screen.queryByText('okello.john@greenhill.edu')).toBeNull();
+    expect(screen.queryByText('grace.nabwire@greenhill.edu')).toBeNull();
     expect(screen.queryByDisplayValue('+256 72 000 0000')).toBeNull();
     expect(
       screen.queryByDisplayValue('Front office coordinator at GreenHill Schools.')

@@ -25,7 +25,7 @@ function mockGet(report: (config: { params?: Record<string, string> }) => Promis
   }) as never);
 }
 
-const card = (title: string) => screen.getByText(title).closest('.admin-metric-card');
+const card = (title: string) => screen.getByText(title).closest('.stat-tile');
 
 const renderDashboard = () =>
   render(
@@ -45,9 +45,9 @@ describe('Admindashboard SLA metrics and export', () => {
     renderDashboard();
 
     await waitFor(() =>
-      expect(card('Incident SLA Compliance (30 days)')).toHaveTextContent('94%')
+      expect(card('SLA COMPLIANCE')).toHaveTextContent('94%')
     );
-    expect(card('SLA Breaches (30 days)')).toHaveTextContent('3');
+    expect(card('SLA BREACHES')).toHaveTextContent('3');
     expect(apiClient.get).toHaveBeenCalledWith(
       '/reports/executive/',
       expect.objectContaining({
@@ -63,9 +63,9 @@ describe('Admindashboard SLA metrics and export', () => {
     renderDashboard();
 
     await waitFor(() =>
-      expect(card('SLA Breaches (30 days)')).toHaveTextContent('0')
+      expect(card('SLA BREACHES')).toHaveTextContent('0')
     );
-    expect(card('Incident SLA Compliance (30 days)')).toHaveTextContent('—');
+    expect(card('SLA COMPLIANCE')).toHaveTextContent('—');
   });
 
   it('shows dashes instead of invented numbers when the report cannot load', async () => {
@@ -73,9 +73,9 @@ describe('Admindashboard SLA metrics and export', () => {
     renderDashboard();
 
     await waitFor(() =>
-      expect(card('Incident SLA Compliance (30 days)')).toHaveTextContent('—')
+      expect(card('SLA COMPLIANCE')).toHaveTextContent('—')
     );
-    expect(card('SLA Breaches (30 days)')).toHaveTextContent('—');
+    expect(card('SLA BREACHES')).toHaveTextContent('—');
   });
 
   it('downloads the report as a CSV file', async () => {

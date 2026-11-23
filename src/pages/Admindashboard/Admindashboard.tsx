@@ -11,11 +11,12 @@ import {
   ShieldCheck,
   ScrollText,
   SlidersHorizontal,
+  Star,
   Tags,
-  type LucideIcon,
 } from 'lucide-react';
 import './Admindashboard.css';
 import { NavMenuButton } from '../../components/NavMenuButton';
+import { StatCard } from '../../components/StatCard/StatCard';
 import { useIdentity } from '../../hooks/useIdentity';
 import { useActiveEscalations } from './activeEscalations';
 import { fetchAdminRecentTickets } from '../Requests/requestsApi';
@@ -25,6 +26,8 @@ import type { Ticket } from '../Requests/requestTypes';
 import { downloadExecutiveReportCsv, lastDaysPeriod } from '../../api/executiveReport';
 import { saveBlob } from '../../utils/saveBlob';
 import { SUMMARY_DAYS, useSlaSummary } from './slaSummary';
+import { useFeedbackSummary } from './feedbackSummary';
+import { rowOpen } from '../../utils/rowOpen';
 
 
 interface AdminRecentRow {
@@ -52,6 +55,9 @@ const DATE_FILTER_OPTIONS: { value: AdminDateFilter; label: string }[] = [
 ];
 
 const ACTIVE_ESCALATIONS_PREVIEW_LIMIT = 5;
+
+/** Each recent list shows this many rows; "View all" opens the full queue. */
+const RECENT_PREVIEW_LIMIT = 5;
 
 function matchesDateFilter(value: string, filter: AdminDateFilter): boolean {
   if (filter === 'all') return true;
@@ -197,6 +203,10 @@ export const Admindashboard: React.FC = () => {
     });
   };
   const summary = useSlaSummary();
+  const feedback = useFeedbackSummary();
+  const lowRatings =
+    (feedback.summary?.distribution?.['1'] ?? 0) +
+    (feedback.summary?.distribution?.['2'] ?? 0);
   const summaryValue = (value: string): string =>
     summary.failed ? '—' : summary.loading ? '…' : value;
   const [exporting, setExporting] = useState(false);
@@ -273,22 +283,26 @@ export const Admindashboard: React.FC = () => {
           )}
 
           <div className="admin-metrics-grid">
-                        <MetricCard
-              title={`Incident SLA Compliance (${SUMMARY_DAYS} days)`}
+            <StatCard
+              label="SLA COMPLIANCE"
               value={summaryValue(
                 summary.sla?.compliance_rate == null ? '—' : `${summary.sla.compliance_rate}%`
               )}
+              subtitle={`Resolved within SLA · last ${SUMMARY_DAYS} days`}
               icon={ShieldCheck}
               tone="green"
+              testId="admin-stat-sla-compliance"
             />
-            <MetricCard
-              title={`SLA Breaches (${SUMMARY_DAYS} days)`}
+            <StatCard
+              label="SLA BREACHES"
               value={summaryValue(String(summary.sla?.breached ?? 0))}
+              subtitle={`Past their deadline · last ${SUMMARY_DAYS} days`}
               icon={Activity}
-              tone="blue"
+              tone="rose"
+              testId="admin-stat-sla-breaches"
             />
-            <MetricCard
-              title="Active Escalations"
+            <StatCard
+              label="ACTIVE ESCALATIONS"
               value={
                 escalations.error
                   ? '—'
@@ -296,8 +310,32 @@ export const Admindashboard: React.FC = () => {
                     ? '…'
                     : String(escalations.rows.length)
               }
+              subtitle="Open and escalated"
               icon={AlertTriangle}
               tone="amber"
+              testId="admin-stat-active-escalations"
+            />
+            <StatCard
+              label="CUSTOMER SATISFACTION"
+              value={
+                feedback.failed
+                  ? '—'
+                  : feedback.loading
+                    ? '…'
+                    : feedback.summary?.average == null
+                      ? '—'
+                      : `${feedback.summary.average.toFixed(1)} / 5`
+              }
+              subtitle={
+                feedback.summary && feedback.summary.count > 0
+                  ? `${feedback.summary.count} ${feedback.summary.count === 1 ? 'rating' : 'ratings'} · last ${SUMMARY_DAYS} days${lowRatings > 0 ? ` · ${lowRatings} low` : ''}`
+                  : feedback.loading || feedback.failed
+                    ? undefined
+                    : 'No ratings yet'
+              }
+              icon={Star}
+              tone="blue"
+              testId="admin-stat-customer-satisfaction"
             />
           </div>
         </section>
@@ -307,8 +345,7 @@ export const Admindashboard: React.FC = () => {
             <div>
               <h3 id="active-escalations-title">Active escalations</h3>
               <p className="admin-escalation-policy">
-                Open tickets that were escalated by hand, left unpicked, or ran
-                close to or past their SLA target. Each ticket shows its highest tier.
+                Open tickets escalated by hand, left unpicked, or close to or past their SLA target.
               </p>
             </div>
             <div className="admin-escalation-header-actions">
@@ -354,7 +391,7 @@ export const Admindashboard: React.FC = () => {
                 </thead>
                 <tbody>
                   {visibleEscalations.map((row) => (
-                    <tr key={row.ticketNumber} data-testid={`admin-escalation-row-${row.ticketNumber}`}>
+                    <tr key={row.ticketNumber} data-testid={`admin-escalation-row-${row.ticketNumber}`} {...rowOpen(() => openTicket(row.ticketNumber))}>
                       <td>
                         <button
                           type="button"
@@ -402,7 +439,14 @@ export const Admindashboard: React.FC = () => {
         {/* RECENT INCIDENTS TABLE */}
         <section className="admin-table-card">
           <div className="admin-table-header">
-            <h3>Recent Incidents</h3>
+            <div>
+              <h3>Recent Incidents</h3>
+              <p className="admin-table-sub">
+                {incidents.length > RECENT_PREVIEW_LIMIT
+                  ? `Showing the latest ${RECENT_PREVIEW_LIMIT} of ${incidents.length}`
+                  : `${incidents.length} shown`}
+              </p>
+            </div>
             <div className="admin-table-tools">
               <SearchField
                 label="Search recent incidents"
@@ -435,7 +479,7 @@ export const Admindashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {incidents.map((incident) => (
+                {incidents.slice(0, RECENT_PREVIEW_LIMIT).map((incident) => (
                 <IncidentRow key={incident.id} {...incident} onOpen={() => openTicket(incident.id, incident.ticket)} />
                 ))}
                 {incidents.length === 0 && (
@@ -463,16 +507,23 @@ export const Admindashboard: React.FC = () => {
           </div>
 
           <div className="admin-table-footer">
-            <a href="/requests" onClick={(e) => { e.preventDefault(); navigate('/requests', { state: { kind: 'incident', scope: 'all' } }) }}>
+            <a href="/dashboard/all-incidents" onClick={(e) => { e.preventDefault(); navigate('/dashboard/all-incidents') }}>
               View all incidents ›
-            </a>
+          </a>
           </div>
         </section>
 
         {/* RECENT SERVICE REQUESTS TABLE */}
         <section className="admin-table-card">
           <div className="admin-table-header">
-            <h3>Recent Service Requests</h3>
+            <div>
+              <h3>Recent Service Requests</h3>
+              <p className="admin-table-sub">
+                {serviceRequests.length > RECENT_PREVIEW_LIMIT
+                  ? `Showing the latest ${RECENT_PREVIEW_LIMIT} of ${serviceRequests.length}`
+                  : `${serviceRequests.length} shown`}
+              </p>
+            </div>
             <div className="admin-table-tools">
               <SearchField
                 label="Search recent service requests"
@@ -505,7 +556,7 @@ export const Admindashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {serviceRequests.map((request) => (
+                {serviceRequests.slice(0, RECENT_PREVIEW_LIMIT).map((request) => (
                   <IncidentRow key={request.id} {...request} onOpen={() => openTicket(request.id, request.ticket)} />
                 ))}
                 {serviceRequests.length === 0 && (
@@ -533,9 +584,9 @@ export const Admindashboard: React.FC = () => {
           </div>
 
           <div className="admin-table-footer">
-            <a href="/requests" onClick={(e) => { e.preventDefault(); navigate('/requests', { state: { kind: 'service', scope: 'all' } }) }}>
-              View all requests ›
-            </a>
+          <a href="/dashboard/all-requests" onClick={(e) => { e.preventDefault(); navigate('/dashboard/all-requests') }}>
+            View all requests ›
+          </a>
           </div>
         </section>
 
@@ -561,24 +612,6 @@ const SearchField: React.FC<{
       value={value}
       onChange={(event) => onChange(event.currentTarget.value)}
     />
-  </div>
-);
-
-const MetricCard: React.FC<{
-  title: string;
-  value: string;
-  icon: LucideIcon;
-  tone: 'green' | 'blue' | 'amber';
-}> = ({ title, value, icon: Icon, tone }) => (
-  <div className={`admin-metric-card tone-${tone}`}>
-    <span className="admin-metric-icon" aria-hidden="true">
-      <Icon size={20} strokeWidth={1.9} />
-    </span>
-    <div className="admin-metric-body">
-      <span className="admin-metric-title">{title}</span>
-      <h2 className="admin-metric-value">{value}</h2>
-    </div>
-    <span className="admin-metric-arrow">›</span>
   </div>
 );
 
@@ -632,7 +665,7 @@ const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: s
   };
 
   return (
-    <tr>
+    <tr {...rowOpen(onOpen)}>
       <td className="cell-id"><button type="button" className="admin-row-link" onClick={onOpen}>{id}</button></td>
       <td className="cell-title">{title}</td>
       <td className="cell-type">{type}</td>

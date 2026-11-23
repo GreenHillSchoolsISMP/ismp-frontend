@@ -3,16 +3,19 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
 import { TicketMovementList, TransferNotice } from '../../components/TicketMovementList';
 import { TransferTicketDialog } from '../../components/TransferTicketDialog';
-import { TECHNICIANS } from '../../data/mockData';
 import type { TicketMovement } from '../../utils/ticketMovements';
 import type { TicketEscalation } from '../../utils/ticketEscalations';
-import type { Priority, Toast, TransferRequest } from '../../types';
+import { AttachmentList } from '../Requests/components/AttachmentList';
+import type { Priority, Technician, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 import type { OfficerTicket } from '../../utils/ticketProgress';
 import { statusLabel } from '../CampusActionOfficer/officerStatus';
+import { TicketDetailsSection } from '../../components/TicketDetailsSection';
 
 interface RecentTicketDetailsPageProps {
   ticket: OfficerTicket | null;
+  /** The real people this ticket can be assigned to, as the server reports them. */
+  technicians?: Technician[];
   escalation: TicketEscalation | null;
   escalationError: string | null;
   comments: TicketCommunication[];
@@ -28,10 +31,13 @@ interface RecentTicketDetailsPageProps {
   /** Only supervisors and administrators may transfer tickets. */
   canTransfer?: boolean;
   movements?: TicketMovement[];
+  /** True while the ticket is being fetched, so the page does not say it is missing. */
+  loading?: boolean;
 }
 
 export const RecentTicketDetailsPage = ({
   ticket,
+  technicians = [],
   escalation,
   escalationError,
   comments,
@@ -46,8 +52,19 @@ export const RecentTicketDetailsPage = ({
   onTransfer,
   canTransfer = true,
   movements = [],
+  loading = false,
 }: RecentTicketDetailsPageProps) => {
   const [transferOpen, setTransferOpen] = useState(false);
+
+  if (!ticket && loading) {
+    return (
+      <DashboardLayout title="Ticket details">
+        <p className="gh-empty" role="status">
+          Loading the ticket…
+        </p>
+      </DashboardLayout>
+    );
+  }
 
   if (!ticket) {
     return (
@@ -107,7 +124,7 @@ export const RecentTicketDetailsPage = ({
           <div><dt>Reported On</dt><dd>{ticket.reportedOn}</dd></div>
           <div>
             <dt>Assignee</dt>
-            <dd>{TECHNICIANS.find((technician) => technician.id === ticket.assigneeId)?.name ?? 'Unassigned'}</dd>
+            <dd>{technicians.find((technician) => technician.id === ticket.assigneeId)?.name ?? 'Unassigned'}</dd>
           </div>
         </dl>
 
@@ -154,11 +171,26 @@ export const RecentTicketDetailsPage = ({
 
         <TransferNotice movements={movements} />
 
-        <section className="gh-ticket-description" aria-label="Ticket description">
-          <h4>Description</h4>
-          <p>{ticket.description}</p>
-        </section>
+        {ticket.description && (
+          <section className="gh-ticket-description" aria-label="Ticket description">
+            <h4>Description</h4>
+            <p>{ticket.description}</p>
+          </section>
+        )}
 
+        <TicketDetailsSection
+          ticketNumber={ticket.id}
+          withoutDescription={Boolean(ticket.description)}
+        />
+
+        <section className="gh-ticket-description att-scope" aria-label="Attachments">
+          <h4>Attachments</h4>
+          <AttachmentList
+            ticketNumber={ticket.id}
+            emptyLabel="No files were attached to this ticket."
+          />
+        </section>
+        
         <section className="gh-detail-actions" aria-label="Ticket actions">
           <h4>Actions</h4>
           <div className="gh-detail-action-group">
@@ -178,11 +210,7 @@ export const RecentTicketDetailsPage = ({
           <div className="gh-detail-action-group">
             <h5>Assign to technical team</h5>
             <div className="gh-detail-action-buttons">
-              {TECHNICIANS.length === 0 ? (
-                <p className="gh-empty">
-                  No campus action officers are configured yet.
-                </p>
-              ) : TECHNICIANS.map((technician) => (
+              {technicians.map((technician) => (
                 <button
                   type="button"
                   key={technician.id}

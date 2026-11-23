@@ -9,6 +9,8 @@ interface ModalProps {
   footer?: React.ReactNode;
   variant?: 'center' | 'sheet';
   labelledById?: string;
+  /** An extra class on the panel, for a dialog that needs its own width. */
+  panelClassName?: string;
 }
 
 const FOCUSABLE =
@@ -22,6 +24,7 @@ export const Modal: React.FC<ModalProps> = ({
   footer,
   variant = 'center',
   labelledById,
+  panelClassName,
 }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
@@ -79,7 +82,7 @@ export const Modal: React.FC<ModalProps> = ({
     >
       <div
         ref={panelRef}
-        className={`modal-panel modal-panel-${variant}`}
+        className={`modal-panel modal-panel-${variant}${panelClassName ? ` ${panelClassName}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

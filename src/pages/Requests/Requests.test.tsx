@@ -177,6 +177,86 @@ describe('Requests list', () => {
   });
 });
 
+describe('Requests overview', () => {
+  beforeEach(() => {
+    installApiMock();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  test('starts as a short list of each kind, not one long table', async () => {
+    renderRequests();
+
+    const incidents = await screen.findByRole('region', { name: 'Incidents' });
+    const services = await screen.findByRole('region', { name: 'Service requests' });
+
+    expect(
+      await within(incidents).findByText('Projector will not power on')
+    ).toBeInTheDocument();
+    expect((await within(services).findAllByText('New ID Badge')).length).toBeGreaterThan(0);
+    // A service request is not listed among the incidents, nor the reverse.
+    expect(within(incidents).queryByText('New ID Badge')).toBeNull();
+    expect(within(services).queryByText('Projector will not power on')).toBeNull();
+  });
+
+  test('each section has a View all button that opens that kind in full', async () => {
+    renderRequests();
+    const incidents = await screen.findByRole('region', { name: 'Incidents' });
+
+    fireEvent.click(await within(incidents).findByRole('button', { name: 'View all incidents' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Incidents' })).toBeNull()
+    );
+    expect(screen.getByRole('tab', { name: 'Incidents' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Projector will not power on')).toBeInTheDocument();
+    expect(screen.queryByText('New ID Badge')).toBeNull();
+  });
+
+  test('the service requests section opens the full service list', async () => {
+    renderRequests();
+    const services = await screen.findByRole('region', { name: 'Service requests' });
+
+    fireEvent.click(
+      await within(services).findByRole('button', { name: 'View all service requests' })
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'Service requests' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+    );
+    expect((await screen.findAllByText('New ID Badge')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Projector will not power on')).toBeNull();
+  });
+
+  test('the All requests card brings the overview back', async () => {
+    renderRequests();
+    const incidents = await screen.findByRole('region', { name: 'Incidents' });
+    fireEvent.click(await within(incidents).findByRole('button', { name: 'View all incidents' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Incidents' })).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: /all requests/i }));
+
+    expect(await screen.findByRole('region', { name: 'Incidents' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Service requests' })).toBeInTheDocument();
+  });
+
+  test('a status card still opens the matching full list', async () => {
+    renderRequests();
+    await screen.findByRole('region', { name: 'Incidents' });
+
+    fireEvent.click(screen.getByRole('button', { name: /^rejected/i }));
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Incidents' })).toBeNull());
+  });
+});
+
 describe('Requests data mapping', () => {
   afterEach(() => {
     cleanup();
@@ -228,11 +308,29 @@ describe('Requests data mapping', () => {
     ).toBeInTheDocument();
   });
 
-  test('reports the attachment count the API returns', async () => {
+  test('lists the files the attachments endpoint returns', async () => {
     installApiMock({
       serviceDetail: {
         ...FIXTURES.serviceDetail,
         attachment_count: 2,
+      },
+      ticketAttachments: {
+        [FIXTURES.serviceDetail.ticketNumber]: [
+          {
+            id: 1,
+            original_name: 'receipt.pdf',
+            content_type: 'application/pdf',
+            size: 2048,
+            created_at: '2026-11-17T10:00:00Z',
+          },
+          {
+            id: 2,
+            original_name: 'photo.png',
+            content_type: 'image/png',
+            size: 4096,
+            created_at: '2026-11-17T10:01:00Z',
+          },
+        ],
       },
     });
     renderRequests();
@@ -241,14 +339,13 @@ describe('Requests data mapping', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'New ID Badge' });
 
+    expect(await screen.findByText('receipt.pdf')).toBeInTheDocument();
+    expect(screen.getByText('photo.png')).toBeInTheDocument();
     expect(
-      await screen.findByText(
-        '2 files are attached to this request. The file details are not available here.'
-      )
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/^attachment-\d+$/)).not.toBeInTheDocument();
+      screen.getAllByRole('button', { name: 'Open' }).length
+    ).toBeGreaterThan(0);
   });
-
+  
   test('shows the officer named by the tracking payload', async () => {
     installApiMock({
       failWith: { '/incidents/INC-TEST-1/': 403 },

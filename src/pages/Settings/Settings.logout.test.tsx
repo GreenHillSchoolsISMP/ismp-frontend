@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
+import { apiClient } from '../../api/client';
 import { installApiMock } from '../../test/apiMock';
+import { ACCOUNT_STORAGE_KEYS } from '../../utils/accountStorage';
 import { Settings } from './Settings';
 
 const AUTH_API_URL = (
@@ -40,8 +42,8 @@ function jsonResponse(payload: unknown, ok = true) {
 }
 
 /**
- * Answers auth calls made while Settings initializes and signs out. Every
- * other address would reach the network, which a test must never do.
+ * Answers only the two calls the sign-out path makes. Every other address would
+ * reach the network, which a test must never do.
  */
 function installFetch(logoutOk = true) {
   const calls: FetchCall[] = [];
@@ -61,9 +63,6 @@ function installFetch(logoutOk = true) {
         ? jsonResponse({ signed_in: false, logout_url: LOGOUT_URL })
         : jsonResponse({ detail: 'gone' }, false);
     }
-    if (url === `${AUTH_API_URL}/auth/logout/`) {
-      return jsonResponse({ signed_in: false });
-    }
     return jsonResponse({ detail: 'not mocked' }, false);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -71,6 +70,7 @@ function installFetch(logoutOk = true) {
 }
 
 const redirectTo = vi.fn();
+const assignTo = vi.fn();
 let restoreLocation: () => void = () => {};
 
 /*
@@ -81,7 +81,7 @@ let restoreLocation: () => void = () => {};
 function spyOnRedirect() {
   const original = window.location;
   Object.defineProperty(window, 'location', {
-    value: { ...original, replace: redirectTo, assign: vi.fn() },
+    value: { ...original, replace: redirectTo, assign: assignTo },
     configurable: true,
     writable: true,
   });
@@ -128,6 +128,7 @@ describe('Settings — sign out with SSO on', () => {
     installApiMock();
     document.cookie = 'csrftoken=logout-csrf';
     redirectTo.mockReset();
+    assignTo.mockReset();
   });
 
   afterEach(() => {
@@ -141,16 +142,16 @@ describe('Settings — sign out with SSO on', () => {
     vi.clearAllMocks();
   });
 
-  it('ends the ISMP session and redirects to auth sign-out', async () => {
+  it('ends the ISMP session, then leaves for auth\'s sign-out page', async () => {
     const calls = installFetch();
     spyOnRedirect();
 
     await logOut();
 
-    await waitFor(() =>
-      expect(calls.some((call) => call.url.endsWith('/auth/logout/'))).toBe(true)
-    );
-    expect(redirectTo).toHaveBeenCalledWith(LOGOUT_URL);
+    await waitFor(() => expect(assignTo).toHaveBeenCalledTimes(1));
+    // Auth's own sign-out page ends the sign-in everywhere and brings the
+    // person back to the sign-in page; it is the address the backend built.
+    expect(assignTo).toHaveBeenCalledWith(LOGOUT_URL);
 
     const logout = calls.find((call) => call.url.endsWith('/auth/logout/'));
     expect(logout?.init).toMatchObject({
@@ -160,31 +161,63 @@ describe('Settings — sign out with SSO on', () => {
     expect(
       (logout?.init?.headers as Record<string, string>)['X-CSRFToken']
     ).toBe('logout-csrf');
-
-    // The logout endpoint response is not used to navigate the browser.
-    expect(LOGOUT_URL).toContain('id_token_hint=stored-id-token');
-    expect(LOGOUT_URL).toContain('state=st-9');
   });
 
-  it('redirects after sign-out without leaving token-shaped data in storage', async () => {
-    const calls = installFetch();
+  it('wipes the person\'s records from this browser before leaving', async () => {
+    installFetch();
+    spyOnRedirect();
+    for (const key of ACCOUNT_STORAGE_KEYS) {
+      window.localStorage.setItem(key, '[{"private":"record"}]');
+    }
+    window.localStorage.setItem('ismp.theme', 'dark');
+    window.sessionStorage.setItem('ismp.pkce_return_to', '/officer');
+
+    await logOut();
+
+    await waitFor(() => expect(assignTo).toHaveBeenCalled());
+    for (const key of ACCOUNT_STORAGE_KEYS) {
+      expect(window.localStorage.getItem(key)).toBeNull();
+    }
+    // A device preference is not the person's, so it stays.
+    expect(window.localStorage.getItem('ismp.theme')).toBe('dark');
+    // The next person to sign in is not sent to this person's page.
+    expect(window.sessionStorage.getItem('ismp.pkce_return_to')).toBeNull();
+  });
+
+  it('never deletes the person\'s notifications on the server', async () => {
+    installFetch();
+    spyOnRedirect();
+    const post = vi.spyOn(apiClient, 'post');
+
+    await logOut();
+
+    await waitFor(() => expect(assignTo).toHaveBeenCalled());
+    expect(post).not.toHaveBeenCalledWith(
+      '/notifications/clear/',
+      expect.anything()
+    );
+    expect(
+      post.mock.calls.some((call) => String(call[0]).includes('notifications'))
+    ).toBe(false);
+  });
+
+  it('leaves nothing token-shaped behind for the page to read', async () => {
+    installFetch();
     spyOnRedirect();
 
     await logOut();
 
-    await waitFor(() =>
-      expect(calls.some((call) => call.url.endsWith('/auth/logout/'))).toBe(true)
-    );
-    expect(redirectTo).toHaveBeenCalledWith(LOGOUT_URL);
+    await waitFor(() => expect(assignTo).toHaveBeenCalled());
 
     expect(readableStorage().join(' ')).not.toMatch(
       /access[_-]?token|refresh[_-]?token|id[_-]?token|bearer/i
     );
   });
 
-  it('stays on the page and says so when the session could not be ended', async () => {
+  it('stays signed in, with nothing wiped, when the session could not be ended', async () => {
     installFetch(false);
     spyOnRedirect();
+    window.localStorage.setItem('ismp.work-notes', '[{"keep":"me"}]');
 
     await logOut();
 
@@ -193,7 +226,10 @@ describe('Settings — sign out with SSO on', () => {
         'Could not end the GreenHill sign-in session. Please try again.'
       )
     ).toBeInTheDocument();
+    expect(assignTo).not.toHaveBeenCalled();
     expect(redirectTo).not.toHaveBeenCalled();
+    // Still signed in, so nothing of theirs is removed.
+    expect(window.localStorage.getItem('ismp.work-notes')).toBe('[{"keep":"me"}]');
   });
 
   it('does not leave when the person changes their mind', async () => {
@@ -209,18 +245,52 @@ describe('Settings — sign out with SSO on', () => {
     );
 
     expect(redirectTo).not.toHaveBeenCalled();
+    expect(assignTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('Settings — sign out without the GreenHill sign-in flow', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'false');
+    installApiMock();
+    document.cookie = 'csrftoken=logout-csrf';
+    assignTo.mockReset();
   });
 
-  it('redirects to sign-in after the legacy sign-out flow', async () => {
-    vi.stubEnv('VITE_SSO_ENABLED', 'false');
+  afterEach(() => {
+    restoreLocation();
+    document.cookie = 'csrftoken=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    window.sessionStorage.clear();
+    window.localStorage.clear();
+    cleanup();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it('ends the login on the server and goes to the sign-in page', async () => {
     const calls = installFetch();
+    spyOnRedirect();
+    window.localStorage.setItem('ismp.notifications', '[{"id":"1"}]');
+
+    await logOut();
+
+    await waitFor(() => expect(assignTo).toHaveBeenCalledWith('/login'));
+    expect(calls.some((call) => call.url === `${API_BASE_URL}/auth/logout/`)).toBe(true);
+    expect(window.localStorage.getItem('ismp.notifications')).toBeNull();
+  });
+
+  it('still leaves when the server cannot be reached', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      })
+    );
     spyOnRedirect();
 
     await logOut();
 
-    await waitFor(() => expect(redirectTo).toHaveBeenCalledWith('/login'));
-    expect(
-      calls.some((call) => call.url === `${AUTH_API_URL}/auth/logout/`)
-    ).toBe(true);
+    await waitFor(() => expect(assignTo).toHaveBeenCalledWith('/login'));
   });
 });

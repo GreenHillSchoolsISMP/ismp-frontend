@@ -21,7 +21,7 @@ const incidentRows = {
       status: 'IN_PROGRESS',
       priority: 'P2',
       created_at: new Date().toISOString(),
-      reporter_name: 'Okello John',
+      reporter_name: 'Grace Nabwire',
     },
   ],
 };
@@ -99,6 +99,8 @@ function renderDashboard() {
     <MemoryRouter initialEntries={['/admin']}>
       <Routes>
         <Route path="/admin" element={<Admindashboard />} />
+        <Route path="/dashboard/all-incidents" element={<Where />} />
+        <Route path="/dashboard/all-requests" element={<Where />} />
         <Route path="/requests/:ticketId" element={<Where />} />
         <Route path="/requests" element={<Where />} />
       </Routes>
@@ -134,14 +136,16 @@ describe('Admindashboard opens tickets', () => {
     );
   });
 
-  it('takes the View all links to the requests list', async () => {
+  it('takes the View all links to the full queue lists', async () => {
     mockEndpoints();
     renderDashboard();
     await screen.findByText('INC-OPEN-1');
 
     fireEvent.click(screen.getByText('View all incidents ›'));
 
-    expect(screen.getByTestId('where')).toHaveTextContent('/requests');
+    expect(screen.getByTestId('where')).toHaveTextContent(
+      '/dashboard/all-incidents'
+    );
   });
 
   it('opens an escalated ticket from the escalations table', async () => {

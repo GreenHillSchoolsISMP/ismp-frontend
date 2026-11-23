@@ -1,27 +1,30 @@
 import React from 'react';
 import { Incident, Priority, Technician } from '../types';
 import { IncidentFilterBar, useIncidentList } from './IncidentFilterBar';
+import { rowOpen } from '../utils/rowOpen';
 
 interface Props {
   incidents: Incident[];
   technicians: Technician[];
   onView: (id: string) => void;
+  onViewAll?: () => void;
+  total?: number;
 }
 
 const badge = (p: Priority) => `gh-badge ${p.toLowerCase()}`;
 const sla = (s: string) => `gh-sla ${s.toLowerCase().replace(' ', '-')}`;
 
 export const ActiveIncidentsTable: React.FC<Props> = ({
-  incidents, technicians, onView,
+  incidents, technicians, onView, onViewAll,total
 }) => {
-  const list = useIncidentList(incidents);
+  const list = useIncidentList(incidents, technicians);
 
   return (
     <div className="gh-card">
       <div className="gh-table-head">
         <h2>Active Incidents</h2>
         <span className="gh-muted" data-testid="active-incident-count">
-          {list.rows.length} of {incidents.length}
+          {list.rows.length} of {total ?? incidents.length}
         </span>
       </div>
 
@@ -37,7 +40,7 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
           </thead>
           <tbody>
             {list.rows.map((inc) => (
-              <tr key={inc.id} data-testid={`incident-row-${inc.id}`}>
+              <tr key={inc.id} data-testid={`incident-row-${inc.id}`} {...rowOpen(() => onView(inc.id))}>
                 <td className="gh-id">
                   <button
                     type="button"
@@ -84,7 +87,7 @@ export const ActiveIncidentsTable: React.FC<Props> = ({
 
       {list.rows.length === 0 && <p className="gh-empty">No incidents match these filters.</p>}
 
-      <button data-testid="view-all-incidents" className="gh-view-all">
+      <button data-testid="view-all-incidents" className="gh-view-all" onClick={onViewAll}>
         View all Incidents ›
       </button>
     </div>

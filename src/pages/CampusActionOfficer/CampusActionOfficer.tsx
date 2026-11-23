@@ -4,17 +4,19 @@ import {
   ArrowDown,
   ArrowDownUp,
   ArrowUp,
+  CheckCheck,
   CircleCheck,
+  Clock,
   Hand,
   Inbox,
   Pause,
   Play,
   UserRoundPlus,
-  type LucideIcon,
 } from 'lucide-react';
 import './campusActionOfficer.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ApiNotice } from '../../components/ApiNotice';
+import { StatCard } from '../../components/StatCard/StatCard';
 import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
 import { useCan, useUser } from '../../context/UserContext';
@@ -29,21 +31,25 @@ import { backendStatusFor, statusClass, statusLabel } from './officerStatus';
 import { TicketWorkPage } from './TicketWorkPage';
 import { useOfficerQueue } from './useOfficerQueue';
 import { useTicketNotes } from './useTicketNotes';
+import { rowOpen } from '../../utils/rowOpen';
 
-type QueueView = 'all' | 'unassigned' | 'mine' | 'resolved';
+type QueueView = 'all' | 'unassigned' | 'mine' | 'resolved' | 'closed';
 
 const VIEWS: { key: QueueView; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'unassigned', label: 'Unassigned' },
   { key: 'mine', label: 'My Tickets' },
   { key: 'resolved', label: 'Resolved' },
+  { key: 'closed', label: 'Completed' },
 ];
 
+/** A closed ticket is done: the requester confirmed it or it auto-closed. */
 const MATCHES: Record<QueueView, (ticket: OfficerQueueRow, mine: boolean) => boolean> = {
   all: () => true,
   unassigned: (ticket) => !ticket.assigneeId,
   mine: (ticket, mine) => mine && ticket.status !== 'Resolved',
-  resolved: (ticket) => ticket.status === 'Resolved',
+  resolved: (ticket) => ticket.status === 'Resolved' && !ticket.closed,
+  closed: (ticket) => ticket.closed,
 };
 
 type SortKey = 'id' | 'title' | 'priority' | 'status' | 'reportedBy' | 'reportedOn' | 'assignee';
@@ -57,15 +63,6 @@ type QueueFilters = {
 
 const PRIORITY_ORDER: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
 const STATUS_ORDER: RecentTicketStatus[] = ['Pending', 'In Progress', 'Resolved'];
-
-function reportedAt(ticket: OfficerQueueRow): number | null {
-  const match = ticket.reportedOn.trim().toLowerCase().match(/^(\d+)\s*(m|min|minutes?|h|hours?|d|days?)\s*ago$/);
-  if (!match) return null;
-  const amount = Number(match[1]);
-  const unit = match[2];
-  const secondsPerUnit = unit.startsWith('m') ? 60 : unit.startsWith('h') ? 3600 : 86400;
-  return -amount * secondsPerUnit;
-}
 
 function compareTickets(
   a: OfficerQueueRow,
@@ -87,11 +84,11 @@ function compareTickets(
     case 'reportedBy':
       return a.reportedBy.localeCompare(b.reportedBy);
     case 'reportedOn': {
-      const ageA = reportedAt(a);
-      const ageB = reportedAt(b);
-      return ageA !== null && ageB !== null
-        ? ageA - ageB
-        : a.reportedOn.localeCompare(b.reportedOn);
+      const createdAtA = Date.parse(a.createdAt);
+      const createdAtB = Date.parse(b.createdAt);
+      return Number.isNaN(createdAtA) || Number.isNaN(createdAtB)
+        ? a.reportedOn.localeCompare(b.reportedOn)
+        : createdAtA - createdAtB;
     }
     case 'assignee':
       return assigneeA.localeCompare(assigneeB);
@@ -108,25 +105,6 @@ function failureMessage(error: unknown, fields: string[] = []): string {
   }
   return apiError.message;
 }
-
-interface StatTileProps {
-  title: string;
-  value: number;
-  icon: LucideIcon;
-  tone: 'blue' | 'rose' | 'amber' | 'green';
-}
-
-const StatTile = ({ title, value, icon: Icon, tone }: StatTileProps) => (
-  <div className="gh-metric" data-testid={`officer-stat-${title.replace(/\s+/g, '-').toLowerCase()}`}>
-    <div>
-      <p className="gh-metric-title">{title}</p>
-      <p className="gh-metric-value">{value}</p>
-    </div>
-    <span className={`gh-metric-icon ${tone}`}>
-      <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
-    </span>
-  </div>
-);
 
 /**
  * Level 2 workspace: the Campus Action Officer's department queue for their
@@ -149,13 +127,15 @@ export const CampusActionOfficer = () => {
     assignee: 'all',
   });
   const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection }>({
-    key: 'id',
-    direction: 'asc',
+    key: 'reportedOn',
+    direction: 'desc',
   });
 
   const ssoEnabled = isSsoEnabled();
   /** The backend scopes a queue by the campus and department of the account. */
-  const scopeIsSet = Boolean(profile.campus && profile.department);
+  const scopeIsSet =
+    profile.role === 'Administrator' ||
+    Boolean(profile.campus && profile.department);
   const queue = useOfficerQueue(ssoEnabled && scopeIsSet);
   const ticketNotes = useTicketNotes(ticketId);
 
@@ -376,6 +356,16 @@ export const CampusActionOfficer = () => {
   const updateFilter = <K extends keyof QueueFilters>(key: K, value: QueueFilters[K]) => {
     setFilters((current) => ({ ...current, [key]: value }));
   };
+  /**
+   * A stat card shows one bucket of the queue, so it also clears the status
+   * filter: the number on the card is then exactly what the list shows.
+   */
+  const selectCard = (next: QueueView, status: QueueFilters['status'] = 'all') => {
+    setView(next);
+    updateFilter('status', status);
+  };
+  const cardSelected = (next: QueueView, status: QueueFilters['status'] = 'all') =>
+    view === next && filters.status === status;
   const filtersAreActive =
     filters.search.trim() !== '' ||
     filters.status !== 'all' ||
@@ -412,24 +402,59 @@ export const CampusActionOfficer = () => {
     <DashboardLayout title="Action Queue">
       <div className="co-page" />
       <div className="gh-section-head">
-        <h2>Your campus department queue</h2>
+        <h2>
+          {profile.role === 'Administrator'
+            ? 'Every campus and department'
+            : 'Your campus department queue'}
+        </h2>
       </div>
 
-      <div className="gh-metrics">
-        <StatTile title="Unassigned" value={count('unassigned')} icon={Inbox} tone="rose" />
-        <StatTile
-          title="In progress"
+      <div className="co-metrics">
+        <StatCard
+          label="UNASSIGNED"
+          value={count('unassigned')}
+          icon={Inbox}
+          tone="rose"
+          onClick={() => selectCard('unassigned')}
+          selected={cardSelected('unassigned')}
+          testId="officer-stat-unassigned"
+        />
+        <StatCard
+          label="IN PROGRESS"
           value={rows.filter((row) => isMine(row) && row.status === 'In Progress').length}
           icon={Play}
           tone="blue"
+          onClick={() => selectCard('mine', 'In Progress')}
+          selected={cardSelected('mine', 'In Progress')}
+          testId="officer-stat-in-progress"
         />
-        <StatTile
-          title="Pending"
+        <StatCard
+          label="PENDING"
           value={rows.filter((row) => isMine(row) && row.status === 'Pending').length}
           icon={Pause}
           tone="amber"
+          onClick={() => selectCard('mine', 'Pending')}
+          selected={cardSelected('mine', 'Pending')}
+          testId="officer-stat-pending"
         />
-        <StatTile title="Resolved" value={count('resolved')} icon={CircleCheck} tone="green" />
+        <StatCard
+          label="RESOLVED"
+          value={count('resolved')}
+          icon={CircleCheck}
+          tone="green"
+          onClick={() => selectCard('resolved')}
+          selected={cardSelected('resolved')}
+          testId="officer-stat-resolved"
+        />
+        <StatCard
+          label="COMPLETED"
+          value={count('closed')}
+          icon={CheckCheck}
+          tone="purple"
+          onClick={() => selectCard('closed')}
+          selected={cardSelected('closed')}
+          testId="officer-stat-completed"
+        />
       </div>
 
       <div className="gh-card">
@@ -539,7 +564,7 @@ export const CampusActionOfficer = () => {
                 const rowRouting = routing.get(ticket.id);
                 const busy = busyTicketId === ticket.id;
                 return (
-                  <tr key={ticket.id} data-testid={`officer-row-${ticket.id}`}>
+                  <tr key={ticket.id} data-testid={`officer-row-${ticket.id}`} {...rowOpen(() => openTicket(ticket.id))}>
                     <td className="gh-id">{ticket.id}</td>
                     <td>
                       <button
@@ -558,9 +583,25 @@ export const CampusActionOfficer = () => {
                       )}
                     </td>
                     <td>
-                      <span className={statusClass(ticket.status)} data-testid={`officer-status-${ticket.id}`}>
-                        {statusLabel(ticket.status, ticket.closed)}
-                      </span>
+                      {/* Resolved but not confirmed: the state and what happens next, stacked. */}
+                      {ticket.status === 'Resolved' && !ticket.closed ? (
+                        <span
+                          className="gh-status-stack"
+                          role="group"
+                          aria-label="Resolved, awaiting confirmation"
+                          data-testid={`officer-status-${ticket.id}`}
+                        >
+                          <span className="gh-status resolved">Resolved</span>{' '}
+                          <span className="gh-status resolved gh-status--awaiting">
+                            <Clock size={12} aria-hidden="true" />
+                            Awaiting confirmation
+                          </span>
+                        </span>
+                      ) : (
+                        <span className={statusClass(ticket.status)} data-testid={`officer-status-${ticket.id}`}>
+                          {statusLabel(ticket.status, ticket.closed)}
+                        </span>
+                      )}
                     </td>
                     <td className="gh-reporter">{ticket.reportedBy}</td>
                     <td className="gh-muted">{ticket.reportedOn}</td>
@@ -575,11 +616,11 @@ export const CampusActionOfficer = () => {
                           type="button"
                           className="gh-btn-primary"
                           data-testid={`queue-assign-${ticket.id}`}
-                          aria-label={`Assign ticket ${ticket.id} to me`}
+                          aria-label={`Self assign ticket ${ticket.id}`}
                           disabled={busy}
                           onClick={() => claim(ticket)}
                         >
-                          <UserRoundPlus size={13} aria-hidden="true" /> {busy ? 'Assigning...' : 'Assign to me'}
+                          <UserRoundPlus size={13} aria-hidden="true" /> {busy ? 'Assigning...' : 'Self assign'}
                         </button>
                       )}
                       {canAccept && isMine(ticket) && Boolean(ticket.assigneeId) && !ticket.acceptedAt && (

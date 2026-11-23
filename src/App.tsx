@@ -13,6 +13,7 @@ import { RoleLanding } from './components/RoleLanding';
 import { RoleGuard } from './components/RoleGuard';
 import { useUser } from './context/UserContext';
 import { isSsoEnabled } from './api/sso';
+import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from './api/demoLogin';
 import {
   ADMIN_PAGE_ROLES,
   DASHBOARD_PAGE_ROLES,
@@ -26,6 +27,8 @@ import {
  */
 const Home = lazy(() => import('./pages/Home/Home'));
 const ReportFlow = lazy(() => import('./pages/ReportFlow'));
+const DemoLogin = lazy(() => import('./pages/DemoLogin/DemoLogin'));
+const RateByLink = lazy(() => import('./pages/ReporterFeedback/RateByLink'));
 const ReporterFeedback = lazy(
   () => import('./pages/ReporterFeedback/ReporterFeedback')
 );
@@ -49,26 +52,17 @@ const SupervisorDashboard = lazy(() =>
     default: m.SupervisorDashboard,
   }))
 );
+const QueueListPage = lazy(() =>
+  import('./pages/SupervisorDashboard/QueueListPage').then((m) => ({
+    default: m.QueueListPage,
+  }))
+);
 const CampusActionOfficer = lazy(() =>
   import('./pages/CampusActionOfficer').then((m) => ({
     default: m.CampusActionOfficer,
   }))
 );
 const EscalatedToMe = lazy(() => import('./pages/EscalatedToMe/EscalatedToMe'));
-const Incidents = lazy(() =>
-  import('./pages/Incidents/Incidents').then((m) => ({ default: m.Incidents }))
-);
-const ChangeTicketPriority = lazy(() =>
-  import('./pages/ChangeTicketPriority/ChangeTicketPriority').then((m) => ({
-    default: m.ChangeTicketPriority,
-  }))
-);
-const Reports = lazy(() =>
-  import('./pages/Reports/Reports').then((m) => ({ default: m.Reports }))
-);
-const Team = lazy(() =>
-  import('./pages/Team/Team').then((m) => ({ default: m.Team }))
-);
 const SlaEscalations = lazy(() =>
   import('./pages/SlaEscalations/SlaEscalations').then((m) => ({
     default: m.SlaEscalations,
@@ -119,13 +113,49 @@ export default function App() {
       <Route
         path="/"
         element={
-          isSsoEnabled() ? <Navigate to="/staff" replace /> : <SignInRedirect />
+          isDemoLoginEnabled() ? (
+            <Navigate to={DEMO_LOGIN_PATH} replace />
+          ) : isSsoEnabled() ? (
+            <Navigate to="/staff" replace />
+          ) : (
+            <SignInRedirect />
+          )
         }
       />
       <Route path="/report" element={<PublicReportRoute />} />
 
+      {/* The stars in the "resolved" email: rating needs no sign in. */}
+      <Route
+        path="/rate/:token"
+        element={
+          <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
+            <RateByLink />
+          </Suspense>
+        }
+      />
+
       {/* Sign in lives in the auth front end, so /login leaves the same way. */}
-      <Route path="/login" element={<SignInRedirect />} />
+      <Route
+        path="/login"
+        element={
+          isDemoLoginEnabled() ? (
+            <Navigate to={DEMO_LOGIN_PATH} replace />
+          ) : (
+            <SignInRedirect />
+          )
+        }
+      />
+      {/* Demo sign-in for the demo accounts; it only exists when the build turns it on. */}
+      {isDemoLoginEnabled() && (
+        <Route
+          path={DEMO_LOGIN_PATH}
+          element={
+            <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
+              <DemoLogin />
+            </Suspense>
+          }
+        />
+      )}
       <Route path="/callback" element={<Callback />} />
 
       <Route path="*" element={<StaffApp />} />
@@ -158,6 +188,22 @@ function StaffApp() {
               element={
                 <RoleGuard roles={DASHBOARD_PAGE_ROLES} page="the dashboard">
                   <SupervisorDashboard />
+                </RoleGuard>
+              }
+            />
+              <Route
+              path="/dashboard/all-incidents"
+              element={
+                <RoleGuard roles={DASHBOARD_PAGE_ROLES} page="the dashboard">
+                  <QueueListPage kind="incident" />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/dashboard/all-requests"
+              element={
+                <RoleGuard roles={DASHBOARD_PAGE_ROLES} page="the dashboard">
+                  <QueueListPage kind="service" />
                 </RoleGuard>
               }
             />
@@ -249,10 +295,6 @@ function StaffApp() {
                 </RoleGuard>
               }
             />
-            <Route path="/change-ticket-priority" element={<ChangeTicketPriority />} />
-            <Route path="/incidents" element={<Incidents />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/team" element={<Team />} />
             <Route
               path="/sla-escalations"
               element={

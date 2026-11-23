@@ -1,24 +1,21 @@
+/**
+ * Sample tickets and technicians used ONLY by tests. The app itself never
+ * imports this file: everything it shows comes from the backend.
+ */
 import type { Incident, RecentTicket, Technician } from '../types';
-import { FALLBACK_CAMPUSES } from './fallback';
+import { FALLBACK_CAMPUSES } from '../data/fallback';
 
 const [KIBULI, INTERNATIONAL, BUWAATE] = FALLBACK_CAMPUSES.map((campus) => campus.name);
 
-export const TECHNICIANS: Technician[] = [];
-
-/** Campus an incident belongs to when it does not record one. */
-export const DEFAULT_CAMPUS = KIBULI;
-
-export const TRANSFER_DEPARTMENTS = [
-  'Administration',
-  'Facilities Management',
-  'HR',
-  'ICT',
-  'Marketing',
-  'Pastoral',
-  'Security',
-  'Student Affairs',
-  'Transport',
+export const TECHNICIANS: Technician[] = [
+  { id: 't1', name: 'Daniel O.' },
+  { id: 't2', name: 'Grace K.' },
+  { id: 't3', name: 'Sharon M.' },
+  { id: 't4', name: 'Peter N.' },
 ];
+
+/** The campus the sample tickets belong to. */
+export const DEFAULT_CAMPUS = KIBULI;
 
 export const INITIAL_INCIDENTS: Incident[] = [
   {
@@ -30,6 +27,7 @@ export const INITIAL_INCIDENTS: Incident[] = [
     sla: 'At Risk',
     opened: '2h ago',
     resolutionTarget: 'Within 4 hours',
+    assigneeId: 't1',
   },
   {
     id: 'INC-20261104-0012',
@@ -40,6 +38,7 @@ export const INITIAL_INCIDENTS: Incident[] = [
     sla: 'Breached',
     opened: '5h ago',
     resolutionTarget: 'Within 8 hours',
+    assigneeId: 't2',
     escalated: true,
   },
   {
@@ -51,6 +50,7 @@ export const INITIAL_INCIDENTS: Incident[] = [
     sla: 'On Track',
     opened: '1d ago',
     resolutionTarget: 'Within 8 hours',
+    assigneeId: 't3',
   },
   {
     id: 'INC-20261101-0003',
@@ -71,6 +71,7 @@ export const INITIAL_INCIDENTS: Incident[] = [
     sla: 'At Risk',
     opened: '4h ago',
     resolutionTarget: 'Within 4 hours',
+    assigneeId: 't2',
   },
 ];
 
@@ -132,40 +133,3 @@ export const RECENT_TICKETS: RecentTicket[] = [
   },
 ];
 
-/** Tickets routed to campus departments; each officer sees their own slice. */
-export const CAMPUS_QUEUE_TICKETS: RecentTicket[] = [
-  ...RECENT_TICKETS,
-  {
-    id: 'INC-20261104-0021',
-    title: 'Printer in the staff room shows paper jam',
-    description: 'The staff room printer reports a paper jam but nothing is stuck in the tray.',
-    department: 'ICT',
-    priority: 'Medium',
-    status: 'Pending',
-    campus: DEFAULT_CAMPUS,
-    reportedOn: '40m ago',
-    reportedBy: 'Ms. Namatovu',
-  },
-  {
-    id: 'INC-20261104-0018',
-    title: 'New teacher needs a school email account',
-    description: 'A newly hired teacher starts Monday and needs an email account and timetable system login.',
-    department: 'ICT',
-    priority: 'Medium',
-    status: 'Pending',
-    campus: DEFAULT_CAMPUS,
-    reportedOn: '2h ago',
-    reportedBy: 'HR Office',
-  },
-  {
-    id: 'INC-20261104-0015',
-    title: 'Boundary gate camera offline',
-    description: 'The camera covering the boundary gate has no feed.',
-    department: 'Security',
-    priority: 'High',
-    status: 'Pending',
-    campus: DEFAULT_CAMPUS,
-    reportedOn: '3h ago',
-    reportedBy: 'Guard Post 1',
-  },
-];

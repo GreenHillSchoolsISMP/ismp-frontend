@@ -8,7 +8,6 @@ import {
   Check,
   CheckCircle2,
   Clock3,
-  FileText,
   Flag,
   Loader2,
   MapPin,
@@ -25,14 +24,15 @@ import {
   APPROVAL_LABELS,
   formatDate,
   formatDateTime,
-  formatFileSize,
   formatRelativeTime,
   kindLabel,
   needsReporterAction,
   priorityLabel,
 } from './requestFormat';
+import { AttachmentList } from './components/AttachmentList';
 import { ErrorState } from './components/ErrorState';
 import { StatusPill } from './components/StatusPill';
+import { TicketRating } from './components/TicketRating';
 import { TypeBadge } from './components/TypeBadge';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
@@ -124,22 +124,6 @@ function stepTimestamp(ticket: Ticket, step: DetailStep): string | null {
     }
   }
   return null;
-}
-
-/**
- * The API reports how many files were attached but never lists them, so the
- * card states the number it was given instead of showing invented rows.
- */
-function attachmentNote(
-  count: number | undefined,
-  emptyLabel: string
-): string {
-  if (typeof count !== 'number') {
-    return 'The file details for this request are not available.';
-  }
-  if (count <= 0) return emptyLabel;
-  const files = count === 1 ? '1 file is attached' : `${count} files are attached`;
-  return `${files} to this request. The file details are not available here.`;
 }
 
 /**
@@ -507,6 +491,8 @@ export function RequestDetail() {
               </div>
             )}
 
+            {record.status === 'completed' && <TicketRating ticketId={record.id} />}
+
             <div className="detail-grid">
               <section className="detail-card detail-card--assignee">
                 <h2 className="detail-card__title">Assigned to</h2>
@@ -600,7 +586,7 @@ export function RequestDetail() {
                   Attachments{' '}
                   <span className="detail-badge">{attachmentTotal}</span>
                 </h2>
-                {record.attachments.length > 0 && (
+                {attachmentTotal > 0 && (
                   <button
                     type="button"
                     className="detail-link"
@@ -611,27 +597,14 @@ export function RequestDetail() {
                 )}
               </div>
 
-              {record.attachments.length === 0 ? (
-                <p className="detail-muted">
-                  {attachmentNote(
-                    record.attachmentCount,
-                    'No files were attached.'
-                  )}
-                </p>
+              {attachmentTotal > 0 ? (
+                <AttachmentList
+                  ticketNumber={record.id}
+                  limit={3}
+                  emptyLabel="No files were attached."
+                />
               ) : (
-                <ul className="detail-files detail-files--preview">
-                  {record.attachments.slice(0, 3).map((attachment) => (
-                    <li key={attachment.id} className="detail-file">
-                      <span className="detail-file__icon" aria-hidden="true">
-                        <FileText size={15} />
-                      </span>
-                      <span className="detail-file__name">{attachment.name}</span>
-                      <span className="detail-file__size">
-                        {formatFileSize(attachment.sizeKb)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <p className="detail-muted">No files were attached.</p>
               )}
             </section>
           </div>
@@ -688,30 +661,15 @@ export function RequestDetail() {
                 </button>
               </div>
 
-              {record.attachments.length === 0 ? (
-                <p className="detail-muted">
-                  {attachmentNote(
-                    record.attachmentCount,
-                    'No files were attached to this request.'
-                  )}
-                </p>
+              {attachmentTotal > 0 ? (
+                <AttachmentList
+                  ticketNumber={record.id}
+                  emptyLabel="No files were attached to this request."
+                />
               ) : (
-                <ul className="detail-files">
-                  {record.attachments.map((attachment) => (
-                    <li key={attachment.id} className="detail-file">
-                      <span className="detail-file__icon" aria-hidden="true">
-                        <FileText size={15} />
-                      </span>
-                      <span className="detail-file__name">{attachment.name}</span>
-                      <span className="detail-file__size">
-                        {formatFileSize(attachment.sizeKb)}
-                      </span>
-                      <button type="button" className="detail-file__open">
-                        Open
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <p className="detail-muted">
+                  No files were attached to this request.
+                </p>
               )}
             </section>
           </div>

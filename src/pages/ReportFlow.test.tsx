@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -10,6 +10,14 @@ import type { ServiceDto } from "../api/types";
 import App from "../App";
 import ReportFlow from "./ReportFlow";
 import { OTHER_INCIDENT_TITLE } from "../components/ReportForm/incidentTitles";
+
+/**
+ * The staff shell is a lazy route, and a loaded machine can take over a second
+ * to fetch and paint it. Give every query room to wait instead of racing the
+ * 1 s default.
+ */
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 describe("ReportFlow service submission", () => {
   beforeEach(() => {

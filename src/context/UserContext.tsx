@@ -13,6 +13,7 @@ import {
   fetchAuthStatus,
 } from '../api/auth';
 import { fetchSession, isSsoEnabled, startSignIn } from '../api/sso';
+import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from '../api/demoLogin';
 import { isRequestCancelled } from '../api/client';
 import {
   changePassword as changePasswordRequest,
@@ -161,9 +162,9 @@ function messageFor(error: unknown, fallback: string): string {
 }
 
 /**
- * `GET /profile/` must answer for the account auth just reported. When ISMP auth
- * is not enforced the backend returns its shared demo user instead, so the two
- * identities would otherwise be blended on screen.
+ * `GET /profile/` must answer for the account auth just reported. If it ever
+ * answers for a different account, the two identities would be blended on
+ * screen, so auth's identity wins and the other profile is never shown.
  */
 function belongsToOtherAccount(
   dto: ProfileDto,
@@ -234,8 +235,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       ]);
       if (!isLive(signal)) return;
       if (belongsToOtherAccount(nextDto, authIdentity.current)) {
-        // The backend answered for another account (its shared demo user while
-        // ISMP auth is not enforced): keep auth's identity, never blend both.
+        // The backend answered for another account: keep auth's identity and
+        // never blend both.
         localEdits.current = {};
         setDto(null);
         setSessions([]);
@@ -305,6 +306,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         }
 
         if (session.state === 'signed-out') {
+          // The demo sign-in has its own form; there is no auth page to ask.
+          if (isDemoLoginEnabled()) {
+            window.location.replace(DEMO_LOGIN_PATH);
+            return;
+          }
           // Ask auth quietly: someone still signed in there is let in without a
           // sign-in page, and auth answers so itself when nobody is.
           try {

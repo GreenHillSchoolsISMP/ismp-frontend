@@ -1,9 +1,8 @@
 /* ============================== DASHBOARD VISUAL POLISH ==============================
    Brand navy and blue, layered cards, tonal stat tiles, pill badges and a calmer
-   table. Applies only to pages that render a .co-page (Campus Action Officer) or
-   .sd-page (Supervisor dashboard) marker, so the other dashboards that share the
-   gh-* base styles are unchanged. Layout and behaviour are untouched. */
-.gh-dashboard:has(:is(.co-page, .sd-page)) {
+   table. It applies to every page built on DashboardLayout, so no staff page
+   starts with a plain white header. Layout and behaviour are untouched. */
+.gh-dashboard {
   background:
     radial-gradient(900px 380px at 100% -80px, rgba(44, 91, 224, 0.1), transparent 70%),
     radial-gradient(700px 320px at 0% 0%, rgba(30, 155, 215, 0.08), transparent 65%),
@@ -12,7 +11,7 @@
 
 /* ---- Header band ---- */
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar {
+.gh-dashboard .gh-topbar {
   position: relative;
   overflow: hidden;
   margin: 16px 20px 0;
@@ -23,15 +22,15 @@
   color: #ffffff;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar::before,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar::after {
+.gh-dashboard .gh-topbar::before,
+.gh-dashboard .gh-topbar::after {
   content: '';
   position: absolute;
   border-radius: 50%;
   pointer-events: none;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar::before {
+.gh-dashboard .gh-topbar::before {
   top: -110px;
   right: -50px;
   width: 280px;
@@ -39,7 +38,7 @@
   background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar::after {
+.gh-dashboard .gh-topbar::after {
   bottom: -130px;
   left: 30%;
   width: 300px;
@@ -47,78 +46,78 @@
   background: radial-gradient(circle, rgba(30, 155, 215, 0.28), transparent 65%);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar > * {
+.gh-dashboard .gh-topbar > * {
   position: relative;
   z-index: 1;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar-title h1 {
+.gh-dashboard .gh-topbar-title h1 {
   color: #ffffff;
   font-size: clamp(20px, 2.4vw, 26px);
   letter-spacing: -0.02em;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar-title p {
+.gh-dashboard .gh-topbar-title p {
   color: rgba(255, 255, 255, 0.74);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar .gh-search {
+.gh-dashboard .gh-topbar .gh-search {
   border-color: rgba(255, 255, 255, 0.25);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar .gh-search::placeholder {
+.gh-dashboard .gh-topbar .gh-search::placeholder {
   color: rgba(255, 255, 255, 0.7);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar .gh-search:focus {
+.gh-dashboard .gh-topbar .gh-search:focus {
   border-color: #ffffff;
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar .gh-bell {
+.gh-dashboard .gh-topbar .gh-bell {
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar .gh-bell:hover {
+.gh-dashboard .gh-topbar .gh-bell:hover {
   background: rgba(255, 255, 255, 0.24);
   color: #ffffff;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar .gh-menu-btn {
+.gh-dashboard .gh-topbar .gh-menu-btn {
   border-color: rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar .gh-menu-btn:hover {
+.gh-dashboard .gh-topbar .gh-menu-btn:hover {
   background: rgba(255, 255, 255, 0.24);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar .gh-menu-btn:focus-visible {
+.gh-dashboard .gh-topbar .gh-menu-btn:focus-visible {
   outline-color: #ffffff;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-user-text strong {
+.gh-dashboard .gh-user-text strong {
   color: #ffffff;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-user-text small {
+.gh-dashboard .gh-user-text small {
   color: rgba(255, 255, 255, 0.72);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-avatar {
+.gh-dashboard .gh-avatar {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
 }
 
 /* ---- Headings ---- */
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-section-head h2,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table-head h2 {
+.gh-dashboard .gh-section-head h2,
+.gh-dashboard .gh-table-head h2 {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -127,8 +126,8 @@
   letter-spacing: -0.01em;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-section-head h2::before,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table-head h2::before {
+.gh-dashboard .gh-section-head h2::before,
+.gh-dashboard .gh-table-head h2::before {
   content: '';
   flex: 0 0 auto;
   width: 4px;
@@ -139,7 +138,7 @@
 
 /* ---- Stat tiles ---- */
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric {
+.gh-dashboard .gh-metric {
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(30, 52, 104, 0.08);
@@ -150,7 +149,7 @@
   animation: gh-rise 0.5s ease both;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric::before {
+.gh-dashboard .gh-metric::before {
   content: '';
   position: absolute;
   top: 0;
@@ -160,25 +159,25 @@
   background: var(--tone, #2647c8);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric:has(.gh-metric-icon.rose) { --tone: #e11d48; }
+.gh-dashboard .gh-metric:has(.gh-metric-icon.rose) { --tone: #e11d48; }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric:has(.gh-metric-icon.blue) { --tone: #2f6fe4; }
+.gh-dashboard .gh-metric:has(.gh-metric-icon.blue) { --tone: #2f6fe4; }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric:has(.gh-metric-icon.amber) { --tone: #f0a115; }
+.gh-dashboard .gh-metric:has(.gh-metric-icon.amber) { --tone: #f0a115; }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric:has(.gh-metric-icon.green) { --tone: #1fa855; }
+.gh-dashboard .gh-metric:has(.gh-metric-icon.green) { --tone: #1fa855; }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric:hover {
+.gh-dashboard .gh-metric:hover {
   transform: translateY(-2px);
   border-color: var(--tone, #2647c8);
   box-shadow: 0 14px 30px rgba(30, 52, 104, 0.13);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric-icon {
+.gh-dashboard .gh-metric-icon {
   border-radius: 14px;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric-value {
+.gh-dashboard .gh-metric-value {
   font-size: 34px;
   font-weight: 800;
   line-height: 1.1;
@@ -187,7 +186,7 @@
 
 /* ---- Cards ---- */
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-card {
+.gh-dashboard .gh-card {
   border: 1px solid rgba(30, 52, 104, 0.08);
   border-radius: 20px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(30, 52, 104, 0.06);
@@ -207,7 +206,7 @@
 
 /* ---- Buttons ---- */
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-btn-primary {
+.gh-dashboard .gh-btn-primary {
   border-radius: 12px;
   background: linear-gradient(135deg, #14295e, #1e3468);
   font-weight: 600;
@@ -215,45 +214,45 @@
   transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-btn-primary:hover:not(:disabled) {
+.gh-dashboard .gh-btn-primary:hover:not(:disabled) {
   background: linear-gradient(135deg, #1e3468, #2647c8);
   box-shadow: 0 10px 22px rgba(14, 31, 77, 0.32);
   transform: translateY(-1px);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-btn-outline {
+.gh-dashboard .gh-btn-outline {
   border-color: #d5dcea;
   border-radius: 10px;
   font-weight: 600;
   transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.15s;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-btn-outline:hover:not(:disabled) {
+.gh-dashboard .gh-btn-outline:hover:not(:disabled) {
   border-color: #2647c8;
   background: #f4f7ff;
   color: #1e3468;
   transform: translateY(-1px);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-btn-primary:focus-visible,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-btn-outline:focus-visible {
+.gh-dashboard .gh-btn-primary:focus-visible,
+.gh-dashboard .gh-btn-outline:focus-visible {
   outline: 2px solid #2647c8;
   outline-offset: 2px;
 }
 
 /* ---- Filters ---- */
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-toolbar-search,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-toolbar-name,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-select {
+.gh-dashboard .gh-toolbar-search,
+.gh-dashboard .gh-toolbar-name,
+.gh-dashboard .gh-select {
   border-color: #d5dcea;
   border-radius: 10px;
   background: #ffffff;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-toolbar-search:focus,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-toolbar-name:focus,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-select:focus {
+.gh-dashboard .gh-toolbar-search:focus,
+.gh-dashboard .gh-toolbar-name:focus,
+.gh-dashboard .gh-select:focus {
   outline: none;
   border-color: #2647c8;
   box-shadow: 0 0 0 3px rgba(38, 71, 200, 0.14);
@@ -261,21 +260,21 @@
 
 /* ---- Badges ---- */
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-badge,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-status {
+.gh-dashboard .gh-badge,
+.gh-dashboard .gh-status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   border-radius: 999px;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-badge {
+.gh-dashboard .gh-badge {
   padding: 3px 10px;
   font-weight: 600;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-badge::before,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-status::before {
+.gh-dashboard .gh-badge::before,
+.gh-dashboard .gh-status::before {
   content: '';
   flex: 0 0 auto;
   width: 6px;
@@ -285,7 +284,7 @@
 }
 
 /* Status as a tinted pill. */
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-status {
+.gh-dashboard .gh-status {
   padding: 4px 10px;
   background: #f1f5f9;
   background: color-mix(in srgb, currentColor 11%, #ffffff);
@@ -297,7 +296,7 @@
 /* ---- Table (wide screens; phones keep the stacked cards below) ---- */
 
 @media (min-width: 769px) {
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table-wrap {
+  .gh-dashboard .gh-table-wrap {
       border: 1px solid #e8edf7;
       border-radius: 14px;
       /* Edge shadows appear only on the side that still has content to scroll to. */
@@ -308,59 +307,59 @@
         radial-gradient(farthest-side at 100% 50%, rgba(30, 52, 104, 0.18), rgba(30, 52, 104, 0)) right center / 12px 100% no-repeat scroll;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table thead th {
+  .gh-dashboard .gh-table thead th {
       padding: 12px 6px;
       background: #f5f7fc;
       color: #5b6784;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table tbody td {
+  .gh-dashboard .gh-table tbody td {
       padding: 12px 6px;
       border-bottom-color: #eef1f8;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table thead th:first-child,
-    .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table tbody td:first-child {
+  .gh-dashboard .gh-table thead th:first-child,
+    .gh-dashboard .gh-table tbody td:first-child {
       padding-left: 14px;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table thead th:last-child,
-    .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table tbody td:last-child {
+  .gh-dashboard .gh-table thead th:last-child,
+    .gh-dashboard .gh-table tbody td:last-child {
       padding-right: 14px;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table tbody td:nth-child(2) {
+  .gh-dashboard .gh-table tbody td:nth-child(2) {
       min-width: 130px;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table tbody tr {
+  .gh-dashboard .gh-table tbody tr {
       transition: background 0.15s;
     }
 
   /* Let the row buttons wrap so the Actions column can stay narrow. */
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table tbody td.gh-row-actions {
+  .gh-dashboard .gh-table tbody td.gh-row-actions {
       white-space: normal;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table tbody td.gh-row-actions > button {
+  .gh-dashboard .gh-table tbody td.gh-row-actions > button {
       margin: 2px 6px 2px 0;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table tbody tr:nth-child(even) {
+  .gh-dashboard .gh-table tbody tr:nth-child(even) {
       background: #fbfcfe;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table tbody tr:hover {
+  .gh-dashboard .gh-table tbody tr:hover {
       background: #f0f4ff;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-table tbody tr:last-child td {
+  .gh-dashboard .gh-table tbody tr:last-child td {
       border-bottom: none;
     }
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-id {
+.gh-dashboard .gh-id {
   color: #1e3468;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -368,19 +367,19 @@
 
 /* ---- Ticket page ---- */
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-modal-eyebrow {
+.gh-dashboard .gh-modal-eyebrow {
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
   background: #e6edfd;
   color: #1e3fa8;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-modal-head h3 {
+.gh-dashboard .gh-modal-head h3 {
   margin-top: 6px;
   color: #14295e;
   font-size: 24px;
@@ -388,39 +387,39 @@
   letter-spacing: -0.02em;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-modal-title {
+.gh-dashboard .gh-modal-title {
   color: var(--text);
   font-size: 17px;
   font-weight: 600;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-modal-grid > div {
+.gh-dashboard .gh-modal-grid > div {
   padding: 12px 14px;
   border: 1px solid #e8edf7;
   border-radius: 14px;
   background: #f8faff;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-modal-grid dt {
+.gh-dashboard .gh-modal-grid dt {
   color: #6b7591;
   font-weight: 700;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-modal-grid dd {
+.gh-dashboard .gh-modal-grid dd {
   font-size: 14px;
   font-weight: 600;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-ticket-description {
+.gh-dashboard .gh-ticket-description {
   padding: 16px 18px;
   border: 1px solid #e8edf7;
   border-radius: 14px;
   background: #fbfcfe;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-ticket-description h4,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-action-history h4,
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-detail-actions h4 {
+.gh-dashboard .gh-ticket-description h4,
+.gh-dashboard .gh-action-history h4,
+.gh-dashboard .gh-detail-actions h4 {
   color: #5b6784;
   font-size: 11px;
   font-weight: 700;
@@ -428,35 +427,35 @@
   text-transform: uppercase;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-detail-actions {
+.gh-dashboard .gh-detail-actions {
   padding: 18px;
   border: 1px solid #dfe7f8;
   border-radius: 16px;
   background: linear-gradient(135deg, rgba(38, 71, 200, 0.06), rgba(30, 155, 215, 0.03));
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-detail-actions .gh-btn-outline.selected {
+.gh-dashboard .gh-detail-actions .gh-btn-outline.selected {
   border-color: #2647c8;
   background: #e6edfd;
   color: #1e3fa8;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-action-comment {
+.gh-dashboard .gh-action-comment {
   border-color: #d5dcea;
   border-radius: 12px;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-action-comment:focus {
+.gh-dashboard .gh-action-comment:focus {
   outline: none;
   border-color: #2647c8;
   box-shadow: 0 0 0 3px rgba(38, 71, 200, 0.14);
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-action-history {
+.gh-dashboard .gh-action-history {
   border-top-color: #e8edf7;
 }
 
-.gh-dashboard:has(:is(.co-page, .sd-page)) .gh-action-history li {
+.gh-dashboard .gh-action-history li {
   padding: 12px 14px;
   border: 1px solid #e8edf7;
   border-left: 3px solid #2647c8;
@@ -467,35 +466,52 @@
 /* Phones: roomier stacked ticket cards and a tighter header band. */
 
 @media (max-width: 768px) {
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-topbar {
+  .gh-dashboard .gh-topbar {
       margin: 10px 10px 0;
       border-radius: 18px;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric-value {
+  .gh-dashboard .gh-metric-value {
       font-size: 28px;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-modal-head h3 {
+  .gh-dashboard .gh-modal-head h3 {
       font-size: 20px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-card,
-    .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric {
+  .gh-dashboard .gh-card,
+    .gh-dashboard .gh-metric {
       animation: none;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric,
-    .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-btn-primary,
-    .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-btn-outline {
+  .gh-dashboard .gh-metric,
+    .gh-dashboard .gh-btn-primary,
+    .gh-dashboard .gh-btn-outline {
       transition: none;
     }
 
-  .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-metric:hover,
-    .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-btn-primary:hover:not(:disabled),
-    .gh-dashboard:has(:is(.co-page, .sd-page)) .gh-btn-outline:hover:not(:disabled) {
+  .gh-dashboard .gh-metric:hover,
+    .gh-dashboard .gh-btn-primary:hover:not(:disabled),
+    .gh-dashboard .gh-btn-outline:hover:not(:disabled) {
       transform: none;
     }
+}
+
+/* ---- Rows that open their ticket ---- */
+
+tr[data-row-open] {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+tr[data-row-open]:hover {
+  background: rgba(47, 111, 228, 0.06);
+}
+
+tr[data-row-open]:focus-visible {
+  outline: 2px solid #2f6fe4;
+  outline-offset: -2px;
+  background: rgba(47, 111, 228, 0.08);
 }

@@ -77,10 +77,19 @@ export interface OfficerQueueItemDto {
   age_days: number;
   current_escalation_tier: number | null;
   escalation_history?: OfficerEscalationDto[];
+  sla_due_at?: string | null;
+  sla_target_minutes?: number | null;
+  sla_remaining_minutes?: number | null;
+  sla_percent_elapsed?: number | null;
+  sla_clock?: "running" | "paused" | "stopped" | null;
+  sla_paused?: boolean;
 }
 
 export interface OfficerQueueDto {
   count: number;
+  page?: number;
+  page_size?: number;
+  total_pages?: number;
   scope: OfficerQueueScope;
   results: OfficerQueueItemDto[];
 }
@@ -139,6 +148,40 @@ export interface OfficerQueueQuery {
   olderThanDays?: number;
   /** `created_at` (default), `priority`, `status` or `required_by`, `-` for desc. */
   ordering?: string;
+  /** Page number from 1. Asking for a page turns paging on. */
+  page?: number;
+  pageSize?: number;
+  /** Limit the list to one kind of ticket. */
+  kind?: "incident" | "service";
+}
+
+/**
+ * One ticket by its number, inside the signed-in person's own scope, or `null`
+ * when it is not there. Uses `GET /api/v1/technician/tickets/search/`, so a
+ * ticket page can open from a link even when its list was never loaded.
+ */
+export async function fetchTicketByNumber(
+  ticketNumber: string,
+  signal?: AbortSignal
+): Promise<OfficerQueueItemDto | null> {
+  const number = ticketNumber.trim();
+  if (!number) return null;
+  const { data } = await apiClient.get<OfficerQueueDto>(
+    "/technician/tickets/search/",
+    {
+      params: {
+        q: number,
+        kind: number.toUpperCase().startsWith("INC-") ? "incident" : undefined,
+        page_size: 10,
+      },
+      signal,
+    }
+  );
+  return (
+    data.results.find(
+      (row) => row.ticket_number.toLowerCase() === number.toLowerCase()
+    ) ?? null
+  );
 }
 
 const ticketPath = (ticketNumber: string) =>
@@ -159,6 +202,9 @@ export async function fetchOfficerQueue(
     params.older_than_days = query.olderThanDays;
   }
   if (query.ordering) params.ordering = query.ordering;
+  if (query.kind) params.kind = query.kind;
+  if (query.page !== undefined) params.page = query.page;
+  if (query.pageSize !== undefined) params.page_size = query.pageSize;
 
   const { data } = await apiClient.get<OfficerQueueDto>("/technician/queue/", {
     params: Object.keys(params).length > 0 ? params : undefined,
@@ -279,4 +325,24 @@ export async function createWorkNote(
     { signal }
   );
   return response.data;
+}
+
+export interface OfficerQueueSummaryDto {
+  total: number;
+  suggested_for_me: number;
+  sla_breached: number;
+  sla_at_risk: number;
+  resolved_today: number;
+  states: { state: OfficerQueueState; label: string; count: number }[];
+}
+
+/** `GET /api/v1/technician/queue/summary/` */
+export async function fetchQueueSummary(
+  signal?: AbortSignal
+): Promise<OfficerQueueSummaryDto> {
+  const { data } = await apiClient.get<OfficerQueueSummaryDto>(
+    "/technician/queue/summary/",
+    { signal }
+  );
+  return data;
 }

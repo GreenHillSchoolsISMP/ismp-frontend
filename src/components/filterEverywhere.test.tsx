@@ -2,10 +2,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FALLBACK_CAMPUSES } from '../data/fallback';
-import { RECENT_TICKETS, TECHNICIANS } from '../data/mockData';
-import { ChangeTicketPriority } from '../pages/ChangeTicketPriority/ChangeTicketPriority';
+import { INITIAL_INCIDENTS, RECENT_TICKETS, TECHNICIANS } from '../test/sampleTickets';
 import { SlaEscalations } from '../pages/SlaEscalations/SlaEscalations';
-import { SupervisorDashboard } from '../pages/SupervisorDashboard/supervisorDashboard';
+import { ActiveIncidentsTable } from './ActiveIncidentTable';
+import { RecentTicketsTable } from './RecentTicketsTable';
 import {
   DEFAULT_TICKET_FILTERS,
   TICKET_EXPORT_HEADERS,
@@ -85,11 +85,14 @@ describe('filters on every list', () => {
       reader.onload = () => resolve(String(reader.result));
       reader.readAsText(blob);
     });
-
-  it('filters the dashboard incidents and recent tickets on their own', () => {
+  it('filters the incidents table on its own', () => {
     render(
       <MemoryRouter>
-        <SupervisorDashboard />
+        <ActiveIncidentsTable
+          incidents={INITIAL_INCIDENTS}
+          technicians={TECHNICIANS}
+          onView={() => {}}
+        />
       </MemoryRouter>,
     );
 
@@ -97,7 +100,18 @@ describe('filters on every list', () => {
     expect(screen.getByTestId('active-incident-count')).toHaveTextContent('2 of 5');
     expect(screen.getByTestId('incident-row-INC-20261104-0017')).toBeInTheDocument();
     expect(screen.queryByTestId('incident-row-INC-20261104-0012')).not.toBeInTheDocument();
-    // The tickets table is untouched by the incident search.
+  });
+
+  it('filters the recent tickets table on its own', () => {
+    render(
+      <MemoryRouter>
+        <RecentTicketsTable
+          tickets={RECENT_TICKETS}
+          onView={() => {}}
+        />
+      </MemoryRouter>,
+    );
+
     expect(screen.getByTestId('recent-ticket-count')).toHaveTextContent('5 of 5');
 
     type('ticket-search', 'kariuki');
@@ -112,7 +126,10 @@ describe('filters on every list', () => {
   it('exports the filtered recent tickets only', async () => {
     render(
       <MemoryRouter>
-        <SupervisorDashboard />
+        <RecentTicketsTable
+          tickets={RECENT_TICKETS}
+          onView={() => {}}
+        />
       </MemoryRouter>,
     );
 
@@ -126,7 +143,7 @@ describe('filters on every list', () => {
 
   it('filters the SLA escalation queue and tells empty from filtered', () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[{ pathname: '/', state: { incidents: INITIAL_INCIDENTS } }]}>
         <SlaEscalations />
       </MemoryRouter>,
     );
@@ -135,17 +152,17 @@ describe('filters on every list', () => {
     type('incident-search', 'zebra');
     expect(screen.getByText('No escalated incidents match these filters.')).toBeInTheDocument();
   });
+});
 
-  it('filters the change-priority table', () => {
+describe('SLA escalation queue with no incidents handed to it', () => {
+  it('shows nothing made up', () => {
     render(
       <MemoryRouter>
-        <ChangeTicketPriority />
+        <SlaEscalations />
       </MemoryRouter>,
     );
 
-    type('incident-search', 'projector');
-    expect(screen.getByTestId('priority-row-INC-20261104-0017')).toBeInTheDocument();
-    expect(screen.getByTestId('priority-row-INC-20261101-0003')).toBeInTheDocument();
-    expect(screen.queryByTestId('priority-row-INC-20261104-0012')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('escalation-row-INC-20261104-0012')).not.toBeInTheDocument();
+    expect(screen.getByText('There are no escalated incidents right now.')).toBeInTheDocument();
   });
 });

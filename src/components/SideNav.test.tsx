@@ -194,37 +194,14 @@ describe('Side navigation', () => {
     expect(screen.getByText('home page')).toBeInTheDocument();
   });
 
-  test('shows the signed-in user in its bottom corner', async () => {
-    renderNav('/admin', 'Administrator');
-
-    await waitFor(() =>
-      expect(screen.getByTestId('side-nav-user-name')).toHaveTextContent(
-        'Okello John'
-      )
-    );
-
-    expect(screen.getByTestId('side-nav-user-role')).toHaveTextContent(
-      'Administrator'
-    );
-    expect(screen.getByTestId('side-nav-user-scope')).toHaveTextContent(
-      'Greenhill Kibuli · Administration'
-    );
-  });
-
-  test('carries the one account menu, in the user block', () => {
+  test('omits the signed-in user panel and help card from the sidebar', () => {
     renderNav();
 
     const rail = drawer();
-    const trigger = within(rail).getByRole('button', {
-      name: 'Account options',
-    });
-
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
-    // No other three-dots menu is left anywhere in the page chrome.
-    expect(
-      screen.queryByRole('button', { name: 'More options' })
-    ).not.toBeInTheDocument();
+    expect(within(rail).queryByTestId('side-nav-user-name')).toBeNull();
+    expect(within(rail).queryByRole('button', { name: 'Account options' })).toBeNull();
+    expect(within(rail).queryByText('Need a hand?')).toBeNull();
+    expect(within(rail).queryByText('Browse help & FAQs')).toBeNull();
   });
 
   describe('menu by role', () => {
@@ -234,7 +211,7 @@ describe('Side navigation', () => {
       Student: [],
       Parent: [],
       'Campus Action Officer': ['Campus queue'],
-      'Department Supervisor': ['Dashboard', 'Escalated to me'],
+      'Department Supervisor': ['Campus queue', 'Dashboard', 'Escalated to me'],
       'Department Head': ['Dashboard', 'Escalated to me'],
       Administrator: [
         'Campus queue',
@@ -242,6 +219,9 @@ describe('Side navigation', () => {
         'Escalated to me',
         'Dashboard',
         'Audit Log',
+        'SLA timers',
+        'Catalogue',
+        'FAQ editor',
       ],
       'Unrecognized role': [],
     };
@@ -252,6 +232,9 @@ describe('Side navigation', () => {
       'Manage tickets',
       'Escalated to me',
       'Audit Log',
+      'SLA timers',
+      'Catalogue',
+      'FAQ editor',
     ];
 
     /** Every guarded entry, so the menu and the route guard cannot drift apart. */
@@ -261,6 +244,9 @@ describe('Side navigation', () => {
       'Manage tickets': '/dashboard',
       'Escalated to me': '/escalations',
       'Audit Log': '/admin/audit-log',
+      'SLA timers': '/sla-configuration',
+      Catalogue: '/admin/catalogue',
+      'FAQ editor': '/admin/faqs',
     };
 
     test('places the administrator dashboard immediately after Home', () => {
@@ -303,17 +289,36 @@ describe('Side navigation', () => {
       });
     }
 
-    test('places Audit Log next to Request a service for administrators', () => {
+    test('keeps Raise a request to the two things anyone can raise', () => {
       renderNav('/staff/home', 'Administrator');
 
       const requestGroup = screen.getByText('Raise a request').parentElement;
-      expect(requestGroup).not.toBeNull();
       const links = within(requestGroup!).getAllByRole('link');
       expect(links.map((link) => link.textContent?.trim())).toEqual([
         'Report an incident',
         'Request a service',
-        'Audit Log',
       ]);
+    });
+
+    test('gives administrators their own Administration group', () => {
+      renderNav('/staff/home', 'Administrator');
+
+      const group = screen.getByText('Administration').parentElement;
+      const links = within(group!).getAllByRole('link');
+      expect(links.map((link) => link.textContent?.trim())).toEqual([
+        'Audit Log',
+        'SLA timers',
+        'Catalogue',
+        'FAQ editor',
+      ]);
+    });
+
+    test('shows the Administration group to no one else', () => {
+      for (const role of ['Staff', 'Campus Action Officer', 'Department Supervisor', 'Department Head']) {
+        const { unmount } = renderNav('/staff/home', role);
+        expect(screen.queryByText('Administration')).toBeNull();
+        unmount();
+      }
     });
   });
 });
@@ -413,7 +418,6 @@ describe('phone drawer', () => {
     for (const selector of [
       '.side-nav__head',
       '.side-nav__nav',
-      '.side-nav__bottom',
     ]) {
       expect(rule(selector)).toContain('flex: 0 0 auto');
     }

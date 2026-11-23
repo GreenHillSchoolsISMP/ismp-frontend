@@ -1,9 +1,12 @@
 import React from 'react';
-import { RecentTicket } from '../types';
+import { RecentTicket, Technician } from '../types';
 import { TicketFilterBar, useTicketList } from './TicketFilterBar';
+import { rowOpen } from '../utils/rowOpen';
 
 interface Props {
   tickets: RecentTicket[];
+  /** The real people tickets can be assigned to; the assignee filter offers them. */
+  technicians?: Technician[];
   onView: (id: string) => void;
 }
 
@@ -11,9 +14,9 @@ const badge = (p: string) => `gh-badge ${p.toLowerCase()}`;
 const statusCls = (s: string) => `gh-status ${s.toLowerCase().replace(' ', '')}`;
 
 export const RecentTicketsTable: React.FC<Props> = ({
-  tickets, onView,
+  tickets, technicians, onView,
 }) => {
-  const list = useTicketList(tickets);
+  const list = useTicketList(tickets, technicians);
 
   return (
   <div className="gh-card">
@@ -34,7 +37,7 @@ export const RecentTicketsTable: React.FC<Props> = ({
         </thead>
         <tbody>
           {list.rows.map((t) => (
-            <tr key={t.id} data-testid={`recent-row-${t.id}`}>
+            <tr key={t.id} data-testid={`recent-row-${t.id}`} {...rowOpen(() => onView(t.id))}>
               <td className="gh-id">{t.id}</td>
               <td>{t.title}</td>
               <td className="gh-muted">{t.department}</td>

@@ -55,7 +55,17 @@ export function identityFor(
   const role = source?.role?.trim() ?? '';
   const campus = source?.campus?.trim() ?? '';
   const department = source?.department?.trim() ?? '';
-  const scope = `${campus || NO_VALUE} · ${department || NO_VALUE}`;
+  // These roles are not tied to one campus (or department), so the dash is
+  // replaced by what they really have: everything.
+  const wide =
+    role === 'Administrator'
+      ? { campus: 'All campuses', department: 'All departments' }
+      : role === 'Department Head'
+        ? { campus: 'All campuses', department: '' }
+        : { campus: '', department: '' };
+  const scope = `${campus || wide.campus || NO_VALUE} · ${
+    department || wide.department || NO_VALUE
+  }`;
 
   return {
     name: name || NO_VALUE,

@@ -1,4 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { fetchTicketByNumber, type OfficerQueueQuery } from '../../api/officer';
+import { useQueueList } from './useQueueList';
+import { toSupervisorIncident, toSupervisorTicket } from './supervisorTickets';
+import { toSupervisorRequest } from './supervisorRequests';
+import {RecentRequestsTable} from '../../components/RecentRequestsTable'
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CircleCheck, Clock, Tickets, Timer } from 'lucide-react';
 import './supervisorDashboard.css';
@@ -6,13 +11,23 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { MetricCard } from '../../components/metricCard';
 import { ActionBanner } from '../../components/ActionBanner';
 import { ActiveIncidentsTable } from '../../components/ActiveIncidentTable';
-import { RecentTicketsTable } from '../../components/RecentTicketsTable';
 import { ToastStack } from '../../components/ToastStack';
 import { IncidentDetailsPage } from './IncidentDetailsPage';
 import { RecentTicketDetailsPage } from './RecentTicketDetailsPage';
 import { useToasts } from '../../hooks/useToasts';
 import { useCan } from '../../context/UserContext';
 import { addTicketMovement, useTicketMovements } from '../../utils/ticketMovements';
+import { useQueueSummary } from './useQueueSummary';
+import { AssignIncidentDialog } from './AssignIncidentDialog';
+import { ExportReportButton } from '../../components/ExportReportButton';
+import { toApiError } from '../../api/client';
+import {
+  changeTicketPriority,
+  escalateTicket,
+  PRIORITY_TO_API,
+  reassignTicket,
+  transferTicket as transferTicketOnServer,
+} from '../../api/supervisorActions';
 import {
   addTicketCommunication,
   useTicketCommunications,
@@ -24,26 +39,36 @@ import {
 } from '../../utils/ticketEscalations';
 import { useTicketProgress, withProgress } from '../../utils/ticketProgress';
 import type { Incident, Priority, RecentTicket, TransferRequest } from '../../types';
-import {
-  DEFAULT_CAMPUS,
-  INITIAL_INCIDENTS,
-  RECENT_TICKETS,
-  TECHNICIANS,
-} from '../../data/mockData';
+import { NO_CAMPUS } from '../../utils/campus';
+
+
+const ACTIVE_INCIDENTS_QUERY: OfficerQueueQuery = {
+  kind: 'incident', state: 'OPEN,IN_PROGRESS', ordering: '-created_at', page: 1, pageSize: 10,
+};
+const RECENT_REQUESTS_QUERY: OfficerQueueQuery = {
+  kind: 'service', ordering: '-created_at', page: 1, pageSize: 10,
+};
 
 export const SupervisorDashboard: React.FC = () => {
   const can = useCan();
   const canTransfer = can('ticket:transfer');
+  const canAssign = can('ticket:assign');
+  const canReassign = can('ticket:reassign');
+  const canReassignEscalated = can('ticket:reassign-escalated');
+  const canChangePriority = can('ticket:change-priority');
+  const canEscalate = can('ticket:escalate');
+  const canAddNotes = can('ticket:work-notes');
   const navigate = useNavigate();
   const location = useLocation();
   const { incidentId, ticketId } = useParams<{ incidentId: string; ticketId: string }>();
   const routeState = location.state as { incidents?: Incident[]; tickets?: RecentTicket[] } | null;
-  const [incidents, setIncidents] = useState<Incident[]>(
-    () => routeState?.incidents ?? INITIAL_INCIDENTS
-  );
-  const [tickets, setTickets] = useState<RecentTicket[]>(
-    () => routeState?.tickets ?? RECENT_TICKETS
-  );
+  const [incidents, setIncidents] = useState<Incident[]>(() => routeState?.incidents ?? []);
+  const [tickets, setTickets] = useState<RecentTicket[]>(() => routeState?.tickets ?? []);
+  const activeLoad = useQueueList(ACTIVE_INCIDENTS_QUERY, toSupervisorIncident);
+  const requestsLoad = useQueueList(RECENT_REQUESTS_QUERY, toSupervisorRequest);
+  useEffect(() => {
+    if (!routeState?.incidents && activeLoad.items) setIncidents(activeLoad.items);
+  }, [routeState, activeLoad.items]);
   const ticketProgress = useTicketProgress();
   const currentTickets = React.useMemo(
     () => tickets.map((ticket) => withProgress(ticket, ticketProgress)),
@@ -51,25 +76,76 @@ export const SupervisorDashboard: React.FC = () => {
   );
   const { escalations, error: escalationError } = useTicketEscalations(currentTickets);
   const { toasts, pushToast } = useToasts();
+  const queueSummary = useQueueSummary();
+  const cards = queueSummary.numbers;
+  const cardNote = queueSummary.error
+    ? 'Could not load this number'
+    : queueSummary.loading
+      ? 'Loading…'
+      : undefined;
   const ticketCommunications = useTicketCommunications();
   const ticketMovements = useTicketMovements();
   const [incidentActionComment, setIncidentActionComment] = useState('');
   const [ticketActionComment, setTicketActionComment] = useState('');
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
-  const [selectedTechnicians, setSelectedTechnicians] = useState<Record<string, string>>({});
   const viewing = incidents.find((i) => i.id === incidentId) ?? null;
   const viewingTicket = currentTickets.find((ticket) => ticket.id === ticketId) ?? null;
-  const unassignedIncidents = incidents.filter((incident) => !incident.assigneeId);
+
+  // A ticket opened from a link, an email or a search was never in the lists
+  // loaded here, so it is fetched by its number, inside the person's own scope.
+  const [lookup, setLookup] = useState<'idle' | 'loading' | 'missing'>('idle');
+  const wantedNumber = incidentId ?? ticketId;
+  const alreadyHave = incidentId ? Boolean(viewing) : Boolean(viewingTicket);
+  const activeStillLoading = incidentId ? activeLoad.loading : false;
+  useEffect(() => {
+    if (!wantedNumber || alreadyHave || activeStillLoading) {
+      setLookup('idle');
+      return;
+    }
+    const controller = new AbortController();
+    setLookup('loading');
+    fetchTicketByNumber(wantedNumber, controller.signal)
+      .then((row) => {
+        if (controller.signal.aborted) return;
+        if (!row) {
+          setLookup('missing');
+          return;
+        }
+        if (incidentId) {
+          const incident = toSupervisorIncident(row);
+          setIncidents((prev) =>
+            prev.some((item) => item.id === incident.id) ? prev : [...prev, incident]
+          );
+        } else {
+          const ticket = toSupervisorTicket(row);
+          setTickets((prev) =>
+            prev.some((item) => item.id === ticket.id) ? prev : [...prev, ticket]
+          );
+        }
+        setLookup('idle');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLookup('missing');
+      });
+    return () => controller.abort();
+  }, [wantedNumber, alreadyHave, activeStillLoading, incidentId]);
+  
+    // Names the server just gave us (after an assign/reassign) come first, so the
+  // table can show someone who held none of the loaded tickets before.
+  const assignedNames = incidents
+    .filter((incident) => incident.assigneeId && incident.assigneeName)
+    .map((incident) => ({ id: incident.assigneeId!, name: incident.assigneeName! }));
+  const tableTechnicians = [...assignedNames, ...activeLoad.technicians];
 
   const openIncident = (id: string) => {
     setIncidentActionComment('');
     navigate(`/incidents/${encodeURIComponent(id)}`, { state: { incidents } });
   };
 
-  const openRecentTicket = (id: string) => {
-    setTicketActionComment('');
-    navigate(`/dashboard/tickets/${encodeURIComponent(id)}`, { state: { tickets } });
-  };
+  const openRequest = (id: string) =>
+  navigate(`/requests/${encodeURIComponent(id)}`, {
+    state: { from: location.pathname, ticket: { id } },
+  });
 
   const recordSupervisorAction = (
     ticketId: string,
@@ -99,7 +175,7 @@ export const SupervisorDashboard: React.FC = () => {
   };
 
   const technicianName = (technicianId?: string) =>
-    TECHNICIANS.find((t) => t.id === technicianId)?.name ?? 'Unassigned';
+    tableTechnicians.find((t) => t.id === technicianId)?.name ?? 'Unassigned';
 
   const trackReassignment = (
     ticket: { id: string; title: string; assigneeId?: string },
@@ -118,60 +194,74 @@ export const SupervisorDashboard: React.FC = () => {
     });
   };
 
-  // 1. Reassign tickets across campus technicians
-  const handleReassign = (id: string, technicianId: string) => {
-    const tech = TECHNICIANS.find((t) => t.id === technicianId);
-    const incident = incidents.find((i) => i.id === id);
-    if (incident) trackReassignment(incident, technicianId, incidentActionComment);
-    setIncidents((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, assigneeId: technicianId } : i))
-    );
-    pushToast(`${id} reassigned to ${tech?.name}`, 'success');
-  };
-
-  const handleAssignUnassigned = (id: string) => {
-    const technicianId = selectedTechnicians[id];
-    const technician = TECHNICIANS.find((item) => item.id === technicianId);
-    const incident = incidents.find((item) => item.id === id);
-
-    if (!incident || incident.assigneeId || !technician) {
-      pushToast('Choose a technician for an unassigned incident.', 'error');
-      return;
+    // Reassign / assign, priority and escalate now go to the server. Each says
+  // whether it worked so the page only clears the reason after a success.
+  const handleReassign = async (
+    id: string,
+    technicianId: string,
+    reason: string
+  ): Promise<boolean> => {
+    try {
+      const result = await reassignTicket(id, Number(technicianId), reason);
+      setIncidents((prev) =>
+        prev.map((i) =>
+          i.id === id
+            ? {
+                ...i,
+                assigneeId:
+                  result.assigned_to_id === null ? undefined : String(result.assigned_to_id),
+                assigneeName: result.assigned_to_name || undefined,
+              }
+            : i
+        )
+      );
+      pushToast(`${id} assigned to ${result.assigned_to_name}`, 'success');
+      return true;
+    } catch (error) {
+      pushToast(toApiError(error).message, 'error');
+      return false;
     }
-
-    trackReassignment(incident, technician.id, 'Assigned from the unassigned queue');
-    setIncidents((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, assigneeId: technician.id } : item))
-    );
-    setSelectedTechnicians((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-    pushToast(`${id} assigned to ${technician.name}`, 'success');
   };
 
-  // 2. Change priority levels
-  const handleChangePriority = (id: string, priority: Priority) => {
-    setIncidents((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, priority } : i))
-    );
-    pushToast(`${id} priority set to ${priority}`, 'info');
+  const handleChangePriority = async (
+    id: string,
+    priority: Priority,
+    reason: string
+  ): Promise<boolean> => {
+    try {
+      await changeTicketPriority(id, PRIORITY_TO_API[priority], reason);
+      setIncidents((prev) => prev.map((i) => (i.id === id ? { ...i, priority } : i)));
+      pushToast(`${id} priority set to ${priority}`, 'success');
+      return true;
+    } catch (error) {
+      pushToast(toApiError(error).message, 'error');
+      return false;
+    }
   };
 
-  // 3. Approve minor expenditures/requisitions
-  const handleApproveExpenditure = (id: string) => {
-    pushToast(`Expenditure approved for ${id}`, 'success');
+  const handleEscalate = async (id: string, reason: string): Promise<boolean> => {
+    try {
+      await escalateTicket(id, reason);
+      setIncidents((prev) => prev.map((i) => (i.id === id ? { ...i, escalated: true } : i)));
+      pushToast(`${id} escalated`, 'warning');
+      return true;
+    } catch (error) {
+      pushToast(toApiError(error).message, 'error');
+      return false;
+    }
   };
 
-  // 4. Manage SLA breach escalations
-  const handleEscalate = (id: string) => {
+  // The Assign dialog saves through the server itself; this keeps the page in step.
+  const handleAssigned = (id: string, technicianId: number, technicianName: string) => {
     setIncidents((prev) =>
-      prev.map((i) =>
-        i.id === id ? { ...i, sla: 'Breached' as const, escalated: true } : i
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, assigneeId: String(technicianId), assigneeName: technicianName || undefined }
+          : item
       )
     );
-    pushToast(`${id} escalated to Tier 3`, 'warning');
+    pushToast(`${id} assigned to ${technicianName}`, 'success');
+    activeLoad.reload();
   };
 
   const handleReview = (id: string) => {
@@ -185,7 +275,7 @@ export const SupervisorDashboard: React.FC = () => {
 
   // Recent ticket actions
   const handleAssignTicket = (id: string, technicianId: string) => {
-    const tech = TECHNICIANS.find((t) => t.id === technicianId);
+    const tech = tableTechnicians.find((t) => t.id === technicianId);
     const ticket = tickets.find((t) => t.id === id);
     if (ticket) trackReassignment(ticket, technicianId, ticketActionComment);
     setTickets((prev) =>
@@ -246,22 +336,40 @@ export const SupervisorDashboard: React.FC = () => {
     pushToast(`${id} transferred to ${destination}`, 'success');
   };
 
-  const handleTransfer = (id: string, request: TransferRequest) => {
+  // Incident transfers go to the server first; the page changes only if it accepts.
+  const handleTransfer = async (id: string, request: TransferRequest): Promise<boolean> => {
     const incident = incidents.find((i) => i.id === id);
-    if (!incident) return;
+    if (!incident) return false;
+    if (request.departmentId === undefined || request.campusId === undefined) {
+      pushToast('Could not work out where to send this ticket. Reload and try again.', 'error');
+      return false;
+    }
+    try {
+      await transferTicketOnServer(id, {
+        department_id: request.departmentId,
+        campus_id: request.campusId,
+        reason: request.reason,
+        category_id: request.categoryId,
+        subcategory_id: request.subcategoryId,
+      });
+    } catch (error) {
+      pushToast(toApiError(error).message, 'error');
+      return false;
+    }
     transferTicket(
       id,
       request,
-      { title: incident.title, department: incident.department, campus: incident.campus ?? DEFAULT_CAMPUS },
+      { title: incident.title, department: incident.department, campus: incident.campus ?? NO_CAMPUS },
       () =>
         setIncidents((prev) =>
           prev.map((i) =>
             i.id === id
-              ? { ...i, department: request.department, campus: request.campus, assigneeId: undefined }
+              ? { ...i, department: request.department, assigneeId: undefined, assigneeName: undefined }
               : i
           )
         )
     );
+    return true;
   };
 
   const handleTicketTransfer = (id: string, request: TransferRequest) => {
@@ -290,12 +398,18 @@ export const SupervisorDashboard: React.FC = () => {
         onRecordAction={recordSupervisorAction}
         onEscalate={handleEscalate}
         onReview={handleReview}
-        onApproveExpenditure={handleApproveExpenditure}
         onReassign={handleReassign}
         onChangePriority={handleChangePriority}
         onTransfer={handleTransfer}
         movements={ticketMovements.filter((entry) => entry.ticketId === incidentId)}
         canTransfer={canTransfer}
+        canAssign={canAssign}
+        canReassign={canReassign}
+        canReassignEscalated={canReassignEscalated}
+        canChangePriority={canChangePriority}
+        canEscalate={canEscalate}
+        canAddNotes={canAddNotes}
+        loading={lookup === 'loading' || (activeLoad.loading && !viewing)}
       />
     );
   }
@@ -304,6 +418,7 @@ export const SupervisorDashboard: React.FC = () => {
     return (
       <RecentTicketDetailsPage
         ticket={viewingTicket}
+        technicians={tableTechnicians}
         escalation={escalationForTicket(ticketId, escalations)}
         escalationError={escalationError}
         comments={ticketCommunications.filter((entry) => entry.ticketId === ticketId)}
@@ -318,6 +433,7 @@ export const SupervisorDashboard: React.FC = () => {
         onTransfer={handleTicketTransfer}
         movements={ticketMovements.filter((entry) => entry.ticketId === ticketId)}
         canTransfer={canTransfer}
+        loading={lookup === 'loading'}
       />
     );
   }
@@ -332,22 +448,37 @@ export const SupervisorDashboard: React.FC = () => {
           <div className="gh-section-head">
             <h2>Executive Overview</h2>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="gh-btn-outline" onClick={() => pushToast('Configure SLA timers', 'info')}>
+              <button className="gh-btn-outline" onClick={() => navigate('/sla-configuration')}>
                 ⚙ Configure SLA Timers
               </button>
-              <button className="gh-btn-outline" onClick={() => pushToast('Campus report exported', 'success')}>
-                📄 Export Report
-              </button>
+              <ExportReportButton pushToast={pushToast} />
             </div>
           </div>
 
           <div className="gh-metrics">
-            <MetricCard title="Active Tickets" value={142} trend="12% vs last week" trendType="up" icon={Tickets} tone="blue" />
-            <MetricCard title="SLA Breached" value={8} trend="2% vs last week" trendType="down" icon={Timer} tone="rose" />
-            <MetricCard title="SLA At Risk" value={2} trend="1% vs last week" trendType="down" icon={Clock} tone="amber" />
-            <MetricCard title="Resolved Today" value={64} trend="12% vs last week" trendType="up" icon={CircleCheck} tone="green" />
+            <MetricCard title="Active Tickets" value={cards?.active ?? '—'} caption={cardNote ?? 'Open and in progress'} icon={Tickets} tone="blue" />
+            <MetricCard title="SLA Breached" value={cards?.breached ?? '—'} caption={cardNote ?? 'Past their deadline'} icon={Timer} tone="rose" />
+            <MetricCard title="SLA At Risk" value={cards?.atRisk ?? '—'} caption={cardNote ?? 'Used 75% of their time'} icon={Clock} tone="amber" />
+            <MetricCard title="Resolved Today" value={cards?.resolvedToday ?? '—'} caption={cardNote ?? 'Since midnight'} icon={CircleCheck} tone="green" />
           </div>
-
+          {activeLoad.loading && !activeLoad.items && (
+            <p className="gh-muted" role="status">Loading tickets…</p>
+          )}
+          {(activeLoad.error || requestsLoad.error) && (
+            <p className="gh-empty" role="alert">
+              Could not load tickets: {activeLoad.error ?? requestsLoad.error}{' '}
+              <button
+                type="button"
+                className="gh-btn-outline"
+                onClick={() => {
+                  activeLoad.reload();
+                  requestsLoad.reload();
+                }}
+              >
+                Retry
+              </button>
+            </p>
+          )}
           <ActionBanner
             onAssign={() => setAssignDialogOpen(true)}
             onEscalate={() =>
@@ -359,97 +490,27 @@ export const SupervisorDashboard: React.FC = () => {
           />
 
           <ActiveIncidentsTable
-            incidents={incidents}
-            technicians={TECHNICIANS}
-            onView={openIncident}
+          incidents={incidents}
+          technicians={tableTechnicians}
+          total={routeState?.incidents || !activeLoad.items ? undefined : activeLoad.total}
+          onView={openIncident}
+          onViewAll={() => navigate('/dashboard/all-incidents')}
           />
-
-          <RecentTicketsTable
-            tickets={currentTickets}
-            onView={openRecentTicket}
+         <RecentRequestsTable
+          requests={requestsLoad.items ?? []}
+          total={requestsLoad.total}
+          loading={requestsLoad.loading && !requestsLoad.items}
+          error={Boolean(requestsLoad.error)}
+          onView={openRequest}
+          onViewAll={() => navigate('/dashboard/all-requests')}
           />
 
           {assignDialogOpen && (
-            <div
-              className="gh-modal-overlay"
-              data-testid="assign-dialog"
-              onClick={() => setAssignDialogOpen(false)}
-            >
-              <section
-                className="gh-modal gh-assign-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="assign-dialog-title"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="gh-modal-head">
-                  <div>
-                    <span className="gh-modal-eyebrow">Incident queue</span>
-                    <h3 id="assign-dialog-title">Assign an unassigned incident</h3>
-                  </div>
-                  <button
-                    type="button"
-                    className="gh-modal-close"
-                    aria-label="Close assign dialog"
-                    onClick={() => setAssignDialogOpen(false)}
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                {TECHNICIANS.length === 0 ? (
-                  <p className="gh-empty">
-                    No campus action officers are configured yet.
-                  </p>
-                ) : unassignedIncidents.length === 0 ? (
-                  <p className="gh-empty">There are no unassigned incidents right now.</p>
-                ) : (
-                  <ul className="gh-assign-list">
-                    {unassignedIncidents.map((incident) => (
-                      <li key={incident.id} data-testid={`unassigned-incident-${incident.id}`}>
-                        <div className="gh-assign-incident">
-                          <strong>{incident.id} · {incident.title}</strong>
-                          <span>{incident.department} · {incident.priority} priority</span>
-                        </div>
-                        <div className="gh-assign-controls">
-                          <label className="gh-sr-only" htmlFor={`assign-tech-${incident.id}`}>
-                            Technician for {incident.id}
-                          </label>
-                          <select
-                            id={`assign-tech-${incident.id}`}
-                            className="gh-select"
-                            value={selectedTechnicians[incident.id] ?? ''}
-                            onChange={(event) => {
-                              const technicianId = event.currentTarget.value;
-                              setSelectedTechnicians((prev) => ({
-                                ...prev,
-                                [incident.id]: technicianId,
-                              }));
-                            }}
-                          >
-                            <option value="">Select a technician</option>
-                            {TECHNICIANS.map((technician) => (
-                              <option key={technician.id} value={technician.id}>
-                                {technician.name}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            className="gh-btn-primary"
-                            data-testid={`assign-incident-${incident.id}`}
-                            disabled={!selectedTechnicians[incident.id]}
-                            onClick={() => handleAssignUnassigned(incident.id)}
-                          >
-                            Assign
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            </div>
+            <AssignIncidentDialog
+              onClose={() => setAssignDialogOpen(false)}
+              onAssigned={handleAssigned}
+              pushToast={pushToast}
+            />
           )}
 
       <ToastStack toasts={toasts} />

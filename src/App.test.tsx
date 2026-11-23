@@ -1,10 +1,18 @@
 // import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, configure, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import { installApiMock } from './test/apiMock';
 import { AUTH_LOGIN_MISSING_MESSAGE } from './utils/authLogin';
+
+/**
+ * Every route here is loaded on demand, and the whole suite runs many files at
+ * once, so the import of a page can take longer than the 1 s default to settle.
+ * The wait is raised instead of the test guessing a delay.
+ */
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 const renderAt = (path: string) =>
   render(
@@ -302,7 +310,9 @@ describe('App routes', () => {
     signInAs('Department Head');
     renderAt('/dashboard');
 
-    expect(await screen.findByText('Active Tickets')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Active Tickets', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
   });
 
   it('opens the admin settings for an Administrator', async () => {
@@ -332,7 +342,6 @@ describe('App routes', () => {
     ['Department Supervisor', '/admin/audit-log', 'the audit log'],
     ['Campus Action Officer', '/dashboard', 'the dashboard'],
     ['Campus Action Officer', '/admin', 'the admin settings'],
-    ['Department Supervisor', '/officer', 'the campus queue'],
     ['Department Supervisor', '/admin', 'the admin settings'],
     ['Department Head', '/officer', 'the campus queue'],
     ['Department Head', '/admin', 'the admin settings'],

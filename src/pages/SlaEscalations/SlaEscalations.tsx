@@ -4,15 +4,12 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { IncidentFilterBar, useIncidentList } from '../../components/IncidentFilterBar';
 import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
-import { INITIAL_INCIDENTS } from '../../data/mockData';
 import type { Incident } from '../../types';
 
 export const SlaEscalations: React.FC = () => {
   const location = useLocation();
   const routeState = location.state as { incidents?: Incident[] } | null;
-  const [incidents] = useState<Incident[]>(
-    routeState?.incidents ?? INITIAL_INCIDENTS
-  );
+  const [incidents] = useState<Incident[]>(routeState?.incidents ?? []);
   const { toasts, pushToast } = useToasts();
 
   const escalated = useMemo(() => incidents.filter((incident) => incident.escalated), [incidents]);

@@ -67,7 +67,7 @@
   gap: 5px;
   padding: 4px 8px;
   border-radius: 7px;
-  font-size: 10.8px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -95,7 +95,7 @@
 
 :is(.requests-page, .ticket-detail-page) .status-pill--compact {
   padding: 3px 8px;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 :is(.requests-page, .ticket-detail-page) .status-pill__dot {
@@ -242,7 +242,7 @@
 :is(.requests-page, .ticket-detail-page) .error-state__code {
   margin-top: 5px;
   color: #b18383 !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }

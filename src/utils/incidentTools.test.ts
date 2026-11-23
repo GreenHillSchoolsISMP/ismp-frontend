@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_CAMPUS, INITIAL_INCIDENTS } from '../data/mockData';
-import type { Technician } from '../types';
+import { INITIAL_INCIDENTS, TECHNICIANS } from '../test/sampleTickets';
+import { NO_CAMPUS } from './campus';
 import { csvCell, toCsv } from './csv';
 import { EXPORT_HEADERS, exportFilename, incidentsToCsv } from './incidentExport';
 import {
@@ -12,25 +12,8 @@ import {
 } from './incidentFilters';
 import { incidentFilterStore } from './incidentFilters';
 
-const TEST_TECHNICIANS: Technician[] = [
-  { id: 'officer-a', name: 'OfficerA' },
-  { id: 'officer-b', name: 'OfficerB' },
-  { id: 'officer-c', name: 'OfficerC' },
-];
-const TEST_INCIDENTS = INITIAL_INCIDENTS.map((incident, index) => ({
-  ...incident,
-  assigneeId:
-    index === 0
-      ? 'officer-a'
-      : index === 1 || index === 4
-        ? 'officer-b'
-        : index === 2
-          ? 'officer-c'
-          : undefined,
-}));
-
 const run = (changes: Partial<IncidentFilters>) =>
-  filterIncidents(TEST_INCIDENTS, { ...DEFAULT_FILTERS, ...changes }, TEST_TECHNICIANS).map((i) => i.id);
+  filterIncidents(INITIAL_INCIDENTS, { ...DEFAULT_FILTERS, ...changes }, TECHNICIANS).map((i) => i.id);
 
 describe('filterIncidents', () => {
   it('returns everything with no filters', () => {
@@ -44,7 +27,7 @@ describe('filterIncidents', () => {
   it('finds tickets by words in the title, description and assignee name', () => {
     expect(run({ search: 'projector' })).toEqual(['INC-20261104-0017', 'INC-20261101-0003']);
     expect(run({ search: 'national examinations' })).toEqual(['INC-20261104-0012']);
-    expect(run({ search: 'officerc' })).toEqual(['INC-20261103-0010']);
+    expect(run({ search: 'sharon' })).toEqual(['INC-20261103-0010']);
   });
 
   it('needs every word to match', () => {
@@ -63,7 +46,7 @@ describe('filterIncidents', () => {
   });
 
   it('filters by assignee, including unassigned', () => {
-    expect(run({ assignee: 'officer-b' })).toEqual(['INC-20261104-0012', 'INC-20261104-0013']);
+    expect(run({ assignee: 't2' })).toEqual(['INC-20261104-0012', 'INC-20261104-0013']);
     expect(run({ assignee: UNASSIGNED })).toEqual(['INC-20261101-0003']);
   });
 
@@ -73,7 +56,7 @@ describe('filterIncidents', () => {
   });
 
   it('combines filters with AND', () => {
-    expect(run({ priority: 'Critical', assignee: 'officer-b' })).toEqual(['INC-20261104-0013']);
+    expect(run({ priority: 'Critical', assignee: 't2' })).toEqual(['INC-20261104-0013']);
     expect(run({ priority: 'Critical', sla: 'Breached' })).toEqual([]);
   });
 
@@ -108,44 +91,44 @@ describe('incidentsToCsv', () => {
   const parse = (csv: string) => csv.split('\r\n');
 
   it('has a header and one line per incident', () => {
-    const lines = parse(incidentsToCsv(TEST_INCIDENTS, TEST_TECHNICIANS));
+    const lines = parse(incidentsToCsv(INITIAL_INCIDENTS, TECHNICIANS));
     expect(lines).toHaveLength(INITIAL_INCIDENTS.length + 1);
     expect(lines[0]).toBe(EXPORT_HEADERS.join(','));
   });
 
   it('writes the exact values for one incident', () => {
-    const lines = parse(incidentsToCsv([TEST_INCIDENTS[1]], TEST_TECHNICIANS));
+    const lines = parse(incidentsToCsv([INITIAL_INCIDENTS[1]], TECHNICIANS));
     expect(lines[1]).toBe(
       [
         'INC-20261104-0012',
         'Campus internet down during national/e-exams',
         'Campus internet is unavailable during national examinations.',
         'ICT',
-        DEFAULT_CAMPUS,
+        NO_CAMPUS,
         'High',
         'Breached',
         '5h ago',
         'Within 8 hours',
-        'OfficerB',
+        'Grace K.',
         'Yes',
       ].join(',')
     );
   });
 
   it('shows unassigned tickets and trims titles', () => {
-    const lines = parse(incidentsToCsv([TEST_INCIDENTS[2], TEST_INCIDENTS[3]], TEST_TECHNICIANS));
+    const lines = parse(incidentsToCsv([INITIAL_INCIDENTS[2], INITIAL_INCIDENTS[3]], TECHNICIANS));
     expect(lines[1]).toContain('Staff room Wi-Fi down,');
     expect(lines[2]).toContain(',Unassigned,No');
   });
 
   it('keeps only the filtered tickets, in order', () => {
-    const rows = filterIncidents(TEST_INCIDENTS, { ...DEFAULT_FILTERS, priority: 'Critical' }, TEST_TECHNICIANS);
-    const lines = parse(incidentsToCsv(rows, TEST_TECHNICIANS));
+    const rows = filterIncidents(INITIAL_INCIDENTS, { ...DEFAULT_FILTERS, priority: 'Critical' }, TECHNICIANS);
+    const lines = parse(incidentsToCsv(rows, TECHNICIANS));
     expect(lines.slice(1).map((line) => line.split(',')[0])).toEqual(['INC-20261104-0017', 'INC-20261104-0013']);
   });
 
   it('exports only the header when nothing matches', () => {
-    expect(incidentsToCsv([], TEST_TECHNICIANS)).toBe(EXPORT_HEADERS.join(','));
+    expect(incidentsToCsv([], TECHNICIANS)).toBe(EXPORT_HEADERS.join(','));
   });
 
   it('names the file with the date', () => {

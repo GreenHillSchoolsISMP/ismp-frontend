@@ -697,7 +697,7 @@
 }
 
 .pr-dept-label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1692,7 +1692,9 @@
    ---------------------------------------------------------------- */
 
 /* "Navy" is data-theme="dark", which brand.css already defines with the same
-   navy, blue and gold palette, so every screen keeps its tokens. */
+   navy, blue and gold palette, so every screen keeps its tokens. Anything the
+   browser paints itself (the open dropdown list, for one) has to be told a
+   colour too - see the `select option` rule in brand.css. */
 
 /* Large text scales the whole page, so labels, hints and buttons grow together
    rather than only the paragraphs. */
@@ -1718,7 +1720,7 @@
 
 .pr-modal-about {
   width: min(520px, 100%);
-  font-family: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .pr-modal-about h2 {
@@ -1973,4 +1975,122 @@
   .pr-panel-foot {
     padding: 16px 20px 22px;
   }
+}
+
+
+/* ==========================================================================
+   The public report form uses the same spacing as the signed-in one: one
+   padded card, the back button on its own row, the title under it, a thin
+   rule above the steps, roomy gaps between questions, and no grey bands.
+   ========================================================================== */
+
+.pr-panel.pr-panel-form {
+  max-width: 720px;
+  border-radius: var(--radius-panel);
+}
+
+.pr-panel-form .pr-panel-head {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 28px 22px 0;
+  border-bottom: 0;
+}
+
+.pr-panel-form .pr-panel-head .pr-back-small {
+  align-self: flex-start;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 22px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+}
+
+.pr-panel-form .pr-panel-head h1 {
+  margin: 0 0 6px;
+  font-size: clamp(23px, 2.4vw, 29px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.pr-panel-form .pr-panel-head p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+/* The progress bar: no grey band, a thin rule above it. */
+.pr-panel-form > .fs {
+  margin: 20px 22px 0;
+  padding: 22px 4px 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  background: transparent;
+}
+
+.pr-panel-form .pr-panel-body {
+  padding: 14px 22px 0;
+}
+
+.pr-panel-form .pr-grid2 {
+  row-gap: 26px;
+}
+
+.pr-panel-form .pr-field {
+  gap: 10px;
+}
+
+.pr-panel-form .pr-field label {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* Required questions get the same red star the signed-in form shows. */
+.pr-panel-form .pr-field label[data-required='true']::after {
+  content: ' *';
+  color: var(--danger);
+}
+
+.pr-panel-form .pr-input,
+.pr-panel-form .select-field {
+  min-height: 52px;
+}
+
+/* The next button sits in the card, with no tinted bar behind it. */
+.pr-panel-form .pr-panel-foot {
+  margin-top: 14px;
+  padding: 14px 22px 32px;
+  border-top: 0;
+  background: transparent;
+}
+
+@media (min-width: 768px) {
+  .pr-panel-form .pr-panel-head {
+    padding: 36px 44px 0;
+  }
+
+  .pr-panel-form > .fs {
+    margin-inline: 44px;
+  }
+
+  .pr-panel-form .pr-panel-body {
+    padding-inline: 44px;
+  }
+
+  .pr-panel-form .pr-panel-foot {
+    padding: 14px 44px 44px;
+  }
+}
+
+/* The icon of a tall box sits at its top left corner, like the signed-in form. */
+.pr-panel-form .pr-inp-top .pr-ico {
+  top: 18px;
+  transform: none;
+}
+
+.pr-panel-form .pr-inp-top .pr-input {
+  min-height: 112px;
+  resize: vertical;
 }

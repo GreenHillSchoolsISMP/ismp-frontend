@@ -5,7 +5,7 @@ interface StatCardProps {
   value: number;
   hint: string;
   icon: ReactNode;
-  tone: 'blue' | 'red' | 'purple' | 'green';
+  tone: 'blue' | 'red' | 'purple' | 'green' | 'amber';
   active?: boolean;
   onClick: () => void;
 }
@@ -28,10 +28,10 @@ export function StatCard({
       onClick={onClick}
     >
       <span className="stat-card__top">
+        <span className="stat-card__label">{label}</span>
         <span className="stat-card__icon" aria-hidden="true">
           {icon}
         </span>
-        <span className="stat-card__label">{label}</span>
       </span>
       <span className="stat-card__value">{value}</span>
       <span className="stat-card__hint">{hint}</span>

@@ -22,17 +22,44 @@ describe('permissionsFor', () => {
     ]);
   });
 
-  it('lets supervisors and administrators transfer, and nothing else', () => {
-    expect(permissionsFor('Department Supervisor')).toEqual(['ticket:transfer']);
-    expect(permissionsFor('Administrator')).toEqual(['ticket:transfer']);
+  it('gives supervisors and heads the same dashboard actions', () => {
+    const shared = [
+      'ticket:assign',
+      'ticket:reassign',
+      'ticket:change-priority',
+      'ticket:transfer',
+      'ticket:work-notes',
+    ];
+    expect(permissionsFor('Department Head')).toEqual(shared);
+    expect(permissionsFor('Department Supervisor')).toEqual([
+      ...shared,
+      'ticket:escalate',
+      'ticket:self-assign',
+      'ticket:update-status',
+    ]);
   });
 
-  it('keeps every officer action away from supervisors and heads', () => {
-    for (const role of ['Department Supervisor', 'Department Head']) {
-      expect(permissionsFor(role)).not.toContain('ticket:self-assign');
-      expect(permissionsFor(role)).not.toContain('ticket:update-status');
-      expect(permissionsFor(role)).not.toContain('ticket:work-notes');
-    }
+  it('lets only the supervisor escalate', () => {
+    expect(permissionsFor('Department Supervisor')).toContain('ticket:escalate');
+    expect(permissionsFor('Department Head')).not.toContain('ticket:escalate');
+    expect(permissionsFor('Administrator')).not.toContain('ticket:escalate');
+  });
+
+  it('lets an administrator work tickets and move only an escalated one to any officer', () => {
+    expect(permissionsFor('Administrator')).toEqual([
+      'ticket:transfer',
+      'ticket:assign',
+      'ticket:self-assign',
+      'ticket:update-status',
+      'ticket:reassign-escalated',
+    ]);
+    expect(permissionsFor('Administrator')).not.toContain('ticket:reassign');
+    expect(permissionsFor('Administrator')).not.toContain('ticket:change-priority');
+  });
+
+  it('keeps picking up and working tickets away from the department head', () => {
+    expect(permissionsFor('Department Head')).not.toContain('ticket:self-assign');
+    expect(permissionsFor('Department Head')).not.toContain('ticket:update-status');
   });
 
   it('adds explicit grants on top of the role permissions', () => {

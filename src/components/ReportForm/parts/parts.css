@@ -68,8 +68,15 @@
   color: var(--ink-2);
 }
 
+/*
+ * The open list is drawn by the browser, so it never inherits the field's
+ * colours. Paint it with the same tokens as the field: dark themes set
+ * `color-scheme: dark`, which makes the popup dark, and a fixed dark option
+ * colour would then be unreadable on it.
+ */
 .select-field__input option {
-  color: #0f172a;
+  background-color: var(--surface);
+  color: var(--ink);
 }
 
 .select-field__icon {
@@ -455,7 +462,7 @@ button.fs-btn-step:hover .fs-dot {
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -559,7 +566,7 @@ button.photo-thumb:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #dbe3f7;
-  font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
 }

@@ -347,6 +347,53 @@ function attemptedWithSignInPage(): boolean {
 /* ---------- sign out here, then everywhere ---------- */
 
 /**
+ * Forgets the sign-in that was in flight (verifier, state, the page it would
+ * have returned to), so the next person to sign in on this browser starts
+ * clean and is never sent back to the previous person's page.
+ */
+export function forgetSignInState(): void {
+  for (const key of [VERIFIER_KEY, STATE_KEY, PROMPT_KEY, RETURN_KEY]) {
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      // Blocked storage has nothing to forget.
+    }
+  }
+}
+
+/**
+ * Ends the sign-in when the deployment does not use the GreenHill auth flow:
+ * the ISMP login is ended on the server, and so is the central auth session
+ * when one is configured. Neither failing stops the person leaving, so this
+ * never throws.
+ */
+export async function endLegacySession(): Promise<void> {
+  const csrf = csrfToken();
+  try {
+    await fetch(`${API_BASE_URL}/auth/logout/`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        ...(csrf ? { "X-CSRFToken": csrf } : {}),
+      },
+    });
+  } catch {
+    // The page is left either way.
+  }
+  const authUrl = (import.meta.env.VITE_AUTH_API_URL || "").trim();
+  if (!authUrl) return;
+  try {
+    await fetch(`${authUrl.replace(/\/$/, "")}/auth/logout/`, {
+      method: "POST",
+      credentials: "include",
+    });
+  } catch {
+    // The auth service being offline must not keep anyone signed in here.
+  }
+}
+
+/**
  * Ends the ISMP session and says where auth ends the rest.
  *
  * The answer names auth's sign-out page, which is what signs the person out of
