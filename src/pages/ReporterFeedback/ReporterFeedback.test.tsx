@@ -13,6 +13,7 @@ const ticket = (overrides = {}) => ({
   title: 'Projector not working',
   kind: 'incident',
   status: 'RESOLVED',
+  closed_by: null,
   department: 'ICT',
   can_rate: true,
   feedback: null,
@@ -38,6 +39,32 @@ function mockFeedbackApi(initial = ticket()) {
       ? post(url, body)
       : (realPost as (...args: unknown[]) => unknown)(url, body, ...rest)) as never);
   return { get, post };
+}
+
+/**
+ * Answer the close request the way the API does when the ticket was already
+ * confirmed and closed by another request.
+ */
+function rejectConfirmWith(
+  body: Record<string, unknown> = {
+    code: 'ticket_already_closed',
+    detail: 'Ticket INC-101 has been confirmed and closed.',
+    ticket_number: 'INC-101',
+    closed_by: 'requester',
+  }
+) {
+  return vi.spyOn(apiClient, 'post').mockImplementation(((url: string) =>
+    /\/(confirm|reopen)\/$/.test(url)
+      ? Promise.reject({
+          isAxiosError: true,
+          response: { status: 409, data: body },
+        })
+      : Promise.resolve({
+          data: ticket({
+            can_rate: false,
+            feedback: { rating: 5, comment: '', channel: 'app', created_at: '' },
+          }),
+        })) as never);
 }
 
 function renderFeedbackPage(initialEntry = '/reporterFeedback/INC-101') {
@@ -322,14 +349,71 @@ describe('ReporterFeedback', () => {
   });
 
   it('does not ask about a ticket that is already closed', async () => {
-    mockFeedbackApi(ticket({ status: 'CLOSED' }));
+    mockFeedbackApi(ticket({ status: 'CLOSED', can_rate: false }));
+    renderFeedbackPage();
+
+    // Nothing to rate or decide: the page ends on the closed screen.
+    expect(
+      await screen.findByRole('heading', { name: /this ticket is already closed/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: /rate your experience/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the closed screen without the form when the ticket is closed', async () => {
+    mockFeedbackApi(
+      ticket({ status: 'CLOSED', can_rate: false, closed_by: 'requester' })
+    );
+    renderFeedbackPage();
+
+    const heading = await screen.findByRole('heading', {
+      name: /this ticket is already closed/i,
+    });
+    expect(heading).toHaveFocus();
+    expect(screen.getByText('INC-101')).toBeInTheDocument();
+    expect(screen.getByText('Projector not working')).toBeInTheDocument();
+    expect(
+      screen.getByText('Ticket INC-101 has been confirmed and closed.')
+    ).toBeInTheDocument();
+    expect(screen.getByText(/you can now close this tab/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /report a new issue/i })
+    ).toHaveAttribute('href', '/report');
+
+    expect(
+      screen.queryByRole('group', { name: /rate your experience/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /submit feedback/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /close or reopen this ticket/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('ends on the closed screen when closing finds the ticket already closed', async () => {
+    mockFeedbackApi();
+    rejectConfirmWith();
     renderFeedbackPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Rate 5 stars' }));
     fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /^close ticket$/i }));
 
-    await screen.findByText(/your feedback has been saved/i);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /this ticket is already closed/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Ticket INC-101 has been confirmed and closed.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /submit feedback/i })
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -376,5 +460,77 @@ describe('RateByLink', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /submit feedback/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the closed screen when the link points at a closed ticket', async () => {
+    mockFeedbackApi(
+      ticket({ status: 'CLOSED', can_rate: false, closed_by: 'requester' })
+    );
+    renderLink();
+
+    expect(
+      await screen.findByRole('heading', { name: /this ticket is already closed/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Ticket INC-101 has been confirmed and closed.')
+    ).toBeInTheDocument();
+    expect(screen.getByText(/you can now close this tab/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /report a new issue/i })
+    ).toHaveAttribute('href', '/report');
+    expect(
+      screen.queryByRole('group', { name: /rate your experience/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /submit feedback/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not claim the ticket was confirmed when it closed itself', async () => {
+    mockFeedbackApi(ticket({ status: 'CLOSED', can_rate: false, closed_by: 'auto' }));
+    renderLink();
+
+    expect(
+      await screen.findByRole('heading', { name: /this ticket is already closed/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Ticket INC-101 has been closed.')).toBeInTheDocument();
+  });
+
+  it('ends on the closed screen when the link is used a second time', async () => {
+    mockFeedbackApi();
+    rejectConfirmWith();
+    renderLink();
+
+    fireEvent.click(await screen.findByRole('button', { name: /submit feedback/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /^close ticket$/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /this ticket is already closed/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Ticket INC-101 has been confirmed and closed.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: /rate your experience/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('still lets a resolved ticket be rated and closed', async () => {
+    const { post } = mockFeedbackApi();
+    renderLink();
+
+    fireEvent.click(await screen.findByRole('button', { name: /submit feedback/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /^close ticket$/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /your ticket is closed/i })
+    ).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/feedback/link/tok123/confirm/', {});
+    expect(
+      screen.queryByRole('heading', { name: /already closed/i })
+    ).not.toBeInTheDocument();
   });
 });

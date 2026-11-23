@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { CheckCircle2, MessageSquare, RotateCcw, Send, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  CheckCircle2,
+  Info,
+  MessageSquare,
+  RotateCcw,
+  Send,
+  Star,
+} from 'lucide-react';
 import { StaffLogo } from '../../components/StaffLogo';
-import type { ResolutionActions } from '../../api/feedback';
+import type { ClosedBy, ResolutionActions } from '../../api/feedback';
 import { errorMessage } from '../Requests/apiErrors';
 import { ResolutionDialog } from './ResolutionDialog';
 import type { Outcome } from './ResolutionDialog';
@@ -103,6 +111,60 @@ export function FeedbackDone({
           : "We've recorded your feedback and the team will follow up. You'll get an email when there is an update."}
       </p>
       <p className="reporter-feedback__hint">You can now close this tab.</p>
+    </div>
+  );
+}
+
+/** The message the API also uses, so both sides say the same thing. */
+export const closedMessage = (number: string, closedBy: ClosedBy | null) =>
+  closedBy === 'auto'
+    ? `Ticket ${number} has been closed.`
+    : `Ticket ${number} has been confirmed and closed.`;
+
+/**
+ * A ticket that was already confirmed and closed: the email link was opened
+ * twice, the button was pressed twice, or the ticket closed itself after 48
+ * hours. There is nothing left to decide, so the page says so calmly.
+ */
+export function AlreadyClosed({
+  number,
+  title,
+  closedBy,
+}: {
+  number: string;
+  title: string;
+  closedBy: ClosedBy | null;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+
+  return (
+    <div className="reporter-feedback__done">
+      <Info
+        size={56}
+        strokeWidth={1.8}
+        className="reporter-feedback__done-icon is-info"
+        aria-hidden="true"
+      />
+      <h1
+        ref={heading}
+        id="feedback-title"
+        className="reporter-feedback__done-title"
+        tabIndex={-1}
+      >
+        This ticket is already closed
+      </h1>
+
+      <TicketChip number={number} title={title} />
+
+      <p className="reporter-feedback__prompt">{closedMessage(number, closedBy)}</p>
+      <p className="reporter-feedback__hint">You can now close this tab.</p>
+      <Link to="/report" className="reporter-feedback__done-link">
+        Report a new issue
+      </Link>
     </div>
   );
 }
@@ -265,7 +327,7 @@ export function FeedbackForm({
       </button>
 
       {submitted && resolution && onOutcome && (
-      <ResolutionControl
+        <ResolutionControl
           actions={resolution}
           allowReopen={canReopenAfter(rating)}
           autoOpen

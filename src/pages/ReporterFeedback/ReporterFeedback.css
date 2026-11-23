@@ -360,6 +360,11 @@
   color: var(--info);
 }
 
+/* A ticket that was closed earlier: information, not a success tick. */
+.reporter-feedback__done-icon.is-info {
+  color: var(--info);
+}
+
 .reporter-feedback__done-title {
   margin: 18px 0 0;
   color: var(--text);
@@ -378,6 +383,19 @@
   color: var(--text-faint);
   font-size: 13px;
   font-weight: 600;
+}
+
+/* "Report a new issue" under the done screen. */
+.reporter-feedback__done-link {
+  margin: 16px 0 0;
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.reporter-feedback__done-link:hover {
+  text-decoration: underline;
 }
 
 /* ---- A rating that was already given ------------------------------------------ */
