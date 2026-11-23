@@ -151,6 +151,7 @@ export function RequestDetail() {
   const [responded, setResponded] = useState(false);
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<TicketUpdate[]>([]);
+  const [listedCount, setListedCount] = useState<number | null>(null);
 
   /** Where the person came from (the notifications page, say); back and the X return there. */
   const from = (location.state as { from?: string } | null)?.from;
@@ -200,6 +201,11 @@ export function RequestDetail() {
     setTab('updates');
   };
 
+ // A different ticket has its own files: forget the count of the last one.
+  useEffect(() => {
+    setListedCount(null);
+  }, [record?.id]);
+
   if (!record) {
     return (
       <div className="page-shell ticket-detail-page">
@@ -230,9 +236,10 @@ export function RequestDetail() {
   }
 
   const attachmentTotal =
-    record.attachments.length > 0
+    listedCount ??
+    (record.attachments.length > 0
       ? record.attachments.length
-      : (record.attachmentCount ?? 0);
+      : (record.attachmentCount ?? 0));
 
   return (
     <div className="page-shell ticket-detail-page">
@@ -598,11 +605,12 @@ export function RequestDetail() {
               </div>
 
               {attachmentTotal > 0 ? (
-                <AttachmentList
-                  ticketNumber={record.id}
-                  limit={3}
-                  emptyLabel="No files were attached."
-                />
+              <AttachmentList
+                ticketNumber={record.id}
+                limit={3}
+                emptyLabel="No files were attached."
+                onCount={setListedCount}
+              />
               ) : (
                 <p className="detail-muted">No files were attached.</p>
               )}
@@ -661,16 +669,11 @@ export function RequestDetail() {
                 </button>
               </div>
 
-              {attachmentTotal > 0 ? (
-                <AttachmentList
-                  ticketNumber={record.id}
-                  emptyLabel="No files were attached to this request."
-                />
-              ) : (
-                <p className="detail-muted">
-                  No files were attached to this request.
-                </p>
-              )}
+              <AttachmentList
+                ticketNumber={record.id}
+                emptyLabel="No files were attached to this request."
+                onCount={setListedCount}
+              />
             </section>
           </div>
         )}
