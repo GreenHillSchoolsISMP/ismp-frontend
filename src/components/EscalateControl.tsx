@@ -18,6 +18,7 @@ const WHO_IS_TOLD: Record<EscalationTier, string> = {
 interface EscalateControlProps {
   /** The incident's ticket number, e.g. `INC-20261104-0014`. */
   ticketNumber: string;
+  buttonClassName?: string;
 }
 
 /**
@@ -26,7 +27,10 @@ interface EscalateControlProps {
  * The backend decides what is allowed, so its message is shown as it is
  * when it refuses (already escalated, ticket closed).
  */
-export const EscalateControl = ({ ticketNumber }: EscalateControlProps) => {
+export const EscalateControl = ({
+  ticketNumber,
+  buttonClassName = 'gh-btn-outline',
+}: EscalateControlProps) => {
   const { profile } = useUser();
   const role = profile.role;
 
@@ -81,38 +85,14 @@ export const EscalateControl = ({ ticketNumber }: EscalateControlProps) => {
 
   if (!open) {
     return (
-      <>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <button
-            type="button"
-            className="gh-btn-outline"
-            data-testid={`escalate-open-${ticketNumber}`}
-            onClick={() => setOpen(true)}
-          >
-            <CircleArrowUp size={14} aria-hidden="true" /> Escalate
-          </button>
-          <button
-            type="button"
-            className="gh-btn-outline"
-            aria-label={`View Tier ${tier} escalation recipients`}
-            onClick={() => setTierInfoOpen(true)}
-          >
-            <Eye size={16} aria-hidden="true" />
-          </button>
-        </span>
-        <Modal
-          open={tierInfoOpen}
-          onClose={() => setTierInfoOpen(false)}
-          title={tier === 2 ? 'TIER 2 – CAMPUS LEAD' : 'TIER 3 – EXECUTIVE'}
-        >
-          <ul>
-            {(tier === 2
-              ? ['Department Supervisor', 'Dispatcher']
-              : ['Department Head', 'System Administrator']
-            ).map((recipient) => <li key={recipient}>{recipient}</li>)}
-          </ul>
-        </Modal>
-      </>
+      <button
+        type="button"
+        className={buttonClassName}
+        data-testid={`escalate-open-${ticketNumber}`}
+        onClick={() => setOpen(true)}
+      >
+        <CircleArrowUp size={14} aria-hidden="true" /> Escalate
+      </button>
     );
   }
 

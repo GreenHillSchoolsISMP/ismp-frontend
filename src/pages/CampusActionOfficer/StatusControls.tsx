@@ -15,6 +15,7 @@ interface StatusControlsProps {
   awaitingAcceptance: boolean;
   canAccept: boolean;
   canUpdateStatus: boolean;
+  hideMessages?: boolean;
   onAssignToMe: () => void;
   onAccept: () => void;
   /** Resolves with an error message when the update was refused, else null. */
@@ -32,6 +33,7 @@ export const StatusControls = ({
   awaitingAcceptance,
   canAccept,
   canUpdateStatus,
+  hideMessages = false,
   onAssignToMe,
   onAccept,
   onUpdate,
@@ -72,7 +74,7 @@ export const StatusControls = ({
   if (!assigneeName) {
     body = canAccept ? (
       <>
-        <p className="co-hint">Nobody is assigned to this ticket yet.</p>
+        {!hideMessages && <p className="co-hint">Nobody is assigned to this ticket yet.</p>}
         <button
           type="button"
           className="gh-btn-primary"
@@ -82,15 +84,17 @@ export const StatusControls = ({
           <UserRoundPlus size={14} aria-hidden="true" /> Self assign
         </button>
       </>
-    ) : (
+    ) : hideMessages ? null : (
       <p className="co-hint">This ticket is waiting to be assigned.</p>
     );
   } else if (!heldByMe) {
-    body = <p className="co-hint">{assigneeName} is working on this ticket.</p>;
+    body = hideMessages ? null : <p className="co-hint">{assigneeName} is working on this ticket.</p>;
   } else if (awaitingAcceptance) {
     body = canAccept ? (
       <>
-        <p className="co-hint">This ticket is assigned to you and is waiting to be accepted.</p>
+        {!hideMessages && (
+          <p className="co-hint">This ticket is assigned to you and is waiting to be accepted.</p>
+        )}
         <button
           type="button"
           className="gh-btn-primary"
@@ -100,11 +104,13 @@ export const StatusControls = ({
           <Hand size={14} aria-hidden="true" /> Accept ticket
         </button>
       </>
-    ) : (
+    ) : hideMessages ? null : (
       <p className="co-hint">This ticket is waiting to be accepted.</p>
     );
   } else if (!canUpdateStatus) {
-    body = <p className="co-hint">You do not have permission to change the status.</p>;
+    body = hideMessages
+      ? null
+      : <p className="co-hint">You do not have permission to change the status.</p>;
   } else {
     body = (
       <form onSubmit={submit} noValidate>

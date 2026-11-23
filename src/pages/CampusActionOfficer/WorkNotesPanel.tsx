@@ -39,9 +39,9 @@ export const WorkNotesPanel = ({
   };
 
   return (
-    <section className="co-notes" aria-label="Work notes (internal)" data-testid="work-notes">
+    <section className="gh-card co-ticket-card co-notes" aria-label="Work notes (internal)" data-testid="work-notes">
       <div className="co-notes-head">
-        <h4>Work notes</h4>
+        <h3 className="co-ticket-card-title">Internal notes</h3>
         <span className="co-internal-badge">
           <Lock size={11} aria-hidden="true" /> Internal
         </span>
@@ -82,7 +82,7 @@ export const WorkNotesPanel = ({
         <p className="co-hint">No work notes yet.</p>
       ) : (
         <ul className="co-note-list">
-          {notes.map((note) => (
+          {[...notes].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map((note) => (
             <li key={note.id}>
               <strong>{note.author}</strong>
               <p>{note.body}</p>
