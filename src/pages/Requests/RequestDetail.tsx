@@ -729,13 +729,6 @@ export function RequestDetail() {
             placeholder="Add an update or message…"
           />
           <button
-            type="button"
-            className="detail-composer__icon"
-            aria-label="Attach a file"
-          >
-            <Paperclip size={16} aria-hidden="true" />
-          </button>
-          <button
             type="submit"
             className="detail-composer__send"
             aria-label="Send message"
