@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
+import { useTicketRefresh } from '../../context/AppDataContext';
 import {
   fetchTicketFeedback,
   submitTicketFeedback,
@@ -35,6 +36,7 @@ export default function ReporterFeedback() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [conflict, setConflict] = useState<AlreadyClosedConflict | null>(null);
+  const refreshTickets = useTicketRefresh();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,6 +59,9 @@ export default function ReporterFeedback() {
    */
   const resolution = useMemo<ResolutionActions>(() => {
     const actions = ticketResolution(ticketId);
+    // Closing changes the answer the ticket list gives, so the list is
+    // re-read as soon as the change is seen here.
+    const done = () => refreshTickets();
     return {
       confirm: async () => {
         try {
@@ -66,10 +71,14 @@ export default function ReporterFeedback() {
           if (alreadyClosed === null) throw cause;
           setConflict(alreadyClosed);
         }
+        done();
       },
-      reopen: actions.reopen,
+      reopen: async (reason: string) => {
+        await actions.reopen(reason);
+        done();
+      },
     };
-  }, [ticketId]);
+  }, [ticketId, refreshTickets]);
 
   // Only a resolved ticket can still be closed or reopened.
   const canDecide = ticket?.status === 'RESOLVED';

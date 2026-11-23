@@ -27,7 +27,7 @@ import type { Priority, RecentTicketStatus } from '../../types';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
 import type { OfficerQueueRow } from './officerQueue';
 import { officerRouting, withAssignment, withStatusResult } from './officerQueue';
-import { backendStatusFor, statusClass, statusLabel } from './officerStatus';
+import { backendStatusFor, statusClass, statusLabel, type OfficerStatus } from './officerStatus';
 import { TicketWorkPage } from './TicketWorkPage';
 import { useOfficerQueue } from './useOfficerQueue';
 import { useTicketNotes } from './useTicketNotes';
@@ -47,8 +47,8 @@ const VIEWS: { key: QueueView; label: string }[] = [
 const MATCHES: Record<QueueView, (ticket: OfficerQueueRow, mine: boolean) => boolean> = {
   all: () => true,
   unassigned: (ticket) => !ticket.assigneeId,
-  mine: (ticket, mine) => mine && ticket.status !== 'Resolved',
-  resolved: (ticket) => ticket.status === 'Resolved' && !ticket.closed,
+  mine: (ticket, mine) => mine && !ticket.closed && ticket.status !== 'Resolved',
+  resolved: (ticket) => ticket.awaitingConfirmation,
   closed: (ticket) => ticket.closed,
 };
 
@@ -62,7 +62,7 @@ type QueueFilters = {
 };
 
 const PRIORITY_ORDER: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
-const STATUS_ORDER: RecentTicketStatus[] = ['Pending', 'In Progress', 'Resolved'];
+const STATUS_ORDER: RecentTicketStatus[] = ['Pending', 'In Progress', 'Resolved', 'Closed'];
 
 function compareTickets(
   a: OfficerQueueRow,
@@ -180,7 +180,7 @@ export const CampusActionOfficer = () => {
   /** Resolves with an error message to show beside the form, or null on success. */
   const updateStatus = async (
     ticket: OfficerQueueRow,
-    status: RecentTicketStatus,
+    status: OfficerStatus,
     message: string
   ): Promise<string | null> => {
     setBusyTicketId(ticket.id);
@@ -584,7 +584,7 @@ export const CampusActionOfficer = () => {
                     </td>
                     <td>
                       {/* Resolved but not confirmed: the state and what happens next, stacked. */}
-                      {ticket.status === 'Resolved' && !ticket.closed ? (
+                      {ticket.awaitingConfirmation ? (
                         <span
                           className="gh-status-stack"
                           role="group"

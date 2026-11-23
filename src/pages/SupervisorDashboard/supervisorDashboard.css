@@ -574,6 +574,7 @@
 .gh-status.pending { color: var(--red-text); }
 .gh-status.inprogress { color: var(--blue-text); }
 .gh-status.resolved { color: var(--green-dark); }
+.gh-status.closed { color: var(--slate-text, #475569); }
 
 .gh-escalated {
   display: inline-block;
