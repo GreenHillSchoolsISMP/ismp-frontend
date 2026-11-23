@@ -5,7 +5,7 @@ interface StatCardProps {
   value: number;
   hint: string;
   icon: ReactNode;
-  tone: 'blue' | 'red' | 'purple' | 'green' | 'amber';
+  tone: 'blue' | 'red' | 'purple' | 'green' | 'amber' | 'slate';
   active?: boolean;
   onClick: () => void;
 }

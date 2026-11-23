@@ -844,6 +844,7 @@ justify-content: center;
 .requests-page .stat-card--purple { --tone: #6d5bd0; --tone-soft: #eeebfb; }
 .requests-page .stat-card--green  { --tone: #1fa855; --tone-soft: #e6f6ec; }
 .requests-page .stat-card--red    { --tone: #e11d48; --tone-soft: #fce8ee; }
+.requests-page .stat-card--slate  { --tone: #64748b; --tone-soft: #eef1f5; }
 
 .requests-page .stat-card:hover {
   transform: none;
