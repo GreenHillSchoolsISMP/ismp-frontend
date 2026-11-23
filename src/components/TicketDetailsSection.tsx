@@ -11,6 +11,8 @@ interface Props {
   ticketNumber: string;
   /** Hide the description when the page already shows its own. */
   withoutDescription?: boolean;
+  /** Leave out the envelope icon beside the requester's email. */
+  hideEmailIcon?: boolean;
 }
 
 /**
@@ -19,7 +21,11 @@ interface Props {
  * that was done to it. It loads from the server, so it works for any ticket
  * the person may open, however they got to the page.
  */
-export function TicketDetailsSection({ ticketNumber, withoutDescription = false }: Props) {
+export function TicketDetailsSection({
+  ticketNumber,
+  withoutDescription = false,
+  hideEmailIcon = false,
+}: Props) {
   const [details, setDetails] = useState<TicketDetailsDto | null>(null);
   const [error, setError] = useState('');
 
@@ -78,7 +84,7 @@ export function TicketDetailsSection({ ticketNumber, withoutDescription = false 
           </p>
           {details.raised_by_email && (
             <p className="td-contact">
-              <Mail size={14} aria-hidden="true" />
+              {!hideEmailIcon && <Mail size={14} aria-hidden="true" />}
               <a href={`mailto:${details.raised_by_email}`}>{details.raised_by_email}</a>
             </p>
           )}

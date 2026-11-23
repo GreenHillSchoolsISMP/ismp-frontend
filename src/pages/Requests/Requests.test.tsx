@@ -84,6 +84,14 @@ describe('Request details opened from a notification', () => {
 
     expect(screen.getByText('Requests list page')).toBeInTheDocument();
   });
+
+  test('does not offer an attachment button in the message composer', async () => {
+    renderDetailFrom('/notifications');
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
+
+    expect(screen.queryByRole('button', { name: 'Attach a file' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument();
+  });
 });
 
 describe('Requests list', () => {
