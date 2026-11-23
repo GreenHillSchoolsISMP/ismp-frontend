@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { fetchTicketDetails, type TicketDetailsDto } from '../../api/ticketDetails';
+import { toApiError } from '../../api/client';
 import { EscalateControl } from '../../components/EscalateControl';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
@@ -9,7 +12,6 @@ import { statusClass, statusLabel } from './officerStatus';
 import { StatusControls } from './StatusControls';
 import { WorkNotesPanel } from './WorkNotesPanel';
 import { AttachmentList } from '../Requests/components/AttachmentList';
-import { TicketDetailsSection } from '../../components/TicketDetailsSection';
 
 interface TicketWorkPageProps {
   ticket: OfficerQueueRow | null;
@@ -34,6 +36,53 @@ interface TicketWorkPageProps {
   onAddNote: (ticket: OfficerQueueRow, body: string) => Promise<boolean>;
 }
 
+const formatDate = (value: string | null | undefined) => {
+  if (!value) return 'Not recorded';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+};
+
+const emailWithWrapPoint = (email: string) => {
+  const separator = email.indexOf('@');
+  if (separator < 0) return email;
+  return (
+    <>
+      {email.slice(0, separator)}
+      <wbr />@{email.slice(separator + 1)}
+    </>
+  );
+};
+
+const currentStatusMessage = ({
+  ticket,
+  heldByMe,
+  awaitingAcceptance,
+  canAccept,
+  canUpdateStatus,
+}: {
+  ticket: OfficerQueueRow;
+  heldByMe: boolean;
+  awaitingAcceptance: boolean;
+  canAccept: boolean;
+  canUpdateStatus: boolean;
+}) => {
+  if (!ticket.assigneeName) {
+    return canAccept
+      ? 'Nobody is assigned to this ticket yet.'
+      : 'This ticket is waiting to be assigned.';
+  }
+  if (!heldByMe) return `${ticket.assigneeName} is working on this ticket.`;
+  if (awaitingAcceptance) {
+    return canAccept
+      ? 'This ticket is assigned to you and is waiting to be accepted.'
+      : 'This ticket is waiting to be accepted.';
+  }
+  if (!canUpdateStatus) return 'You do not have permission to change the status.';
+  return `This ticket is assigned to you and is currently ${ticket.status.toLowerCase()}.`;
+};
+
 export const TicketWorkPage = ({
   ticket,
   routing,
@@ -52,6 +101,33 @@ export const TicketWorkPage = ({
   onUpdate,
   onAddNote,
 }: TicketWorkPageProps) => {
+  const [details, setDetails] = useState<TicketDetailsDto | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState('');
+  const ticketId = ticket?.id;
+
+  useEffect(() => {
+    setDetails(null);
+    setDetailsError('');
+    if (!ticketId) {
+      setDetailsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setDetailsLoading(true);
+    fetchTicketDetails(ticketId, controller.signal)
+      .then(setDetails)
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        setDetailsError(toApiError(cause).message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDetailsLoading(false);
+      });
+    return () => controller.abort();
+  }, [ticketId]);
+
   if (!ticket) {
     return (
       <DashboardLayout title="Ticket not found" note="Action queue">
@@ -69,6 +145,17 @@ export const TicketWorkPage = ({
   }
 
   const assigneeName = ticket.assigneeName;
+  const reportedBy = details?.raised_by || ticket.reportedBy;
+  const reportedByEmail = details?.raised_by_email;
+  const reportedByPhone = details?.raised_by_phone;
+  const description = details?.description || ticket.description || '';
+  const resolutionSummary = ticket.resolutionSummary || details?.resolution_summary;
+  const category =
+    [details?.category || ticket.category, details?.subcategory || ticket.subcategory]
+      .filter(Boolean)
+      .join(' · ') || 'Not recorded';
+  const dueBy = details?.sla_due_at || ticket.requiredBy || ticket.closureDeadlineAt;
+  const history = details?.history ?? [];
 
   return (
     <DashboardLayout title="Ticket details" note="Ticket view">
@@ -81,112 +168,177 @@ export const TicketWorkPage = ({
         </button>
       </div>
 
-      <article className="gh-card gh-incident-detail-page" data-testid="officer-ticket-page">
-        <div className="gh-modal-head">
-          <div>
-            <span className="gh-modal-eyebrow">Ticket</span>
-            <h3>{ticket.id}</h3>
-          </div>
+      <div className="co-ticket-page" data-testid="officer-ticket-page">
+        <div className="co-ticket-top">
+          <section className="gh-card co-ticket-card" aria-label="Incident details" data-testid="incident-details-card">
+            <h3 className="co-ticket-card-title">Incident details</h3>
+            <div className="co-ticket-heading">
+              <span className="gh-modal-eyebrow">Ticket</span>
+              <span className="co-ticket-number">{ticket.id}</span>
+            </div>
+            <p className="co-ticket-title">{ticket.title}</p>
+
+            <dl className="co-ticket-summary-grid">
+              <div>
+                <dt>Priority</dt>
+                <dd>
+                  {ticket.priority ? (
+                    <span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span>
+                  ) : (
+                    <span className="gh-muted">Service request</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Current status</dt>
+                <dd>
+                  <span className={statusClass(ticket.status)} data-testid="ticket-status">
+                    {statusLabel(ticket.status, ticket.closed)}
+                  </span>
+                </dd>
+              </div>
+              <div><dt>Department</dt><dd>{ticket.department}</dd></div>
+              <div><dt>Campus</dt><dd>{ticket.campus}</dd></div>
+              <div className="co-ticket-resolver">
+                <dt>Assigned or suggested resolver</dt>
+                <dd data-testid={`ticket-resolver-${ticket.id}`}>
+                  {routing?.resolverName || assigneeName || 'No eligible resolver'}
+                  {routing?.resolverName && (
+                    <span className={`co-routing-state ${routing.state.toLowerCase()}`}>{routing.state}</span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+
+            {resolutionSummary && (
+              <section className="co-resolution" aria-label="Resolution summary">
+                <h4>How this was resolved</h4>
+                <p data-testid="resolution-summary">{resolutionSummary}</p>
+              </section>
+            )}
+
+            <section className="co-ticket-attachments att-scope" aria-label="Attachments">
+              <h4>Attachments</h4>
+              <AttachmentList
+                ticketNumber={ticket.id}
+                emptyLabel="No files were attached to this ticket."
+              />
+            </section>
+          </section>
+
+          <WorkNotesPanel
+            ticketId={ticket.id}
+            notes={notes}
+            canAdd={canAddNotes}
+            loading={notesLoading}
+            error={notesError}
+            onAdd={(body) => onAddNote(ticket, body)}
+          />
         </div>
 
-        <p className="gh-modal-title">{ticket.title}</p>
-
-        <dl className="gh-modal-grid">
-          <div><dt>Department</dt><dd>{ticket.department}</dd></div>
-          <div><dt>Campus</dt><dd>{ticket.campus}</dd></div>
-          <div>
-            <dt>Priority</dt>
-            <dd>
-              {ticket.priority ? (
-                <span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span>
-              ) : (
-                <span className="gh-muted">Service request</span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Status</dt>
-            <dd>
-              <span className={statusClass(ticket.status)} data-testid="ticket-status">
-                {statusLabel(ticket.status, ticket.closed)}
-              </span>
-            </dd>
-          </div>
-          <div><dt>Reported By</dt><dd>{ticket.reportedBy}</dd></div>
-          <div><dt>Reported On</dt><dd>{ticket.reportedOn}</dd></div>
-          <div><dt>Location</dt><dd>{ticket.location || 'Not recorded'}</dd></div>
-          <div>
-            <dt>Category</dt>
-            <dd>{[ticket.category, ticket.subcategory].filter(Boolean).join(' · ') || 'Not recorded'}</dd>
-          </div>
-          <div>
-            <dt>Assigned or suggested resolver</dt>
-            <dd data-testid={`ticket-resolver-${ticket.id}`}>
-              {routing?.resolverName ?? assigneeName ?? 'No eligible resolver'}
-              {routing && routing.resolverName && (
-                <span className={`co-routing-state ${routing.state.toLowerCase()}`}>{routing.state}</span>
-              )}
-            </dd>
-          </div>
-          <div className="co-routing-reason-field">
-            <dt>Routing reason</dt>
-            <dd data-testid={`ticket-routing-reason-${ticket.id}`}>
-              {routing?.reason ?? 'No eligible resolver is available for this ticket.'}
-            </dd>
-          </div>
-        </dl>
-
-        {ticket.description && (
-          <section className="gh-ticket-description" aria-label="Ticket description">
-            <h4>Description</h4>
-            <p>{ticket.description}</p>
-          </section>
-        )}
-
-        <TicketDetailsSection
-          ticketNumber={ticket.id}
-          withoutDescription={Boolean(ticket.description)}
-        />
-
-        {ticket.resolutionSummary && (
-          <section className="co-resolution" aria-label="Resolution summary">
-            <h4>How this was resolved</h4>
-            <p data-testid="resolution-summary">{ticket.resolutionSummary}</p>
-          </section>
-        )}
-          <section className="gh-ticket-description att-scope" aria-label="Attachments">
-          <h4>Attachments</h4>
-          <AttachmentList
-            ticketNumber={ticket.id}
-            emptyLabel="No files were attached to this ticket."
-          />
+        <section className="gh-card co-ticket-card co-ticket-history" aria-label="History" data-testid="ticket-history-card">
+          <h3 className="co-ticket-card-title">History</h3>
+          {detailsLoading && !details && <p className="td-note" role="status">Loading the ticket history…</p>}
+          {detailsError && <p className="td-note td-note--error">Could not load the ticket history: {detailsError}</p>}
+          {!detailsLoading && !detailsError && details && (
+            history.length === 0 ? (
+              <p className="td-note">Nothing has been done to this ticket yet.</p>
+            ) : (
+              <ol className="co-ticket-history-list">
+                {history.map((event, index) => (
+                  <li key={`${event.at}-${index}`}>
+                    <span className="td-dot" aria-hidden="true" />
+                    <div>
+                      <p>
+                        <strong>{event.label}</strong>
+                        {event.change ? <span className="td-change"> · {event.change}</span> : null}
+                      </p>
+                      <p className="td-meta">
+                        {event.by}{event.role ? ` (${event.role})` : ''} · {formatDate(event.at)}
+                      </p>
+                      {event.reason && <p className="td-reason">“{event.reason}”</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )
+          )}
         </section>
 
-        <StatusControls
-          key={`${ticket.id}-${ticket.status}-${ticket.assigneeId ?? ''}-${awaitingAcceptance}`}
-          ticketId={ticket.id}
-          status={ticket.status}
-          assigneeName={assigneeName}
-          heldByMe={heldByMe}
-          awaitingAcceptance={awaitingAcceptance}
-          canAccept={canAccept}
-          canUpdateStatus={canUpdateStatus}
-          onAssignToMe={() => onAssignToMe(ticket)}
-          onAccept={() => onAccept(ticket)}
-          onUpdate={(status, message) => onUpdate(ticket, status, message)}
-        />
-        {ticket.priority && ticket.status !== 'Resolved' && !ticket.closed && (
-          <EscalateControl key={ticket.id} ticketNumber={ticket.id} />
-        )}
-        <WorkNotesPanel
-          ticketId={ticket.id}
-          notes={notes}
-          canAdd={canAddNotes}
-          loading={notesLoading}
-          error={notesError}
-          onAdd={(body) => onAddNote(ticket, body)}
-        />
-      </article>
+        <section className="gh-card co-ticket-card co-ticket-status" aria-label="Status" data-testid="ticket-status-card">
+          <h3 className="co-ticket-card-title">Status</h3>
+          <p className="co-ticket-status-message">{currentStatusMessage({
+            ticket,
+            heldByMe,
+            awaitingAcceptance,
+            canAccept,
+            canUpdateStatus,
+          })}</p>
+          {detailsError && (
+            <p className="td-note td-note--error" role="alert">
+              Could not load some ticket details: {detailsError}
+            </p>
+          )}
+          <dl className="co-ticket-fields">
+            <div><dt>Reported on</dt><dd>{formatDate(details?.created_at || ticket.createdAt)}</dd></div>
+            <div><dt>Due by</dt><dd>{formatDate(dueBy)}</dd></div>
+            {details?.accepted_at && <div><dt>Picked up</dt><dd>{formatDate(details.accepted_at)}</dd></div>}
+            {details?.resolved_at && <div><dt>Resolved</dt><dd>{formatDate(details.resolved_at)}</dd></div>}
+            {details?.closed_at && <div><dt>Closed</dt><dd>{formatDate(details.closed_at)}</dd></div>}
+            <div><dt>Category</dt><dd>{category}</dd></div>
+            <div><dt>Location</dt><dd>{details?.location || ticket.location || 'Not recorded'}</dd></div>
+            <div className="co-ticket-reporter">
+              <dt>Reported by</dt>
+              <dd>
+                <span>{reportedBy}</span>
+                {reportedByEmail && (
+                  <a href={`mailto:${reportedByEmail}`} className="co-ticket-email">
+                    {emailWithWrapPoint(reportedByEmail)}
+                  </a>
+                )}
+                {reportedByPhone && <a href={`tel:${reportedByPhone}`}>{reportedByPhone}</a>}
+                {details?.source.toLowerCase() === 'public form' && (
+                  <span className="td-chip">Public form</span>
+                )}
+              </dd>
+            </div>
+            <div className="co-ticket-routing-reason">
+              <dt>Routing reason</dt>
+              <dd data-testid={`ticket-routing-reason-${ticket.id}`}>
+                {routing?.reason ?? 'No eligible resolver is available for this ticket.'}
+              </dd>
+            </div>
+            <div className="co-ticket-description">
+              <dt>Details</dt>
+              <dd>{description || 'No description was given.'}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div className="co-ticket-action-row" aria-label="Ticket actions">
+          {ticket.priority && ticket.status !== 'Resolved' && !ticket.closed && (
+            <EscalateControl
+              key={ticket.id}
+              ticketNumber={ticket.id}
+              buttonClassName="gh-btn-outline co-escalate-button"
+            />
+          )}
+          <StatusControls
+            key={`${ticket.id}-${ticket.status}-${ticket.assigneeId ?? ''}-${awaitingAcceptance}`}
+            ticketId={ticket.id}
+            status={ticket.status}
+            assigneeName={assigneeName}
+            heldByMe={heldByMe}
+            awaitingAcceptance={awaitingAcceptance}
+            canAccept={canAccept}
+            canUpdateStatus={canUpdateStatus}
+            hideMessages
+            onAssignToMe={() => onAssignToMe(ticket)}
+            onAccept={() => onAccept(ticket)}
+            onUpdate={(status, message) => onUpdate(ticket, status, message)}
+          />
+        </div>
+      </div>
       <ToastStack toasts={toasts} />
     </DashboardLayout>
   );

@@ -16,6 +16,7 @@ const WHO_IS_TOLD: Record<EscalationTier, string> = {
 interface EscalateControlProps {
   /** The incident's ticket number, e.g. `INC-20261104-0014`. */
   ticketNumber: string;
+  buttonClassName?: string;
 }
 
 /**
@@ -24,7 +25,10 @@ interface EscalateControlProps {
  * The backend decides what is allowed, so its message is shown as it is
  * when it refuses (already escalated, ticket closed).
  */
-export const EscalateControl = ({ ticketNumber }: EscalateControlProps) => {
+export const EscalateControl = ({
+  ticketNumber,
+  buttonClassName = 'gh-btn-outline',
+}: EscalateControlProps) => {
   const { profile } = useUser();
   const role = profile.role;
 
@@ -75,7 +79,7 @@ export const EscalateControl = ({ ticketNumber }: EscalateControlProps) => {
     return (
       <button
         type="button"
-        className="gh-btn-outline"
+        className={buttonClassName}
         data-testid={`escalate-open-${ticketNumber}`}
         onClick={() => setOpen(true)}
       >

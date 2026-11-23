@@ -8,6 +8,8 @@ import type {
   OfficerStatusResultDto,
   WorkNoteDto,
 } from '../../api/officer';
+import { apiClient } from '../../api/client';
+import type { TicketDetailsDto } from '../../api/ticketDetails';
 import { UserContext, type UserContextValue } from '../../context/UserContext';
 import { permissionsFor } from '../../utils/permissions';
 import { CampusActionOfficer } from './CampusActionOfficer';
@@ -146,6 +148,36 @@ const note = (overrides: Partial<WorkNoteDto> = {}): WorkNoteDto => ({
   ...overrides,
 });
 
+const ticketDetails = (): TicketDetailsDto => ({
+  ticket_number: 'INC-20261104-0014',
+  kind: 'incident',
+  title: 'Printer on the third floor is offline',
+  status: 'OPEN',
+  description: 'The printer is unavailable before the afternoon lecture.',
+  location: 'Block B, Room 12',
+  raised_by: 'Mary W.',
+  raised_by_email: 'mary@example.test',
+  raised_by_phone: '',
+  source: 'Public form',
+  category: 'Hardware',
+  subcategory: 'Printer',
+  created_at: '2026-11-19T08:00:00Z',
+  accepted_at: null,
+  resolved_at: null,
+  closed_at: null,
+  sla_due_at: '2026-11-25T18:00:00Z',
+  resolution_summary: '',
+  history: [{
+    action: 'PRIORITY_CHANGED',
+    label: 'Priority changed',
+    by: 'Sam',
+    role: 'Department Supervisor',
+    change: 'Medium → High',
+    reason: 'Classes begin soon',
+    at: '2026-11-19T10:00:00Z',
+  }],
+});
+
 const httpError = (status: number, data: unknown) =>
   Object.assign(new Error(`Request failed with status ${status}`), {
     isAxiosError: true,
@@ -204,6 +236,13 @@ const queueWith = (...extra: OfficerQueueItemDto[]): OfficerQueueDto => ({
 
 beforeEach(() => {
   vi.stubEnv('VITE_SSO_ENABLED', 'true');
+  vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => ({
+    data: url.endsWith('/details/')
+      ? ticketDetails()
+      : url.endsWith('/attachments/')
+        ? { attachments: [] }
+        : {},
+  })) as never);
   fetchOfficerQueue.mockReset().mockResolvedValue(QUEUE);
   claimTicket.mockReset().mockResolvedValue(assignment());
   acceptTicket.mockReset().mockResolvedValue(assignment({ ticket_number: 'INC-20261104-0021' }));
@@ -214,6 +253,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
 
@@ -443,6 +483,70 @@ describe('Campus Action Officer queue', () => {
 });
 
 describe('Campus Action Officer ticket page', () => {
+  it('renders the redesigned cards in order with the full status details and history', async () => {
+    renderAt('/officer/tickets/INC-20261104-0014');
+
+    const page = await screen.findByTestId('officer-ticket-page');
+    const cards = Array.from(page.children);
+    expect(cards[0]).toHaveClass('co-ticket-top');
+    expect(within(cards[0] as HTMLElement).getByTestId('incident-details-card')).toBeInTheDocument();
+    expect(within(cards[0] as HTMLElement).getByTestId('work-notes')).toBeInTheDocument();
+    expect(cards[1]).toHaveAttribute('data-testid', 'ticket-history-card');
+    expect(cards[2]).toHaveAttribute('data-testid', 'ticket-status-card');
+    expect(cards[3]).toHaveClass('co-ticket-action-row');
+
+    const incident = screen.getByTestId('incident-details-card');
+    expect(within(incident).getByText('INC-20261104-0014')).toBeInTheDocument();
+    expect(within(incident).getByText('Printer on the third floor is offline')).toBeInTheDocument();
+    expect(await within(incident).findByText('No files were attached to this ticket.')).toBeInTheDocument();
+
+    const notesPanel = screen.getByTestId('work-notes');
+    expect(within(notesPanel).getByRole('heading', { name: 'Internal notes' })).toBeInTheDocument();
+    expect(within(notesPanel).getByText('Internal')).toBeInTheDocument();
+    expect(within(notesPanel).getByText(/Only your team can see these notes/)).toBeInTheDocument();
+    expect(within(notesPanel).getByRole('button', { name: 'Add internal note' })).toBeInTheDocument();
+
+    const statusCard = screen.getByTestId('ticket-status-card');
+    for (const field of ['Reported on', 'Due by', 'Category', 'Location', 'Reported by', 'Routing reason', 'Details']) {
+      expect(within(statusCard).getByText(field)).toBeInTheDocument();
+    }
+    expect(within(statusCard).getByRole('link', { name: 'mary@example.test' })).toHaveAttribute(
+      'href',
+      'mailto:mary@example.test'
+    );
+    expect(within(statusCard).getByText('Public form')).toBeInTheDocument();
+    expect(within(statusCard).getByText('The printer is unavailable before the afternoon lecture.')).toBeInTheDocument();
+
+    const history = screen.getByTestId('ticket-history-card');
+    expect(within(history).getByText('Priority changed')).toBeInTheDocument();
+    expect(within(history).getByText(/Sam/)).toHaveTextContent('Sam (Department Supervisor)');
+    expect(within(history).getByText('“Classes begin soon”')).toBeInTheDocument();
+  });
+
+  it('keeps Escalate and Accept side by side with distinct styles and no cancel action', async () => {
+    renderAt('/officer/tickets/INC-20261104-0021');
+
+    const escalate = await screen.findByTestId('escalate-open-INC-20261104-0021');
+    const accept = screen.getByTestId('accept-INC-20261104-0021');
+    expect(escalate).toHaveClass('co-escalate-button');
+    expect(escalate).toHaveClass('gh-btn-outline');
+    expect(accept).toHaveClass('gh-btn-primary');
+    expect(escalate.className).not.toBe(accept.className);
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('ticket-status-card')).toHaveTextContent(
+      'This ticket is assigned to you and is waiting to be accepted.'
+    );
+  });
+
+  it('hides Accept after the ticket is accepted and leaves the status actions available', async () => {
+    renderAt('/officer/tickets/INC-20261104-0018');
+
+    await screen.findByTestId('officer-ticket-page');
+    expect(screen.queryByTestId('accept-INC-20261104-0018')).not.toBeInTheDocument();
+    expect(screen.getByTestId('status-INC-20261104-0018-resolved')).toBeInTheDocument();
+    expect(screen.getByTestId('escalate-open-INC-20261104-0018')).toBeInTheDocument();
+  });
+
   it('shows the queue suggestion and offers to claim the ticket', async () => {
     renderAt('/officer/tickets/INC-20261104-0014');
 
@@ -589,7 +693,10 @@ describe('Campus Action Officer ticket page', () => {
   });
 
   it('labels work notes internal and stores them on the server', async () => {
-    fetchWorkNotes.mockResolvedValue([note()]);
+    fetchWorkNotes.mockResolvedValue([
+      note({ created_at: hoursAgo(5) }),
+      note({ id: 6, body: 'Checked the paper tray.', created_at: hoursAgo(1) }),
+    ]);
     createWorkNote.mockImplementation((_ticketNumber: string, body: string) =>
       Promise.resolve(note({ id: 8, body }))
     );
@@ -599,6 +706,14 @@ describe('Campus Action Officer ticket page', () => {
     const panel = screen.getByTestId('work-notes');
     expect(within(panel).getByText('Internal')).toBeInTheDocument();
     expect(await within(panel).findByText('Ordered a new fuser unit.')).toBeInTheDocument();
+    expect(
+      Array.from(panel.querySelectorAll('.co-note-list li strong')).map((author) =>
+        author.parentElement?.textContent?.trim()
+      )
+    ).toEqual([
+      expect.stringContaining('Checked the paper tray.'),
+      expect.stringContaining('Ordered a new fuser unit.'),
+    ]);
     expect(fetchWorkNotes).toHaveBeenCalledWith('INC-20261104-0018', expect.anything());
 
     fireEvent.change(screen.getByTestId('work-note-input-INC-20261104-0018'), {
