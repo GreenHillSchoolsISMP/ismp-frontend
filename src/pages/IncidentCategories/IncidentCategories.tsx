@@ -20,7 +20,7 @@ interface IncidentCategoriesProps {
 const COPY = {
   incident: {
     title: 'Incident Categories',
-    subtitle: 'Choose the department the issue belongs to.',
+    subtitle: 'Choose the category the issue belongs to.',
     searchPlaceholder: 'Search incident categories by department…',
     basePath: '/report-incident',
   },
