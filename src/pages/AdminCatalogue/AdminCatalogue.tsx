@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -104,7 +104,7 @@ export const AdminCatalogue: React.FC = () => {
   const [notice, setNotice] = useState('');
 
   const { departments } = useDepartments({ allowFallback: false });
-  const activeDepartmentId = departmentId || departments[0]?.id;
+  const activeDepartmentId = departmentId || undefined;
 
   // Every id below travels back to the API, so the bundled catalogue is off:
   // its ids do not exist on the server.
@@ -151,10 +151,10 @@ export const AdminCatalogue: React.FC = () => {
     setEditor(next);
   };
 
-  const closeEditor = () => {
+  const closeEditor = useCallback(() => {
     setEditor(null);
     setSaveError('');
-  };
+  }, []);
 
   const openCreateCategory = () => {
     openEditor(
@@ -242,7 +242,9 @@ export const AdminCatalogue: React.FC = () => {
     try {
       switch (editor.kind) {
         case 'incident-category': {
-          const department = Number(draft.department);
+          const department = Number(
+            editor.row ? draft.department : activeDepartmentId
+          );
           if (!department) {
             throw new Error('Choose a department for this category.');
           }
@@ -390,9 +392,9 @@ export const AdminCatalogue: React.FC = () => {
                     setExpandedId(null);
                   }}
                 >
-                  {departments.length === 0 && (
-                    <option value="">Loading…</option>
-                  )}
+                  <option value="">
+                    {departments.length === 0 ? 'Loading departments...' : 'Select a department'}
+                  </option>
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name}
@@ -411,7 +413,11 @@ export const AdminCatalogue: React.FC = () => {
               </button>
             </div>
 
-            {categoriesQuery.isLoading ? (
+            {!activeDepartmentId ? (
+              <p className="catalogue-muted">
+                Select a department to view its incident categories.
+              </p>
+            ) : categoriesQuery.isLoading ? (
               <p className="catalogue-muted">Loading categories…</p>
             ) : categoriesQuery.isError ? (
               <p className="catalogue-error" role="alert">
@@ -419,7 +425,7 @@ export const AdminCatalogue: React.FC = () => {
               </p>
             ) : categories.length === 0 ? (
               <p className="catalogue-muted">
-                No incident titles yet. Add the first one.
+                No incident categories yet. Add the first one.
               </p>
             ) : (
               <ul className="catalogue-list">
@@ -689,8 +695,19 @@ export const AdminCatalogue: React.FC = () => {
             />
           </label>
 
+          {editor?.kind === 'incident-category' && !editor.row && (
+            <p className="catalogue-form__parent">
+              Department:{' '}
+              <strong>
+                {departments.find((department) =>
+                  String(department.id) === String(activeDepartmentId)
+                )?.name ?? 'Selected department'}
+              </strong>
+            </p>
+          )}
+
           {editor &&
-            (editor.kind === 'incident-category' ||
+            ((editor.kind === 'incident-category' && Boolean(editor.row)) ||
               editor.kind === 'service') && (
               <label className="catalogue-form__field">
                 <span>Department</span>
