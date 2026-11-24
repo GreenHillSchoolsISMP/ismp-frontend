@@ -36,6 +36,8 @@ interface TicketWorkPageProps {
   onAddNote: (ticket: OfficerQueueRow, body: string) => Promise<boolean>;
 }
 
+type SideTab = 'notes' | 'history';
+
 const formatDate = (value: string | null | undefined) => {
   if (!value) return 'Not recorded';
   const date = new Date(value);
@@ -104,6 +106,7 @@ export const TicketWorkPage = ({
   const [details, setDetails] = useState<TicketDetailsDto | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState('');
+  const [sideTab, setSideTab] = useState<SideTab>('notes');
   const ticketId = ticket?.id;
 
   useEffect(() => {
@@ -156,6 +159,7 @@ export const TicketWorkPage = ({
       .join(' · ') || 'Not recorded';
   const dueBy = details?.sla_due_at || ticket.requiredBy || ticket.closureDeadlineAt;
   const history = details?.history ?? [];
+  const canEscalate = Boolean(ticket.priority) && ticket.status !== 'Resolved' && !ticket.closed;
 
   return (
     <DashboardLayout title="Ticket details" note="Ticket view">
@@ -169,7 +173,7 @@ export const TicketWorkPage = ({
       </div>
 
       <div className="co-ticket-page" data-testid="officer-ticket-page">
-        <div className="co-ticket-top">
+        <div className="co-ticket-main">
           <section className="gh-card co-ticket-card" aria-label="Incident details" data-testid="incident-details-card">
             <h3 className="co-ticket-card-title">Incident details</h3>
             <div className="co-ticket-heading">
@@ -211,6 +215,10 @@ export const TicketWorkPage = ({
             </dl>
 
             <dl className="co-ticket-fields">
+              <div className="co-ticket-description">
+                <dt>Details</dt>
+                <dd>{description || 'No description was given.'}</dd>
+              </div>
               <div><dt>Reported on</dt><dd>{formatDate(details?.created_at || ticket.createdAt)}</dd></div>
               <div><dt>Due by</dt><dd>{formatDate(dueBy)}</dd></div>
               {details?.accepted_at && <div><dt>Picked up</dt><dd>{formatDate(details.accepted_at)}</dd></div>}
@@ -239,10 +247,6 @@ export const TicketWorkPage = ({
                   {routing?.reason ?? 'No eligible resolver is available for this ticket.'}
                 </dd>
               </div>
-              <div className="co-ticket-description">
-                <dt>Details</dt>
-                <dd>{description || 'No description was given.'}</dd>
-              </div>
             </dl>
 
             {resolutionSummary && (
@@ -260,85 +264,126 @@ export const TicketWorkPage = ({
               />
             </section>
           </section>
-
-          <WorkNotesPanel
-            ticketId={ticket.id}
-            notes={notes}
-            canAdd={canAddNotes}
-            loading={notesLoading}
-            error={notesError}
-            onAdd={(body) => onAddNote(ticket, body)}
-          />
         </div>
 
-        <section className="gh-card co-ticket-card co-ticket-history" aria-label="History" data-testid="ticket-history-card">
-          <h3 className="co-ticket-card-title">History</h3>
-          {detailsLoading && !details && <p className="td-note" role="status">Loading the ticket history…</p>}
-          {detailsError && <p className="td-note td-note--error">Could not load the ticket history: {detailsError}</p>}
-          {!detailsLoading && !detailsError && details && (
-            history.length === 0 ? (
-              <p className="td-note">Nothing has been done to this ticket yet.</p>
-            ) : (
-              <ol className="co-ticket-history-list">
-                {history.map((event, index) => (
-                  <li key={`${event.at}-${index}`}>
-                    <span className="td-dot" aria-hidden="true" />
-                    <div>
-                      <p>
-                        <strong>{event.label}</strong>
-                        {event.change ? <span className="td-change"> · {event.change}</span> : null}
-                      </p>
-                      <p className="td-meta">
-                        {event.by}{event.role ? ` (${event.role})` : ''} · {formatDate(event.at)}
-                      </p>
-                      {event.reason && <p className="td-reason">“{event.reason}”</p>}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )
-          )}
-        </section>
-
-        <section className="gh-card co-ticket-card co-ticket-status" aria-label="Status" data-testid="ticket-status-card">
-          <h3 className="co-ticket-card-title">Status</h3>
-          <p className="co-ticket-status-message">{currentStatusMessage({
-            ticket,
-            heldByMe,
-            awaitingAcceptance,
-            canAccept,
-            canUpdateStatus,
-          })}</p>
-          {detailsError && (
-            <p className="td-note td-note--error" role="alert">
-              Could not load some ticket details: {detailsError}
-            </p>
-          )}
-          <StatusControls
-            key={`${ticket.id}-${ticket.status}-${ticket.assigneeId ?? ''}-${awaitingAcceptance}`}
-            ticketId={ticket.id}
-            status={ticket.status}
-            assigneeName={assigneeName}
-            heldByMe={heldByMe}
-            awaitingAcceptance={awaitingAcceptance}
-            canAccept={canAccept}
-            canUpdateStatus={canUpdateStatus}
-            hideMessages
-            onAssignToMe={() => onAssignToMe(ticket)}
-            onAccept={() => onAccept(ticket)}
-            onUpdate={(status, message) => onUpdate(ticket, status, message)}
-          />
-        </section>
-
-        <div className="co-ticket-action-row" aria-label="Ticket actions">
-          {ticket.priority && ticket.status !== 'Resolved' && !ticket.closed && (
-            <EscalateControl
-              key={ticket.id}
-              ticketNumber={ticket.id}
-              buttonClassName="gh-btn-outline co-escalate-button"
+        <aside className="co-ticket-side" aria-label="Status, notes and history">
+          <section className="gh-card co-ticket-card co-ticket-status" aria-label="Status" data-testid="ticket-status-card">
+            <h3 className="co-ticket-card-title">Status</h3>
+            <p className="co-ticket-status-message">{currentStatusMessage({
+              ticket,
+              heldByMe,
+              awaitingAcceptance,
+              canAccept,
+              canUpdateStatus,
+            })}</p>
+            {detailsError && (
+              <p className="td-note td-note--error" role="alert">
+                Could not load some ticket details: {detailsError}
+              </p>
+            )}
+            <StatusControls
+              key={`${ticket.id}-${ticket.status}-${ticket.assigneeId ?? ''}-${awaitingAcceptance}`}
+              ticketId={ticket.id}
+              status={ticket.status}
+              assigneeName={assigneeName}
+              heldByMe={heldByMe}
+              awaitingAcceptance={awaitingAcceptance}
+              canAccept={canAccept}
+              canUpdateStatus={canUpdateStatus}
+              hideMessages
+              onAssignToMe={() => onAssignToMe(ticket)}
+              onAccept={() => onAccept(ticket)}
+              onUpdate={(status, message) => onUpdate(ticket, status, message)}
             />
-          )}
-        </div>
+            {canEscalate && (
+              <div className="co-ticket-status-escalate">
+                <EscalateControl
+                  key={ticket.id}
+                  ticketNumber={ticket.id}
+                  buttonClassName="gh-btn-outline co-escalate-button"
+                />
+              </div>
+            )}
+          </section>
+
+          <section className="gh-card co-ticket-card co-ticket-tabs" aria-label="Notes and history" data-testid="ticket-tabs-card">
+            <div className="co-ticket-tabbar" role="tablist" aria-label="Notes and history">
+              <button
+                type="button"
+                role="tab"
+                id="ticket-tab-notes"
+                aria-selected={sideTab === 'notes'}
+                aria-controls="ticket-panel-notes"
+                className="co-ticket-tab"
+                onClick={() => setSideTab('notes')}
+              >
+                Notes
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="ticket-tab-history"
+                aria-selected={sideTab === 'history'}
+                aria-controls="ticket-panel-history"
+                className="co-ticket-tab"
+                onClick={() => setSideTab('history')}
+              >
+                History
+              </button>
+            </div>
+
+            <div
+              role="tabpanel"
+              id="ticket-panel-notes"
+              aria-labelledby="ticket-tab-notes"
+              hidden={sideTab !== 'notes'}
+            >
+              <WorkNotesPanel
+                ticketId={ticket.id}
+                notes={notes}
+                canAdd={canAddNotes}
+                loading={notesLoading}
+                error={notesError}
+                onAdd={(body) => onAddNote(ticket, body)}
+              />
+            </div>
+
+            <div
+              role="tabpanel"
+              id="ticket-panel-history"
+              aria-labelledby="ticket-tab-history"
+              className="co-ticket-history"
+              data-testid="ticket-history-card"
+              hidden={sideTab !== 'history'}
+            >
+              {detailsLoading && !details && <p className="td-note" role="status">Loading the ticket history…</p>}
+              {detailsError && <p className="td-note td-note--error">Could not load the ticket history: {detailsError}</p>}
+              {!detailsLoading && !detailsError && details && (
+                history.length === 0 ? (
+                  <p className="td-note">Nothing has been done to this ticket yet.</p>
+                ) : (
+                  <ol className="co-ticket-history-list">
+                    {history.map((event, index) => (
+                      <li key={`${event.at}-${index}`}>
+                        <span className="td-dot" aria-hidden="true" />
+                        <div>
+                          <p>
+                            <strong>{event.label}</strong>
+                            {event.change ? <span className="td-change"> · {event.change}</span> : null}
+                          </p>
+                          <p className="td-meta">
+                            {event.by}{event.role ? ` (${event.role})` : ''} · {formatDate(event.at)}
+                          </p>
+                          {event.reason && <p className="td-reason">“{event.reason}”</p>}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )
+              )}
+            </div>
+          </section>
+        </aside>
       </div>
       <ToastStack toasts={toasts} />
     </DashboardLayout>

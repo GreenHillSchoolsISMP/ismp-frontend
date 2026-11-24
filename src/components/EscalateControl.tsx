@@ -161,8 +161,9 @@ export const EscalateControl = ({
         <button
           type="button"
           className="gh-btn-outline"
-            onClick={() => {
+          onClick={() => {
             setOpen(false);
+            setReason('');
             setError('');
             setReasonInvalid(false);
           }}

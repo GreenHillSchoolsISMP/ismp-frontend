@@ -512,28 +512,21 @@ describe('Campus Action Officer queue', () => {
 });
 
 describe('Campus Action Officer ticket page', () => {
-  it('renders the redesigned cards in order with the full status details and history', async () => {
+it('puts the details on the left and the status, notes and history on the right', async () => {
     renderAt('/officer/tickets/INC-20261104-0014');
 
     const page = await screen.findByTestId('officer-ticket-page');
-    const cards = Array.from(page.children);
-    expect(cards[0]).toHaveClass('co-ticket-top');
-    expect(within(cards[0] as HTMLElement).getByTestId('incident-details-card')).toBeInTheDocument();
-    expect(within(cards[0] as HTMLElement).getByTestId('work-notes')).toBeInTheDocument();
-    expect(cards[1]).toHaveAttribute('data-testid', 'ticket-history-card');
-    expect(cards[2]).toHaveAttribute('data-testid', 'ticket-status-card');
-    expect(cards[3]).toHaveClass('co-ticket-action-row');
+    const [main, side] = Array.from(page.children) as HTMLElement[];
+    expect(main).toHaveClass('co-ticket-main');
+    expect(side).toHaveClass('co-ticket-side');
+    expect(within(main).getByTestId('incident-details-card')).toBeInTheDocument();
+    expect(side.children[0]).toHaveAttribute('data-testid', 'ticket-status-card');
+    expect(side.children[1]).toHaveAttribute('data-testid', 'ticket-tabs-card');
 
     const incident = screen.getByTestId('incident-details-card');
     expect(within(incident).getByText('INC-20261104-0014')).toBeInTheDocument();
     expect(within(incident).getByText('Printer on the third floor is offline')).toBeInTheDocument();
     expect(await within(incident).findByText('No files were attached to this ticket.')).toBeInTheDocument();
-
-    const notesPanel = screen.getByTestId('work-notes');
-    expect(within(notesPanel).getByRole('heading', { name: 'Internal notes' })).toBeInTheDocument();
-    expect(within(notesPanel).getByText('Internal')).toBeInTheDocument();
-    expect(within(notesPanel).getByText(/Only your team can see these notes/)).toBeInTheDocument();
-    expect(within(notesPanel).getByRole('button', { name: 'Add internal note' })).toBeInTheDocument();
 
     for (const field of ['Reported on', 'Due by', 'Category', 'Location', 'Reported by', 'Routing reason', 'Details']) {
       expect(within(incident).getByText(field)).toBeInTheDocument();
@@ -549,7 +542,15 @@ describe('Campus Action Officer ticket page', () => {
     expect(within(statusCard).getByRole('heading', { name: 'Status', level: 3 })).toBeInTheDocument();
     expect(within(statusCard).getByText('Nobody is assigned to this ticket yet.')).toBeInTheDocument();
 
+    const notesPanel = screen.getByTestId('work-notes');
+    expect(within(notesPanel).getByRole('heading', { name: 'Internal notes' })).toBeInTheDocument();
+    expect(within(notesPanel).getByText('Internal')).toBeInTheDocument();
+    expect(within(notesPanel).getByText(/Only your team can see these notes/)).toBeInTheDocument();
+    expect(within(notesPanel).getByRole('button', { name: 'Add internal note' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'History' }));
     const history = screen.getByTestId('ticket-history-card');
+    expect(history).toBeVisible();
     expect(within(history).getByText('Priority changed')).toBeInTheDocument();
     expect(within(history).getByText(/Sam/)).toHaveTextContent('Sam (Department Supervisor)');
     expect(within(history).getByText('“Classes begin soon”')).toBeInTheDocument();
