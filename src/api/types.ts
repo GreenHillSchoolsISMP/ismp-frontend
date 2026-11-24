@@ -12,6 +12,14 @@ export interface DepartmentDto {
   about: string;
 }
 
+export interface DepartmentPayload {
+  name: string;
+  description: string;
+  short_name: string;
+  tagline: string;
+  about: string;
+}
+
 export interface ServiceCategoryDto {
   id: number;
   name: string;

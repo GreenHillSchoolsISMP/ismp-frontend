@@ -7,6 +7,7 @@ import type {
   CampusDto,
   CategoryDto,
   DepartmentDto,
+  DepartmentPayload,
   DepartmentFaqsDto,
   GeneralFaqDto,
   HelpContentDto,
@@ -51,6 +52,17 @@ export async function fetchDepartment(
 ): Promise<DepartmentDto> {
   const { data } = await apiClient.get<DepartmentDto>(
     `/departments/${encodeURIComponent(String(id))}/`
+  );
+  return data;
+}
+
+/** `POST /api/v1/departments/` — create a department for the catalogue. */
+export async function createDepartment(
+  payload: DepartmentPayload
+): Promise<DepartmentDto> {
+  const { data } = await apiClient.post<DepartmentDto>(
+    "/departments/",
+    payload
   );
   return data;
 }
