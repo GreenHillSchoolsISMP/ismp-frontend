@@ -928,3 +928,51 @@
 .staff-review-actions .btn {
   min-height: 46px;
 }
+/* Staff review pop-up: the title and buttons stay put, only the answers scroll. */
+.modal-panel:has(.staff-review-actions) {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88vh, 760px);
+  overflow: hidden;
+}
+
+.modal-panel:has(.staff-review-actions) .modal-header {
+  flex: none;
+}
+
+.modal-panel:has(.staff-review-actions) .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+}
+
+.modal-panel:has(.staff-review-actions) .modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-panel:has(.staff-review-actions) .modal-body::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  border-radius: 999px;
+}
+
+.modal-panel:has(.staff-review-actions) .modal-footer {
+  flex: none;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #e4e9f3);
+}
+
+/* Tighter rows and smaller photo tiles, so most reports fit without scrolling. */
+.staff-review-row {
+  padding: 8px 0;
+}
+
+.staff-review-rows .pr-review-photo {
+  width: 72px;
+}
+
+.staff-review-rows .photo-thumb--large {
+  width: 56px;
+  height: 56px;
+}
