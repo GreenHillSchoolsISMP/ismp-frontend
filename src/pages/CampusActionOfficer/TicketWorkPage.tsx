@@ -155,7 +155,9 @@ export const TicketWorkPage = ({
   const resolutionSummary = ticket.resolutionSummary || details?.resolution_summary;
   const category =
     [details?.category || ticket.category, details?.subcategory || ticket.subcategory]
-      .filter(Boolean)
+      .filter((part): part is string => Boolean(part))
+      .filter((part) => !/^\d+$/.test(part.trim()))
+      .filter((part) => part.trim().toLowerCase() !== ticket.department.trim().toLowerCase())
       .join(' · ') || 'Not recorded';
   const dueBy = details?.sla_due_at || ticket.requiredBy || ticket.closureDeadlineAt;
   const history = details?.history ?? [];
