@@ -109,6 +109,20 @@
   max-width: 620px;
 }
 
+.catalogue-department-image-preview {
+  display: grid;
+  gap: 6px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.catalogue-department-image-preview img {
+  width: 100%;
+  max-height: 180px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
 /* Buttons */
 
 .catalogue-btn {

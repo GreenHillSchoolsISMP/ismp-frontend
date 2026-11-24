@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -115,6 +115,18 @@ export const AdminCatalogue: React.FC = () => {
   const [addDepartmentOpen, setAddDepartmentOpen] = useState(false);
   const [departmentDraft, setDepartmentDraft] =
     useState<DepartmentPayload>(EMPTY_DEPARTMENT);
+  const [departmentImage, setDepartmentImage] = useState<File | null>(null);
+  const [departmentImagePreview, setDepartmentImagePreview] = useState('');
+
+  useEffect(() => {
+    if (!departmentImage) {
+      setDepartmentImagePreview('');
+      return;
+    }
+    const previewUrl = URL.createObjectURL(departmentImage);
+    setDepartmentImagePreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [departmentImage]);
 
   const { departments } = useDepartments({ allowFallback: false });
   const activeDepartmentId = departmentId || undefined;
@@ -172,6 +184,7 @@ export const AdminCatalogue: React.FC = () => {
   const closeAddDepartment = useCallback(() => {
     setAddDepartmentOpen(false);
     setSaveError('');
+    setDepartmentImage(null);
   }, []);
 
   const saveDepartment = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -192,10 +205,11 @@ export const AdminCatalogue: React.FC = () => {
     setSaveError('');
     setNotice('');
     try {
-      const created = await createDepartment(payload);
+      const created = await createDepartment(payload, departmentImage ?? undefined);
       setDepartmentId(String(created.id));
       setTab('incidents');
       setDepartmentDraft(EMPTY_DEPARTMENT);
+      setDepartmentImage(null);
       setAddDepartmentOpen(false);
       setNotice(
         `${created.name} added and selected. Use Incident categories to add its categories, subcategories, and incident titles, and Service categories to add its service request types.`
@@ -427,6 +441,7 @@ export const AdminCatalogue: React.FC = () => {
           className="catalogue-btn catalogue-btn--primary"
           onClick={() => {
             setDepartmentDraft(EMPTY_DEPARTMENT);
+            setDepartmentImage(null);
             setSaveError('');
             setAddDepartmentOpen(true);
           }}
@@ -810,6 +825,22 @@ export const AdminCatalogue: React.FC = () => {
               }
             />
           </label>
+          <label className="catalogue-form__field">
+            <span>Department image (optional)</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(event) =>
+                setDepartmentImage(event.currentTarget.files?.[0] ?? null)
+              }
+            />
+          </label>
+          {departmentImagePreview && (
+            <div className="catalogue-department-image-preview">
+              <img src={departmentImagePreview} alt="Department image preview" />
+              <span>{departmentImage?.name}</span>
+            </div>
+          )}
           {saveError && (
             <p className="catalogue-error" role="alert">
               {saveError}
