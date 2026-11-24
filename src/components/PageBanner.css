@@ -42,6 +42,12 @@
   z-index: 1;
 }
 
+.page-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .page-banner__lead {
   display: flex;
   align-items: center;
@@ -113,5 +119,9 @@
     flex-direction: column;
     align-items: flex-start;
     padding: 18px 18px;
+  }
+
+  .page-banner__actions {
+    align-self: flex-end;
   }
 }

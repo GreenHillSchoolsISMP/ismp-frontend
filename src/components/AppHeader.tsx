@@ -9,7 +9,7 @@ import './AppHeader.css';
 interface AppHeaderProps {
   showBack?: boolean;
   onBack?: () => void;
-  /** Set to false to hide the profile picture (e.g. on the home page). */
+  /** Set to false to hide the profile picture. */
   showAvatar?: boolean;
   /** Hides the centred logo and the "GreenHill Schools / ISMP" wordmark. */
   hideBrand?: boolean;
@@ -44,32 +44,23 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
   return (
     <>
-      <header className={`app-header${plain ? '' : ' app-header--band'}`}>
+      <header
+        className={`app-header${plain ? '' : ' app-header--band'}${
+          showBack && !hideLeading ? ' app-header--has-back' : ''
+        }`}
+      >
         <div className="app-header__side">
           {!hideLeading && (
-            <>
+            showBack && (
               <button
                 type="button"
-                className="app-header__icon-btn app-header__menu-btn"
-                aria-label={sideNavOpen ? 'Close navigation' : 'Open navigation'}
-                aria-expanded={sideNavOpen}
-                aria-controls="side-nav"
-                onClick={toggleSideNav}
+                className="app-header__icon-btn"
+                aria-label="Go back"
+                onClick={() => (onBack ? onBack() : navigate(-1))}
               >
-                <Menu size={20} />
+                <ArrowLeft size={20} />
               </button>
-
-              {showBack && (
-                <button
-                  type="button"
-                  className="app-header__icon-btn"
-                  aria-label="Go back"
-                  onClick={() => (onBack ? onBack() : navigate(-1))}
-                >
-                  <ArrowLeft size={20} />
-                </button>
-              )}
-            </>
+            )
           )}
         </div>
 
@@ -115,6 +106,18 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 </span>
               )}
             </Link>
+          )}
+          {!hideLeading && (
+            <button
+              type="button"
+              className="app-header__icon-btn app-header__menu-btn"
+              aria-label={sideNavOpen ? 'Close navigation' : 'Open navigation'}
+              aria-expanded={sideNavOpen}
+              aria-controls="side-nav"
+              onClick={toggleSideNav}
+            >
+              <Menu size={20} />
+            </button>
           )}
         </div>
       </header>

@@ -672,6 +672,7 @@ text-decoration: underline;
 
 .ticket-detail-page .detail-files {
 display: grid;
+  min-width: 0;
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -685,6 +686,9 @@ grid-template-columns: repeat(3, minmax(0, 1fr));
 .ticket-detail-page .detail-file {
 display: flex;
   align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   gap: 9px;
   padding: 10px 11px;
   border: 1px solid var(--border);
@@ -692,15 +696,27 @@ display: flex;
   background: var(--surface);
 }
 
+.ticket-detail-page .detail-file > * {
+  min-width: 0;
+}
+
 .ticket-detail-page .detail-file__icon {
 display: grid;
   place-items: center;
-  flex: none;
+  flex: 0 0 auto;
   width: 28px;
   height: 28px;
   border-radius: 8px;
   background: #eef1f5;
   color: #61708a;
+}
+
+.ticket-detail-page .detail-file__meta {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  gap: 9px;
+  min-width: 0;
 }
 
 .ticket-detail-page .detail-file__name {
@@ -715,12 +731,16 @@ flex: 1;
 }
 
 .ticket-detail-page .detail-file__size {
+  flex: 0 0 auto;
+  min-width: 0;
 color: var(--text-3);
   font-size: 11px;
   white-space: nowrap;
 }
 
 .ticket-detail-page .detail-file__open {
+flex: 0 0 auto;
+  white-space: nowrap;
 padding: 4px 9px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -926,6 +946,14 @@ font-size: 11px;
 
 .ticket-detail-page .detail-tab__count {
 display: none;
+}
+}
+
+@media (max-width: 359px) {
+.ticket-detail-page .detail-file__meta {
+flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
 }
 
 .ticket-detail-page .detail-person__action {

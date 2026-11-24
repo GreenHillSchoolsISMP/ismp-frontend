@@ -186,6 +186,42 @@
   }
 }
 
+@media (max-width: 767px) {
+  .app-header--has-back {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .app-header--has-back .app-header__center {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+
+  .app-header--has-back .app-header__side:first-child {
+    grid-column: 1;
+  }
+
+  .app-header--has-back .app-header__side--right {
+    grid-column: 3;
+  }
+
+  .app-header:not(.app-header--has-back) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .app-header:not(.app-header--has-back) .app-header__side:first-child {
+    display: none;
+  }
+
+  .app-header:not(.app-header--has-back) .app-header__center {
+    grid-column: 1;
+    justify-content: flex-start;
+  }
+
+  .app-header:not(.app-header--has-back) .app-header__side--right {
+    grid-column: 2;
+  }
+}
+
 /* Not enough room for the name next to the centred logo on small phones. */
 @media (max-width: 640px) {
   .app-header__account-meta {

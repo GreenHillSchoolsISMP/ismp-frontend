@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { BottomNav } from './BottomNav';
 import { bottomNavForRole } from './navItems';
+import { readFileSync } from 'node:fs';
 
 vi.mock('../hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
 vi.mock('../context/AppDataContext', () => ({
@@ -19,7 +20,7 @@ afterEach(cleanup);
 const labels = () =>
   screen
     .getAllByRole('link')
-    .map((link) => link.textContent?.trim());
+    .map((link) => link.getAttribute('aria-label'));
 
 function show(forRole: string) {
   role = forRole;
@@ -73,5 +74,33 @@ describe('the phone bar', () => {
       expect(items.length).toBeLessThanOrEqual(5);
       expect(new Set(items.map((item) => item.to)).size).toBe(items.length);
     }
+  });
+
+  it('uses equal-width single-line items and shortens My tickets below 360px', () => {
+    show('Campus Action Officer');
+    const tickets = screen.getByRole('link', { name: 'My tickets' });
+    expect(tickets.querySelector('.nav-item__label-full')).toHaveTextContent(
+      'My tickets'
+    );
+    expect(tickets.querySelector('.nav-item__label-short')).toHaveTextContent(
+      'Tickets'
+    );
+
+    const self = decodeURIComponent(import.meta.url.replace(/^file:\/\//, ''));
+    const dir = self.slice(0, self.lastIndexOf('/')).replace(/^\/(?=[A-Za-z]:)/, '');
+    const css = readFileSync(`${dir}/BottomNav.css`, 'utf8').replace(/\r\n/g, '\n');
+    const itemStart = css.indexOf('\n.nav-item {');
+    const itemRule = css.slice(itemStart, css.indexOf('}', itemStart));
+    const labelStart = css.indexOf('\n.nav-item__label {');
+    const labelRule = css.slice(labelStart, css.indexOf('}', labelStart));
+
+    expect(itemRule).toContain('flex: 1 1 0');
+    expect(itemRule).toContain('min-width: 0');
+    expect(itemRule).toContain('min-height: 64px');
+    expect(labelRule).toContain('white-space: nowrap');
+    expect(css).toContain('width: 100vw');
+    expect(css).toContain('@media (max-width: 359px)');
+    expect(css).toContain('.nav-item__label-full');
+    expect(css).toContain('.nav-item__label-short');
   });
 });

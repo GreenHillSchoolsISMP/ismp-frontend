@@ -343,7 +343,7 @@ describe('phone drawer', () => {
     document.documentElement.style.overflow = '';
   });
 
-  test('opens over a backdrop from the left and locks the page behind', () => {
+  test('opens over a backdrop from the right and locks the page behind', () => {
     renderNav();
 
     expect(rail()).not.toHaveClass('is-open');
@@ -387,12 +387,16 @@ describe('phone drawer', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
-  test('the menu button is the first control of the page header', () => {
+  test('the menu button follows the profile control on the right side of the header', () => {
     renderNav();
 
     const header = document.querySelector('.app-header') as HTMLElement;
-    const firstButton = header.querySelector('button');
-    expect(firstButton).toBe(menuButton());
+    const rightSide = header.querySelector('.app-header__side--right');
+    expect(rightSide).not.toBeNull();
+    expect(rightSide?.querySelector('.app-header__account')).not.toBeNull();
+    expect(rightSide?.querySelector('.app-header__account')?.nextElementSibling).toBe(
+      menuButton()
+    );
   });
 
   test('scrolls its own content on a narrow viewport instead of clipping', () => {
@@ -404,9 +408,9 @@ describe('phone drawer', () => {
     };
 
     const drawer = rule('.side-nav');
-    // Pinned to the left edge, off-screen until opened, and scrollable.
-    expect(drawer).toContain('left: 10px');
-    expect(drawer).toContain('translateX(calc(-100%');
+    // Pinned to the right edge, off-screen until opened, and scrollable.
+    expect(drawer).toContain('right: 10px');
+    expect(drawer).toContain('translateX(calc(100%');
     expect(drawer).toContain('overflow-y: auto');
     expect(drawer).toContain('overscroll-behavior: contain');
     // Its height follows the visible viewport and respects the safe areas.
@@ -422,7 +426,10 @@ describe('phone drawer', () => {
       expect(rule(selector)).toContain('flex: 0 0 auto');
     }
 
-    // Narrow enough for a 320px phone.
-    expect(css).toContain('width: min(280px, 78vw)');
+    // Phone widths retain a visible strip of the page; tablets use a fixed width.
+    expect(css).toContain('width: min(300px, 80vw)');
+    expect(drawer).toContain('width: 320px');
+    expect(rule('.side-nav__close')).toContain('align-self: flex-start');
+    expect(css).toContain('width: 72px');
   });
 });

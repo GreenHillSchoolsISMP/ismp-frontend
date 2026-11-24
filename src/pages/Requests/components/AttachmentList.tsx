@@ -172,9 +172,13 @@ export function AttachmentList({ ticketNumber, emptyLabel, limit, onCount }: Pro
             <span className="detail-file__icon" aria-hidden="true">
               <FileText size={15} />
             </span>
-            <span className="detail-file__name">{file.name}</span>
-            <span className="detail-file__size">
-              {formatFileSize(file.sizeKb)}
+            <span className="detail-file__meta">
+              <span className="detail-file__name" title={file.name}>
+                {file.name}
+              </span>
+              <span className="detail-file__size">
+                {formatFileSize(file.sizeKb)}
+              </span>
             </span>
             <button
               type="button"

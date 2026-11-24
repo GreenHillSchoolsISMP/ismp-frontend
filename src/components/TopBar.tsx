@@ -28,17 +28,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <header className="gh-topbar">
       <div className="gh-topbar-lead">
-        <button
-          type="button"
-          data-testid="menu-btn"
-          className="gh-menu-btn"
-          aria-label={isOpen ? 'Close navigation' : 'Open navigation'}
-          aria-expanded={isOpen}
-          aria-controls="side-nav"
-          onClick={toggle}
-        >
-          <Menu size={22} aria-hidden="true" />
-        </button>
         <div className="gh-topbar-title">
           <h1>{title}</h1>
           <p>{line}</p>
@@ -71,6 +60,17 @@ export const TopBar: React.FC<TopBarProps> = ({
             <small>{identity.role}</small>
           </div>
         </div>
+        <button
+          type="button"
+          data-testid="menu-btn"
+          className="gh-menu-btn"
+          aria-label={isOpen ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={isOpen}
+          aria-controls="side-nav"
+          onClick={toggle}
+        >
+          <Menu size={22} aria-hidden="true" />
+        </button>
       </div>
     </header>
   );

@@ -117,7 +117,7 @@ const SideNav: React.FC = () => {
  * Owns the drawer state and renders the navigation once for the whole app.
  *
  * Desktop keeps the rail permanently visible; on phones and tablets it slides
- * in from the left and is dismissed by the close button, the backdrop, Escape,
+ * in from the right and is dismissed by the close button, the backdrop, Escape,
  * picking a link, or rotating/resizing up to a desktop width.
  */
 export const SideNavProvider: React.FC<{ children: React.ReactNode }> = ({

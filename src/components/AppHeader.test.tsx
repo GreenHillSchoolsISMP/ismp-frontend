@@ -35,6 +35,10 @@ describe('AppHeader', () => {
     expect(
       within(header).getByRole('button', { name: 'Open navigation' })
     ).toBeInTheDocument();
+    const rightSide = header.querySelector('.app-header__side--right');
+    expect(rightSide?.querySelector('.app-header__account')?.nextElementSibling).toBe(
+      within(header).getByRole('button', { name: 'Open navigation' })
+    );
     expect(header.querySelector('.app-header__logo')).not.toBeNull();
     expect(within(header).getByText('GreenHill Schools')).toBeInTheDocument();
     expect(within(header).getByText('ISMP')).toBeInTheDocument();

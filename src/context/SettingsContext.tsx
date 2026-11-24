@@ -16,9 +16,6 @@ export interface AppSettings {
   notifyTicketUpdates: boolean;
   notifyReminders: boolean;
   notifyAnnouncements: boolean;
-  /** Security */
-  loginAlerts: boolean;
-  twoFactor: boolean;
   /** Appearance */
   reduceMotion: boolean;
 }
@@ -27,8 +24,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   notifyTicketUpdates: true,
   notifyReminders: true,
   notifyAnnouncements: true,
-  loginAlerts: true,
-  twoFactor: false,
   reduceMotion: false,
 };
 
@@ -37,8 +32,6 @@ const SETTINGS_TO_API: Record<keyof AppSettings, keyof SettingsUpdate> = {
   notifyTicketUpdates: 'notify_ticket_updates',
   notifyReminders: 'notify_reminders',
   notifyAnnouncements: 'notify_announcements',
-  loginAlerts: 'login_alerts',
-  twoFactor: 'two_factor',
   reduceMotion: 'reduce_motion',
 };
 
@@ -86,8 +79,6 @@ export function dtoToSettings(dto: ProfileDto): AppSettings {
     notifyTicketUpdates: dto.notify_ticket_updates,
     notifyReminders: dto.notify_reminders,
     notifyAnnouncements: dto.notify_announcements,
-    loginAlerts: dto.login_alerts,
-    twoFactor: dto.two_factor,
     reduceMotion: dto.reduce_motion,
   };
 }
@@ -128,7 +119,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [settings]);
 
   /**
-   * Notification, security and appearance preferences all live on the
+   * Notification and appearance preferences live on the
    * profile, so this re-reads that one row. Failing here is not fatal: the
    * local copy stays in place and the screen keeps working offline.
    */
