@@ -535,16 +535,19 @@ describe('Campus Action Officer ticket page', () => {
     expect(within(notesPanel).getByText(/Only your team can see these notes/)).toBeInTheDocument();
     expect(within(notesPanel).getByRole('button', { name: 'Add internal note' })).toBeInTheDocument();
 
-    const statusCard = screen.getByTestId('ticket-status-card');
     for (const field of ['Reported on', 'Due by', 'Category', 'Location', 'Reported by', 'Routing reason', 'Details']) {
-      expect(within(statusCard).getByText(field)).toBeInTheDocument();
+      expect(within(incident).getByText(field)).toBeInTheDocument();
     }
-    expect(within(statusCard).getByRole('link', { name: 'mary@example.test' })).toHaveAttribute(
+    expect(within(incident).getByRole('link', { name: 'mary@example.test' })).toHaveAttribute(
       'href',
       'mailto:mary@example.test'
     );
-    expect(within(statusCard).getByText('Public form')).toBeInTheDocument();
-    expect(within(statusCard).getByText('The printer is unavailable before the afternoon lecture.')).toBeInTheDocument();
+    expect(within(incident).getByText('Public form')).toBeInTheDocument();
+    expect(within(incident).getByText('The printer is unavailable before the afternoon lecture.')).toBeInTheDocument();
+
+    const statusCard = screen.getByTestId('ticket-status-card');
+    expect(within(statusCard).getByRole('heading', { name: 'Status', level: 3 })).toBeInTheDocument();
+    expect(within(statusCard).getByText('Nobody is assigned to this ticket yet.')).toBeInTheDocument();
 
     const history = screen.getByTestId('ticket-history-card');
     expect(within(history).getByText('Priority changed')).toBeInTheDocument();
@@ -552,7 +555,7 @@ describe('Campus Action Officer ticket page', () => {
     expect(within(history).getByText('“Classes begin soon”')).toBeInTheDocument();
   });
 
-  it('keeps Escalate and Accept side by side with distinct styles and no cancel action', async () => {
+  it('keeps Escalate and Accept with distinct styles and no cancel action', async () => {
     renderAt('/officer/tickets/INC-20261104-0021');
 
     const escalate = await screen.findByTestId('escalate-open-INC-20261104-0021');

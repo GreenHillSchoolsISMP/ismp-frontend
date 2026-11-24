@@ -210,6 +210,41 @@ export const TicketWorkPage = ({
               </div>
             </dl>
 
+            <dl className="co-ticket-fields">
+              <div><dt>Reported on</dt><dd>{formatDate(details?.created_at || ticket.createdAt)}</dd></div>
+              <div><dt>Due by</dt><dd>{formatDate(dueBy)}</dd></div>
+              {details?.accepted_at && <div><dt>Picked up</dt><dd>{formatDate(details.accepted_at)}</dd></div>}
+              {details?.resolved_at && <div><dt>Resolved</dt><dd>{formatDate(details.resolved_at)}</dd></div>}
+              {details?.closed_at && <div><dt>Closed</dt><dd>{formatDate(details.closed_at)}</dd></div>}
+              <div><dt>Category</dt><dd>{category}</dd></div>
+              <div><dt>Location</dt><dd>{details?.location || ticket.location || 'Not recorded'}</dd></div>
+              <div className="co-ticket-reporter">
+                <dt>Reported by</dt>
+                <dd>
+                  <span>{reportedBy}</span>
+                  {reportedByEmail && (
+                    <a href={`mailto:${reportedByEmail}`} className="co-ticket-email">
+                      {emailWithWrapPoint(reportedByEmail)}
+                    </a>
+                  )}
+                  {reportedByPhone && <a href={`tel:${reportedByPhone}`}>{reportedByPhone}</a>}
+                  {details?.source.toLowerCase() === 'public form' && (
+                    <span className="td-chip">Public form</span>
+                  )}
+                </dd>
+              </div>
+              <div className="co-ticket-routing-reason">
+                <dt>Routing reason</dt>
+                <dd data-testid={`ticket-routing-reason-${ticket.id}`}>
+                  {routing?.reason ?? 'No eligible resolver is available for this ticket.'}
+                </dd>
+              </div>
+              <div className="co-ticket-description">
+                <dt>Details</dt>
+                <dd>{description || 'No description was given.'}</dd>
+              </div>
+            </dl>
+
             {resolutionSummary && (
               <section className="co-resolution" aria-label="Resolution summary">
                 <h4>How this was resolved</h4>
@@ -279,50 +314,6 @@ export const TicketWorkPage = ({
               Could not load some ticket details: {detailsError}
             </p>
           )}
-          <dl className="co-ticket-fields">
-            <div><dt>Reported on</dt><dd>{formatDate(details?.created_at || ticket.createdAt)}</dd></div>
-            <div><dt>Due by</dt><dd>{formatDate(dueBy)}</dd></div>
-            {details?.accepted_at && <div><dt>Picked up</dt><dd>{formatDate(details.accepted_at)}</dd></div>}
-            {details?.resolved_at && <div><dt>Resolved</dt><dd>{formatDate(details.resolved_at)}</dd></div>}
-            {details?.closed_at && <div><dt>Closed</dt><dd>{formatDate(details.closed_at)}</dd></div>}
-            <div><dt>Category</dt><dd>{category}</dd></div>
-            <div><dt>Location</dt><dd>{details?.location || ticket.location || 'Not recorded'}</dd></div>
-            <div className="co-ticket-reporter">
-              <dt>Reported by</dt>
-              <dd>
-                <span>{reportedBy}</span>
-                {reportedByEmail && (
-                  <a href={`mailto:${reportedByEmail}`} className="co-ticket-email">
-                    {emailWithWrapPoint(reportedByEmail)}
-                  </a>
-                )}
-                {reportedByPhone && <a href={`tel:${reportedByPhone}`}>{reportedByPhone}</a>}
-                {details?.source.toLowerCase() === 'public form' && (
-                  <span className="td-chip">Public form</span>
-                )}
-              </dd>
-            </div>
-            <div className="co-ticket-routing-reason">
-              <dt>Routing reason</dt>
-              <dd data-testid={`ticket-routing-reason-${ticket.id}`}>
-                {routing?.reason ?? 'No eligible resolver is available for this ticket.'}
-              </dd>
-            </div>
-            <div className="co-ticket-description">
-              <dt>Details</dt>
-              <dd>{description || 'No description was given.'}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <div className="co-ticket-action-row" aria-label="Ticket actions">
-          {ticket.priority && ticket.status !== 'Resolved' && !ticket.closed && (
-            <EscalateControl
-              key={ticket.id}
-              ticketNumber={ticket.id}
-              buttonClassName="gh-btn-outline co-escalate-button"
-            />
-          )}
           <StatusControls
             key={`${ticket.id}-${ticket.status}-${ticket.assigneeId ?? ''}-${awaitingAcceptance}`}
             ticketId={ticket.id}
@@ -337,6 +328,16 @@ export const TicketWorkPage = ({
             onAccept={() => onAccept(ticket)}
             onUpdate={(status, message) => onUpdate(ticket, status, message)}
           />
+        </section>
+
+        <div className="co-ticket-action-row" aria-label="Ticket actions">
+          {ticket.priority && ticket.status !== 'Resolved' && !ticket.closed && (
+            <EscalateControl
+              key={ticket.id}
+              ticketNumber={ticket.id}
+              buttonClassName="gh-btn-outline co-escalate-button"
+            />
+          )}
         </div>
       </div>
       <ToastStack toasts={toasts} />
