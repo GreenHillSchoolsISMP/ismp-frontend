@@ -1009,7 +1009,7 @@
 
 @media (max-width: 900px) {
   .pr-stage {
-    padding: 16px;
+    padding: 8px;
   }
 
   .pr-btn-gold,
@@ -2143,4 +2143,15 @@
 .pr-modal-review .photo-thumb--large {
   width: 56px;
   height: 56px;
+}
+
+/* Track screen on phones: give the steps the width instead of the padding. */
+@media (max-width: 600px) {
+  .pr-panel-body:has(> .tt) {
+    padding: 14px 10px 18px;
+  }
+
+  .pr-panel-head:has(#pr-ticket-heading) {
+    padding: 18px 14px 12px;
+  }
 }
