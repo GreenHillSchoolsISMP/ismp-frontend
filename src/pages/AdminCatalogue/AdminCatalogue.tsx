@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { toApiError } from '../../api/client';
 import {
@@ -405,7 +406,8 @@ export const AdminCatalogue: React.FC = () => {
                 onClick={openCreateCategory}
                 disabled={!activeDepartmentId}
               >
-                New incident title
+                <Plus size={16} aria-hidden="true" />
+                Add a category
               </button>
             </div>
 
