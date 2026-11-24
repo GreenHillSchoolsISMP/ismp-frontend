@@ -642,3 +642,51 @@
     width: 100%;
   }
 }
+
+/* "Is the problem fixed?" dialog: the title and buttons stay put, only the choices scroll. */
+.modal-panel.resolution-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88vh, 720px);
+  overflow: hidden;
+}
+
+.modal-panel.resolution-dialog .modal-header,
+.modal-panel.resolution-dialog .modal-footer {
+  flex: none;
+}
+
+.modal-panel.resolution-dialog .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+}
+
+.modal-panel.resolution-dialog .modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-panel.resolution-dialog .modal-body::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  border-radius: 999px;
+}
+
+.modal-panel.resolution-dialog .modal-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.resolution-dialog__footer {
+  padding-top: 0;
+}
+
+/* Smaller gaps, so most screens fit both choices and the reason box without scrolling. */
+.resolution-dialog__lead {
+  margin-bottom: 12px;
+}
+
+.resolution-dialog__choices {
+  gap: 10px;
+}
