@@ -1,9 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { AlertCircle, CircleArrowUp, Eye } from 'lucide-react';
+import { AlertCircle, CircleArrowUp } from 'lucide-react';
 import { toApiError } from '../api/client';
 import { escalateTicket, type EscalationTier } from '../api/officer';
 import { useUser } from '../context/UserContext';
-import { Modal } from './Modal';
+
 import './EscalateControl.css';
 
 const OFFICER = 'Campus Action Officer';
@@ -42,7 +42,7 @@ export const EscalateControl = ({
   const [doneTier, setDoneTier] = useState<EscalationTier | null>(null);
   const [reasonInvalid, setReasonInvalid] = useState(false);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
-  const [tierInfoOpen, setTierInfoOpen] = useState(false);
+  
 
   if (role !== OFFICER && role !== SUPERVISOR && role !== ADMINISTRATOR) {
     return null;
