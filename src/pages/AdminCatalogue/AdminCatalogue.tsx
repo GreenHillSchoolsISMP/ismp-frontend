@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { toApiError } from '../../api/client';
 import {
+  createDepartment,
   createCategory,
   createService,
   createServiceCategory,
@@ -17,6 +18,7 @@ import {
 } from '../../api/ismp';
 import type {
   CategoryDto,
+  DepartmentPayload,
   ServiceCategoryDto,
   ServiceDto,
   SubcategoryDto,
@@ -76,6 +78,14 @@ const EMPTY_DRAFT: Draft = {
   requiresPurchase: false,
 };
 
+const EMPTY_DEPARTMENT: DepartmentPayload = {
+  name: '',
+  short_name: '',
+  description: '',
+  tagline: '',
+  about: '',
+};
+
 const EDITOR_LABELS: Record<Editor['kind'], string> = {
   'incident-category': 'incident title',
   subcategory: 'subcategory',
@@ -102,6 +112,9 @@ export const AdminCatalogue: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [notice, setNotice] = useState('');
+  const [addDepartmentOpen, setAddDepartmentOpen] = useState(false);
+  const [departmentDraft, setDepartmentDraft] =
+    useState<DepartmentPayload>(EMPTY_DEPARTMENT);
 
   const { departments } = useDepartments({ allowFallback: false });
   const activeDepartmentId = departmentId || undefined;
@@ -155,6 +168,47 @@ export const AdminCatalogue: React.FC = () => {
     setEditor(null);
     setSaveError('');
   }, []);
+
+  const closeAddDepartment = useCallback(() => {
+    setAddDepartmentOpen(false);
+    setSaveError('');
+  }, []);
+
+  const saveDepartment = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const payload = {
+      name: departmentDraft.name.trim(),
+      short_name: departmentDraft.short_name.trim(),
+      description: departmentDraft.description.trim(),
+      tagline: departmentDraft.tagline.trim(),
+      about: departmentDraft.about.trim(),
+    };
+    if (!payload.name || !payload.short_name) {
+      setSaveError('Enter a department name and short name.');
+      return;
+    }
+
+    setSaving(true);
+    setSaveError('');
+    setNotice('');
+    try {
+      const created = await createDepartment(payload);
+      setDepartmentId(String(created.id));
+      setTab('incidents');
+      setDepartmentDraft(EMPTY_DEPARTMENT);
+      setAddDepartmentOpen(false);
+      setNotice(
+        `${created.name} added and selected. Use Incident categories to add its categories, subcategories, and incident titles, and Service categories to add its service request types.`
+      );
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.departments,
+      });
+    } catch (error) {
+      setSaveError(toApiError(error).message || 'Could not add this department.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const openCreateCategory = () => {
     openEditor(
@@ -347,25 +401,39 @@ export const AdminCatalogue: React.FC = () => {
         }
       />
 
-      <div className="catalogue-tabs" role="tablist" aria-label="Catalogue area">
-        {TABS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            id={`catalogue-tab-${item.key}`}
-            aria-selected={tab === item.key}
-            aria-controls="catalogue-panel"
-            className={`catalogue-tab${tab === item.key ? ' is-active' : ''}`}
-            onClick={() => {
-              setTab(item.key);
-              setExpandedId(null);
-              setNotice('');
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="catalogue-tabs-row">
+        <div className="catalogue-tabs" role="tablist" aria-label="Catalogue area">
+          {TABS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              id={`catalogue-tab-${item.key}`}
+              aria-selected={tab === item.key}
+              aria-controls="catalogue-panel"
+              className={`catalogue-tab${tab === item.key ? ' is-active' : ''}`}
+              onClick={() => {
+                setTab(item.key);
+                setExpandedId(null);
+                setNotice('');
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="catalogue-btn catalogue-btn--primary"
+          onClick={() => {
+            setDepartmentDraft(EMPTY_DEPARTMENT);
+            setSaveError('');
+            setAddDepartmentOpen(true);
+          }}
+        >
+          <Plus size={16} aria-hidden="true" />
+          Add department
+        </button>
       </div>
 
       {notice && (
@@ -638,6 +706,117 @@ export const AdminCatalogue: React.FC = () => {
           </>
         )}
       </section>
+
+      <Modal
+        open={addDepartmentOpen}
+        onClose={closeAddDepartment}
+        title="Add department"
+        panelClassName="catalogue-department-modal"
+        footer={
+          <div className="catalogue-form__actions">
+            <button
+              type="button"
+              className="catalogue-btn"
+              onClick={closeAddDepartment}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="catalogue-department-form"
+              className="catalogue-btn catalogue-btn--primary"
+              disabled={saving}
+            >
+              {saving ? 'Saving...' : 'Add department'}
+            </button>
+          </div>
+        }
+      >
+        <form
+          id="catalogue-department-form"
+          className="catalogue-form"
+          onSubmit={saveDepartment}
+        >
+          <p className="catalogue-form__parent">
+            After adding the department, it will be selected automatically. Use
+            Incident categories to add categories and subcategories, then use
+            Service categories to add service request types.
+          </p>
+          <label className="catalogue-form__field">
+            <span>Department name</span>
+            <input
+              type="text"
+              required
+              value={departmentDraft.name}
+              onChange={(event) =>
+                setDepartmentDraft((current) => ({
+                  ...current,
+                  name: event.target.value,
+                }))
+              }
+            />
+          </label>
+          <label className="catalogue-form__field">
+            <span>Short name</span>
+            <input
+              type="text"
+              required
+              value={departmentDraft.short_name}
+              onChange={(event) =>
+                setDepartmentDraft((current) => ({
+                  ...current,
+                  short_name: event.target.value,
+                }))
+              }
+            />
+          </label>
+          <label className="catalogue-form__field">
+            <span>Description</span>
+            <textarea
+              rows={2}
+              value={departmentDraft.description}
+              onChange={(event) =>
+                setDepartmentDraft((current) => ({
+                  ...current,
+                  description: event.target.value,
+                }))
+              }
+            />
+          </label>
+          <label className="catalogue-form__field">
+            <span>Home page tagline</span>
+            <input
+              type="text"
+              value={departmentDraft.tagline}
+              onChange={(event) =>
+                setDepartmentDraft((current) => ({
+                  ...current,
+                  tagline: event.target.value,
+                }))
+              }
+            />
+          </label>
+          <label className="catalogue-form__field">
+            <span>About this department</span>
+            <textarea
+              rows={3}
+              value={departmentDraft.about}
+              onChange={(event) =>
+                setDepartmentDraft((current) => ({
+                  ...current,
+                  about: event.target.value,
+                }))
+              }
+            />
+          </label>
+          {saveError && (
+            <p className="catalogue-error" role="alert">
+              {saveError}
+            </p>
+          )}
+        </form>
+      </Modal>
 
       <Modal
         open={editor !== null}

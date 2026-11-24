@@ -34,11 +34,19 @@
 
 /* Tabs */
 
+.catalogue-tabs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
 .catalogue-tabs {
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   background: #ffffff;
@@ -95,6 +103,10 @@
   margin: 0;
   color: #64748b;
   font-size: 13.5px;
+}
+
+.catalogue-department-modal {
+  max-width: 620px;
 }
 
 /* Buttons */
@@ -357,6 +369,15 @@
 
   .catalogue-page__header {
     flex-direction: column;
+  }
+
+  .catalogue-tabs-row {
+    align-items: stretch;
+  }
+
+  .catalogue-tabs-row > .catalogue-btn {
+    min-height: 40px;
+    width: 100%;
   }
 
   .catalogue-item__head {
