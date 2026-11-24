@@ -1,5 +1,4 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import { Eye } from 'lucide-react';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { Modal } from '../../components/Modal';
 import { ToastStack } from '../../components/ToastStack';
@@ -58,6 +57,7 @@ export const RecentTicketDetailsPage = ({
 }: RecentTicketDetailsPageProps) => {
   const [transferOpen, setTransferOpen] = useState(false);
   const [tierInfoOpen, setTierInfoOpen] = useState(false);
+  const [showTierInfoButton, setShowTierInfoButton] = useState(false);
 
   if (!ticket && loading) {
     return (
@@ -238,20 +238,27 @@ export const RecentTicketDetailsPage = ({
                 className="gh-btn-outline danger"
                 data-testid={`detail-escalate-ticket-${ticket.id}`}
                 disabled={(escalation?.currentTier ?? 0) >= 3 || ticket.escalated || !comment.trim()}
-                onClick={() => runAction('Escalated', () => onEscalate(ticket.id))}
+                onClick={() =>
+                  runAction('Escalated', () => {
+                    onEscalate(ticket.id);
+                    setShowTierInfoButton(true);
+                  })
+                }
               >
                 {ticket.escalated || (escalation?.currentTier ?? 0) >= 3
                   ? 'Already at Tier 3'
                   : 'Escalate to Tier 3'}
               </button>
-              <button
-                type="button"
-                className="gh-btn-outline"
-                aria-label="View Tier 3 escalation recipients"
-                onClick={() => setTierInfoOpen(true)}
-              >
-                <Eye size={16} aria-hidden="true" />
-              </button>
+              {showTierInfoButton && (
+                <button
+                  type="button"
+                  className="gh-btn-outline"
+                  aria-label="View Tier 3 escalation recipients"
+                  onClick={() => setTierInfoOpen(true)}
+                >
+                  i
+                </button>
+              )}
             </span>
             {canTransfer && (
               <button
