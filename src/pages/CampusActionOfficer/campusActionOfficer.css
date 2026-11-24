@@ -626,23 +626,6 @@
   line-height: 1.5;
 }
 
-.co-ticket-attachments .detail-file {
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.co-ticket-attachments .detail-file__name {
-  font-size: 14px;
-  overflow: visible;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
-}
-
-.co-ticket-attachments .detail-file__size {
-  font-size: 13px;
-}
-
 .co-ticket-attachments .detail-file__open {
   min-height: 44px;
 }

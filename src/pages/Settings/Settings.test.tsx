@@ -161,7 +161,6 @@ describe('Settings — the list and its panels', () => {
     for (const name of [
       'Appearance',
       'Notifications',
-      'Security',
       'Bin storage',
       'Help and feedback',
       'About the system',
@@ -180,7 +179,19 @@ describe('Settings — the list and its panels', () => {
     expect(item(/^Appearance/)).toHaveTextContent('Light');
     expect(item(/^Notifications/)).toHaveTextContent('3 of 3 on');
     expect(item(/^Bin storage/)).toHaveTextContent('0 deleted');
-    expect(item(/^Security/)).toHaveTextContent('Two-factor');
+    expect(screen.queryByRole('button', { name: /^Security/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Two-factor off/i)).not.toBeInTheDocument();
+  });
+
+  it('does not persist removed Security preferences', async () => {
+    renderSettings();
+    expect(await screen.findByText('Grace Nabwire')).toBeInTheDocument();
+
+    const saved = JSON.parse(
+      window.localStorage.getItem('ismp.settings') ?? '{}'
+    ) as Record<string, unknown>;
+    expect(saved).not.toHaveProperty('twoFactor');
+    expect(saved).not.toHaveProperty('loginAlerts');
   });
 
   /** The cards that sit under one of the group headings. */
@@ -196,7 +207,7 @@ describe('Settings — the list and its panels', () => {
     const preferences = groupOf('Preferences');
     expect(preferences.getByRole('button', { name: /^Appearance/ })).toBeInTheDocument();
     expect(preferences.getByRole('button', { name: /^Notifications/ })).toBeInTheDocument();
-    expect(preferences.getByRole('button', { name: /^Security/ })).toBeInTheDocument();
+    expect(preferences.queryByRole('button', { name: /^Security/ })).not.toBeInTheDocument();
 
     const workspace = groupOf('Workspace');
     expect(workspace.getByRole('button', { name: /^Bin storage/ })).toBeInTheDocument();

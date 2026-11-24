@@ -5,7 +5,6 @@ import {
   BookOpen,
   ChevronRight,
   Info,
-  KeyRound,
   LifeBuoy,
   LogOut,
   Mail,
@@ -13,8 +12,6 @@ import {
   Pencil,
   Moon,
   RotateCcw,
-  ShieldCheck,
-  Smartphone,
   Sun,
   Tags,
   Trash2,
@@ -33,20 +30,6 @@ import { useSignOut } from '../../hooks/useSignOut';
 import { formatRelative } from '../../utils/format';
 import { isSsoEnabled } from '../../api/sso';
 import './Settings.css';
-
-/** `2026-07-12T09:30:00Z` → `12 Jul 2026, 09:30`. */
-function formatMoment(value: string | null | undefined): string {
-  if (!value) return 'Not recorded yet';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return 'Not recorded yet';
-  return parsed.toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 /** `jane` becomes `@jane`; a username that is already an email address stays as it is. */
 function handle(username: string): string {
@@ -82,7 +65,7 @@ const Toggle: React.FC<ToggleProps> = ({ label, checked, onChange }) => (
   </button>
 );
 
-type Panel = 'appearance' | 'notifications' | 'security' | 'bin' | 'help' | 'about' | 'catalogue';
+type Panel = 'appearance' | 'notifications' | 'bin' | 'help' | 'about' | 'catalogue';
 
 /**
  * One card of the settings grid: a tinted icon on the left, the name and one
@@ -128,11 +111,8 @@ export const Settings: React.FC = () => {
   const {
     profile,
     dto,
-    sessions,
     isLoading: isUserLoading,
     refresh: refreshUser,
-    changePassword,
-    revokeSession,
   } = useUser();
   const { settings, updateSettings, resetSettings } = useSettings();
   const { signOut, error: logoutError } = useSignOut();
@@ -142,7 +122,7 @@ export const Settings: React.FC = () => {
   const { appInfo } = useAppInfo();
 
   const [notice, setNotice] = useState('');
-  const [dialog, setDialog] = useState<'password' | 'feedback' | null>(null);
+  const [dialog, setDialog] = useState<'feedback' | null>(null);
   // The small panel opened from the list, if any.
   const [panel, setPanel] = useState<Panel | null>(null);
   const closePanel = () => setPanel(null);
@@ -151,24 +131,12 @@ export const Settings: React.FC = () => {
   const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
   const [logoutStage, setLogoutStage] = useState<'confirm' | null>(null);
 
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-  const [passwordSaving, setPasswordSaving] = useState(false);
-
   const [feedback, setFeedback] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
 
   const binSize = useMemo(
     () => formatBytes(JSON.stringify(deletedTickets).length),
     [deletedTickets]
-  );
-
-  /** The device the user is reading this on, straight from the API. */
-  const currentSession = useMemo(
-    () => sessions.find((session) => session.is_current) ?? sessions[0],
-    [sessions]
   );
 
   /**
@@ -214,48 +182,6 @@ export const Settings: React.FC = () => {
       .join('')
       .toUpperCase() || '?';
 
-  const handleSavePassword = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!currentPassword.trim()) {
-      setPasswordError('Enter your current password.');
-      return;
-    }
-    if (newPassword.length < 8) {
-      setPasswordError('Your new password must be at least 8 characters.');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setPasswordError('The two new passwords do not match.');
-      return;
-    }
-
-    setPasswordError('');
-    setPasswordSaving(true);
-    try {
-      await changePassword({
-        current_password: currentPassword,
-        new_password: newPassword,
-        confirm_password: confirmPassword,
-      });
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setDialog(null);
-      setNotice('Your password was updated.');
-    } catch (error) {
-      const data = (
-        error as { response?: { data?: Record<string, string[]> } }
-      )?.response?.data;
-      const first = data ? Object.values(data)[0] : undefined;
-      setPasswordError(
-        (Array.isArray(first) && first[0]) ||
-          'Could not update your password.'
-      );
-    } finally {
-      setPasswordSaving(false);
-    }
-  };
-
   const handleSendFeedback = (event: React.FormEvent) => {
     event.preventDefault();
     if (!feedback.trim()) return;
@@ -299,14 +225,6 @@ export const Settings: React.FC = () => {
           about="Choose what ISMP tells you about."
           hint={`${notificationsOn} of 3 on`}
           onClick={() => setPanel('notifications')}
-        />,
-        <SettingsTile
-          key="security"
-          icon={<ShieldCheck size={20} />}
-          label="Security"
-          about="Password, sign-in alerts and devices."
-          hint={settings.twoFactor ? 'Two-factor on' : 'Two-factor off'}
-          onClick={() => setPanel('security')}
         />,
       ],
     },
@@ -382,7 +300,7 @@ export const Settings: React.FC = () => {
       <header className="settings-hero">
         <h1 className="page-title">Settings</h1>
         <p className="page-subtitle">
-          Manage your account, notifications and security.
+          Manage your account, notifications and preferences.
         </p>
       </header>
 
@@ -574,115 +492,6 @@ export const Settings: React.FC = () => {
               Open notifications
             </button>
           </div>
-        </div>
-      </Modal>
-
-      <Modal open={panel === 'security'} onClose={closePanel} title="Security" variant="center">
-        <div className="settings-panel">
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Password</span>
-              <span className="settings-row__desc">
-                Last changed: {formatMoment(dto?.password_changed_at)}
-              </span>
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost settings-row__btn"
-              onClick={() => {
-                setPasswordError('');
-                setDialog('password');
-              }}
-            >
-              <KeyRound size={15} aria-hidden="true" />
-              Change
-            </button>
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">
-                Two-factor authentication
-                <span className="settings-badge">Recommended</span>
-              </span>
-              <span className="settings-row__desc">
-                Ask for a code from your phone at sign-in.
-              </span>
-            </span>
-            <Toggle
-              label="Two-factor authentication"
-              checked={settings.twoFactor}
-              onChange={(next) => updateSettings({ twoFactor: next })}
-            />
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Login alerts</span>
-              <span className="settings-row__desc">
-                Email me when a new device signs in.
-              </span>
-            </span>
-            <Toggle
-              label="Login alerts"
-              checked={settings.loginAlerts}
-              onChange={(next) => updateSettings({ loginAlerts: next })}
-            />
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">This device</span>
-              <span className="settings-row__desc">
-                {currentSession
-                  ? `${currentSession.device} · ${currentSession.network}`
-                  : 'Reading your signed-in devices…'}
-              </span>
-            </span>
-            <span className="settings-badge settings-badge--active">
-              <Smartphone size={13} aria-hidden="true" />
-              Current
-            </span>
-          </div>
-
-          {sessions.length > 1 && (
-            <ul className="settings-device-list">
-              {sessions.map((session) => (
-                <li key={session.id} className="settings-row">
-                  <span className="settings-row__text">
-                    <span className="settings-row__label">
-                      {session.device}
-                    </span>
-                    <span className="settings-row__desc">
-                      {session.network} · active {formatMoment(session.last_active)}
-                    </span>
-                  </span>
-                  {session.is_current ? (
-                    <span className="settings-badge settings-badge--active">
-                      Current
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-ghost settings-row__btn"
-                      onClick={() => {
-                        void revokeSession(session.id).then((ok) => {
-                          setNotice(
-                            ok
-                              ? `Signed out of ${session.device}.`
-                              : 'Could not sign that device out.'
-                          );
-                        });
-                      }}
-                    >
-                      <LogOut size={14} aria-hidden="true" />
-                      Sign out
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       </Modal>
 
@@ -886,71 +695,6 @@ export const Settings: React.FC = () => {
           </div>
         </Modal>
       )}
-
-      {/* ------------------------------------------------------------ */}
-      {/* Change password                                               */}
-      {/* ------------------------------------------------------------ */}
-      <Modal
-        open={dialog === 'password'}
-        onClose={() => setDialog(null)}
-        title="Change password"
-        variant="center"
-      >
-        <form className="settings-dialog-form" onSubmit={handleSavePassword}>
-          <label className="settings-dialog-field">
-            <span>Current password</span>
-            <input
-              type="password"
-              value={currentPassword}
-              autoComplete="current-password"
-              onChange={(event) => setCurrentPassword(event.target.value)}
-            />
-          </label>
-
-          <label className="settings-dialog-field">
-            <span>New password</span>
-            <input
-              type="password"
-              value={newPassword}
-              autoComplete="new-password"
-              onChange={(event) => setNewPassword(event.target.value)}
-            />
-          </label>
-
-          <label className="settings-dialog-field">
-            <span>Confirm new password</span>
-            <input
-              type="password"
-              value={confirmPassword}
-              autoComplete="new-password"
-              onChange={(event) => setConfirmPassword(event.target.value)}
-            />
-          </label>
-
-          {passwordError && (
-            <p className="settings-dialog-error" role="alert">
-              {passwordError}
-            </p>
-          )}
-
-          <div className="settings-dialog-actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setDialog(null)}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={passwordSaving}
-            >
-              {passwordSaving ? 'Updating…' : 'Update password'}
-            </button>
-          </div>
-        </form>
-      </Modal>
 
       {/* ------------------------------------------------------------ */}
       {/* Send feedback                                                 */}

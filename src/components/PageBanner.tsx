@@ -23,14 +23,16 @@ export function PageBanner({ title, subtitle, actions }: PageBannerProps) {
       <span className="page-banner__orb page-banner__orb--two" aria-hidden="true" />
 
       <div className="page-banner__lead">
-        <NavMenuButton />
         <div className="page-banner__text">
           <h1>{title}</h1>
           {subtitle && <p>{subtitle}</p>}
         </div>
       </div>
 
-      {actions && <div className="page-banner__actions">{actions}</div>}
+      <div className="page-banner__actions">
+        {actions}
+        <NavMenuButton />
+      </div>
     </header>
   );
 }

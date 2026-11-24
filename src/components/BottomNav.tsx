@@ -23,6 +23,7 @@ export const BottomNav: React.FC = () => {
           key={to}
           to={to}
           end={end}
+          aria-label={label}
           className={({ isActive }) =>
             `nav-item${isActive ? ' active' : ''}`
           }
@@ -35,7 +36,16 @@ export const BottomNav: React.FC = () => {
               </span>
             )}
           </span>
-          <span>{label}</span>
+          <span className="nav-item__label">
+            {label === 'My tickets' ? (
+              <>
+                <span className="nav-item__label-full">{label}</span>
+                <span className="nav-item__label-short">Tickets</span>
+              </>
+            ) : (
+              label
+            )}
+          </span>
         </NavLink>
       ))}
     </nav>
