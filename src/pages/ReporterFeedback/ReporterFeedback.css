@@ -374,8 +374,10 @@
   line-height: 1.25;
 }
 
-.reporter-feedback__done-title:focus {
-  outline: none;
+.reporter-feedback__done-title:focus,
+.reporter-feedback__done-title:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .reporter-feedback__hint {
