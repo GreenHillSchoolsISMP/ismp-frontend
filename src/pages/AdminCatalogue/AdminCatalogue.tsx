@@ -402,7 +402,7 @@ export const AdminCatalogue: React.FC = () => {
               </label>
               <button
                 type="button"
-                className="catalogue-btn catalogue-btn--primary"
+                className="catalogue-btn catalogue-btn--primary catalogue-add-category"
                 onClick={openCreateCategory}
                 disabled={!activeDepartmentId}
               >
@@ -418,9 +418,23 @@ export const AdminCatalogue: React.FC = () => {
                 We couldn&apos;t load the categories for this department.
               </p>
             ) : categories.length === 0 ? (
-              <p className="catalogue-muted">
-                No incident titles yet. Add the first one.
-              </p>
+              <div className="catalogue-empty">
+                <div>
+                  <p className="catalogue-empty__title">No categories yet</p>
+                  <p className="catalogue-muted">
+                    Add the first category for this department to get started.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="catalogue-btn catalogue-btn--primary catalogue-add-category"
+                  onClick={openCreateCategory}
+                  disabled={!activeDepartmentId}
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  Add a category
+                </button>
+              </div>
             ) : (
               <ul className="catalogue-list">
                 {categories.map((category) => {
