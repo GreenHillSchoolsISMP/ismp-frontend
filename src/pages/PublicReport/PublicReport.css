@@ -2094,3 +2094,52 @@
   min-height: 112px;
   resize: vertical;
 }
+
+/* The review pop-up: title and buttons stay put, only the answers scroll. */
+.pr-modal.pr-modal-review {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88vh, 760px);
+  overflow: hidden;
+}
+
+.pr-modal-review > h2,
+.pr-modal-review > .pr-sub,
+.pr-modal-review > .pr-notice {
+  flex: none;
+}
+
+.pr-modal-review > .pr-stack {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+}
+
+.pr-modal-review > .pr-stack::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pr-modal-review > .pr-stack::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  border-radius: 999px;
+}
+
+.pr-modal-review > .pr-acts {
+  flex: none;
+  margin-top: 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+/* Smaller photo tiles, so most reports fit without scrolling at all. */
+.pr-modal-review .pr-review-photo {
+  width: 72px;
+}
+
+.pr-modal-review .photo-thumb--large {
+  width: 56px;
+  height: 56px;
+}
