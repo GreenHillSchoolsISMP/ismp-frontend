@@ -1027,3 +1027,29 @@
     grid-column: auto;
   }
 }
+
+/* A long status badge gets two columns and wraps instead of spilling over. */
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid > div:nth-child(2) {
+  grid-column: span 2;
+}
+
+.co-ticket-summary-grid dd > span {
+  max-width: 100%;
+  white-space: normal;
+}
+.co-ticket-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.co-ticket-title-label {
+  color: #6b7591;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.co-ticket-title-label::after {
+  content: ':';
+}

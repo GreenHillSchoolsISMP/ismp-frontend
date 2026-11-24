@@ -180,7 +180,12 @@ export const TicketWorkPage = ({
               <span className="gh-modal-eyebrow">Ticket</span>
               <span className="co-ticket-number">{ticket.id}</span>
             </div>
-            <p className="co-ticket-title">{ticket.title}</p>
+              <p className="co-ticket-title">
+              <span className="co-ticket-title-label">
+                {ticket.priority ? 'Incident title' : 'Request title'}
+              </span>
+              <span className="co-ticket-title-text">{ticket.title}</span>
+            </p>
 
             <dl className="co-ticket-summary-grid">
               <div>
@@ -216,7 +221,7 @@ export const TicketWorkPage = ({
 
             <dl className="co-ticket-fields">
               <div className="co-ticket-description">
-                <dt>Details</dt>
+                  <dt>Description</dt>
                 <dd>{description || 'No description was given.'}</dd>
               </div>
               <div><dt>Reported on</dt><dd>{formatDate(details?.created_at || ticket.createdAt)}</dd></div>

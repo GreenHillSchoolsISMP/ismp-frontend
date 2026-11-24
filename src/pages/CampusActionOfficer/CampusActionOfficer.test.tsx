@@ -528,7 +528,7 @@ it('puts the details on the left and the status, notes and history on the right'
     expect(within(incident).getByText('Printer on the third floor is offline')).toBeInTheDocument();
     expect(await within(incident).findByText('No files were attached to this ticket.')).toBeInTheDocument();
 
-    for (const field of ['Reported on', 'Due by', 'Category', 'Location', 'Reported by', 'Routing reason', 'Details']) {
+    for (const field of ['Reported on', 'Due by', 'Category', 'Location', 'Reported by', 'Routing reason', 'Description']) {
       expect(within(incident).getByText(field)).toBeInTheDocument();
     }
     expect(within(incident).getByRole('link', { name: 'mary@example.test' })).toHaveAttribute(
