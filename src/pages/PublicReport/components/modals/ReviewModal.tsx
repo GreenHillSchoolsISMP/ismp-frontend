@@ -77,6 +77,7 @@ export function ReviewModal({
       describedBy="pr-review-d"
       dismissible
       onClose={onCancel}
+      className="pr-modal-review"
     >
       <h2 id="pr-review-t">Review your report</h2>
       <p className="pr-sub" id="pr-review-d">
