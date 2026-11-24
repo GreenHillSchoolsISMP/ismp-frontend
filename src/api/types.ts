@@ -10,6 +10,8 @@ export interface DepartmentDto {
   short_name: string;
   tagline: string;
   about: string;
+  image?: string | null;
+  image_url?: string | null;
 }
 
 export interface DepartmentPayload {

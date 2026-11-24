@@ -58,8 +58,22 @@ export async function fetchDepartment(
 
 /** `POST /api/v1/departments/` — create a department for the catalogue. */
 export async function createDepartment(
-  payload: DepartmentPayload
+  payload: DepartmentPayload,
+  image?: File
 ): Promise<DepartmentDto> {
+  if (image) {
+    const formData = new FormData();
+    Object.entries(payload).forEach(([key, value]) => {
+      formData.append(key, value);
+    });
+    formData.append("image", image);
+    const { data } = await apiClient.post<DepartmentDto>(
+      "/departments/",
+      formData
+    );
+    return data;
+  }
+
   const { data } = await apiClient.post<DepartmentDto>(
     "/departments/",
     payload
