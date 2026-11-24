@@ -242,7 +242,9 @@ export const AdminCatalogue: React.FC = () => {
     try {
       switch (editor.kind) {
         case 'incident-category': {
-          const department = Number(draft.department);
+          const department = Number(
+            editor.row ? draft.department : activeDepartmentId
+          );
           if (!department) {
             throw new Error('Choose a department for this category.');
           }
@@ -390,10 +392,9 @@ export const AdminCatalogue: React.FC = () => {
                     setExpandedId(null);
                   }}
                 >
-                  <option value="">Select a department</option>
-                  {departments.length === 0 && (
-                    <option value="">Loading…</option>
-                  )}
+                  <option value="">
+                    {departments.length === 0 ? 'Loading departments...' : 'Select a department'}
+                  </option>
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name}
@@ -403,7 +404,7 @@ export const AdminCatalogue: React.FC = () => {
               </label>
               <button
                 type="button"
-                className="catalogue-btn catalogue-btn--primary catalogue-add-category"
+                className="catalogue-btn catalogue-btn--primary"
                 onClick={openCreateCategory}
                 disabled={!activeDepartmentId}
               >
@@ -412,34 +413,20 @@ export const AdminCatalogue: React.FC = () => {
               </button>
             </div>
 
-            {categoriesQuery.isLoading ? (
+            {!activeDepartmentId ? (
+              <p className="catalogue-muted">
+                Select a department to view its incident categories.
+              </p>
+            ) : categoriesQuery.isLoading ? (
               <p className="catalogue-muted">Loading categories…</p>
             ) : categoriesQuery.isError ? (
               <p className="catalogue-error" role="alert">
                 We couldn&apos;t load the categories for this department.
               </p>
             ) : categories.length === 0 ? (
-              <div className="catalogue-empty">
-                <div>
-                  <p className="catalogue-empty__title">
-                    {activeDepartmentId ? 'No categories yet' : 'Select a department first'}
-                  </p>
-                  <p className="catalogue-muted">
-                    {activeDepartmentId
-                      ? 'Add the first category for this department to get started.'
-                      : 'Choose a department above to enable adding a category.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="catalogue-btn catalogue-btn--primary catalogue-add-category"
-                  onClick={openCreateCategory}
-                  disabled={!activeDepartmentId}
-                >
-                  <Plus size={16} aria-hidden="true" />
-                  Add a category
-                </button>
-              </div>
+              <p className="catalogue-muted">
+                No incident categories yet. Add the first one.
+              </p>
             ) : (
               <ul className="catalogue-list">
                 {categories.map((category) => {
@@ -708,8 +695,19 @@ export const AdminCatalogue: React.FC = () => {
             />
           </label>
 
+          {editor?.kind === 'incident-category' && !editor.row && (
+            <p className="catalogue-form__parent">
+              Department:{' '}
+              <strong>
+                {departments.find((department) =>
+                  String(department.id) === String(activeDepartmentId)
+                )?.name ?? 'Selected department'}
+              </strong>
+            </p>
+          )}
+
           {editor &&
-            (editor.kind === 'incident-category' ||
+            ((editor.kind === 'incident-category' && Boolean(editor.row)) ||
               editor.kind === 'service') && (
               <label className="catalogue-form__field">
                 <span>Department</span>
