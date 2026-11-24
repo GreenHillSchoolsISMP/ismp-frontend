@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -104,7 +104,7 @@ export const AdminCatalogue: React.FC = () => {
   const [notice, setNotice] = useState('');
 
   const { departments } = useDepartments({ allowFallback: false });
-  const activeDepartmentId = departmentId || departments[0]?.id;
+  const activeDepartmentId = departmentId || undefined;
 
   // Every id below travels back to the API, so the bundled catalogue is off:
   // its ids do not exist on the server.
@@ -151,10 +151,10 @@ export const AdminCatalogue: React.FC = () => {
     setEditor(next);
   };
 
-  const closeEditor = () => {
+  const closeEditor = useCallback(() => {
     setEditor(null);
     setSaveError('');
-  };
+  }, []);
 
   const openCreateCategory = () => {
     openEditor(
@@ -390,6 +390,7 @@ export const AdminCatalogue: React.FC = () => {
                     setExpandedId(null);
                   }}
                 >
+                  <option value="">Select a department</option>
                   {departments.length === 0 && (
                     <option value="">Loading…</option>
                   )}
@@ -420,9 +421,13 @@ export const AdminCatalogue: React.FC = () => {
             ) : categories.length === 0 ? (
               <div className="catalogue-empty">
                 <div>
-                  <p className="catalogue-empty__title">No categories yet</p>
+                  <p className="catalogue-empty__title">
+                    {activeDepartmentId ? 'No categories yet' : 'Select a department first'}
+                  </p>
                   <p className="catalogue-muted">
-                    Add the first category for this department to get started.
+                    {activeDepartmentId
+                      ? 'Add the first category for this department to get started.'
+                      : 'Choose a department above to enable adding a category.'}
                   </p>
                 </div>
                 <button
