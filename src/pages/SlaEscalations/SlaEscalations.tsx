@@ -10,7 +10,7 @@ export const SlaEscalations: React.FC = () => {
   const location = useLocation();
   const routeState = location.state as { incidents?: Incident[] } | null;
   const [incidents] = useState<Incident[]>(routeState?.incidents ?? []);
-  const { toasts, pushToast } = useToasts();
+  const { toasts } = useToasts();
 
   const escalated = useMemo(() => incidents.filter((incident) => incident.escalated), [incidents]);
   const list = useIncidentList(escalated);
@@ -20,7 +20,7 @@ export const SlaEscalations: React.FC = () => {
     <DashboardLayout
       title="SLA Escalations"
       note="Breach Queue"
-      onOpenNotifications={() => pushToast('3 new escalations', 'warning')}
+      
     >
       <div className="gh-section-head">
         <h2>SLA Escalation Queue</h2>

@@ -442,7 +442,7 @@ export const SupervisorDashboard: React.FC = () => {
     <DashboardLayout
       title="Manage incidents"
       onSearch={(v: string) => v && pushToast(`Searching: ${v}`, 'info')}
-      onOpenNotifications={() => pushToast('3 new escalations', 'warning')}
+      
     >
           <div className="sd-page" />
           <div className="gh-section-head">

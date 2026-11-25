@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { UserChip } from '../../components/UserChip';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
   Bell,
   CirclePlus,
-  ChevronDown,
   Download,
   Search,
   ShieldCheck,
@@ -241,12 +241,7 @@ export const Admindashboard: React.FC = () => {
           </div>
           <div className="admin-topbar-right">
             <Bell size={18} className="admin-topbar-bell" onClick={() => navigate('/notifications')} />
-            <div className="admin-user-pill">
-              <span className="admin-user-name">{identity.name}</span>
-              <span className="admin-user-role">{identity.role}</span>
-              <div className="admin-user-avatar" aria-hidden="true">{identity.initials}</div>
-              <ChevronDown size={14} className="admin-user-chevron" />
-            </div>
+             <UserChip onNavy />
           </div>
         </header>
 
