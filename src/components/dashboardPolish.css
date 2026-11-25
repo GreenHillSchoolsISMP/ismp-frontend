@@ -515,3 +515,10 @@ tr[data-row-open]:focus-visible {
   outline-offset: -2px;
   background: rgba(47, 111, 228, 0.08);
 }
+.gh-escalate-button,
+.gh-escalate-button:hover:not(:disabled) {
+  background-color: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #000 !important;
+}
+
