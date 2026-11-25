@@ -823,15 +823,19 @@
 }
 
 .co-ticket-action-row .co-escalate-button {
-  border-color: #dc2626;
-  background: #dc2626;
-  color: #000;
+  border-color: #e92323;
+  background: linear-gradient(180deg, #ff4242 0%, #e92323 100%);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 9px rgba(220, 38, 38, 0.28);
+  font-weight: 700;
 }
 
 .co-ticket-action-row .co-escalate-button:hover:not(:disabled) {
-  border-color: #dc2626;
-  background: #dc2626;
-  color: #000;
+  border-color: #e92323;
+  background: linear-gradient(180deg, #ff4242 0%, #e92323 100%);
+  color: #fff;
+  filter: brightness(0.97);
 }
 
 .co-ticket-action-row .co-escalate-button:focus-visible {
