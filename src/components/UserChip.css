@@ -1,0 +1,28 @@
+.app-header__account.user-chip--on-navy {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.app-header__account.user-chip--on-navy:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.user-chip--on-navy .app-header__account-role {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.user-chip--on-navy .app-header__avatar {
+  background: #f5c518;
+  color: #0e1f4d;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .app-header__account.user-chip--on-navy,
+  .app-header__account.user-chip--on-navy:hover {
+    border: none;
+    background: transparent;
+  }
+}
