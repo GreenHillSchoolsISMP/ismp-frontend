@@ -517,8 +517,15 @@ tr[data-row-open]:focus-visible {
 }
 .gh-escalate-button,
 .gh-escalate-button:hover:not(:disabled) {
-  background-color: #dc2626 !important;
-  border-color: #dc2626 !important;
-  color: #000 !important;
+  background: linear-gradient(180deg, #ff4242 0%, #e92323 100%) !important;
+  border: 1px solid #e92323 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 9px rgba(220, 38, 38, 0.28) !important;
+  color: #fff !important;
+  font-weight: 700;
+}
+
+.gh-escalate-button:hover:not(:disabled) {
+  filter: brightness(0.97);
 }
 
