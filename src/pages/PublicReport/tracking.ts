@@ -83,6 +83,7 @@ const STATUS_ALIASES: Record<string, TrackStatus> = {
   received: 'Reported',
   submitted: 'Reported',
   open: 'Reported',
+  reopened: 'Reported',
   'in progress': 'In progress',
   inprogress: 'In progress',
   progress: 'In progress',

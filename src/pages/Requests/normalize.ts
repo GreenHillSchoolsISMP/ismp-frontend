@@ -77,6 +77,7 @@ export interface RawTimelineEntry {
 const STATUS_MAP: Record<string, TicketStatus> = {
   OPEN: 'submitted',
   SUBMITTED: 'submitted',
+  REOPENED: 'reopened',
   NEW: 'submitted',
   PENDING: 'pending-approval',
   PENDING_APPROVAL: 'pending-approval',
