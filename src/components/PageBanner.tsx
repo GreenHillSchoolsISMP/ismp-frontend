@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavMenuButton } from './NavMenuButton';
 import './PageBanner.css';
+import { UserChip } from './UserChip';
 
 interface PageBannerProps {
   title: string;
@@ -31,6 +32,7 @@ export function PageBanner({ title, subtitle, actions }: PageBannerProps) {
 
       <div className="page-banner__actions">
         {actions}
+        <UserChip onNavy />
         <NavMenuButton />
       </div>
     </header>
