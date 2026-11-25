@@ -23,7 +23,7 @@ export interface Technician {
   name: string;
 }
 
-export type RecentTicketStatus = 'Pending' | 'In Progress' | 'Resolved' | 'Closed';
+export type RecentTicketStatus = 'Pending' | 'Reopened' | 'In Progress' | 'Resolved' | 'Closed';
 
 export interface RecentTicket {
   id: string;

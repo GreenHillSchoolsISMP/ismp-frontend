@@ -5,7 +5,7 @@ import type { RecentTicketStatus } from '../../types';
  * The statuses an officer sets by hand. Closed is not one of them: a ticket
  * closes when the requester confirms it or when 48 hours pass.
  */
-export type OfficerStatus = Exclude<RecentTicketStatus, 'Closed'>;
+export type OfficerStatus = Exclude<RecentTicketStatus, 'Closed' | 'Reopened'>;
 
 export const OFFICER_STATUSES: OfficerStatus[] = ['In Progress', 'Pending', 'Resolved'];
 
@@ -20,6 +20,7 @@ const OFFICER_STATUS_BY_BACKEND_STATUS: Record<string, RecentTicketStatus> = {
   SUBMITTED: 'Pending',
   PENDING_APPROVAL: 'Pending',
   OPEN: 'Pending',
+  REOPENED: 'Reopened',
   PENDING: 'Pending',
   PENDING_PARTS: 'Pending',
   IN_PROGRESS: 'In Progress',
