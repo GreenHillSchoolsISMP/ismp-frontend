@@ -52,8 +52,8 @@ export function QueueStateCards({ kind, active, onSelect }: Props) {
     },
     { key: 'OPEN', label: 'Open', hint: 'Submitted, not yet picked up', tone: 'amber', Icon: Inbox },
     { key: 'IN_PROGRESS', label: 'In progress', hint: 'Being worked on', tone: 'purple', Icon: Clock3 },
-    { key: 'RESOLVED', label: 'Completed', hint: 'Work finished, awaiting closure', tone: 'green', Icon: CheckCircle2 },
-    { key: 'CLOSED', label: 'Closed', hint: 'Confirmed and closed', tone: 'slate', Icon: Archive },
+    { key: 'RESOLVED', label: 'Resolved', hint: 'Work finished, awaiting closure', tone: 'green', Icon: CheckCircle2 },
+    { key: 'CLOSED', label: 'Completed', hint: 'Confirmed and closed', tone: 'slate', Icon: Archive },
   ];
 
   return (
