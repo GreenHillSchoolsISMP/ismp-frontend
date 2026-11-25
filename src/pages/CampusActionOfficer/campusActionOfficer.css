@@ -829,8 +829,8 @@
 }
 
 .co-ticket-action-row .co-escalate-button:hover:not(:disabled) {
-  border-color: #b91c1c;
-  background: #b91c1c;
+  border-color: #dc2626;
+  background: #dc2626;
   color: #000;
 }
 
