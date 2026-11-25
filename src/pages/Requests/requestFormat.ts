@@ -55,6 +55,7 @@ export const STATUS_LABELS: Record<TicketStatus, string> = {
   approved: 'Approved',
   rejected: 'Rejected',
   'in-progress': 'In progress',
+  reopened: 'Reopened',
   completed: 'Completed',
   closed: 'Closed',
 };

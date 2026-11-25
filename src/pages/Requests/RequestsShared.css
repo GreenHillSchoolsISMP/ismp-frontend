@@ -140,6 +140,11 @@
   color: #2c3a5e;
 }
 
+:is(.requests-page, .ticket-detail-page) .status-pill--reopened{
+  background: #8a5200;
+  color:#fff1d6;
+}
+
 @keyframes requests-spin {
   to {
     transform: rotate(360deg);

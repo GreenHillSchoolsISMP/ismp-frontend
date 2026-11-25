@@ -575,6 +575,7 @@
 .gh-status.inprogress { color: var(--blue-text); }
 .gh-status.resolved { color: var(--green-dark); }
 .gh-status.closed { color: var(--slate-text, #475569); }
+.gh-status.reopened { color: var(--amber-text, #b45309); }
 
 .gh-escalated {
   display: inline-block;

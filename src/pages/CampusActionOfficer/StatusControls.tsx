@@ -71,7 +71,11 @@ export const StatusControls = ({
   };
 
   let body;
-  if (!assigneeName) {
+  if (!assigneeName && status === 'Reopened') {
+    body = hideMessages ? null : (
+      <p className="co-hint">This ticket was reopened. A supervisor will assign it.</p>
+    );
+  } else if (!assigneeName) {
     body = canAccept ? (
       <>
         {!hideMessages && <p className="co-hint">Nobody is assigned to this ticket yet.</p>}

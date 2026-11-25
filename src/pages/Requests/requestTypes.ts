@@ -14,6 +14,7 @@ export type TicketStatus =
   | 'approved'
   | 'rejected'
   | 'in-progress'
+  | 'reopened'
   | 'completed'
   | 'closed';
 

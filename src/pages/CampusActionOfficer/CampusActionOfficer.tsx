@@ -62,7 +62,7 @@ type QueueFilters = {
 };
 
 const PRIORITY_ORDER: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
-const STATUS_ORDER: RecentTicketStatus[] = ['Pending', 'In Progress', 'Resolved', 'Closed'];
+const STATUS_ORDER: RecentTicketStatus[] = ['Reopened', 'Pending', 'In Progress', 'Resolved', 'Closed'];
 
 function compareTickets(
   a: OfficerQueueRow,

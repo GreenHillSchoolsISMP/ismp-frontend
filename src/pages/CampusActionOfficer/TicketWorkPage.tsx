@@ -70,6 +70,9 @@ const currentStatusMessage = ({
   canAccept: boolean;
   canUpdateStatus: boolean;
 }) => {
+    if (!ticket.assigneeName && ticket.status === 'Reopened') {
+    return 'This ticket was reopened. A supervisor will assign it.';
+  }
   if (!ticket.assigneeName) {
     return canAccept
       ? 'Nobody is assigned to this ticket yet.'
