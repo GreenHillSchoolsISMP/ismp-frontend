@@ -278,7 +278,7 @@ export const TicketWorkPage = ({
 
         <aside className="co-ticket-side" aria-label="Status, notes and history">
           <section className="gh-card co-ticket-card co-ticket-status" aria-label="Status" data-testid="ticket-status-card">
-            <h3 className="co-ticket-card-title">Status</h3>
+            <h3 className="co-ticket-card-title">Current Status</h3>
             <p className="co-ticket-status-message">{currentStatusMessage({
               ticket,
               heldByMe,
