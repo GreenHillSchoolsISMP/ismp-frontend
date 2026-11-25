@@ -539,7 +539,7 @@ it('puts the details on the left and the status, notes and history on the right'
     expect(within(incident).getByText('The printer is unavailable before the afternoon lecture.')).toBeInTheDocument();
 
     const statusCard = screen.getByTestId('ticket-status-card');
-    expect(within(statusCard).getByRole('heading', { name: 'Status', level: 3 })).toBeInTheDocument();
+    expect(within(statusCard).getByRole('heading', { name: 'Current Status', level: 3 })).toBeInTheDocument();
     expect(within(statusCard).getByText('Nobody is assigned to this ticket yet.')).toBeInTheDocument();
 
     const notesPanel = screen.getByTestId('work-notes');

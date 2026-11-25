@@ -924,6 +924,20 @@
   margin-bottom: 10px;
 }
 
+.gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-card {
+  box-shadow: 0 8px 22px rgba(31, 48, 83, 0.055);
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-heading {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-title {
+  margin: 10px 0 14px;
+  font-size: 16px;
+}
+
 /* Fields are plain label and value pairs, not boxed tiles. */
 .gh-dashboard:has(.co-page) .co-ticket-summary-grid {
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -936,6 +950,18 @@
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid > div,
+.gh-dashboard:has(.co-page) .co-ticket-fields > div {
+  min-height: 42px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid dt,
+.gh-dashboard:has(.co-page) .co-ticket-fields dt {
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.035em;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-summary-grid > div,
@@ -1000,7 +1026,7 @@
   background: none;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
   .gh-dashboard:has(.co-page) .co-ticket-page {
     grid-template-columns: minmax(0, 1fr);
   }
