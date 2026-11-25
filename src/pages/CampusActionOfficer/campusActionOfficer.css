@@ -823,15 +823,15 @@
 }
 
 .co-ticket-action-row .co-escalate-button {
-  border-color: #d97706;
-  background: #fffbeb;
-  color: #92400e;
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #000;
 }
 
 .co-ticket-action-row .co-escalate-button:hover:not(:disabled) {
-  border-color: #b45309;
-  background: #fef3c7;
-  color: #78350f;
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #000;
 }
 
 .co-ticket-action-row .co-escalate-button:focus-visible {

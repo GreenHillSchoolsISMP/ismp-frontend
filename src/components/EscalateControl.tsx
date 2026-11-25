@@ -87,7 +87,7 @@ export const EscalateControl = ({
     return (
       <button
         type="button"
-        className={buttonClassName}
+        className={`${buttonClassName} gh-escalate-button`}
         data-testid={`escalate-open-${ticketNumber}`}
         onClick={() => setOpen(true)}
       >
@@ -152,7 +152,7 @@ export const EscalateControl = ({
       <div className="gh-detail-action-buttons">
         <button
           type="submit"
-          className="gh-btn-primary"
+          className="gh-btn-primary gh-escalate-button"
           data-testid={`escalate-submit-${ticketNumber}`}
           disabled={submitting}
         >

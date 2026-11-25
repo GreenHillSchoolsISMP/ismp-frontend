@@ -294,7 +294,7 @@ export const IncidentDetailsPage = ({
               (incident.sla === 'At Risk' || incident.sla === 'Breached') && (
                 <button
                   type="button"
-                  className="gh-btn-outline danger"
+                  className="gh-btn-outline danger gh-escalate-button"
                   data-testid={`detail-escalate-${incident.id}`}
                   disabled={busy}
                   onClick={() => runServerAction((reason) => onEscalate(incident.id, reason))}
