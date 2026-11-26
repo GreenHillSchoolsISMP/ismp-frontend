@@ -452,12 +452,47 @@
   border-radius: 18px;
 }
 
-.form-page .form-group > .form-input:focus,
-.form-page .form-group > .form-input:focus-visible,
-.form-page .form-group > .form-textarea:focus,
-.form-page .form-group > .form-textarea:focus-visible,
-.form-page .form-group > select:focus,
-.form-page .form-group > select:focus-visible {
+/* Dynamic service request fields are standalone controls rather than fields
+   inside an input wrapper, so give them the same resting and active frame. */
+.form-page .form-group > input.form-input,
+.form-page .form-group > textarea.form-textarea,
+.form-page .form-group > select.form-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-page .form-group > input.form-input:not(.has-error):hover,
+.form-page .form-group > textarea.form-textarea:not(.has-error):hover,
+.form-page .form-group > select.form-input:not(.has-error):hover,
+.form-page .form-group > input.form-input:not(.has-error):focus,
+.form-page .form-group > textarea.form-textarea:not(.has-error):focus,
+.form-page .form-group > select.form-input:not(.has-error):focus,
+.form-page .form-group > input.form-input:not(.has-error):focus-visible,
+.form-page .form-group > textarea.form-textarea:not(.has-error):focus-visible,
+.form-page .form-group > select.form-input:not(.has-error):focus-visible {
+  border-color: #315efb;
+  background: var(--surface);
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(49, 94, 251, 0.14);
+}
+
+.form-page .form-group > input.form-input.has-error,
+.form-page .form-group > textarea.form-textarea.has-error,
+.form-page .form-group > select.form-input.has-error {
+  border-color: var(--danger);
+}
+
+.form-page .form-group > .form-input:not(.has-error):focus,
+.form-page .form-group > .form-input:not(.has-error):focus-visible,
+.form-page .form-group > .form-textarea:not(.has-error):focus,
+.form-page .form-group > .form-textarea:not(.has-error):focus-visible,
+.form-page .form-group > select:not(.has-error):focus,
+.form-page .form-group > select:not(.has-error):focus-visible {
   box-shadow: 0 0 0 4px rgba(49, 94, 251, 0.14);
 }
 
