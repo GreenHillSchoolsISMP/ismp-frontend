@@ -46,6 +46,7 @@ interface IncidentDetailsPageProps {
   canChangePriority?: boolean;
   canEscalate?: boolean;
   canAddNotes?: boolean;
+  isAdministrator?: boolean;
   movements?: TicketMovement[];
   /** True while the incident is being fetched, so the page does not say it is missing. */
   loading?: boolean;
@@ -71,6 +72,7 @@ export const IncidentDetailsPage = ({
   canChangePriority = false,
   canEscalate = false,
   canAddNotes = false,
+  isAdministrator = false,
   movements = [],
   loading = false,
 }: IncidentDetailsPageProps) => {
@@ -318,7 +320,7 @@ export const IncidentDetailsPage = ({
             {canTransfer && (
               <button
                 type="button"
-                className="gh-btn-outline"
+                className={`gh-btn-outline${isAdministrator ? ' admin-transfer-button' : ''}`}
                 data-testid={`detail-transfer-${incident.id}`}
                 onClick={() => setTransferOpen(true)}
               >

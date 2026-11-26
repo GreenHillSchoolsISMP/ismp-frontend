@@ -34,6 +34,7 @@ interface RecentTicketDetailsPageProps {
   movements?: TicketMovement[];
   /** True while the ticket is being fetched, so the page does not say it is missing. */
   loading?: boolean;
+  isAdministrator?: boolean;
 }
 
 export const RecentTicketDetailsPage = ({
@@ -54,6 +55,7 @@ export const RecentTicketDetailsPage = ({
   canTransfer = true,
   movements = [],
   loading = false,
+  isAdministrator = false,
 }: RecentTicketDetailsPageProps) => {
   const [transferOpen, setTransferOpen] = useState(false);
   const [tierInfoOpen, setTierInfoOpen] = useState(false);
@@ -266,7 +268,7 @@ export const RecentTicketDetailsPage = ({
             {canTransfer && (
               <button
                 type="button"
-                className="gh-btn-outline"
+                className={`gh-btn-outline${isAdministrator ? ' admin-transfer-button' : ''}`}
                 data-testid={`detail-transfer-ticket-${ticket.id}`}
                 onClick={() => setTransferOpen(true)}
               >
