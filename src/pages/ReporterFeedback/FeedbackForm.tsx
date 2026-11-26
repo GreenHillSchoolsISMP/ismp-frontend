@@ -337,7 +337,7 @@ export function FeedbackForm({
       {onCancel && !submitted && (
         <button
           type="button"
-          className="gh-btn-outline"
+          className="reporter-feedback__secondary"
           data-testid="cancel-change-rating"
           disabled={saving}
           onClick={onCancel}
@@ -390,7 +390,7 @@ export function GivenRating({
       {onChange && (
         <button
           type="button"
-          className="gh-btn-outline"
+          className="reporter-feedback__link"
           data-testid="change-rating"
           onClick={onChange}
         >
