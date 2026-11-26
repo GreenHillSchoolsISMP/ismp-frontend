@@ -219,7 +219,8 @@ export const IncidentDetailsPage = ({
         </button>
       </div>
 
-      <article className="gh-card gh-incident-detail-page" data-testid="incident-page">
+      <article className="gh-card gh-incident-detail-page co-dashboard-ticket-detail" data-testid="incident-page">
+        <div className="co-ticket-main">
         <div className="gh-modal-head">
           <div>
             <span className="gh-modal-eyebrow">Incident</span>
@@ -229,7 +230,7 @@ export const IncidentDetailsPage = ({
 
         <p className="gh-modal-title">{incident.title}</p>
 
-        <dl className="gh-modal-grid">
+        <dl className="co-ticket-summary-grid">
           <div>
             <dt>Department</dt>
             <dd>{incident.department}</dd>
@@ -267,7 +268,9 @@ export const IncidentDetailsPage = ({
         <TransferNotice movements={movements} />
 
         <TicketDetailsSection ticketNumber={incident.id} />
+        </div>
 
+        <aside className="co-ticket-side">
         <section className="gh-detail-actions" aria-label="Incident actions">
           <h4>Actions</h4>
           <div className="gh-detail-action-group">
@@ -467,6 +470,7 @@ export const IncidentDetailsPage = ({
           </section>
         )}
         <TicketMovementList movements={movements} />
+        </aside>
       </article>
       {transferOpen && (
         <TransferTicketDialog

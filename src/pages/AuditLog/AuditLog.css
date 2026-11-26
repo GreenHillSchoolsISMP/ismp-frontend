@@ -215,6 +215,22 @@
   font-weight: 400;
 }
 
+.audit-ticket-number {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--info, #2563eb);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.audit-ticket-number:hover,
+.audit-ticket-number:focus-visible {
+  color: var(--brand-2, #24406f);
+  text-decoration: underline;
+}
+
 .audit-action {
   display: inline-block;
   padding: 3px 8px;

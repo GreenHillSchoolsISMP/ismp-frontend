@@ -329,7 +329,22 @@ export const AuditLog: React.FC = () => {
                         )}
                       </td>
                       <td className="gh-id">
-                        {entry.ticketReference || '—'}
+                        {entry.ticketReference ? (
+                          <button
+                            type="button"
+                            className="audit-ticket-number"
+                            onClick={() => {
+                              const ticketNumber = entry.ticketReference!;
+                              navigate(
+                                /^INC-/i.test(ticketNumber)
+                                  ? `/incidents/${encodeURIComponent(ticketNumber)}`
+                                  : `/dashboard/tickets/${encodeURIComponent(ticketNumber)}`
+                              );
+                            }}
+                          >
+                            {entry.ticketReference}
+                          </button>
+                        ) : '—'}
                         {entry.ticketTitle && (
                           <div className="gh-muted">{entry.ticketTitle}</div>
                         )}

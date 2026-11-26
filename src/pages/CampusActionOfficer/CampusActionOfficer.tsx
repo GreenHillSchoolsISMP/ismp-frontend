@@ -565,7 +565,11 @@ export const CampusActionOfficer = () => {
                 const busy = busyTicketId === ticket.id;
                 return (
                   <tr key={ticket.id} data-testid={`officer-row-${ticket.id}`} {...rowOpen(() => openTicket(ticket.id))}>
-                    <td className="gh-id">{ticket.id}</td>
+                    <td className="gh-id">
+                      <button type="button" className="gh-ticket-link" onClick={() => openTicket(ticket.id)}>
+                        {ticket.id}
+                      </button>
+                    </td>
                     <td>
                       <button
                         type="button"

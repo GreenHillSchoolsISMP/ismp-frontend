@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { IncidentFilterBar, useIncidentList } from '../../components/IncidentFilterBar';
 import { ToastStack } from '../../components/ToastStack';
@@ -8,6 +8,7 @@ import type { Incident } from '../../types';
 
 export const SlaEscalations: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const routeState = location.state as { incidents?: Incident[] } | null;
   const [incidents] = useState<Incident[]>(routeState?.incidents ?? []);
   const { toasts } = useToasts();
@@ -46,7 +47,15 @@ export const SlaEscalations: React.FC = () => {
             <tbody>
               {queue.map((incident) => (
                 <tr key={incident.id} data-testid={`escalation-row-${incident.id}`}>
-                  <td className="gh-id">{incident.id}</td>
+                  <td className="gh-id">
+                    <button
+                      type="button"
+                      className="gh-ticket-link"
+                      onClick={() => navigate(`/incidents/${encodeURIComponent(incident.id)}`)}
+                    >
+                      {incident.id}
+                    </button>
+                  </td>
                   <td>{incident.description ?? incident.title}</td>
                   <td>{incident.resolutionTarget ?? 'SLA target not set'}</td>
                 </tr>
