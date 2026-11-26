@@ -24,6 +24,8 @@ interface TicketWorkPageProps {
   toasts: Toast[];
   canAccept: boolean;
   canUpdateStatus: boolean;
+  /** A supervisor is viewing: a reopened ticket can be taken or assigned here. */
+  supervisorView?: boolean;
   canAddNotes: boolean;
   onBack: () => void;
   onAssignToMe: (ticket: OfficerQueueRow) => void;
@@ -63,15 +65,19 @@ const currentStatusMessage = ({
   awaitingAcceptance,
   canAccept,
   canUpdateStatus,
+  supervisorView,
 }: {
   ticket: OfficerQueueRow;
   heldByMe: boolean;
   awaitingAcceptance: boolean;
   canAccept: boolean;
   canUpdateStatus: boolean;
+  supervisorView: boolean;
 }) => {
-    if (!ticket.assigneeName && ticket.status === 'Reopened') {
-    return 'This ticket was reopened. A supervisor will assign it.';
+  if (!ticket.assigneeName && ticket.status === 'Reopened') {
+    return supervisorView
+      ? 'This ticket was reopened. Take it yourself, assign it to an officer, or escalate it.'
+      : 'This ticket was reopened. A supervisor will assign it.';
   }
   if (!ticket.assigneeName) {
     return canAccept
@@ -99,6 +105,7 @@ export const TicketWorkPage = ({
   toasts,
   canAccept,
   canUpdateStatus,
+  supervisorView = false,
   canAddNotes,
   onBack,
   onAssignToMe,
@@ -185,7 +192,7 @@ export const TicketWorkPage = ({
               <span className="gh-modal-eyebrow">Ticket</span>
               <span className="co-ticket-number">{ticket.id}</span>
             </div>
-              <p className="co-ticket-title">
+            <p className="co-ticket-title">
               <span className="co-ticket-title-label">
                 {ticket.priority ? 'Incident title' : 'Request title'}
               </span>
@@ -226,7 +233,7 @@ export const TicketWorkPage = ({
 
             <dl className="co-ticket-fields">
               <div className="co-ticket-description">
-                  <dt>Description</dt>
+                <dt>Description</dt>
                 <dd>{description || 'No description was given.'}</dd>
               </div>
               <div><dt>Reported on</dt><dd>{formatDate(details?.created_at || ticket.createdAt)}</dd></div>
@@ -285,6 +292,7 @@ export const TicketWorkPage = ({
               awaitingAcceptance,
               canAccept,
               canUpdateStatus,
+              supervisorView,
             })}</p>
             {detailsError && (
               <p className="td-note td-note--error" role="alert">
@@ -301,6 +309,7 @@ export const TicketWorkPage = ({
               canAccept={canAccept}
               canUpdateStatus={canUpdateStatus}
               hideMessages
+              supervisorView={supervisorView}
               onAssignToMe={() => onAssignToMe(ticket)}
               onAccept={() => onAccept(ticket)}
               onUpdate={(status, message) => onUpdate(ticket, status, message)}

@@ -299,6 +299,7 @@ export const CampusActionOfficer = () => {
         toasts={toasts}
         canAccept={can('ticket:self-assign')}
         canUpdateStatus={can('ticket:update-status')}
+        supervisorView={can('ticket:reassign')}
         canAddNotes={can('ticket:work-notes')}
         onBack={backToQueue}
         onAssignToMe={claim}
