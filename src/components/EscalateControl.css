@@ -100,6 +100,27 @@
   color: #0f172a;
 }
 
+/* Keep escalation inputs consistent with the ticket detail comment field. */
+.gh-dashboard:has(.etm-page) form .co-field .gh-action-comment,
+.gh-dashboard:has(.etm-page) form .co-field select {
+  background-color: var(--card, #fff);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gh-dashboard:has(.etm-page) form .co-field .gh-action-comment:hover,
+.gh-dashboard:has(.etm-page) form .co-field select:hover {
+  border-color: #aebbd0;
+  background-color: var(--card, #fff);
+}
+
+.gh-dashboard:has(.etm-page) form .co-field .gh-action-comment:focus,
+.gh-dashboard:has(.etm-page) form .co-field select:focus {
+  outline: none;
+  border-color: #2647c8;
+  background-color: var(--card, #fff);
+  box-shadow: 0 0 0 3px rgba(38, 71, 200, 0.14);
+}
+
 .co-tier-info:hover .co-tier-info-card,
 .co-tier-info:focus-within .co-tier-info-card,
 .co-tier-info.is-open .co-tier-info-card {
