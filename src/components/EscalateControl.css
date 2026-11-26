@@ -14,6 +14,68 @@
   margin-top: 2px;
 }
 
+.co-escalate-actions {
+  align-items: center;
+}
+
+.co-tier-info {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.co-tier-info-trigger {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+}
+
+.co-tier-info-trigger:hover,
+.co-tier-info-trigger:focus-visible {
+  border-color: #64748b;
+  color: #1e3a5f;
+}
+
+.co-tier-info-card {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 8px);
+  left: 0;
+  display: none;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 40px));
+  padding: 10px 12px;
+  border: 1px solid #dbe3ec;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.co-tier-info-card strong,
+.co-tier-info-card span {
+  display: block;
+}
+
+.co-tier-info-card strong {
+  margin-bottom: 3px;
+  color: #0f172a;
+}
+
+.co-tier-info:hover .co-tier-info-card,
+.co-tier-info:focus-within .co-tier-info-card,
+.co-tier-info.is-open .co-tier-info-card {
+  display: block;
+}
+
 /* Colour only: the border width stays the same, so nothing moves. */
 html body textarea.gh-action-comment[aria-invalid="true"] {
   border-color: #b42318;
