@@ -211,6 +211,12 @@ export function ResolutionControl({
 interface FeedbackFormProps {
   /** Stars already chosen, for example from the star tapped in an email. */
   initialRating?: number;
+    /** The comment already saved, when the person is changing their rating. */
+  initialComment?: string;
+  /** The text of the submit button. */
+  submitLabel?: string;
+  /** When set, a Cancel button lets the person leave without saving. */
+  onCancel?: () => void;
   onSubmit: (rating: number, comment: string) => Promise<void>;
   /** When set, a saved rating is followed by the close-or-reopen question. */
   resolution?: ResolutionActions;
@@ -221,6 +227,9 @@ interface FeedbackFormProps {
 /** Star rating and optional comment, shared by the in-app and email-link pages. */
 export function FeedbackForm({
   initialRating = 0,
+  initialComment = '',
+  submitLabel = 'Submit Feedback',
+  onCancel,
   onSubmit,
   resolution,
   onOutcome,
@@ -229,7 +238,7 @@ export function FeedbackForm({
     initialRating >= 1 && initialRating <= 5 ? Math.round(initialRating) : 0
   );
   const [hover, setHover] = useState(0);
-  const [comment, setComment] = useState('');
+  const [comment, setComment] = useState(initialComment);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -323,8 +332,19 @@ export function FeedbackForm({
         disabled={locked}
       >
         <Send size={16} aria-hidden="true" />
-        {submitted ? 'Feedback submitted' : saving ? 'Saving…' : 'Submit Feedback'}
+        {submitted ? 'Feedback submitted' : saving ? 'Saving…' : submitLabel}
       </button>
+      {onCancel && !submitted && (
+        <button
+          type="button"
+          className="gh-btn-outline"
+          data-testid="cancel-change-rating"
+          disabled={saving}
+          onClick={onCancel}
+        >
+          Cancel
+        </button>
+      )}
 
       {submitted && resolution && onOutcome && (
         <ResolutionControl
@@ -342,9 +362,12 @@ export function FeedbackForm({
 export function GivenRating({
   rating,
   comment,
+  onChange,
 }: {
   rating: number;
   comment?: string;
+  /** Given only when the requester may change the rating. */
+  onChange?: () => void;
 }) {
   return (
     <div className="reporter-feedback__given">
@@ -364,6 +387,16 @@ export function GivenRating({
         ))}
       </div>
       {comment && <p className="reporter-feedback__comment">“{comment}”</p>}
+      {onChange && (
+        <button
+          type="button"
+          className="gh-btn-outline"
+          data-testid="change-rating"
+          onClick={onChange}
+        >
+          Change rating
+        </button>
+      )}
     </div>
   );
 }

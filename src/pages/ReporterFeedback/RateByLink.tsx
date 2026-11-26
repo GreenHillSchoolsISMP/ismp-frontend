@@ -38,6 +38,7 @@ export default function RateByLink() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [conflict, setConflict] = useState<AlreadyClosedConflict | null>(null);
+  const [changing, setChanging] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -118,22 +119,44 @@ export default function RateByLink() {
                   Loading…
                 </p>
               ) : ticket.feedback ? (
-                <>
-                  <p className="reporter-feedback__prompt">
-                    This ticket has already been rated. Thank you.
-                  </p>
-                  <GivenRating
-                    rating={ticket.feedback.rating}
-                    comment={ticket.feedback.comment}
-                  />
-                  {canDecide && (
-                    <ResolutionControl
-                      actions={resolution}
-                      allowReopen={canReopenAfter(ticket.feedback.rating)}
-                      onDecided={setOutcome}
+                changing ? (
+                  <>
+                    <p className="reporter-feedback__prompt">
+                      Update your rating for this ticket.
+                    </p>
+                    <FeedbackForm
+                      initialRating={ticket.feedback.rating}
+                      initialComment={ticket.feedback.comment}
+                      submitLabel="Save rating"
+                      onSubmit={save}
+                      onCancel={() => setChanging(false)}
+                      resolution={canDecide ? resolution : undefined}
+                      onOutcome={setOutcome}
                     />
-                  )}
-                </>
+                  </>
+                ) : (
+                  <>
+                    <p className="reporter-feedback__prompt">
+                      This ticket has already been rated. Thank you.
+                    </p>
+                    <GivenRating
+                      rating={ticket.feedback.rating}
+                      comment={ticket.feedback.comment}
+                      onChange={
+                        ticket.can_change_rating
+                          ? () => setChanging(true)
+                          : undefined
+                      }
+                    />
+                    {canDecide && (
+                      <ResolutionControl
+                        actions={resolution}
+                        allowReopen={canReopenAfter(ticket.feedback.rating)}
+                        onDecided={setOutcome}
+                      />
+                    )}
+                  </>
+                )
               ) : !ticket.can_rate ? (
                 <p className="reporter-feedback__prompt">
                   This ticket has not been resolved yet, so it cannot be rated.

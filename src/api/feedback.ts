@@ -23,6 +23,8 @@ export interface TicketFeedbackDto {
   department: string;
   /** True while the ticket is resolved or closed and nobody has rated it. */
   can_rate: boolean;
+  /** True once the ticket was reopened and resolved again: the rating may be updated. */
+  can_change_rating?: boolean;
   feedback: FeedbackDto | null;
 }
 
@@ -63,7 +65,7 @@ export async function fetchTicketFeedback(
   return data;
 }
 
-/** `POST /api/v1/tickets/<number>/feedback/` (only the requester, once). */
+/** `POST /api/v1/tickets/<number>/feedback/` (only the requester; once, or again after a reopen). */
 export async function submitTicketFeedback(
   ticketNumber: string,
   input: FeedbackInput
