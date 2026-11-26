@@ -611,7 +611,7 @@ export const CampusActionOfficer = () => {
                       <small className="co-routing-reason">{rowRouting?.reason}</small>
                     </td>
                     <td className="gh-row-actions">
-                      {canAccept && !ticket.assigneeId && (
+                      {canAccept && !ticket.assigneeId && ticket.status !== 'Reopened' && (
                         <button
                           type="button"
                           className="gh-btn-primary"
