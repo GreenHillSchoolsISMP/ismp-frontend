@@ -22,14 +22,35 @@ export interface EligibleTechnician {
   department?: string;
 }
 
+export interface EligibleTechnicians {
+  technicians: EligibleTechnician[];
+  /** True while the ticket is reopened. */
+  reopened: boolean;
+  /** Who resolved it last; empty when the ticket is not reopened. */
+  lastHandledBy: string;
+}
+
+/** `GET technician/tickets/<n>/eligible-technicians/`, with the reopen details. */
+export async function fetchEligibleTechniciansInfo(
+  ticketNumber: string
+): Promise<EligibleTechnicians> {
+  const { data } = await apiClient.get<{
+    technicians: EligibleTechnician[];
+    reopened?: boolean;
+    last_handled_by?: string;
+  }>(`${ticketUrl(ticketNumber)}/eligible-technicians/`);
+  return {
+    technicians: data?.technicians ?? [],
+    reopened: Boolean(data?.reopened),
+    lastHandledBy: data?.last_handled_by ?? '',
+  };
+}
+
 /** `GET technician/tickets/<n>/eligible-technicians/` */
 export async function fetchEligibleTechnicians(
   ticketNumber: string
 ): Promise<EligibleTechnician[]> {
-  const { data } = await apiClient.get<{ technicians: EligibleTechnician[] }>(
-    `${ticketUrl(ticketNumber)}/eligible-technicians/`
-  );
-  return data?.technicians ?? [];
+  return (await fetchEligibleTechniciansInfo(ticketNumber)).technicians;
 }
 
 /** `POST technician/tickets/<n>/reassign/` — also assigns an unassigned ticket. */
