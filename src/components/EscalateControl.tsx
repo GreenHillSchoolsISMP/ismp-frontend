@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { AlertCircle, CircleArrowUp, Info } from 'lucide-react';
+import { AlertCircle, CircleArrowUp, Info, X } from 'lucide-react';
 import { toApiError } from '../api/client';
 import { escalateTicket, type EscalationTier } from '../api/officer';
 import { useUser } from '../context/UserContext';
@@ -165,10 +165,23 @@ export const EscalateControl = ({
           <div
             id={`escalate-tier-info-${ticketNumber}`}
             className="co-tier-info-card"
-            role="tooltip"
+            role="dialog"
+            aria-label={`Tier ${tier} recipients`}
           >
-            <strong>Tier {tier} recipients</strong>
-            <span>{tier === 2 ? 'Department supervisors' : 'Department head and administrators'}</span>
+            <div className="co-tier-info-card-heading">
+              <strong>Tier {tier} recipients</strong>
+              <button
+                type="button"
+                className="co-tier-info-close"
+                aria-label="Close tier recipients"
+                onClick={() => setShowTierInfo(false)}
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+            <span>
+              {tier === 2 ? 'Department supervisors' : 'Department head and administrators'}
+            </span>
           </div>
         </div>
         <button
