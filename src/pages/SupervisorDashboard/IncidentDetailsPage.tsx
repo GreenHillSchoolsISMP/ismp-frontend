@@ -17,7 +17,6 @@ import type { TicketMovement } from '../../utils/ticketMovements';
 import type { Incident, Priority, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 import { TicketDetailsSection } from '../../components/TicketDetailsSection';
-import { useUser } from '../../context/UserContext';
 
 interface IncidentDetailsPageProps {
   incident: Incident | null;
@@ -47,6 +46,7 @@ interface IncidentDetailsPageProps {
   canChangePriority?: boolean;
   canEscalate?: boolean;
   canAddNotes?: boolean;
+  isAdministrator?: boolean;
   movements?: TicketMovement[];
   /** True while the incident is being fetched, so the page does not say it is missing. */
   loading?: boolean;
@@ -72,10 +72,10 @@ export const IncidentDetailsPage = ({
   canChangePriority = false,
   canEscalate = false,
   canAddNotes = false,
+  isAdministrator = false,
   movements = [],
   loading = false,
 }: IncidentDetailsPageProps) => {
-  const { profile } = useUser();
   const [transferOpen, setTransferOpen] = useState(false);
   const [reasonError, setReasonError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -320,7 +320,7 @@ export const IncidentDetailsPage = ({
             {canTransfer && (
               <button
                 type="button"
-                className={`gh-btn-outline${profile.role === 'Administrator' ? ' admin-transfer-button' : ''}`}
+                className={`gh-btn-outline${isAdministrator ? ' admin-transfer-button' : ''}`}
                 data-testid={`detail-transfer-${incident.id}`}
                 onClick={() => setTransferOpen(true)}
               >

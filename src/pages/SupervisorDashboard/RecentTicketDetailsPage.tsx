@@ -12,7 +12,6 @@ import type { TicketCommunication } from '../../utils/ticketCommunications';
 import type { OfficerTicket } from '../../utils/ticketProgress';
 import { statusLabel } from '../CampusActionOfficer/officerStatus';
 import { TicketDetailsSection } from '../../components/TicketDetailsSection';
-import { useUser } from '../../context/UserContext';
 
 interface RecentTicketDetailsPageProps {
   ticket: OfficerTicket | null;
@@ -35,6 +34,7 @@ interface RecentTicketDetailsPageProps {
   movements?: TicketMovement[];
   /** True while the ticket is being fetched, so the page does not say it is missing. */
   loading?: boolean;
+  isAdministrator?: boolean;
 }
 
 export const RecentTicketDetailsPage = ({
@@ -55,8 +55,8 @@ export const RecentTicketDetailsPage = ({
   canTransfer = true,
   movements = [],
   loading = false,
+  isAdministrator = false,
 }: RecentTicketDetailsPageProps) => {
-  const { profile } = useUser();
   const [transferOpen, setTransferOpen] = useState(false);
   const [tierInfoOpen, setTierInfoOpen] = useState(false);
   const [showTierInfoButton, setShowTierInfoButton] = useState(false);
@@ -268,7 +268,7 @@ export const RecentTicketDetailsPage = ({
             {canTransfer && (
               <button
                 type="button"
-                className={`gh-btn-outline${profile.role === 'Administrator' ? ' admin-transfer-button' : ''}`}
+                className={`gh-btn-outline${isAdministrator ? ' admin-transfer-button' : ''}`}
                 data-testid={`detail-transfer-ticket-${ticket.id}`}
                 onClick={() => setTransferOpen(true)}
               >
