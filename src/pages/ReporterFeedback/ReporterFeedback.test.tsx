@@ -141,6 +141,65 @@ describe('ReporterFeedback', () => {
     expect(screen.queryByRole('button', { name: /submit feedback/i })).not.toBeInTheDocument();
   });
 
+    it('offers no way to change a rating unless the server allows it', async () => {
+    mockFeedbackApi(
+      ticket({
+        can_rate: false,
+        feedback: { rating: 2, comment: 'Not fixed', channel: 'app', created_at: '' },
+      })
+    );
+    renderFeedbackPage();
+
+    await screen.findByText(/already rated this ticket/i);
+    expect(screen.queryByTestId('change-rating')).toBeNull();
+  });
+
+  it('opens the form with the earlier stars and comment when the rating can be changed', async () => {
+    mockFeedbackApi(
+      ticket({
+        can_rate: false,
+        can_change_rating: true,
+        feedback: { rating: 2, comment: 'Not fixed', channel: 'app', created_at: '' },
+      })
+    );
+    renderFeedbackPage();
+
+    fireEvent.click(await screen.findByTestId('change-rating'));
+
+    expect(
+      screen.getByRole('button', { name: 'Rate 2 stars' }).getAttribute('aria-pressed')
+    ).toBe('true');
+    expect((screen.getByLabelText(/additional comments/i) as HTMLTextAreaElement).value).toBe(
+      'Not fixed'
+    );
+    expect(screen.getByRole('button', { name: /save rating/i })).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('cancel-change-rating'));
+    expect(await screen.findByText(/already rated this ticket/i)).toBeTruthy();
+  });
+
+  it('sends the new rating when it is changed', async () => {
+    const { post } = mockFeedbackApi(
+      ticket({
+        can_rate: false,
+        can_change_rating: true,
+        feedback: { rating: 2, comment: 'Not fixed', channel: 'app', created_at: '' },
+      })
+    );
+    renderFeedbackPage();
+
+    fireEvent.click(await screen.findByTestId('change-rating'));
+    fireEvent.click(screen.getByRole('button', { name: 'Rate 5 stars' }));
+    fireEvent.click(screen.getByRole('button', { name: /save rating/i }));
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        expect.stringContaining('/feedback/'),
+        { rating: 5, comment: 'Not fixed' }
+      )
+    );
+  });
+
   it('says a ticket that is not resolved cannot be rated yet', async () => {
     mockFeedbackApi(ticket({ can_rate: false, status: 'IN_PROGRESS' }));
     renderFeedbackPage();
@@ -449,6 +508,48 @@ describe('RateByLink', () => {
         comment: '',
       })
     );
+  });
+
+    it('lets a rating be changed from the email link when the server allows it', async () => {
+    const { post } = mockFeedbackApi(
+      ticket({
+        can_rate: false,
+        can_change_rating: true,
+        feedback: { rating: 2, comment: 'Not fixed', channel: 'email', created_at: '' },
+      })
+    );
+    renderLink();
+
+    fireEvent.click(await screen.findByTestId('change-rating'));
+
+    expect(screen.getByRole('button', { name: 'Rate 2 stars' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByLabelText(/additional comments/i)).toHaveValue('Not fixed');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rate 5 stars' }));
+    fireEvent.click(screen.getByRole('button', { name: /save rating/i }));
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/feedback/link/tok123/', {
+        rating: 5,
+        comment: 'Not fixed',
+      })
+    );
+  });
+
+  it('offers no change button on the email link unless the server allows it', async () => {
+    mockFeedbackApi(
+      ticket({
+        can_rate: false,
+        feedback: { rating: 2, comment: '', channel: 'email', created_at: '' },
+      })
+    );
+    renderLink();
+
+    await screen.findByText(/already been rated/i);
+    expect(screen.queryByTestId('change-rating')).toBeNull();
   });
 
   it('explains a link that is not valid or has expired', async () => {

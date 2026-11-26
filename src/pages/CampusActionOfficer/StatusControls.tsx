@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Check, CircleCheck, Hand, Pause, Play, UserRoundPlus } from 'lucide-react';
 import type { RecentTicketStatus } from '../../types';
 import { MIN_RESOLUTION_SUMMARY, OFFICER_STATUSES, type OfficerStatus } from './officerStatus';
+import { ReopenedAssignControls } from './ReopenedAssignControls';
 
 const STATUS_ICON = { 'In Progress': Play, Pending: Pause, Resolved: CircleCheck } as const;
 
@@ -16,6 +17,8 @@ interface StatusControlsProps {
   canAccept: boolean;
   canUpdateStatus: boolean;
   hideMessages?: boolean;
+  /** A supervisor viewing the ticket: offers the reopened-ticket actions. */
+  supervisorView?: boolean;
   onAssignToMe: () => void;
   onAccept: () => void;
   /** Resolves with an error message when the update was refused, else null. */
@@ -34,6 +37,7 @@ export const StatusControls = ({
   canAccept,
   canUpdateStatus,
   hideMessages = false,
+  supervisorView = false,
   onAssignToMe,
   onAccept,
   onUpdate,
@@ -71,8 +75,14 @@ export const StatusControls = ({
   };
 
   let body;
-  if (!assigneeName && status === 'Reopened') {
-    body = hideMessages ? null : (
+    if (!assigneeName && status === 'Reopened') {
+    body = supervisorView ? (
+      <ReopenedAssignControls
+        ticketId={ticketId}
+        canSelfAssign={canAccept}
+        onAssignToMe={onAssignToMe}
+      />
+    ) : hideMessages ? null : (
       <p className="co-hint">This ticket was reopened. A supervisor will assign it.</p>
     );
   } else if (!assigneeName) {
