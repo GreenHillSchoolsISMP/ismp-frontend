@@ -12,6 +12,7 @@ import type { TicketCommunication } from '../../utils/ticketCommunications';
 import type { OfficerTicket } from '../../utils/ticketProgress';
 import { statusLabel } from '../CampusActionOfficer/officerStatus';
 import { TicketDetailsSection } from '../../components/TicketDetailsSection';
+import { useUser } from '../../context/UserContext';
 
 interface RecentTicketDetailsPageProps {
   ticket: OfficerTicket | null;
@@ -55,6 +56,7 @@ export const RecentTicketDetailsPage = ({
   movements = [],
   loading = false,
 }: RecentTicketDetailsPageProps) => {
+  const { profile } = useUser();
   const [transferOpen, setTransferOpen] = useState(false);
   const [tierInfoOpen, setTierInfoOpen] = useState(false);
   const [showTierInfoButton, setShowTierInfoButton] = useState(false);
@@ -266,7 +268,7 @@ export const RecentTicketDetailsPage = ({
             {canTransfer && (
               <button
                 type="button"
-                className="gh-btn-outline"
+                className={`gh-btn-outline${profile.role === 'Administrator' ? ' admin-transfer-button' : ''}`}
                 data-testid={`detail-transfer-ticket-${ticket.id}`}
                 onClick={() => setTransferOpen(true)}
               >
