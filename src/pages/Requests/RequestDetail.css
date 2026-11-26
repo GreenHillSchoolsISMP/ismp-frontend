@@ -68,6 +68,71 @@ padding: 22px 24px 24px;
   box-shadow: var(--shadow-1);
 }
 
+/* When opened from a signed-in dashboard, use the same two-column ticket
+   workspace as the Campus Action Officer detail view. The personal requests
+   page keeps its existing layout. */
+.ticket-detail-page.is-dashboard-detail .detail-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  align-items: start;
+  gap: 14px 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ticket-detail-page.is-dashboard-detail .detail-head,
+.ticket-detail-page.is-dashboard-detail .detail-steps,
+.ticket-detail-page.is-dashboard-detail .detail-tabs,
+.ticket-detail-page.is-dashboard-detail .detail-panel,
+.ticket-detail-page.is-dashboard-detail .detail-composer {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(30, 52, 104, 0.1);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 8px 22px rgba(31, 48, 83, 0.055);
+}
+
+.ticket-detail-page.is-dashboard-detail .detail-head,
+.ticket-detail-page.is-dashboard-detail .detail-steps,
+.ticket-detail-page.is-dashboard-detail .detail-panel {
+  grid-column: 1;
+}
+
+.ticket-detail-page.is-dashboard-detail .detail-tabs,
+.ticket-detail-page.is-dashboard-detail .detail-composer {
+  grid-column: 2;
+}
+
+.ticket-detail-page.is-dashboard-detail .detail-steps {
+  margin: 0;
+}
+
+.ticket-detail-page.is-dashboard-detail .detail-grid {
+  gap: 12px;
+}
+
+.ticket-detail-page.is-dashboard-detail .detail-card {
+  border-radius: 14px;
+  background: #f8faff;
+}
+
+@media (max-width: 900px) {
+  .ticket-detail-page.is-dashboard-detail .detail-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-detail-page.is-dashboard-detail .detail-head,
+  .ticket-detail-page.is-dashboard-detail .detail-steps,
+  .ticket-detail-page.is-dashboard-detail .detail-tabs,
+  .ticket-detail-page.is-dashboard-detail .detail-panel,
+  .ticket-detail-page.is-dashboard-detail .detail-composer {
+    grid-column: 1;
+  }
+}
+
 .ticket-detail-page .detail-head {
 display: flex;
   align-items: flex-start;

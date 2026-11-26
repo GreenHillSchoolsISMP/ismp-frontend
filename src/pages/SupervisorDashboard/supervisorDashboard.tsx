@@ -15,7 +15,7 @@ import { ToastStack } from '../../components/ToastStack';
 import { IncidentDetailsPage } from './IncidentDetailsPage';
 import { RecentTicketDetailsPage } from './RecentTicketDetailsPage';
 import { useToasts } from '../../hooks/useToasts';
-import { useCan } from '../../context/UserContext';
+import { useCan, useUser } from '../../context/UserContext';
 import { addTicketMovement, useTicketMovements } from '../../utils/ticketMovements';
 import { useQueueSummary } from './useQueueSummary';
 import { AssignIncidentDialog } from './AssignIncidentDialog';
@@ -51,6 +51,7 @@ const RECENT_REQUESTS_QUERY: OfficerQueueQuery = {
 
 export const SupervisorDashboard: React.FC = () => {
   const can = useCan();
+  const { profile } = useUser();
   const canTransfer = can('ticket:transfer');
   const canAssign = can('ticket:assign');
   const canReassign = can('ticket:reassign');
@@ -143,9 +144,9 @@ export const SupervisorDashboard: React.FC = () => {
   };
 
   const openRequest = (id: string) =>
-  navigate(`/requests/${encodeURIComponent(id)}`, {
-    state: { from: location.pathname, ticket: { id } },
-  });
+    navigate(`/requests/${encodeURIComponent(id)}`, {
+      state: { from: location.pathname, ticket: { id } },
+    });
 
   const recordSupervisorAction = (
     ticketId: string,
@@ -409,6 +410,7 @@ export const SupervisorDashboard: React.FC = () => {
         canChangePriority={canChangePriority}
         canEscalate={canEscalate}
         canAddNotes={canAddNotes}
+        isAdministrator={profile.role === 'Administrator'}
         loading={lookup === 'loading' || (activeLoad.loading && !viewing)}
       />
     );
@@ -433,6 +435,7 @@ export const SupervisorDashboard: React.FC = () => {
         onTransfer={handleTicketTransfer}
         movements={ticketMovements.filter((entry) => entry.ticketId === ticketId)}
         canTransfer={canTransfer}
+        isAdministrator={profile.role === 'Administrator'}
         loading={lookup === 'loading'}
       />
     );
