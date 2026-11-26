@@ -912,18 +912,6 @@
   gap: 8px;
 }
 
-.gh-detail-action-buttons .admin-transfer-button {
-  border-color: #1a2b4c;
-  background: #1a2b4c;
-  color: #fff;
-}
-
-.gh-detail-action-buttons .admin-transfer-button:hover:not(:disabled) {
-  border-color: #10203d;
-  background: #10203d;
-  color: #fff;
-}
-
 /* The supervisor and administrator detail pages share the Campus Action
    Officer's two-column ticket layout while retaining their own actions. */
 .co-dashboard-ticket-detail {
