@@ -10,7 +10,7 @@ export function ActiveEscalationsPage() {
   const escalations = useActiveEscalations(true);
 
   const openTicket = (ticketNumber: string) => {
-    navigate(`/dashboard/tickets/${encodeURIComponent(ticketNumber)}`, {
+    navigate(`/requests/${encodeURIComponent(ticketNumber)}`, {
       state: { from: '/admin' },
     });
   };

@@ -198,7 +198,7 @@ export const Admindashboard: React.FC = () => {
   const escalations = useActiveEscalations();
   const visibleEscalations = escalations.rows.slice(0, ACTIVE_ESCALATIONS_PREVIEW_LIMIT);
   const openTicket = (ticketNumber: string, ticket?: Ticket) => {
-    navigate(`/dashboard/tickets/${encodeURIComponent(ticketNumber)}`, {
+    navigate(`/requests/${encodeURIComponent(ticketNumber)}`, {
       state: { ticket, from: '/admin' },
     });
   };
