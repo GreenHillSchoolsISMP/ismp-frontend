@@ -38,7 +38,11 @@ export const RecentTicketsTable: React.FC<Props> = ({
         <tbody>
           {list.rows.map((t) => (
             <tr key={t.id} data-testid={`recent-row-${t.id}`} {...rowOpen(() => onView(t.id))}>
-              <td className="gh-id">{t.id}</td>
+              <td className="gh-id">
+                <button type="button" className="gh-ticket-link" onClick={() => onView(t.id)}>
+                  {t.id}
+                </button>
+              </td>
               <td>{t.title}</td>
               <td className="gh-muted">{t.department}</td>
               <td className="gh-muted">{t.campus}</td>

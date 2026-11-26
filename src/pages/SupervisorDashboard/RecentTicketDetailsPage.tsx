@@ -34,6 +34,7 @@ interface RecentTicketDetailsPageProps {
   movements?: TicketMovement[];
   /** True while the ticket is being fetched, so the page does not say it is missing. */
   loading?: boolean;
+  isAdministrator?: boolean;
 }
 
 export const RecentTicketDetailsPage = ({
@@ -54,6 +55,7 @@ export const RecentTicketDetailsPage = ({
   canTransfer = true,
   movements = [],
   loading = false,
+  isAdministrator = false,
 }: RecentTicketDetailsPageProps) => {
   const [transferOpen, setTransferOpen] = useState(false);
   const [tierInfoOpen, setTierInfoOpen] = useState(false);
@@ -101,7 +103,8 @@ export const RecentTicketDetailsPage = ({
         </button>
       </div>
 
-      <article className="gh-card gh-incident-detail-page" data-testid="recent-ticket-page">
+      <article className="gh-card gh-incident-detail-page co-dashboard-ticket-detail" data-testid="recent-ticket-page">
+        <div className="co-ticket-main">
         <div className="gh-modal-head">
           <div>
             <span className="gh-modal-eyebrow">Recent ticket</span>
@@ -111,7 +114,7 @@ export const RecentTicketDetailsPage = ({
 
         <p className="gh-modal-title">{ticket.title}</p>
 
-        <dl className="gh-modal-grid">
+        <dl className="co-ticket-summary-grid">
           <div><dt>Department</dt><dd>{ticket.department}</dd></div>
           <div><dt>Campus</dt><dd>{ticket.campus}</dd></div>
           <div>
@@ -193,7 +196,9 @@ export const RecentTicketDetailsPage = ({
             emptyLabel="No files were attached to this ticket."
           />
         </section>
+        </div>
         
+        <aside className="co-ticket-side">
         <section className="gh-detail-actions" aria-label="Ticket actions">
           <h4>Actions</h4>
           <div className="gh-detail-action-group">
@@ -263,7 +268,7 @@ export const RecentTicketDetailsPage = ({
             {canTransfer && (
               <button
                 type="button"
-                className="gh-btn-outline"
+                className={isAdministrator ? 'gh-btn-primary admin-transfer-button' : 'gh-btn-outline'}
                 data-testid={`detail-transfer-ticket-${ticket.id}`}
                 onClick={() => setTransferOpen(true)}
               >
@@ -319,6 +324,7 @@ export const RecentTicketDetailsPage = ({
           )}
         </section>
         <TicketMovementList movements={movements} />
+        </aside>
       </article>
       {transferOpen && (
         <TransferTicketDialog
