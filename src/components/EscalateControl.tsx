@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { AlertCircle, CircleArrowUp } from 'lucide-react';
+import { AlertCircle, CircleArrowUp, Info } from 'lucide-react';
 import { toApiError } from '../api/client';
 import { escalateTicket, type EscalationTier } from '../api/officer';
 import { useUser } from '../context/UserContext';
@@ -155,7 +155,9 @@ export const EscalateControl = ({
           className="gh-btn-primary gh-escalate-button"
           data-testid={`escalate-submit-${ticketNumber}`}
           disabled={submitting}
+          title={WHO_IS_TOLD[tier]}
         >
+          <Info size={14} aria-hidden="true" />{' '}
           {submitting ? 'Escalating...' : `Escalate to Tier ${tier}`}
         </button>
         <button
