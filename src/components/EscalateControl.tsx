@@ -41,6 +41,7 @@ export const EscalateControl = ({
   const [submitting, setSubmitting] = useState(false);
   const [doneTier, setDoneTier] = useState<EscalationTier | null>(null);
   const [reasonInvalid, setReasonInvalid] = useState(false);
+  const [showTierInfo, setShowTierInfo] = useState(false);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   
 
@@ -149,15 +150,33 @@ export const EscalateControl = ({
         </p>
       )}
 
-      <div className="gh-detail-action-buttons">
+      <div className="gh-detail-action-buttons co-escalate-actions">
+        <div className={`co-tier-info${showTierInfo ? ' is-open' : ''}`}>
+          <button
+            type="button"
+            className="co-tier-info-trigger"
+            aria-label={`Who receives a Tier ${tier} escalation?`}
+            aria-expanded={showTierInfo}
+            aria-controls={`escalate-tier-info-${ticketNumber}`}
+            onClick={() => setShowTierInfo((visible) => !visible)}
+          >
+            <Info size={16} aria-hidden="true" />
+          </button>
+          <div
+            id={`escalate-tier-info-${ticketNumber}`}
+            className="co-tier-info-card"
+            role="tooltip"
+          >
+            <strong>Tier {tier} recipients</strong>
+            <span>{tier === 2 ? 'Department supervisors' : 'Department head and administrators'}</span>
+          </div>
+        </div>
         <button
           type="submit"
           className="gh-btn-primary gh-escalate-button"
           data-testid={`escalate-submit-${ticketNumber}`}
           disabled={submitting}
-          title={WHO_IS_TOLD[tier]}
         >
-          <Info size={14} aria-hidden="true" />{' '}
           {submitting ? 'Escalating...' : `Escalate to Tier ${tier}`}
         </button>
         <button
