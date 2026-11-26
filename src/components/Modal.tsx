@@ -67,7 +67,13 @@ export const Modal: React.FC<ModalProps> = ({
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = overflow;
-      previouslyFocused.current?.focus?.();
+      // The modal may be dismissed by replacing the whole view (for example,
+      // a confirmation screen). In that case its former trigger is detached;
+      // restoring focus to it sends focus to <body> and overrides the new
+      // screen's focus target.
+      if (previouslyFocused.current?.isConnected) {
+        previouslyFocused.current.focus();
+      }
     };
   }, [open, onClose]);
 
