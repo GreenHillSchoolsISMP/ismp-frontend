@@ -101,7 +101,8 @@ export const RecentTicketDetailsPage = ({
         </button>
       </div>
 
-      <article className="gh-card gh-incident-detail-page" data-testid="recent-ticket-page">
+      <article className="gh-card gh-incident-detail-page co-dashboard-ticket-detail" data-testid="recent-ticket-page">
+        <div className="co-ticket-main">
         <div className="gh-modal-head">
           <div>
             <span className="gh-modal-eyebrow">Recent ticket</span>
@@ -111,7 +112,7 @@ export const RecentTicketDetailsPage = ({
 
         <p className="gh-modal-title">{ticket.title}</p>
 
-        <dl className="gh-modal-grid">
+        <dl className="co-ticket-summary-grid">
           <div><dt>Department</dt><dd>{ticket.department}</dd></div>
           <div><dt>Campus</dt><dd>{ticket.campus}</dd></div>
           <div>
@@ -193,7 +194,9 @@ export const RecentTicketDetailsPage = ({
             emptyLabel="No files were attached to this ticket."
           />
         </section>
+        </div>
         
+        <aside className="co-ticket-side">
         <section className="gh-detail-actions" aria-label="Ticket actions">
           <h4>Actions</h4>
           <div className="gh-detail-action-group">
@@ -319,6 +322,7 @@ export const RecentTicketDetailsPage = ({
           )}
         </section>
         <TicketMovementList movements={movements} />
+        </aside>
       </article>
       {transferOpen && (
         <TransferTicketDialog

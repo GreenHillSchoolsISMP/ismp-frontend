@@ -143,9 +143,9 @@ export const SupervisorDashboard: React.FC = () => {
   };
 
   const openRequest = (id: string) =>
-  navigate(`/requests/${encodeURIComponent(id)}`, {
-    state: { from: location.pathname, ticket: { id } },
-  });
+    navigate(`/dashboard/tickets/${encodeURIComponent(id)}`, {
+      state: { from: location.pathname, ticket: { id } },
+    });
 
   const recordSupervisorAction = (
     ticketId: string,
