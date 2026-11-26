@@ -320,7 +320,7 @@ export const IncidentDetailsPage = ({
             {canTransfer && (
               <button
                 type="button"
-                className={`gh-btn-outline${isAdministrator ? ' admin-transfer-button' : ''}`}
+                className={isAdministrator ? 'gh-btn-primary admin-transfer-button' : 'gh-btn-outline'}
                 data-testid={`detail-transfer-${incident.id}`}
                 onClick={() => setTransferOpen(true)}
               >
