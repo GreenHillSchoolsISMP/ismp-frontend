@@ -184,8 +184,11 @@ export function firstErrorOn(
   return order.find((field) => found[field]);
 }
 
-/** The three steps both forms are asked in. */
-export type FormStep = 1 | 2 | 3;
+/**
+ * A step of the form, counted from 1. The incident form and the public form
+ * have three; a service request has more when its service asks many questions.
+ */
+export type FormStep = number;
 
 /**
  * The fields each step asks for, in reading order. An incident reads what
@@ -212,7 +215,8 @@ export function collectStepErrors(
 ): IncidentFormErrors {
   const all = { ...collectErrors(1, data, mode), ...collectErrors(2, data, mode) };
   const found: IncidentFormErrors = {};
-  for (const field of STEP_FIELDS[mode][step - 1]) {
+  // A step with no fixed fields (a page of service questions) has no errors here.
+  for (const field of STEP_FIELDS[mode][step - 1] ?? []) {
     if (all[field]) found[field] = all[field];
   }
   return found;
@@ -235,5 +239,5 @@ export function firstErrorInStep(
   step: FormStep,
   mode: FormMode = "incident"
 ): keyof IncidentFormErrors | undefined {
-  return STEP_FIELDS[mode][step - 1].find((field) => found[field]);
+  return (STEP_FIELDS[mode][step - 1] ?? []).find((field) => found[field]);
 }

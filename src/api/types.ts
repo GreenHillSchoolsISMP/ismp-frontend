@@ -12,6 +12,10 @@ export interface DepartmentDto {
   about: string;
   image?: string | null;
   image_url?: string | null;
+  /** Whether the department's card is offered in the incident flow. */
+  offers_incidents?: boolean;
+  /** Whether the department's card is offered in the service request flow. */
+  offers_services?: boolean;
 }
 
 export interface DepartmentPayload {
@@ -20,6 +24,8 @@ export interface DepartmentPayload {
   short_name: string;
   tagline: string;
   about: string;
+  offers_incidents?: boolean;
+  offers_services?: boolean;
 }
 
 export interface ServiceCategoryDto {
@@ -133,12 +139,15 @@ export interface SubcategoryPayload {
   priority: string;
   sla?: string;
   description?: string;
+  is_active?: boolean;
 }
 
 /** `POST`/`PATCH /api/v1/service-categories/`. */
 export interface ServiceCategoryPayload {
   name: string;
   description?: string;
+  /** The department the service category belongs to. */
+  department?: number | null;
 }
 
 /** `POST`/`PATCH /api/v1/services/` — child of a service category. */
@@ -153,6 +162,31 @@ export interface ServicePayload {
   requirements?: string;
   eligibility?: string;
   requires_purchase?: boolean;
+  /** The service subcategory this service sits under. */
+  service_subcategory?: number | null;
+  /** False hides the service from the request form. */
+  is_active?: boolean;
+}
+
+/**
+ * A title as the admin sees it, hidden ones included
+ * (`GET /incident-title-options/?include_inactive=true`).
+ */
+export interface IncidentTitleAdminDto {
+  id: number;
+  title: string;
+  subcategory: number;
+  sort_order: number;
+  is_active: boolean;
+}
+
+/** The same for a service (`GET /service-title-options/`). */
+export interface ServiceTitleAdminDto {
+  id: number;
+  title: string;
+  service: number;
+  sort_order: number;
+  is_active: boolean;
 }
 
 export type IncidentStatus =

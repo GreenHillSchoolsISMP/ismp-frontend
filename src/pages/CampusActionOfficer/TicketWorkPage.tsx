@@ -186,15 +186,21 @@ export const TicketWorkPage = ({
 
       <div className="co-ticket-page" data-testid="officer-ticket-page">
         <div className="co-ticket-main">
-          <section className="gh-card co-ticket-card" aria-label="Incident details" data-testid="incident-details-card">
-            <h3 className="co-ticket-card-title">Incident details</h3>
+          <section
+            className="gh-card co-ticket-card"
+            aria-label={ticket.kind === 'service' ? 'Request details' : 'Incident details'}
+            data-testid="incident-details-card"
+          >
+            <h3 className="co-ticket-card-title">
+              {ticket.kind === 'service' ? 'Request details' : 'Incident details'}
+            </h3>
             <div className="co-ticket-heading">
               <span className="gh-modal-eyebrow">Ticket</span>
               <span className="co-ticket-number">{ticket.id}</span>
             </div>
             <p className="co-ticket-title">
               <span className="co-ticket-title-label">
-                {ticket.priority ? 'Incident title' : 'Request title'}
+                {ticket.kind === 'service' ? 'Request title' : 'Incident title'}
               </span>
               <span className="co-ticket-title-text">{ticket.title}</span>
             </p>

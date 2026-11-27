@@ -166,13 +166,16 @@ async function chooseCampus(
 const nextPartButton = () => screen.getByRole("button", { name: /^next$/i });
 /** The Back button under the fields. */
 const prevPartButton = () => screen.getByRole("button", { name: /^back$/i });
-/** An incident is read back before it is sent: confirm it from the review. */
+/**
+ * An incident or a service request is read back before it is sent: confirm it
+ * from the review.
+ */
 async function confirmReview(user: ReturnType<typeof userEvent.setup>) {
   const review = await screen.findByRole("dialog", {
-    name: /review your report/i,
+    name: /review your (report|request)/i,
   });
   await user.click(
-    within(review).getByRole("button", { name: /submit incident/i })
+    within(review).getByRole("button", { name: /submit (incident|request)/i })
   );
 }
 
@@ -944,6 +947,38 @@ describe("Incident Report Form", () => {
       expect(handleSubmit).not.toHaveBeenCalled();
     });
 
+    it("offers Edit, Cancel and Submit, and Cancel sends nothing", async () => {
+      const user = userEvent.setup();
+      const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("INC-TEST-1");
+      const handleBack = vi.fn();
+      render(
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <ReportForm
+            departmentId="1"
+            onSubmit={handleSubmit}
+            onBack={handleBack}
+          />
+        </QueryClientProvider>
+      );
+      await fillRequiredFields(user);
+      await user.click(submitButton());
+
+      const review = await screen.findByRole("dialog", {
+        name: /review your report/i,
+      });
+      for (const name of [/^edit$/i, /^cancel$/i, /submit incident/i]) {
+        expect(within(review).getByRole("button", { name })).toBeInTheDocument();
+      }
+      await user.click(within(review).getByRole("button", { name: /^cancel$/i }));
+
+      expect(handleBack).toHaveBeenCalledTimes(1);
+      expect(handleSubmit).not.toHaveBeenCalled();
+    });
+
     it("goes back to the form with Edit, keeping every answer", async () => {
       const user = userEvent.setup();
       const handleSubmit = vi.fn<SubmitHandler>().mockResolvedValue("INC-TEST-1");
@@ -1064,11 +1099,11 @@ describe("Incident Report Form", () => {
       await chooseCampus(user);
       await user.click(nextPartButton());
 
+      // The service's questions have a step of their own, before the description.
       expect(
         await screen.findByLabelText(/number of items/i)
       ).toBeInTheDocument();
-      await user.type(descriptionInput(), "Replacement for a damaged badge");
-      await user.click(submitButton(/submit request/i));
+      await user.click(nextPartButton());
 
       expect(
         await screen.findByText("Number of items is required.")
@@ -1080,7 +1115,10 @@ describe("Incident Report Form", () => {
         screen.getByLabelText(/equipment type/i),
         "laptop"
       );
+      await user.click(nextPartButton());
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.click(submitButton(/submit request/i));
+      await confirmReview(user);
 
       await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
       expect(handleSubmit.mock.calls[0][0].service_details).toEqual({
@@ -1121,7 +1159,6 @@ describe("Incident Report Form", () => {
       await user.click(nextPartButton());
       await chooseCampus(user);
       await user.click(nextPartButton());
-      await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.type(screen.getByLabelText(/asset tag/i), "ASSET-12");
 
       await user.click(prevPartButton());
@@ -1133,7 +1170,10 @@ describe("Incident Report Form", () => {
 
       expect(screen.queryByLabelText(/asset tag/i)).not.toBeInTheDocument();
       expect(screen.getByLabelText(/start date/i)).toHaveValue("");
+      await user.click(nextPartButton());
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.click(submitButton(/submit request/i));
+      await confirmReview(user);
       await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
       expect(handleSubmit.mock.calls[0][0].service_details).toEqual({});
     }, 15_000);
@@ -1162,8 +1202,10 @@ describe("Incident Report Form", () => {
       fireEvent.change(screen.getByLabelText(/proof/i), {
         target: { files: [proof] },
       });
+      await user.click(nextPartButton());
       await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.click(submitButton(/submit request/i));
+      await confirmReview(user);
 
       await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
       expect(handleSubmit.mock.calls[0][0].service_details).toEqual({
@@ -1213,10 +1255,13 @@ describe("Incident Report Form", () => {
       await user.click(nextPartButton());
       await chooseCampus(user);
       await user.click(nextPartButton());
-      await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.type(screen.getByLabelText(/number of items/i), "2");
+      await user.click(nextPartButton());
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.click(submitButton(/submit request/i));
+      await confirmReview(user);
 
+      // The rejected answer's page opens again, with the message beside it.
       expect(
         await screen.findByText("Number of items must be a whole number.")
       ).toBeInTheDocument();
@@ -1343,15 +1388,24 @@ describe("Incident Report Form", () => {
 
       await chooseCampus(user);
 
-      // "Where & when": the date sits with the place on step 2.
-      const requiredBy = screen.getByLabelText(/required by/i);
-      const requestedTime = new Date(Date.now() + 60 * 60 * 1000);
-      const localRequestedTime = new Date(
-        requestedTime.getTime() - requestedTime.getTimezoneOffset() * 60_000
-      )
+      // "Where & when": the date sits with the place on step 2. The time is
+      // picked as hour, minute and AM/PM, so people can tell day from night.
+      const requiredBy = screen.getByLabelText("Required by (optional)");
+      const day = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+      const dayText = new Date(day.getTime() - day.getTimezoneOffset() * 60_000)
         .toISOString()
-        .slice(0, 16);
-      fireEvent.change(requiredBy, { target: { value: localRequestedTime } });
+        .slice(0, 10);
+      fireEvent.change(requiredBy, { target: { value: dayText } });
+      // A date picked on its own starts at 9:00 AM, which the person can change.
+      expect(screen.getByLabelText("Required by: hour")).toHaveValue("9");
+      expect(screen.getByLabelText("Required by: AM or PM")).toHaveValue("AM");
+      await user.selectOptions(screen.getByLabelText("Required by: hour"), "3");
+      await user.selectOptions(screen.getByLabelText("Required by: minute"), "30");
+      await user.selectOptions(
+        screen.getByLabelText("Required by: AM or PM"),
+        "PM"
+      );
+      const localRequestedTime = `${dayText}T15:30`;
 
       expect(requiredBy).toHaveAttribute("min");
       expect(requiredBy).not.toBeRequired();
@@ -1359,6 +1413,7 @@ describe("Incident Report Form", () => {
       await user.click(nextPartButton());
       await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.click(screen.getByRole("button", { name: /submit request/i }));
+      await confirmReview(user);
 
       await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
       expect(handleSubmit).toHaveBeenCalledWith(
@@ -1399,6 +1454,7 @@ describe("Incident Report Form", () => {
       await user.click(nextPartButton());
       await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.click(submitButton(/submit request/i));
+      await confirmReview(user);
 
       await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
       expect(handleSubmit.mock.calls[0][0].location).toBe("");
@@ -1705,7 +1761,8 @@ describe("Report form dropdowns", () => {
     await chooseService(user, "20");
     await setTitle(user, "New staff ID badge");
     await user.click(nextPartButton());
-    const [campus] = expectSharedSelects(1);
+    // Campus, then the hour, minute and AM/PM of the required-by time.
+    const [campus] = expectSharedSelects(4);
     expect(campus).toBe(campusSelect());
   });
 });

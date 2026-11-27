@@ -20,6 +20,9 @@ import {
 } from "lucide-react";
 import type { Ticket, TicketStatus, TicketUpdate } from "./requestTypes";
 import { useRequestDetail } from "./useRequestDetail";
+import { isApiError } from "./apiErrors";
+import { useOptionalUser } from "../../context/UserContext";
+import { TICKET_PAGE_ROLES } from "../../utils/roleAccess";
 import {
   APPROVAL_LABELS,
   formatDate,
@@ -153,6 +156,19 @@ export function RequestDetail() {
   const backRef = useRef<HTMLButtonElement>(null);
   const stepsRef = useRef<HTMLOListElement>(null);
   const { detail, loading, error, retry } = useRequestDetail(target, summary);
+
+  // A ticket that was assigned to someone on the team (a notification says so)
+  // is not one they submitted, so this page cannot find it for them. Send them
+  // to the ticket's work page instead of showing "not found".
+  const role = useOptionalUser()?.profile.role ?? "";
+  useEffect(() => {
+    if (!ticketId || !isApiError(error) || error.status !== 404) return;
+    if (!TICKET_PAGE_ROLES.includes(role)) return;
+    navigate(`/officer/tickets/${encodeURIComponent(ticketId)}`, {
+      replace: true,
+      state: location.state,
+    });
+  }, [error, role, ticketId, navigate, location.state]);
 
   const [tab, setTab] = useState<TabKey>("details");
   const [responded, setResponded] = useState(false);

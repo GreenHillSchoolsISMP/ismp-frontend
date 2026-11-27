@@ -93,6 +93,13 @@ async function stepTwoAndThree(user: ReturnType<typeof userEvent.setup>) {
     "Needed before the new term starts"
   );
   await user.click(screen.getByRole("button", { name: /submit request/i }));
+  // The request is read back first: confirm it.
+  const review = await screen.findByRole("dialog", {
+    name: /review your request/i,
+  });
+  await user.click(
+    within(review).getByRole("button", { name: /submit request/i })
+  );
 }
 
 function postedForm(): FormData {

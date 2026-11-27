@@ -156,6 +156,16 @@ async function pickFirstTitle(user: ReturnType<typeof userEvent.setup>) {
   }
 }
 
+/** The request is read back before it is sent: confirm it from the review. */
+async function confirmReview(user: ReturnType<typeof userEvent.setup>) {
+  const review = await screen.findByRole("dialog", {
+    name: /review your request/i,
+  });
+  await user.click(
+    within(review).getByRole("button", { name: /submit request/i })
+  );
+}
+
 async function finishRequest(user: ReturnType<typeof userEvent.setup>) {
   await user.click(nextButton());
   await waitFor(() =>
@@ -342,6 +352,7 @@ describe("Service request catalogue — Other service", () => {
       "Needed for the prize-giving ceremony"
     );
     await user.click(screen.getByRole("button", { name: /submit request/i }));
+    await confirmReview(user);
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const sent = onSubmit.mock.calls[0][0] as IncidentFormData;
@@ -365,24 +376,26 @@ describe("Service request catalogue — listed service", () => {
     await pickFirstTitle(user);
     await finishRequest(user);
 
-    // Step 2 asked for no location.
-    // (finishRequest already moved on; the field must not exist on step 3 either.)
+    // No step asks for a location.
     expect(
       screen.queryByRole("textbox", { name: /^location/i })
     ).not.toBeInTheDocument();
 
-    // The required question blocks submission until it is answered.
+    // The service's questions come next; the required one blocks the step.
+    await user.click(nextButton());
+    expect(await screen.findByText("Quantity is required.")).toBeInTheDocument();
+
+    // The optional question may stay empty.
+    await user.type(screen.getByLabelText(/quantity/i), "3");
+    await user.click(nextButton());
+
     await user.type(
       screen.getByRole("textbox", { name: /^description/i }),
       "Three laptops for the new teachers"
     );
     await user.click(screen.getByRole("button", { name: /submit request/i }));
-    expect(await screen.findByText("Quantity is required.")).toBeInTheDocument();
-    expect(onSubmit).not.toHaveBeenCalled();
-
-    // The optional question may stay empty.
-    await user.type(screen.getByLabelText(/quantity/i), "3");
-    await user.click(screen.getByRole("button", { name: /submit request/i }));
+    await confirmReview(user);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const sent = onSubmit.mock.calls[0][0] as IncidentFormData;
@@ -392,5 +405,223 @@ describe("Service request catalogue — listed service", () => {
     expect(sent.service_other).toBe("");
     expect(sent.service_details).toEqual({ quantity: 3 });
     expect(sent.location).toBe("");
+  });
+});
+
+function renderServiceWith(props: {
+  onSubmit?: (data: IncidentFormData) => Promise<string | void>;
+  onBack?: () => void;
+}) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ReportForm departmentId="1" mode="service" {...props} />
+    </QueryClientProvider>
+  );
+}
+
+/** A service with `count` required text questions, to make the form long. */
+function manyQuestions(count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    key: `q${index + 1}`,
+    label: `Question ${index + 1}`,
+    type: "text",
+    required: true,
+  }));
+}
+
+async function reachDescription(
+  user: ReturnType<typeof userEvent.setup>,
+  serviceId = "202"
+) {
+  await pickSubcategory(user, "501");
+  await pickService(user, serviceId);
+  await pickFirstTitle(user);
+  await finishRequest(user);
+}
+
+describe("Service request form — steps", () => {
+  it("shows a service-specific hint in the description box", async () => {
+    install();
+    const user = userEvent.setup();
+    renderService();
+    await reachDescription(user);
+
+    const description = screen.getByRole("textbox", { name: /^description/i });
+    expect(description).toHaveAttribute(
+      "placeholder",
+      expect.stringMatching(/what you need/i)
+    );
+    expect(description.getAttribute("placeholder")).not.toMatch(
+      /what happened/i
+    );
+  });
+
+  it("keeps a short service to three steps", async () => {
+    install();
+    const user = userEvent.setup();
+    renderService();
+    await reachDescription(user, "202");
+
+    const stepper = screen.getByRole("navigation", { name: /form steps/i });
+    expect(within(stepper).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("gives a long list of questions pages of its own, a few at a time", async () => {
+    install({
+      services: [service(301, "Marketing campaign", 501, manyQuestions(7))],
+    });
+    const user = userEvent.setup();
+    renderService();
+
+    await pickSubcategory(user, "501");
+    await pickService(user, "301");
+    await pickFirstTitle(user);
+    await finishRequest(user);
+
+    // Request, Where & when, three pages of questions, Description.
+    const stepper = screen.getByRole("navigation", { name: /form steps/i });
+    expect(within(stepper).getAllByRole("listitem")).toHaveLength(6);
+
+    // First page: questions 1 to 3 only, and no description yet.
+    expect(screen.getByLabelText(/^question 1/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^question 3/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^question 4/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("textbox", { name: /^description/i })
+    ).not.toBeInTheDocument();
+
+    // A page cannot be left while one of its questions is unanswered.
+    await user.click(nextButton());
+    expect(await screen.findByText("Question 1 is required.")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^question 4/i)).not.toBeInTheDocument();
+
+    for (const label of [/^question 1/i, /^question 2/i, /^question 3/i]) {
+      await user.type(screen.getByLabelText(label), "answer");
+    }
+    await user.click(nextButton());
+    expect(await screen.findByLabelText(/^question 4/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^question 1/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("Service request form — hints and times in the questions", () => {
+  it("guides each question with a hint and asks for times with AM or PM", async () => {
+    install({
+      services: [
+        service(401, "Software license / installation request", 502, [
+          { key: "software_name", label: "Software name", type: "text", required: true },
+          { key: "number_of_computers", label: "Number of computers", type: "number", required: true },
+          { key: "why", label: "Reason", type: "textarea", required: true },
+          { key: "start", label: "Event start", type: "datetime-local", required: true },
+        ]),
+      ],
+    });
+    const user = userEvent.setup();
+    renderService();
+
+    await pickSubcategory(user, "502");
+    await pickService(user, "401");
+    await pickFirstTitle(user);
+    await finishRequest(user);
+
+    // First page: software name and number of computers.
+    expect(screen.getByLabelText(/^software name/i)).toHaveAttribute(
+      "placeholder",
+      expect.stringMatching(/Microsoft Office/)
+    );
+    expect(screen.getByLabelText(/^number of computers/i)).toHaveAttribute(
+      "placeholder",
+      "e.g. 5"
+    );
+    await user.type(screen.getByLabelText(/^software name/i), "Adobe Acrobat");
+    await user.type(screen.getByLabelText(/^number of computers/i), "4");
+    await user.click(nextButton());
+
+    // Second page: the long answer box counts double, so it moves here.
+    expect(await screen.findByLabelText(/^reason/i)).toHaveAttribute(
+      "placeholder",
+      expect.stringMatching(/why this is needed/i)
+    );
+
+    // The time question is a date plus hour, minute and AM/PM.
+    expect(await screen.findByLabelText("Event start: AM or PM")).toBeInTheDocument();
+    expect(screen.getByLabelText("Event start: hour")).toBeDisabled();
+  });
+});
+
+describe("Service request form — review before sending", () => {
+  async function fillShortRequest(user: ReturnType<typeof userEvent.setup>) {
+    await reachDescription(user, "202");
+    await user.type(
+      screen.getByRole("textbox", { name: /^description/i }),
+      "Upgrade the memory in the staff room computers"
+    );
+    await user.click(screen.getByRole("button", { name: /submit request/i }));
+  }
+
+  it("reads the request back with Edit, Cancel and Submit, and sends nothing yet", async () => {
+    install();
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue("SRV-3");
+    renderServiceWith({ onSubmit });
+    await fillShortRequest(user);
+
+    const review = await screen.findByRole("dialog", {
+      name: /review your request/i,
+    });
+    for (const name of [/^edit$/i, /^cancel$/i, /submit request/i]) {
+      expect(within(review).getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(
+      within(review).getByText("Computer systems and hardware upgrade")
+    ).toBeInTheDocument();
+    expect(within(review).getByText("Devices & Hardware")).toBeInTheDocument();
+    expect(
+      within(review).getByText("Upgrade the memory in the staff room computers")
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the form with every answer kept when Edit is pressed", async () => {
+    install();
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue("SRV-4");
+    renderServiceWith({ onSubmit });
+    await fillShortRequest(user);
+
+    const review = await screen.findByRole("dialog", {
+      name: /review your request/i,
+    });
+    await user.click(within(review).getByRole("button", { name: /^edit$/i }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /review your request/i })
+      ).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole("textbox", { name: /^description/i })).toHaveValue(
+      "Upgrade the memory in the staff room computers"
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("leaves the form without sending when Cancel is pressed", async () => {
+    install();
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue("SRV-5");
+    const onBack = vi.fn();
+    renderServiceWith({ onSubmit, onBack });
+    await fillShortRequest(user);
+
+    const review = await screen.findByRole("dialog", {
+      name: /review your request/i,
+    });
+    await user.click(within(review).getByRole("button", { name: /^cancel$/i }));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

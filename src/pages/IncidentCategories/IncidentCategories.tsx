@@ -9,6 +9,7 @@ import {
   usePopularDepartments,
   usePrefetchReportData,
 } from '../../hooks/useCatalogue';
+import { departmentsForFlow } from '../../data/departments';
 import './IncidentCategories.css';
 
 export type CategoryMode = 'incident' | 'service';
@@ -40,9 +41,19 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
   const [query, setQuery] = useState('');
   const copy = COPY[mode];
   
-  const { departments, isLoading, isError, refetch } = useDepartments({
+  const {
+    departments: allDepartments,
+    isLoading,
+    isError,
+    refetch,
+  } = useDepartments({
     allowFallback: false,
   });
+  // A department kept only for its FAQs is not offered here.
+  const departments = useMemo(
+    () => departmentsForFlow(allDepartments, mode),
+    [allDepartments, mode]
+  );
   const {
     popular: popularEntries,
     isError: popularIsError,
@@ -89,7 +100,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
 
   return (
     <div className="page-shell categories-page">
-      <AppHeader showBack onBack={() => navigate('/staff')} />
+      <AppHeader />
 
       <header className="categories-head">
         <h1 className="page-title">{copy.title}</h1>

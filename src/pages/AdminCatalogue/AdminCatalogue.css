@@ -249,17 +249,22 @@
 }
 
 .catalogue-sublist li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
   padding: 8px 10px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   background: #ffffff;
 }
 
+/* One entry: its name and facts on the left, its buttons on the right. */
+.catalogue-sublist__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .catalogue-sublist__name {
+  flex: 1 1 160px;
   font-size: 13.5px;
   font-weight: 500;
   color: #0f172a;
@@ -270,8 +275,191 @@
   color: #64748b;
 }
 
-.catalogue-sublist li .catalogue-btn {
-  margin-left: auto;
+.catalogue-sublist li.is-hidden .catalogue-sublist__name {
+  color: #64748b;
+  text-decoration: line-through;
+}
+
+.catalogue-btn--danger {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.catalogue-btn--danger:hover:not(:disabled) {
+  background: #991b1b;
+  border-color: #991b1b;
+}
+
+/* Department cards: the picture is what people see on the home screens. */
+
+.catalogue-depts {
+  margin-bottom: 1.5rem;
+}
+
+.catalogue-depts__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.catalogue-dept {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.catalogue-dept:hover {
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+}
+
+.catalogue-dept:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
+}
+
+.catalogue-dept.is-selected {
+  border-color: #1d4ed8;
+}
+
+.catalogue-dept__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #e2e8f0;
+}
+
+.catalogue-dept__name {
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.catalogue-dept--add {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 110px;
+  border: 2px dashed #94a3b8;
+  background: transparent;
+  box-shadow: none;
+  color: #334155;
+}
+
+.catalogue-selected {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.catalogue-selected h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+/* Subcategory groups and titles. */
+
+.catalogue-subgroup {
+  margin-top: 14px;
+}
+
+.catalogue-subgroup__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.catalogue-subgroup__head h4 {
+  margin: 0;
+  flex: 1 1 160px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.catalogue-titles {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid #bfdbfe;
+  background: #f8fafc;
+}
+
+.catalogue-titles__hint {
+  margin: 0 0 8px;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.catalogue-titles__list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.catalogue-titles__list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.catalogue-titles__list li.is-hidden .catalogue-titles__text {
+  color: #64748b;
+  text-decoration: line-through;
+}
+
+.catalogue-titles__text {
+  flex: 1 1 200px;
+  font-size: 13px;
+}
+
+.catalogue-titles__list input,
+.catalogue-titles__add input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.catalogue-titles__add {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .catalogue-depts__grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
 }
 
 .catalogue-badge {
@@ -470,6 +658,68 @@
 [data-theme='dark'] .catalogue-form__field select,
 [data-theme='dark'] .catalogue-form__field textarea {
   background: #0b1220;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+/* "Where should this department appear?" and the FAQs-only tag. */
+
+.catalogue-form__group {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.catalogue-form__group legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.catalogue-dept__tag {
+  margin: 0 12px 10px;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* "Back": its own row under the banner, level with the page content. */
+
+.catalogue-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  margin: 18px 0 20px;
+  padding: 0 16px 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.catalogue-back:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.catalogue-back:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
+}
+
+[data-theme='dark'] .catalogue-back {
+  background: #111a2e;
   border-color: #334155;
   color: #e2e8f0;
 }

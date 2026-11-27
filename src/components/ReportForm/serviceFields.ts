@@ -24,6 +24,8 @@ export interface ServiceFormField {
   type: string;
   required: boolean;
   options: ServiceFormOption[];
+  /** A hint the backend supplies for the box; the form derives one if absent. */
+  placeholder?: string;
   min?: number | string;
   max?: number | string;
   minLength?: number;
@@ -119,6 +121,10 @@ export function getServiceFormFields(
         required:
           rawField.required === undefined ? true : Boolean(rawField.required),
         options: fieldOptions(rawField.options),
+        placeholder:
+          typeof rawField.placeholder === "string" && rawField.placeholder.trim()
+            ? rawField.placeholder.trim()
+            : undefined,
         min:
           optionalNumber(rawField.min ?? rawField.minimum) ??
           (typeof (rawField.min ?? rawField.minimum) === "string"
@@ -134,6 +140,48 @@ export function getServiceFormFields(
       },
     ];
   });
+}
+
+/**
+ * An answer as the review pop-up reads it back: a choice shows its label,
+ * a list is joined, and true or false read as Yes or No. Empty when unanswered.
+ */
+export function formatServiceAnswer(
+  field: ServiceFormField,
+  value: ServiceDetailValue | undefined
+): string {
+  if (value === undefined || value === null || value === "") return "";
+  const labelOf = (item: string | number | boolean) =>
+    field.options.find((option) => String(option.value) === String(item))
+      ?.label ?? String(item);
+  if (Array.isArray(value)) return value.map(labelOf).join(", ");
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return labelOf(value);
+}
+
+/**
+ * Splits a service's questions into pages so no step needs scrolling. A long
+ * answer box counts as two questions; a page holds at most `maxWeight`.
+ */
+export function paginateServiceFields(
+  fields: ServiceFormField[],
+  maxWeight = 3
+): ServiceFormField[][] {
+  const pages: ServiceFormField[][] = [];
+  let page: ServiceFormField[] = [];
+  let weight = 0;
+  for (const field of fields) {
+    const size = field.type === "textarea" ? 2 : 1;
+    if (page.length > 0 && weight + size > maxWeight) {
+      pages.push(page);
+      page = [];
+      weight = 0;
+    }
+    page.push(field);
+    weight += size;
+  }
+  if (page.length > 0) pages.push(page);
+  return pages;
 }
 
 function isMissing(value: ServiceDetailValue | undefined): boolean {

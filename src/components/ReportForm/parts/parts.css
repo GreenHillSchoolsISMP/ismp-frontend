@@ -614,3 +614,44 @@ button.photo-thumb:focus-visible {
     animation: none;
   }
 }
+
+/* Date and time with an explicit AM or PM (DateTimeAmPm). */
+.dt-ampm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dt-ampm__time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dt-ampm__time .select-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.dt-ampm__clear {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+}
+
+.dt-ampm__clear:hover {
+  background: #f1f5f9;
+}
+
+.dt-ampm__clear:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
+}

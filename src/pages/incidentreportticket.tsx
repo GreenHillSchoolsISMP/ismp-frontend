@@ -40,7 +40,7 @@ export default function TicketDetailPage() {
   if (!ticket) {
     return (
       <div className="page-shell ticket-page">
-        <AppHeader showBack onBack={closeTicket} />
+        <AppHeader />
 
         <div className="empty-state">
           <TicketIcon size={26} aria-hidden="true" />
@@ -97,7 +97,7 @@ export default function TicketDetailPage() {
 
   return (
     <div className="page-shell ticket-page">
-      <AppHeader showBack onBack={closeTicket} />
+      <AppHeader />
 
       <div className="ticket-close-row">
         <button

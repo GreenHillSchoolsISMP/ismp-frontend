@@ -106,6 +106,23 @@ describe('CategoriesScreen', () => {
     });
   });
 
+  it('does not offer a department that is not in the incident flow', () => {
+    mockCatalogue({
+      departments: [
+        ...DEPARTMENTS,
+        { ...makeDepartment('9', 'Handbook'), offersIncidents: false },
+        // Only for service requests: still not an incident team.
+        { ...makeDepartment('10', 'Print Shop'), offersIncidents: false, offersServices: true },
+      ],
+    });
+    renderScreen();
+
+    expect(screen.queryByRole('button', { name: /Handbook/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Print Shop/ })).not.toBeInTheDocument();
+    // The others are untouched, including one with no setting at all.
+    expect(screen.getAllByRole('button')).toHaveLength(DEPARTMENTS.length + 1);
+  });
+
   it('forwards the chosen team', async () => {
     mockCatalogue();
     const user = userEvent.setup();

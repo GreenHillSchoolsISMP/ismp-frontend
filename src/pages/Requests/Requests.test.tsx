@@ -94,6 +94,51 @@ describe('Request details opened from a notification', () => {
   });
 });
 
+describe('A ticket the person did not submit', () => {
+  function renderMissingTicket() {
+    return render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: '/requests/REQ-NOT-MINE', state: { from: '/notifications' } },
+        ]}
+      >
+        <AppProviders>
+          <Routes>
+            <Route path="/requests/:ticketId" element={<RequestDetail />} />
+            <Route
+              path="/officer/tickets/:ticketId"
+              element={<p>Officer ticket page</p>}
+            />
+          </Routes>
+        </AppProviders>
+      </MemoryRouter>
+    );
+  }
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  test('opens the work page for someone on the team, such as an assigned officer', async () => {
+    installApiMock({
+      profile: { ...FIXTURES.profile, role: 'Campus Action Officer' },
+    });
+    renderMissingTicket();
+
+    expect(await screen.findByText('Officer ticket page')).toBeInTheDocument();
+  });
+
+  test('still says it was not found for an ordinary member of staff', async () => {
+    installApiMock();
+    renderMissingTicket();
+
+    expect(await screen.findByText(/could not load this request/i)).toBeInTheDocument();
+    expect(screen.queryByText('Officer ticket page')).toBeNull();
+  });
+});
+
 describe('Requests list', () => {
   beforeEach(() => {
     installApiMock();

@@ -6,7 +6,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
-import type { Department } from '../../../data/departments';
+import { departmentsForFlow, type Department, type Flow } from '../../../data/departments';
 import {
   LOAD_ERROR_MESSAGE,
   useDepartments,
@@ -26,6 +26,8 @@ export interface CategoryMenuProps {
   onPick: (department: Department) => void;
   /** Accessible name of the list of departments. */
   listLabel?: string;
+  /** Offer only the departments that are in this flow. */
+  flow?: Flow;
 }
 
 /**
@@ -40,12 +42,21 @@ export function CategoryMenu({
   current,
   onPick,
   listLabel = 'Departments',
+  flow,
 }: CategoryMenuProps) {
   // The ids are sent back to the API, so the display-only fallback catalogue is
   // never offered here.
-  const { departments, isLoading, isError, refetch } = useDepartments({
+  const {
+    departments: allDepartments,
+    isLoading,
+    isError,
+    refetch,
+  } = useDepartments({
     allowFallback: false,
   });
+  const departments = flow
+    ? departmentsForFlow(allDepartments, flow)
+    : allDepartments;
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);

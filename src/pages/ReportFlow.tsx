@@ -78,9 +78,11 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       let service: ServiceDto | undefined;
       if (!otherService) {
         service = services.find((item) => String(item.id) === data.category);
-        if (!service && requestDepartment !== String(departmentId)) {
-          const chosenTeamServices = await fetchServices(requestDepartment);
-          service = chosenTeamServices.find(
+        if (!service) {
+          // Not one of the page's own department's services (the requester
+          // switched team in the form, say): look through every service.
+          const everyService = await fetchServices();
+          service = everyService.find(
             (item) => String(item.id) === data.category
           );
         }
@@ -93,15 +95,23 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
         throw new Error('Enter the service you need and try again.');
       }
 
-      // A listed service sends its id; "Other" sends the typed name, and the
-      // backend routes it to the department of the chosen category.
+      // A listed service is filed exactly as the service itself says: its own
+      // department, category and subcategory. The backend rejects anything
+      // else, so whatever the form holds about the team can never disagree
+      // with the service that was picked. "Other" sends the typed name, and
+      // the backend routes it to the chosen team.
+      const subcategoryId = service
+        ? service.service_subcategory ?? undefined
+        : data.subcategory
+          ? Number(data.subcategory)
+          : undefined;
       const ticket = await submitServiceRequest({
         ...(service
           ? { service: service.id, category: service.category }
           : { service_other: data.service_other?.trim() }),
-        department: Number(requestDepartment),
-        ...(data.subcategory
-          ? { service_subcategory: Number(data.subcategory) }
+        department: service ? service.department : Number(requestDepartment),
+        ...(subcategoryId !== undefined
+          ? { service_subcategory: subcategoryId }
           : {}),
         campus: Number(data.campus),
         title: data.title,
@@ -120,7 +130,10 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
         id: ticket.ticketNumber,
         kind,
         categoryId: service ? String(service.category) : requestDepartment,
-        categoryName: service?.category_name ?? department.name,
+        categoryName:
+          service?.category_name ??
+          departments.find((item) => item.id === requestDepartment)?.name ??
+          department.name,
         title: data.title,
         subcategory: service?.name ?? data.service_other?.trim() ?? '',
         location: data.location,

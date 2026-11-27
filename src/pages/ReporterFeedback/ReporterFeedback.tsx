@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { useTicketRefresh } from '../../context/AppDataContext';
@@ -30,7 +30,6 @@ import type { Outcome } from './ResolutionDialog';
 import './ReporterFeedback.css';
 
 export default function ReporterFeedback() {
-  const navigate = useNavigate();
   const { ticketId = '' } = useParams<{ ticketId: string }>();
   const [ticket, setTicket] = useState<TicketFeedbackDto | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -94,10 +93,7 @@ export default function ReporterFeedback() {
 
   return (
     <div className="page-shell reporter-feedback-page">
-      <AppHeader
-        showBack
-        onBack={() => navigate(`/requests/${encodeURIComponent(ticketId)}`)}
-      />
+      <AppHeader />
 
       <main className="reporter-feedback">
         <FeedbackCard labelledBy="feedback-title">

@@ -512,6 +512,34 @@ describe('Campus Action Officer queue', () => {
 });
 
 describe('Campus Action Officer ticket page', () => {
+it('calls the card Request details for a service request, and Incident details for an incident', async () => {
+    fetchOfficerQueue.mockResolvedValue({
+      count: 1,
+      scope: QUEUE.scope,
+      results: [
+        ticket({
+          ticket_number: 'REQ-20261127-0010',
+          kind: 'service',
+          title: 'Replace a classroom projector',
+          priority: null,
+        }),
+      ],
+    });
+    renderAt('/officer/tickets/REQ-20261127-0010');
+
+    const card = await screen.findByTestId('incident-details-card');
+    expect(within(card).getByRole('heading', { name: 'Request details' })).toBeInTheDocument();
+    expect(within(card).queryByText('Incident details')).not.toBeInTheDocument();
+    expect(within(card).getByText('Request title')).toBeInTheDocument();
+    cleanup();
+
+    fetchOfficerQueue.mockResolvedValue(QUEUE);
+    renderAt('/officer/tickets/INC-20261104-0014');
+    const incidentCard = await screen.findByTestId('incident-details-card');
+    expect(within(incidentCard).getByRole('heading', { name: 'Incident details' })).toBeInTheDocument();
+    expect(within(incidentCard).getByText('Incident title')).toBeInTheDocument();
+  });
+
 it('puts the details on the left and the status, notes and history on the right', async () => {
     renderAt('/officer/tickets/INC-20261104-0014');
 

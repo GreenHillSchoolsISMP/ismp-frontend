@@ -13,6 +13,7 @@ import type {
   HelpContentDto,
   IncidentDto,
   IncidentSubmission,
+  IncidentTitleAdminDto,
   IncidentTitleOptionDto,
   MyTicketListDto,
   NotificationDto,
@@ -26,6 +27,7 @@ import type {
   ServiceSubcategoryDto,
   ServiceDto,
   ServiceRequestSubmission,
+  ServiceTitleAdminDto,
   ServiceTitleOptionDto,
   SettingsUpdate,
   SubcategoryDto,
@@ -65,7 +67,7 @@ export async function createDepartment(
   if (image) {
     const formData = new FormData();
     Object.entries(payload).forEach(([key, value]) => {
-      formData.append(key, value);
+      if (value !== undefined) formData.append(key, String(value));
     });
     formData.append("image", image);
     const { data } = await apiClient.post<DepartmentDto>(
@@ -97,10 +99,14 @@ export async function fetchServiceCategories(
  * one service category that still have an active service.
  */
 export async function fetchServiceSubcategories(
-  categoryId: string | number
+  categoryId: string | number,
+  options: { includeEmpty?: boolean } = {}
 ): Promise<ServiceSubcategoryDto[]> {
   const { data } = await apiClient.get<ServiceSubcategoryDto[]>(
-    `/service-categories/${encodeURIComponent(String(categoryId))}/subcategories/`
+    `/service-categories/${encodeURIComponent(String(categoryId))}/subcategories/`,
+    // The request form lists only subcategories that have a service; an
+    // administrator can ask for the empty ones too, to add to them.
+    options.includeEmpty ? { params: { include_empty: "true" } } : undefined
   );
   return data;
 }
@@ -120,19 +126,28 @@ export async function fetchCategories(
 }
 
 export async function fetchSubcategories(
-  categoryId: string | number
+  categoryId: string | number,
+  options: { includeInactive?: boolean } = {}
 ): Promise<SubcategoryDto[]> {
   const { data } = await apiClient.get<SubcategoryDto[]>(
-    `/categories/${categoryId}/subcategories/`
+    `/categories/${categoryId}/subcategories/`,
+    options.includeInactive
+      ? { params: { include_inactive: "true" } }
+      : undefined
   );
   return data;
 }
 
 export async function fetchServices(
-  departmentId?: string | number
+  departmentId?: string | number,
+  options: { includeInactive?: boolean } = {}
 ): Promise<ServiceDto[]> {
+  const params: Record<string, string | number> = {};
+  if (departmentId) params.department = departmentId;
+  // Only an administrator is given the hidden services.
+  if (options.includeInactive) params.include_inactive = "true";
   const { data } = await apiClient.get<ServiceDto[]>("/services/", {
-    params: departmentId ? { department: departmentId } : undefined,
+    params: Object.keys(params).length > 0 ? params : undefined,
   });
   return data;
 }
@@ -184,6 +199,35 @@ export async function fetchServiceTitleOptions(
   return Array.isArray(data) ? data : (data.results ?? []);
 }
 
+/**
+ * `PATCH /api/v1/departments/<id>/` — change a department's details, replace
+ * its picture, or take the picture off (`removeImage`).
+ */
+export async function updateDepartment(
+  id: number,
+  payload: Partial<DepartmentPayload>,
+  options: { image?: File; removeImage?: boolean } = {}
+): Promise<DepartmentDto> {
+  if (options.image || options.removeImage) {
+    const form = new FormData();
+    Object.entries(payload).forEach(([key, value]) => {
+      if (value !== undefined) form.append(key, String(value));
+    });
+    if (options.image) form.append("image", options.image);
+    if (options.removeImage) form.append("remove_image", "true");
+    const { data } = await apiClient.patch<DepartmentDto>(
+      `/departments/${id}/`,
+      form
+    );
+    return data;
+  }
+  const { data } = await apiClient.patch<DepartmentDto>(
+    `/departments/${id}/`,
+    payload
+  );
+  return data;
+}
+
 /* ------------------------------------------------------------------ */
 /* Admin catalogue writes                                             */
 /* ------------------------------------------------------------------ */
@@ -208,12 +252,12 @@ export async function updateCategory(
   return data;
 }
 
-/** `POST /api/v1/subcategories/` — child of an incident category. */
+/** `POST /api/v1/categories/<id>/subcategories/` — child of an incident category. */
 export async function createSubcategory(
   payload: SubcategoryPayload
 ): Promise<SubcategoryDto> {
   const { data } = await apiClient.post<SubcategoryDto>(
-    "/subcategories/",
+    `/categories/${payload.category}/subcategories/`,
     payload
   );
   return data;
@@ -254,11 +298,17 @@ export async function updateServiceCategory(
   return data;
 }
 
-/** `POST /api/v1/services/` — child of a service category. */
+/**
+ * `POST /api/v1/departments/<id>/services/` — add a service under a
+ * department. (`POST /services/` files a service *request*, not a service.)
+ */
 export async function createService(
   payload: ServicePayload
 ): Promise<ServiceDto> {
-  const { data } = await apiClient.post<ServiceDto>("/services/", payload);
+  const { data } = await apiClient.post<ServiceDto>(
+    `/departments/${payload.department}/services/`,
+    payload
+  );
   return data;
 }
 
@@ -272,6 +322,111 @@ export async function updateService(
     payload
   );
   return data;
+}
+
+/** `POST /api/v1/service-categories/<id>/subcategories/`. */
+export async function createServiceSubcategory(
+  categoryId: number,
+  payload: { name: string }
+): Promise<ServiceSubcategoryDto> {
+  const { data } = await apiClient.post<ServiceSubcategoryDto>(
+    `/service-categories/${categoryId}/subcategories/`,
+    payload
+  );
+  return data;
+}
+
+/** `PATCH /api/v1/service-subcategories/<id>/`. */
+export async function updateServiceSubcategory(
+  id: number,
+  payload: { name: string }
+): Promise<ServiceSubcategoryDto> {
+  const { data } = await apiClient.patch<ServiceSubcategoryDto>(
+    `/service-subcategories/${id}/`,
+    payload
+  );
+  return data;
+}
+
+/** Titles an administrator manages, under an incident subcategory or a service. */
+export type TitleKind = "incident" | "service";
+
+const TITLE_PATHS: Record<TitleKind, { list: string; parentKey: string }> = {
+  incident: { list: "/incident-title-options/", parentKey: "subcategory" },
+  service: { list: "/service-title-options/", parentKey: "service" },
+};
+
+export interface AdminTitle {
+  id: number;
+  title: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+function toAdminTitle(
+  row: IncidentTitleAdminDto | ServiceTitleAdminDto
+): AdminTitle {
+  return {
+    id: row.id,
+    title: row.title,
+    sort_order: row.sort_order,
+    is_active: row.is_active,
+  };
+}
+
+/** Every title under one parent, hidden ones included. */
+export async function fetchAdminTitles(
+  kind: TitleKind,
+  parentId: number
+): Promise<AdminTitle[]> {
+  const { list, parentKey } = TITLE_PATHS[kind];
+  const { data } = await apiClient.get<
+    (IncidentTitleAdminDto | ServiceTitleAdminDto)[]
+  >(list, { params: { [parentKey]: parentId, include_inactive: "true" } });
+  return data.map(toAdminTitle);
+}
+
+/** Adds a title; "Other" is never stored, the forms add it themselves. */
+export async function createAdminTitle(
+  kind: TitleKind,
+  parentId: number,
+  title: string,
+  sortOrder: number
+): Promise<AdminTitle> {
+  const { list, parentKey } = TITLE_PATHS[kind];
+  const { data } = await apiClient.post<
+    IncidentTitleAdminDto | ServiceTitleAdminDto
+  >(list, { [parentKey]: parentId, title, sort_order: sortOrder });
+  return toAdminTitle(data);
+}
+
+export async function updateAdminTitle(
+  kind: TitleKind,
+  id: number,
+  patch: Partial<Pick<AdminTitle, "title" | "is_active">>
+): Promise<AdminTitle> {
+  const { data } = await apiClient.patch<
+    IncidentTitleAdminDto | ServiceTitleAdminDto
+  >(`${TITLE_PATHS[kind].list}${id}/`, patch);
+  return toAdminTitle(data);
+}
+
+export async function deleteAdminTitle(
+  kind: TitleKind,
+  id: number
+): Promise<void> {
+  await apiClient.delete(`${TITLE_PATHS[kind].list}${id}/`);
+}
+
+/**
+ * Turns a path the API returns (such as a department picture's `image_url`)
+ * into an address the browser can load, whichever origin the API lives on.
+ */
+export function resolveApiUrl(path: string | null | undefined): string {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = apiClient.defaults.baseURL ?? "";
+  return /^https?:\/\//i.test(base) ? new URL(path, base).href : path;
 }
 
 function incidentFormData(payload: IncidentSubmission): FormData {

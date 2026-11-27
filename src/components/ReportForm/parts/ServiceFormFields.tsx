@@ -11,6 +11,8 @@ import type {
   ServiceFormField,
 } from "../serviceFields";
 import { serviceFieldInputType, serviceFieldValue } from "../serviceFields";
+import { placeholderFor } from "../serviceFieldHints";
+import { DateTimeAmPm } from "./DateTimeAmPm";
 
 interface ServiceFormFieldsProps {
   fields: ServiceFormField[];
@@ -102,6 +104,7 @@ export function ServiceFormFields({
                 }
                 minLength={field.minLength}
                 maxLength={field.maxLength}
+                placeholder={placeholderFor(field)}
                 className={`form-textarea${invalid ? " has-error" : ""}`}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
@@ -252,10 +255,22 @@ export function ServiceFormFields({
                   </button>
                 )}
               </>
+            ) : ["datetime", "datetime-local"].includes(field.type) ? (
+              <DateTimeAmPm
+                id={id}
+                groupLabel={field.label}
+                value={typeof value === "string" ? value : ""}
+                onChange={(next) => onChange(field.key, next || undefined)}
+                invalid={invalid}
+                describedBy={describedBy}
+                required={field.required}
+                clearable={!field.required}
+              />
             ) : (
               <input
                 id={id}
                 type={serviceFieldInputType(field.type)}
+                placeholder={placeholderFor(field)}
                 value={
                   Array.isArray(value)
                     ? value.join(", ")

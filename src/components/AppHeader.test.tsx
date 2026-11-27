@@ -48,12 +48,12 @@ describe('AppHeader', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('still offers the back arrow when a page asks for it', () => {
-    renderHeader(<AppHeader showBack />);
+  it('has no back arrow in the top band', () => {
+    renderHeader(<AppHeader />);
 
     expect(
-      screen.getByRole('button', { name: 'Go back' })
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Go back' })
+    ).not.toBeInTheDocument();
   });
 
   it('can hide the leading buttons, the brand and the profile chip', () => {

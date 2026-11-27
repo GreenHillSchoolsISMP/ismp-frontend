@@ -59,6 +59,27 @@ export interface Department {
    * Only the teams that regularly handle sensitive reports offer it.
    */
   allowAnonymous: boolean;
+  /**
+   * Where the department's card appears. A department kept only for its FAQs
+   * is in neither flow. Left out, it counts as in both.
+   */
+  offersIncidents?: boolean;
+  offersServices?: boolean;
+}
+
+/** The two request flows a department can be offered in. */
+export type Flow = "incident" | "service";
+
+/** The departments a flow offers: those not switched off for it. */
+export function departmentsForFlow(
+  departments: Department[],
+  flow: Flow
+): Department[] {
+  return departments.filter((department) =>
+    flow === "incident"
+      ? department.offersIncidents !== false
+      : department.offersServices !== false
+  );
 }
 
 interface DepartmentVisual {

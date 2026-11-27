@@ -1,0 +1,388 @@
+import React, { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Modal } from '../../components/Modal';
+import { toApiError } from '../../api/client';
+import {
+  createCategory,
+  createService,
+  createServiceCategory,
+  createServiceSubcategory,
+  createSubcategory,
+  updateCategory,
+  updateService,
+  updateServiceCategory,
+  updateServiceSubcategory,
+  updateSubcategory,
+} from '../../api/ismp';
+import type {
+  CategoryDto,
+  ServiceCategoryDto,
+  ServiceDto,
+  ServiceSubcategoryDto,
+  SubcategoryDto,
+} from '../../api/types';
+import { invalidateCatalogue } from './catalogueInvalidation';
+
+const PRIORITIES = ['P1', 'P2', 'P3', 'P4'];
+
+/** What the dialog is adding or editing. `row` is set only when editing. */
+export type EditorTarget =
+  | { kind: 'incident-category'; departmentId: number; departmentName: string; row?: CategoryDto }
+  | { kind: 'incident-subcategory'; category: CategoryDto; row?: SubcategoryDto }
+  | { kind: 'service-category'; departmentId: number; departmentName: string; row?: ServiceCategoryDto }
+  | { kind: 'service-subcategory'; category: ServiceCategoryDto; row?: ServiceSubcategoryDto }
+  | {
+      kind: 'service';
+      departmentId: number;
+      departmentName: string;
+      category: ServiceCategoryDto;
+      subcategory: ServiceSubcategoryDto;
+      row?: ServiceDto;
+    };
+
+const LABELS: Record<EditorTarget['kind'], string> = {
+  'incident-category': 'incident category',
+  'incident-subcategory': 'incident subcategory',
+  'service-category': 'service category',
+  'service-subcategory': 'service subcategory',
+  service: 'service',
+};
+
+interface Draft {
+  name: string;
+  description: string;
+  priority: string;
+  sla: string;
+  approvalPerson: string;
+  fulfilmentTarget: string;
+  advanceNotice: string;
+  requirements: string;
+  eligibility: string;
+  requiresPurchase: boolean;
+}
+
+const EMPTY: Draft = {
+  name: '',
+  description: '',
+  priority: 'P3',
+  sla: '',
+  approvalPerson: '',
+  fulfilmentTarget: '',
+  advanceNotice: '',
+  requirements: '',
+  eligibility: '',
+  requiresPurchase: false,
+};
+
+function draftFor(target: EditorTarget | null): Draft {
+  if (!target?.row) return EMPTY;
+  const row = target.row as CategoryDto &
+    SubcategoryDto &
+    ServiceCategoryDto &
+    ServiceSubcategoryDto &
+    ServiceDto;
+  return {
+    ...EMPTY,
+    name: row.name ?? '',
+    description: row.description ?? '',
+    priority: row.priority || 'P3',
+    sla: row.sla ?? '',
+    approvalPerson: row.approval_person ?? '',
+    fulfilmentTarget: row.fulfilment_target ?? '',
+    advanceNotice: row.advance_notice ?? '',
+    requirements: row.requirements ?? '',
+    eligibility: row.eligibility ?? '',
+    requiresPurchase: Boolean(row.requires_purchase),
+  };
+}
+
+interface CatalogueEditorProps {
+  target: EditorTarget | null;
+  onClose: () => void;
+  /** Called with a short message once a change is saved. */
+  onSaved: (message: string) => void;
+}
+
+/**
+ * One dialog for everything an administrator adds or edits below a
+ * department: incident and service categories, subcategories, and services.
+ * Titles have their own manager because they are many and small.
+ */
+export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
+  target,
+  onClose,
+  onSaved,
+}) => {
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  // A fresh form each time the dialog opens on something.
+  useEffect(() => {
+    setDraft(draftFor(target));
+    setError('');
+    setSaving(false);
+  }, [target]);
+
+  if (!target) return null;
+  const editing = Boolean(target.row);
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
+    setDraft((current) => ({ ...current, [key]: value }));
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const name = draft.name.trim();
+    if (!name) {
+      setError('Enter a name before saving.');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    try {
+      switch (target.kind) {
+        case 'incident-category': {
+          const payload = {
+            name,
+            description: draft.description.trim(),
+            department: target.departmentId,
+          };
+          if (target.row) await updateCategory(target.row.id, payload);
+          else await createCategory(payload);
+          break;
+        }
+
+        case 'incident-subcategory': {
+          const sla = draft.sla.trim();
+          if (!sla) throw new Error('Enter the time this should be sorted out in, e.g. 2-4 hours.');
+          const payload = {
+            name,
+            category: target.category.id,
+            priority: draft.priority,
+            sla,
+            description: draft.description.trim(),
+          };
+          if (target.row) await updateSubcategory(target.row.id, payload);
+          else await createSubcategory(payload);
+          break;
+        }
+
+        case 'service-category': {
+          const payload = {
+            name,
+            description: draft.description.trim(),
+            department: target.departmentId,
+          };
+          if (target.row) await updateServiceCategory(target.row.id, payload);
+          else await createServiceCategory(payload);
+          break;
+        }
+
+        case 'service-subcategory': {
+          if (target.row) await updateServiceSubcategory(target.row.id, { name });
+          else await createServiceSubcategory(target.category.id, { name });
+          break;
+        }
+
+        case 'service': {
+          const description = draft.description.trim();
+          const approvalPerson = draft.approvalPerson.trim();
+          const fulfilmentTarget = draft.fulfilmentTarget.trim();
+          if (!description) throw new Error('Describe what this service is for.');
+          if (!approvalPerson) throw new Error('Say who approves this service.');
+          if (!fulfilmentTarget) throw new Error('Say how long this service usually takes.');
+          const payload = {
+            name,
+            description,
+            category: target.category.id,
+            department: target.departmentId,
+            service_subcategory: target.subcategory.id,
+            approval_person: approvalPerson,
+            fulfilment_target: fulfilmentTarget,
+            advance_notice: draft.advanceNotice.trim(),
+            requirements: draft.requirements.trim(),
+            eligibility: draft.eligibility.trim(),
+            requires_purchase: draft.requiresPurchase,
+          };
+          if (target.row) await updateService(target.row.id, payload);
+          else await createService(payload);
+          break;
+        }
+      }
+
+      await invalidateCatalogue(queryClient);
+      onSaved(`${capitalise(LABELS[target.kind])} "${name}" ${editing ? 'updated' : 'added'}.`);
+      onClose();
+    } catch (cause) {
+      setError(cause instanceof Error && !('response' in cause) ? cause.message : toApiError(cause).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const parent =
+    target.kind === 'incident-subcategory' || target.kind === 'service-subcategory'
+      ? target.category.name
+      : target.kind === 'service'
+        ? `${target.subcategory.name} (${target.category.name})`
+        : 'departmentName' in target
+          ? target.departmentName
+          : '';
+  const parentLabel =
+    target.kind === 'incident-category' || target.kind === 'service-category'
+      ? 'Department'
+      : target.kind === 'service'
+        ? 'Subcategory'
+        : 'Category';
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={`${editing ? 'Edit' : 'Add'} ${LABELS[target.kind]}`}
+      footer={
+        <div className="catalogue-form__actions">
+          <button type="button" className="catalogue-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="catalogue-editor-form"
+            className="catalogue-btn catalogue-btn--primary"
+            disabled={saving}
+          >
+            {saving ? 'Saving…' : editing ? 'Save changes' : 'Add'}
+          </button>
+        </div>
+      }
+    >
+      <form id="catalogue-editor-form" className="catalogue-form" onSubmit={save}>
+        <p className="catalogue-form__parent">
+          {parentLabel}: <strong>{parent}</strong>
+        </p>
+
+        <label className="catalogue-form__field">
+          <span>Name</span>
+          <input
+            type="text"
+            required
+            value={draft.name}
+            onChange={(event) => set('name', event.target.value)}
+          />
+        </label>
+
+        {target.kind !== 'service-subcategory' && (
+          <label className="catalogue-form__field">
+            <span>{target.kind === 'service' ? 'What is this service for?' : 'Description'}</span>
+            <textarea
+              rows={2}
+              value={draft.description}
+              onChange={(event) => set('description', event.target.value)}
+            />
+          </label>
+        )}
+
+        {target.kind === 'incident-subcategory' && (
+          <div className="catalogue-form__row">
+            <label className="catalogue-form__field">
+              <span>Priority</span>
+              <select value={draft.priority} onChange={(event) => set('priority', event.target.value)}>
+                {PRIORITIES.map((priority) => (
+                  <option key={priority} value={priority}>
+                    {priority}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="catalogue-form__field">
+              <span>Sorted out within</span>
+              <input
+                type="text"
+                value={draft.sla}
+                placeholder="e.g. 2-4 hours"
+                onChange={(event) => set('sla', event.target.value)}
+              />
+            </label>
+          </div>
+        )}
+
+        {target.kind === 'service' && (
+          <>
+            <div className="catalogue-form__row">
+              <label className="catalogue-form__field">
+                <span>Approval person</span>
+                <input
+                  type="text"
+                  value={draft.approvalPerson}
+                  placeholder="e.g. Head of ICT"
+                  onChange={(event) => set('approvalPerson', event.target.value)}
+                />
+              </label>
+              <label className="catalogue-form__field">
+                <span>Usually takes</span>
+                <input
+                  type="text"
+                  value={draft.fulfilmentTarget}
+                  placeholder="e.g. 3 working days"
+                  onChange={(event) => set('fulfilmentTarget', event.target.value)}
+                />
+              </label>
+            </div>
+            <label className="catalogue-form__field">
+              <span>Advance notice (optional)</span>
+              <input
+                type="text"
+                value={draft.advanceNotice}
+                placeholder="e.g. 5 business days"
+                onChange={(event) => set('advanceNotice', event.target.value)}
+              />
+            </label>
+            <label className="catalogue-form__field">
+              <span>Requirements (optional)</span>
+              <input
+                type="text"
+                value={draft.requirements}
+                onChange={(event) => set('requirements', event.target.value)}
+              />
+            </label>
+            <label className="catalogue-form__field">
+              <span>Who can ask for it (optional)</span>
+              <input
+                type="text"
+                value={draft.eligibility}
+                onChange={(event) => set('eligibility', event.target.value)}
+              />
+            </label>
+            <label className="catalogue-form__checkbox">
+              <input
+                type="checkbox"
+                checked={draft.requiresPurchase}
+                onChange={(event) => set('requiresPurchase', event.target.checked)}
+              />
+              <span>Requires a purchase</span>
+            </label>
+            {!editing && (
+              <p className="catalogue-form__parent">
+                A new service starts with the common request details only. Add its titles
+                after saving.
+              </p>
+            )}
+          </>
+        )}
+
+        {error && (
+          <p className="catalogue-error" role="alert">
+            {error}
+          </p>
+        )}
+      </form>
+    </Modal>
+  );
+};
+
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export default CatalogueEditor;
