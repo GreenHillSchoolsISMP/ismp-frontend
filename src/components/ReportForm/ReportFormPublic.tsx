@@ -612,6 +612,7 @@ export function ReportFormPublic({
               labelClassName="pr-dept-label"
               valueClassName="pr-dept-value"
               current={activeDepartment}
+              flow="incident"
               onPick={changeDepartment}
               listLabel="Report a different category"
             />

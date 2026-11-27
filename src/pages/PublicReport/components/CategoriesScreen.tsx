@@ -5,7 +5,7 @@ import {
   prefetchReportData,
   useDepartments,
 } from '../../../hooks/useCatalogue';
-import type { Department } from '../../../data/departments';
+import { departmentsForFlow, type Department } from '../../../data/departments';
 import { CategoryGrid } from './CategoryGrid';
 
 interface CategoriesScreenProps {
@@ -19,9 +19,16 @@ interface CategoriesScreenProps {
  * back to the API, so it has to be one the server knows.
  */
 export function CategoriesScreen({ onBack, onPick }: CategoriesScreenProps) {
-  const { departments, isLoading, isError, refetch } = useDepartments({
+  const {
+    departments: allDepartments,
+    isLoading,
+    isError,
+    refetch,
+  } = useDepartments({
     allowFallback: false,
   });
+  // A department kept only for its FAQs is not offered for incidents.
+  const departments = departmentsForFlow(allDepartments, 'incident');
 
   const hasDepartments = !isLoading && !isError && departments.length > 0;
 

@@ -1081,6 +1081,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
             labelClassName="form-department__label"
             valueClassName="form-department__value"
             current={activeDepartment}
+            flow={mode}
             onPick={handleDepartmentChange}
             listLabel="Report under a different category"
           />

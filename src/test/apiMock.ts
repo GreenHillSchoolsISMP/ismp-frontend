@@ -460,6 +460,8 @@ export interface ApiMockOptions {
   verifyTrack?: Record<string, unknown>;
   /** `GET /incident-title-options/` rows, keyed by subcategory id. */
   incidentTitleOptions?: Record<string, IncidentTitleOptionDto[]>;
+  /** Replaces the `GET /departments/` payload. */
+  departments?: DepartmentDto[];
   /** Replaces the `GET /services/` payload. */
   services?: ServiceDto[];
   /** Replaces the `GET /service-categories/` payload. */
@@ -502,7 +504,8 @@ export function installApiMock(options: ApiMockOptions = {}) {
   ) => {
     const failure = options.failWith?.[url];
     if (failure) throw httpFailure(failure, `GET ${url} failed with ${failure}`);
-    if (url === "/departments/") return { data: FIXTURES.departments };
+    if (url === "/departments/")
+      return { data: options.departments ?? FIXTURES.departments };
     if (url === "/departments/popular/")
       return { data: FIXTURES.popularDepartments };
     if (url === "/campuses/") return { data: campuses };

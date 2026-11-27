@@ -16,6 +16,7 @@ import {
   fetchServiceCategories,
   fetchServiceSubcategories,
   fetchServiceTitleOptions,
+  resolveApiUrl,
   fetchServices,
   fetchSubcategories,
 } from "../api/ismp";
@@ -209,12 +210,17 @@ export function useDepartments(
           // Prefer the content the backend owns; the visual lookup only
           // fills in for an unseeded server or a brand-new department.
           shortName: department.short_name?.trim() || visual.shortName,
-          image: department.image_url || department.image || visual.image,
+          image:
+            resolveApiUrl(department.image_url) ||
+            department.image ||
+            visual.image,
           tagline: department.tagline?.trim() || visual.tagline,
           about: department.about?.trim() || visual.about,
           faqs: faqsForDepartment(department.name, faqsData),
           icon: visual.icon,
           allowAnonymous: allowsAnonymous(department),
+          offersIncidents: department.offers_incidents !== false,
+          offersServices: department.offers_services !== false,
         };
       }),
     [departmentData, faqsData]
