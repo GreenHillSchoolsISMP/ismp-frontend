@@ -1388,15 +1388,24 @@ describe("Incident Report Form", () => {
 
       await chooseCampus(user);
 
-      // "Where & when": the date sits with the place on step 2.
-      const requiredBy = screen.getByLabelText(/required by/i);
-      const requestedTime = new Date(Date.now() + 60 * 60 * 1000);
-      const localRequestedTime = new Date(
-        requestedTime.getTime() - requestedTime.getTimezoneOffset() * 60_000
-      )
+      // "Where & when": the date sits with the place on step 2. The time is
+      // picked as hour, minute and AM/PM, so people can tell day from night.
+      const requiredBy = screen.getByLabelText("Required by (optional)");
+      const day = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+      const dayText = new Date(day.getTime() - day.getTimezoneOffset() * 60_000)
         .toISOString()
-        .slice(0, 16);
-      fireEvent.change(requiredBy, { target: { value: localRequestedTime } });
+        .slice(0, 10);
+      fireEvent.change(requiredBy, { target: { value: dayText } });
+      // A date picked on its own starts at 9:00 AM, which the person can change.
+      expect(screen.getByLabelText("Required by: hour")).toHaveValue("9");
+      expect(screen.getByLabelText("Required by: AM or PM")).toHaveValue("AM");
+      await user.selectOptions(screen.getByLabelText("Required by: hour"), "3");
+      await user.selectOptions(screen.getByLabelText("Required by: minute"), "30");
+      await user.selectOptions(
+        screen.getByLabelText("Required by: AM or PM"),
+        "PM"
+      );
+      const localRequestedTime = `${dayText}T15:30`;
 
       expect(requiredBy).toHaveAttribute("min");
       expect(requiredBy).not.toBeRequired();
@@ -1752,7 +1761,8 @@ describe("Report form dropdowns", () => {
     await chooseService(user, "20");
     await setTitle(user, "New staff ID badge");
     await user.click(nextPartButton());
-    const [campus] = expectSharedSelects(1);
+    // Campus, then the hour, minute and AM/PM of the required-by time.
+    const [campus] = expectSharedSelects(4);
     expect(campus).toBe(campusSelect());
   });
 });

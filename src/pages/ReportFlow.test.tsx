@@ -115,16 +115,24 @@ describe("ReportFlow service submission", () => {
       "1"
     );
 
-    const localRequiredBy = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    const requiredByValue = new Date(
+    // Two days ahead, at 3:30 PM, picked as a date and an AM/PM time.
+    const localRequiredBy = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    const requiredDay = new Date(
       localRequiredBy.getTime() -
         localRequiredBy.getTimezoneOffset() * 60_000
     )
       .toISOString()
-      .slice(0, 16);
-    fireEvent.change(screen.getByLabelText(/required by/i), {
-      target: { value: requiredByValue },
+      .slice(0, 10);
+    const requiredByValue = `${requiredDay}T15:30`;
+    fireEvent.change(screen.getByLabelText("Required by (optional)"), {
+      target: { value: requiredDay },
     });
+    await user.selectOptions(screen.getByLabelText("Required by: hour"), "3");
+    await user.selectOptions(screen.getByLabelText("Required by: minute"), "30");
+    await user.selectOptions(
+      screen.getByLabelText("Required by: AM or PM"),
+      "PM"
+    );
     await user.click(screen.getByRole("button", { name: /^next$/i }));
 
     // Step 3: the service's own questions.

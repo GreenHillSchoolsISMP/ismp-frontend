@@ -507,6 +507,51 @@ describe("Service request form — steps", () => {
   });
 });
 
+describe("Service request form — hints and times in the questions", () => {
+  it("guides each question with a hint and asks for times with AM or PM", async () => {
+    install({
+      services: [
+        service(401, "Software license / installation request", 502, [
+          { key: "software_name", label: "Software name", type: "text", required: true },
+          { key: "number_of_computers", label: "Number of computers", type: "number", required: true },
+          { key: "why", label: "Reason", type: "textarea", required: true },
+          { key: "start", label: "Event start", type: "datetime-local", required: true },
+        ]),
+      ],
+    });
+    const user = userEvent.setup();
+    renderService();
+
+    await pickSubcategory(user, "502");
+    await pickService(user, "401");
+    await pickFirstTitle(user);
+    await finishRequest(user);
+
+    // First page: software name and number of computers.
+    expect(screen.getByLabelText(/^software name/i)).toHaveAttribute(
+      "placeholder",
+      expect.stringMatching(/Microsoft Office/)
+    );
+    expect(screen.getByLabelText(/^number of computers/i)).toHaveAttribute(
+      "placeholder",
+      "e.g. 5"
+    );
+    await user.type(screen.getByLabelText(/^software name/i), "Adobe Acrobat");
+    await user.type(screen.getByLabelText(/^number of computers/i), "4");
+    await user.click(nextButton());
+
+    // Second page: the long answer box counts double, so it moves here.
+    expect(await screen.findByLabelText(/^reason/i)).toHaveAttribute(
+      "placeholder",
+      expect.stringMatching(/why this is needed/i)
+    );
+
+    // The time question is a date plus hour, minute and AM/PM.
+    expect(await screen.findByLabelText("Event start: AM or PM")).toBeInTheDocument();
+    expect(screen.getByLabelText("Event start: hour")).toBeDisabled();
+  });
+});
+
 describe("Service request form — review before sending", () => {
   async function fillShortRequest(user: ReturnType<typeof userEvent.setup>) {
     await reachDescription(user, "202");

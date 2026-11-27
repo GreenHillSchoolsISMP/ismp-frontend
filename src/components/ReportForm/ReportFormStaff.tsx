@@ -43,6 +43,7 @@ import { StaffReviewModal } from "./parts/StaffReviewModal";
 import { ServiceFormFields } from "./parts/ServiceFormFields";
 import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
+import { DateTimeAmPm } from "./parts/DateTimeAmPm";
 import { invalidProps } from "./parts/fieldState";
 import {
   OTHER_INCIDENT_TITLE,
@@ -546,6 +547,16 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       title: undefined,
       subcategory: undefined,
     }));
+  };
+
+  /** The required-by date and time is picked with an AM/PM clock. */
+  const handleRequiredByChange = (value: string) => {
+    setFormData((previous) => ({ ...previous, required_by: value }));
+    setErrors((previous) => {
+      const next = { ...previous };
+      delete next.required_by;
+      return next;
+    });
   };
 
   const handleServiceFieldChange = (
@@ -1393,27 +1404,18 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   <label htmlFor="required_by" className="form-label">
                     Required by (optional)
                   </label>
-                  <div className="input-wrapper">
-                    <span className="input-icon">
-                      <CalendarClock size={18} />
-                    </span>
-                    <input
-                      id="required_by"
-                      name="required_by"
-                      type="datetime-local"
-                      value={formData.required_by}
-                      min={toLocalDateTimeValue(new Date())}
-                      onChange={handleChange}
-                      className={`form-input ${
-                        errors.required_by ? "has-error" : ""
-                      }`}
-                      {...invalidProps({
-                        errors,
-                        field: "required_by",
-                        idPrefix: "staff-e",
-                      })}
-                    />
-                  </div>
+                  <DateTimeAmPm
+                    id="required_by"
+                    groupLabel="Required by"
+                    value={formData.required_by}
+                    min={toLocalDateTimeValue(new Date())}
+                    onChange={handleRequiredByChange}
+                    invalid={Boolean(errors.required_by)}
+                    describedBy={
+                      errors.required_by ? "staff-e-required_by" : undefined
+                    }
+                    clearable
+                  />
                   {errors.required_by && (
                     <p className="error-message" id="staff-e-required_by">
                       {errors.required_by}

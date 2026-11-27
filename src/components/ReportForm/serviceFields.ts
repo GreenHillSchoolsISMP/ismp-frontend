@@ -24,6 +24,8 @@ export interface ServiceFormField {
   type: string;
   required: boolean;
   options: ServiceFormOption[];
+  /** A hint the backend supplies for the box; the form derives one if absent. */
+  placeholder?: string;
   min?: number | string;
   max?: number | string;
   minLength?: number;
@@ -119,6 +121,10 @@ export function getServiceFormFields(
         required:
           rawField.required === undefined ? true : Boolean(rawField.required),
         options: fieldOptions(rawField.options),
+        placeholder:
+          typeof rawField.placeholder === "string" && rawField.placeholder.trim()
+            ? rawField.placeholder.trim()
+            : undefined,
         min:
           optionalNumber(rawField.min ?? rawField.minimum) ??
           (typeof (rawField.min ?? rawField.minimum) === "string"
