@@ -272,7 +272,7 @@ export const Settings: React.FC = () => {
 
   return (
     <div className="page-shell settings-page">
-      <AppHeader showBack />
+      <AppHeader />
 
       <header className="settings-hero">
         <h1 className="page-title">Settings</h1>
