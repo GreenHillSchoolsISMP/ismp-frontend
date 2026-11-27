@@ -17,6 +17,14 @@ export const OFFICER_PAGE_ROLES: string[] = [
   'Administrator',
 ];
 
+/**
+ * Who may open one ticket's work page (`/officer/tickets/:id`). A Department
+ * Head opens it from the dashboard lists, but does not get the campus queue
+ * itself, so this list is wider than `OFFICER_PAGE_ROLES` and the menu keeps
+ * using that one.
+ */
+export const TICKET_PAGE_ROLES: string[] = [...OFFICER_PAGE_ROLES, 'Department Head'];
+
 export const DASHBOARD_PAGE_ROLES: string[] = [
   'Department Supervisor',
   'Department Head',

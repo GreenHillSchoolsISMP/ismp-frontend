@@ -235,9 +235,13 @@ export const QueueListPage: React.FC<{ kind: ListKind }> = ({ kind }) => {
   };
 
   const open = (id: string) =>
-    navigate(`/requests/${encodeURIComponent(id)}`, {
-        state: { from: location.pathname, ticket: { id } },
-    });
+    kind === 'service'
+      ? navigate(`/officer/tickets/${encodeURIComponent(id)}`, {
+          state: { from: location.pathname },
+        })
+      : navigate(`/requests/${encodeURIComponent(id)}`, {
+          state: { from: location.pathname, ticket: { id } },
+        });
 
   return (
     <DashboardLayout title="Manage tickets" note="Newest first">
