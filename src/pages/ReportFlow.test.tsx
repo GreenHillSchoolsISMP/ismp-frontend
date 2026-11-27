@@ -127,14 +127,23 @@ describe("ReportFlow service submission", () => {
     });
     await user.click(screen.getByRole("button", { name: /^next$/i }));
 
-    // Step 3: the service's own questions and the description.
+    // Step 3: the service's own questions.
     await user.type(screen.getByLabelText(/number of items/i), "2");
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+
+    // Step 4: the description, then the review before sending.
     await user.type(
       screen.getByRole("textbox", { name: /^description/i }),
       "Replacement for a damaged badge"
     );
 
     await user.click(screen.getByRole("button", { name: /submit request/i }));
+    const review = await screen.findByRole("dialog", {
+      name: /review your request/i,
+    });
+    await user.click(
+      within(review).getByRole("button", { name: /submit request/i })
+    );
 
     const post = vi.mocked(apiClient.post);
     let body: FormData | undefined;

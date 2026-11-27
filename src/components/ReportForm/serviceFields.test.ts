@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { ServiceDto } from "../../api/types";
 import {
   collectServiceFieldErrors,
+  formatServiceAnswer,
   getServiceFormFields,
+  paginateServiceFields,
   serviceFieldInputType,
   serviceFieldValue,
 } from "./serviceFields";
@@ -123,5 +125,60 @@ describe("service form fields", () => {
       "first",
       "second",
     ]);
+  });
+});
+
+describe("paginateServiceFields", () => {
+  const field = (key: string, type = "text") => ({
+    key,
+    label: key,
+    type,
+    required: true,
+    options: [],
+  });
+
+  it("returns no pages when a service asks nothing", () => {
+    expect(paginateServiceFields([])).toEqual([]);
+  });
+
+  it("keeps a short list on one page", () => {
+    expect(paginateServiceFields([field("a"), field("b"), field("c")])).toHaveLength(1);
+  });
+
+  it("starts a new page after three questions, keeping their order", () => {
+    const keys = ["a", "b", "c", "d", "e", "f", "g"];
+    const pages = paginateServiceFields(keys.map((key) => field(key)));
+    expect(pages.map((page) => page.map((f) => f.key))).toEqual([
+      ["a", "b", "c"],
+      ["d", "e", "f"],
+      ["g"],
+    ]);
+  });
+
+  it("counts a long answer box as two questions", () => {
+    const pages = paginateServiceFields([field("a"), field("b", "textarea"), field("c", "textarea")]);
+    expect(pages.map((page) => page.map((f) => f.key))).toEqual([["a", "b"], ["c"]]);
+  });
+});
+
+describe("formatServiceAnswer", () => {
+  const select = {
+    key: "equipment",
+    label: "Equipment",
+    type: "select",
+    required: true,
+    options: [{ value: "laptop", label: "Laptop" }],
+  };
+
+  it("reads a choice back by its label", () => {
+    expect(formatServiceAnswer(select, "laptop")).toBe("Laptop");
+  });
+
+  it("reads yes and no, lists and blanks", () => {
+    expect(formatServiceAnswer(select, true)).toBe("Yes");
+    expect(formatServiceAnswer(select, false)).toBe("No");
+    expect(formatServiceAnswer(select, ["laptop", "other"])).toBe("Laptop, other");
+    expect(formatServiceAnswer(select, undefined)).toBe("");
+    expect(formatServiceAnswer(select, "")).toBe("");
   });
 });
