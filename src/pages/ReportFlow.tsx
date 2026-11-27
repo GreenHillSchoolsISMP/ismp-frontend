@@ -6,7 +6,9 @@ import { ReportForm } from '../components/ReportForm/ReportForm';
 import type { FormMode } from '../components/ReportForm/ReportForm';
 import type { IncidentFormData } from '../components/ReportForm/types';
 import { useCampuses, useDepartments, useServices } from '../hooks/useCatalogue';
-import { submitIncident, submitServiceRequest } from '../api/ismp';
+import { fetchServices, submitIncident, submitServiceRequest } from '../api/ismp';
+import type { ServiceDto } from '../api/types';
+import { OTHER_SERVICE } from '../components/ReportForm/serviceFields';
 import { useTickets } from '../context/AppDataContext';
 import type { TicketKind } from '../context/AppDataContext';
 import { useUser } from '../context/UserContext';
@@ -68,19 +70,41 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
     }
 
     if (mode === 'service') {
-      const service = services.find((item) => String(item.id) === data.category);
-      if (!service) {
-        throw new Error(
-          'The selected service is unavailable. Please choose a service and try again.'
-        );
+      // The requester may have switched team inside the form, so the request is
+      // filed under the department the form reports, not only the page's own.
+      const requestDepartment = data.department ?? String(department.id);
+      const otherService = data.category === OTHER_SERVICE;
+
+      let service: ServiceDto | undefined;
+      if (!otherService) {
+        service = services.find((item) => String(item.id) === data.category);
+        if (!service && requestDepartment !== String(departmentId)) {
+          const chosenTeamServices = await fetchServices(requestDepartment);
+          service = chosenTeamServices.find(
+            (item) => String(item.id) === data.category
+          );
+        }
+        if (!service) {
+          throw new Error(
+            'The selected service is unavailable. Please choose a service and try again.'
+          );
+        }
+      } else if (!data.service_other?.trim()) {
+        throw new Error('Enter the service you need and try again.');
       }
 
+      // A listed service sends its id; "Other" sends the typed name, and the
+      // backend routes it to the department of the chosen category.
       const ticket = await submitServiceRequest({
-        service: Number(data.category),
-        category: service.category,
+        ...(service
+          ? { service: service.id, category: service.category }
+          : { service_other: data.service_other?.trim() }),
+        department: Number(requestDepartment),
+        ...(data.subcategory
+          ? { service_subcategory: Number(data.subcategory) }
+          : {}),
         campus: Number(data.campus),
         title: data.title,
-        service_location: data.location,
         required_by: data.required_by
           ? new Date(data.required_by).toISOString()
           : undefined,
@@ -95,10 +119,10 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       recordTicket({
         id: ticket.ticketNumber,
         kind,
-        categoryId: String(service.category),
-        categoryName: service.category_name,
+        categoryId: service ? String(service.category) : requestDepartment,
+        categoryName: service?.category_name ?? department.name,
         title: data.title,
-        subcategory: service.name,
+        subcategory: service?.name ?? data.service_other?.trim() ?? '',
         location: data.location,
         description: data.description,
         campus: campusName(data.campus),

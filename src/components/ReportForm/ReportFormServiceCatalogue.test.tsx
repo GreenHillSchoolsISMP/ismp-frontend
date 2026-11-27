@@ -1,0 +1,396 @@
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReportForm } from "./ReportForm";
+import type { IncidentFormData } from "./types";
+import { installApiMock } from "../../test/apiMock";
+import type {
+  ServiceCategoryDto,
+  ServiceDto,
+  ServiceSubcategoryDto,
+} from "../../api/types";
+import { OTHER_SERVICE } from "./serviceFields";
+
+/**
+ * The service request catalogue flow: department (the form's category chip),
+ * subcategory, service (or "Other"), title (or typed), then the service's own
+ * questions. The catalogue below is a small copy of the backend's shape.
+ */
+
+const SERVICE_CATEGORIES: ServiceCategoryDto[] = [
+  { id: 71, name: "ICT Services", description: "", department: 1 },
+];
+
+const SUBCATEGORIES: Record<number, ServiceSubcategoryDto[]> = {
+  71: [
+    { id: 501, name: "Devices & Hardware", service_category: 71 },
+    { id: 502, name: "Software & Access", service_category: 71 },
+  ],
+};
+
+function service(
+  id: number,
+  name: string,
+  subcategory: number | null,
+  form_fields: unknown[] = []
+): ServiceDto {
+  return {
+    id,
+    name,
+    description: "",
+    category: 71,
+    category_name: "ICT Services",
+    department: 1,
+    department_name: "ICT",
+    approval_person: "",
+    fulfilment_target: "",
+    requirements: "",
+    eligibility: "",
+    requires_purchase: false,
+    service_subcategory: subcategory,
+    form_fields,
+  } as ServiceDto;
+}
+
+const SERVICES: ServiceDto[] = [
+  service(201, "New staff hardware provisioning", 501, [
+    {
+      key: "quantity",
+      label: "Quantity",
+      type: "number",
+      required: true,
+      min: 1,
+    },
+    { key: "notes", label: "Notes", type: "text", required: false },
+  ]),
+  service(202, "Computer systems and hardware upgrade", 501),
+  service(203, "Software license / installation request", 502),
+];
+
+function install(
+  overrides: Parameters<typeof installApiMock>[0] = {}
+) {
+  installApiMock({
+    services: SERVICES,
+    serviceCategories: SERVICE_CATEGORIES,
+    serviceSubcategories: SUBCATEGORIES,
+    ...overrides,
+  });
+}
+
+function renderService(
+  onSubmit?: (data: IncidentFormData) => Promise<string | void>
+) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ReportForm departmentId="1" mode="service" onSubmit={onSubmit} />
+    </QueryClientProvider>
+  );
+}
+
+const subcategorySelect = () =>
+  screen.getByRole("combobox", { name: /^subcategory/i });
+const serviceSelect = () =>
+  screen.getByRole("combobox", { name: /^service(?!\s+title)/i });
+const nextButton = () => screen.getByRole("button", { name: /^next$/i });
+
+function optionTexts(select: HTMLElement) {
+  return within(select)
+    .getAllByRole("option")
+    .map((option) => option.textContent);
+}
+
+async function pickSubcategory(
+  user: ReturnType<typeof userEvent.setup>,
+  id: string
+) {
+  await waitFor(() =>
+    expect(
+      within(subcategorySelect()).getByRole("option", {
+        name: (_name, el) => (el as HTMLOptionElement).value === id,
+      })
+    ).toBeInTheDocument()
+  );
+  await user.selectOptions(subcategorySelect(), id);
+}
+
+async function pickService(
+  user: ReturnType<typeof userEvent.setup>,
+  id: string
+) {
+  await waitFor(() =>
+    expect(
+      within(serviceSelect()).getByRole("option", {
+        name: (_name, el) => (el as HTMLOptionElement).value === id,
+      })
+    ).toBeInTheDocument()
+  );
+  await user.selectOptions(serviceSelect(), id);
+}
+
+/** Picks the first listed title of the chosen service. */
+async function pickFirstTitle(user: ReturnType<typeof userEvent.setup>) {
+  const titleSelect = (await screen.findByRole("combobox", {
+    name: /^service title/i,
+  })) as HTMLSelectElement;
+  await waitFor(() =>
+    expect(Array.from(titleSelect.options).some((o) => o.value)).toBe(true)
+  );
+  const first = Array.from(titleSelect.options).find((o) => o.value)!;
+  await user.selectOptions(titleSelect, first.value);
+  if (first.value.startsWith("__")) {
+    await user.type(
+      screen.getByRole("textbox", { name: /^your service title/i }),
+      "A typed title"
+    );
+  }
+}
+
+async function finishRequest(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(nextButton());
+  await waitFor(() =>
+    expect(
+      screen.getByRole("option", { name: /Greenhill Kibuli/i })
+    ).toBeInTheDocument()
+  );
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: /^campus/i }),
+    "1"
+  );
+  await user.click(nextButton());
+}
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("Service request catalogue — subcategory step", () => {
+  it("loads the subcategories and offers no services until one is chosen", async () => {
+    install();
+    renderService();
+
+    await waitFor(() =>
+      expect(optionTexts(subcategorySelect())).toEqual([
+        "Select a subcategory",
+        "Devices & Hardware",
+        "Software & Access",
+      ])
+    );
+    // No subcategory yet: the service list waits.
+    expect(serviceSelect()).toBeDisabled();
+    expect(optionTexts(serviceSelect())).toEqual(["Select a subcategory first"]);
+  });
+
+  it("lists only the services of the chosen subcategory, plus Other", async () => {
+    install();
+    const user = userEvent.setup();
+    renderService();
+
+    await pickSubcategory(user, "501");
+    expect(optionTexts(serviceSelect())).toEqual([
+      "Select a service",
+      "New staff hardware provisioning",
+      "Computer systems and hardware upgrade",
+      "Other",
+    ]);
+
+    await pickSubcategory(user, "502");
+    expect(optionTexts(serviceSelect())).toEqual([
+      "Select a service",
+      "Software license / installation request",
+      "Other",
+    ]);
+  });
+
+  it("skips the subcategory step when the department has none", async () => {
+    install({ serviceSubcategories: {} });
+    renderService();
+
+    await waitFor(() =>
+      expect(optionTexts(serviceSelect())).toContain(
+        "New staff hardware provisioning"
+      )
+    );
+    expect(
+      screen.queryByRole("combobox", { name: /^subcategory/i })
+    ).not.toBeInTheDocument();
+    // Every service is offered at once.
+    expect(optionTexts(serviceSelect())).toEqual([
+      "Select a service",
+      "New staff hardware provisioning",
+      "Computer systems and hardware upgrade",
+      "Software license / installation request",
+      "Other",
+    ]);
+  });
+
+  it("asks for a subcategory before the form can move on", async () => {
+    install();
+    const user = userEvent.setup();
+    renderService();
+    await waitFor(() =>
+      expect(optionTexts(subcategorySelect())).toHaveLength(3)
+    );
+
+    await user.click(nextButton());
+    expect(
+      await screen.findByText("Please select a subcategory")
+    ).toBeInTheDocument();
+  });
+});
+
+describe("Service request catalogue — resetting downstream choices", () => {
+  it("clears the service and title when the subcategory changes", async () => {
+    install();
+    const user = userEvent.setup();
+    renderService();
+
+    await pickSubcategory(user, "501");
+    await pickService(user, "201");
+    await pickFirstTitle(user);
+    expect(serviceSelect()).toHaveValue("201");
+
+    await pickSubcategory(user, "502");
+    expect(serviceSelect()).toHaveValue("");
+    // No service chosen, so the title list asks for one first.
+    const titleSelect = screen.getByRole("combobox", { name: /^service title/i });
+    expect(titleSelect).toHaveValue("");
+    expect(
+      within(titleSelect).getByRole("option", { name: "Select a service first" })
+    ).toBeInTheDocument();
+  });
+
+  it("clears the title and answers when the service changes", async () => {
+    install();
+    const user = userEvent.setup();
+    renderService();
+
+    await pickSubcategory(user, "501");
+    await pickService(user, "201");
+    await pickFirstTitle(user);
+    await pickService(user, "202");
+
+    expect(
+      screen.getByRole("combobox", { name: /^service title/i })
+    ).toHaveValue("");
+  });
+});
+
+describe("Service request catalogue — Other service", () => {
+  it("shows a field for the service and requires it to be filled", async () => {
+    install();
+    const user = userEvent.setup();
+    renderService();
+
+    await pickSubcategory(user, "501");
+    await user.selectOptions(serviceSelect(), OTHER_SERVICE);
+
+    const typed = screen.getByRole("textbox", { name: /the service you need/i });
+    expect(typed).toBeInTheDocument();
+
+    // The title becomes a plain text box: a typed service has no listed titles.
+    expect(
+      screen.queryByRole("combobox", { name: /^service title/i })
+    ).not.toBeInTheDocument();
+    await user.type(
+      screen.getByRole("textbox", { name: /^your service title/i }),
+      "Projector for the hall"
+    );
+
+    await user.click(nextButton());
+    expect(
+      await screen.findByText("Enter the service you need")
+    ).toBeInTheDocument();
+
+    await user.type(typed, "Hall projector hire");
+    await user.click(nextButton());
+    expect(
+      await screen.findByRole("combobox", { name: /^campus/i })
+    ).toBeInTheDocument();
+  });
+
+  it("submits the typed service name and the department, with no listed service", async () => {
+    install();
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue("SRV-1");
+    renderService(onSubmit);
+
+    await pickSubcategory(user, "502");
+    await user.selectOptions(serviceSelect(), OTHER_SERVICE);
+    await user.type(
+      screen.getByRole("textbox", { name: /the service you need/i }),
+      "  Hall projector hire  "
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /^your service title/i }),
+      "Projector for the hall"
+    );
+    await finishRequest(user);
+    await user.type(
+      screen.getByRole("textbox", { name: /^description/i }),
+      "Needed for the prize-giving ceremony"
+    );
+    await user.click(screen.getByRole("button", { name: /submit request/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    const sent = onSubmit.mock.calls[0][0] as IncidentFormData;
+    expect(sent.category).toBe(OTHER_SERVICE);
+    expect(sent.service_other).toBe("Hall projector hire");
+    expect(sent.subcategory).toBe("502");
+    expect(sent.department).toBe("1");
+    expect(sent.title).toBe("Projector for the hall");
+  });
+});
+
+describe("Service request catalogue — listed service", () => {
+  it("submits the chosen subcategory, service, title and answers without a location", async () => {
+    install();
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue("SRV-2");
+    renderService(onSubmit);
+
+    await pickSubcategory(user, "501");
+    await pickService(user, "201");
+    await pickFirstTitle(user);
+    await finishRequest(user);
+
+    // Step 2 asked for no location.
+    // (finishRequest already moved on; the field must not exist on step 3 either.)
+    expect(
+      screen.queryByRole("textbox", { name: /^location/i })
+    ).not.toBeInTheDocument();
+
+    // The required question blocks submission until it is answered.
+    await user.type(
+      screen.getByRole("textbox", { name: /^description/i }),
+      "Three laptops for the new teachers"
+    );
+    await user.click(screen.getByRole("button", { name: /submit request/i }));
+    expect(await screen.findByText("Quantity is required.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    // The optional question may stay empty.
+    await user.type(screen.getByLabelText(/quantity/i), "3");
+    await user.click(screen.getByRole("button", { name: /submit request/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    const sent = onSubmit.mock.calls[0][0] as IncidentFormData;
+    expect(sent.category).toBe("201");
+    expect(sent.subcategory).toBe("501");
+    expect(sent.department).toBe("1");
+    expect(sent.service_other).toBe("");
+    expect(sent.service_details).toEqual({ quantity: 3 });
+    expect(sent.location).toBe("");
+  });
+});

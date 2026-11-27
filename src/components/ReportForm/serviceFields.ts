@@ -1,5 +1,11 @@
 import type { ServiceDto } from "../../api/types";
 
+/**
+ * The value the service dropdown holds while "Other" is chosen. It is never
+ * sent to the backend: the typed service name is sent instead.
+ */
+export const OTHER_SERVICE = "__other_service__";
+
 export type ServiceDetailValue =
   | string
   | number
