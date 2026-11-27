@@ -137,8 +137,14 @@ export function RequestDetail() {
   const navigate = useNavigate();
 
   // The list passes the row it already loaded so the page paints immediately.
+  // Some dashboards pass only `{ id }`; that is not a record this page can
+  // draw, so it is ignored and the page waits for the detail request instead.
+  const passed = (location.state as { ticket?: Partial<Ticket> } | null)
+    ?.ticket;
   const summary =
-    (location.state as { ticket?: Ticket } | null)?.ticket ?? null;
+    passed && Array.isArray(passed.timeline) && Array.isArray(passed.attachments)
+      ? (passed as Ticket)
+      : null;
   const target = useMemo(
     () => (ticketId ? { id: ticketId, kind: summary?.kind } : null),
     [ticketId, summary?.kind],

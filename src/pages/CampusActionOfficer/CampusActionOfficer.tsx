@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowDownUp,
@@ -115,6 +115,7 @@ function failureMessage(error: unknown, fields: string[] = []): string {
 export const CampusActionOfficer = () => {
   const can = useCan();
   const navigate = useNavigate();
+  const location = useLocation();
   const { ticketId } = useParams<{ ticketId: string }>();
   const { toasts, pushToast } = useToasts();
   const { profile, dto } = useUser();
@@ -135,6 +136,7 @@ export const CampusActionOfficer = () => {
   /** The backend scopes a queue by the campus and department of the account. */
   const scopeIsSet =
     profile.role === 'Administrator' ||
+    profile.role === 'Department Head' ||
     Boolean(profile.campus && profile.department);
   const queue = useOfficerQueue(ssoEnabled && scopeIsSet);
   const ticketNotes = useTicketNotes(ticketId);
@@ -151,7 +153,9 @@ export const CampusActionOfficer = () => {
     [queue.rows]
   );
 
-  const backToQueue = () => navigate('/officer');
+  /** Back to the page the ticket was opened from, else the campus queue. */
+  const openedFrom = (location.state as { from?: string } | null)?.from;
+  const backToQueue = () => navigate(openedFrom ?? '/officer');
 
   const claim = async (ticket: OfficerQueueRow) => {
     setBusyTicketId(ticket.id);

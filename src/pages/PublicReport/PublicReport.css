@@ -2155,3 +2155,137 @@
     padding: 18px 14px 12px;
   }
 }
+
+.pr-modal.pr-modal-contact {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  max-height: min(90vh, 760px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.pr-modal.pr-modal-contact::before {
+  display: none;
+}
+
+.pr-contact-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.pr-contact-band {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 28px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
+  color: #ffffff;
+}
+
+.pr-contact-orb {
+  position: absolute;
+  top: -90px;
+  right: -40px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
+  pointer-events: none;
+}
+
+.pr-contact-logo {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.pr-contact-brand {
+  position: relative;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.pr-contact-brand-sub {
+  position: relative;
+  margin: 2px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pr-contact-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 28px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+}
+
+.pr-contact-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pr-contact-body::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  border-radius: 999px;
+}
+
+.pr-modal-contact h2 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.pr-modal-contact .pr-sub {
+  margin-bottom: 18px;
+}
+
+.pr-modal-contact .pr-field label {
+  font-weight: 700;
+}
+
+.pr-modal-contact .pr-input {
+  border-radius: 14px;
+}
+
+.pr-modal-contact .pr-acts {
+  flex: none;
+  margin-top: 0;
+  padding: 16px 28px 22px;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.pr-modal-contact .pr-btn {
+  border-radius: 14px;
+}
+
+.pr-modal-contact .pr-btn-navy {
+  background: linear-gradient(135deg, #1e3468, #2647c8);
+  box-shadow: 0 10px 24px rgba(38, 71, 200, 0.28);
+  color: #ffffff;
+}
+
+@media (max-width: 540px) {
+  .pr-contact-band {
+    padding: 16px 20px;
+  }
+
+  .pr-contact-body {
+    padding: 20px 20px 8px;
+  }
+
+  .pr-modal-contact .pr-acts {
+    padding: 14px 20px 18px;
+  }
+}

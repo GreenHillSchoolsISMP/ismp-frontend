@@ -19,6 +19,7 @@ import {
   DASHBOARD_PAGE_ROLES,
   ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
+  TICKET_PAGE_ROLES,
 } from './utils/roleAccess';
 
 /*
@@ -218,7 +219,7 @@ function StaffApp() {
             <Route
               path="/officer/tickets/:ticketId"
               element={
-                <RoleGuard roles={OFFICER_PAGE_ROLES} page="the campus queue">
+                <RoleGuard roles={TICKET_PAGE_ROLES} page="the campus queue">
                   <CampusActionOfficer />
                 </RoleGuard>
               }

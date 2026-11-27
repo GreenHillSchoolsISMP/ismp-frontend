@@ -2,7 +2,6 @@ import type { ComponentType } from 'react';
 import {
   AlertTriangle,
   Bell,
-  CircleArrowUp,
   BookOpen,
   ClipboardList,
   HelpCircle,
@@ -86,7 +85,7 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
     item: {
       to: '/escalations',
       label: 'Escalated to me',
-      icon: CircleArrowUp,
+      icon: AlertTriangle,
       end: false,
     },
   },
