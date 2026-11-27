@@ -162,7 +162,6 @@ describe('Settings — the list and its panels', () => {
       'Appearance',
       'Notifications',
       'Bin storage',
-      'Help and feedback',
       'About the system',
       'Restore default settings',
       'Log out',
@@ -211,7 +210,7 @@ describe('Settings — the list and its panels', () => {
 
     const workspace = groupOf('Workspace');
     expect(workspace.getByRole('button', { name: /^Bin storage/ })).toBeInTheDocument();
-    expect(workspace.getByRole('button', { name: /^Help and feedback/ })).toBeInTheDocument();
+    expect(workspace.queryByRole('button', { name: /^Help and feedback/ })).not.toBeInTheDocument();
     expect(workspace.getByRole('button', { name: /^About the system/ })).toBeInTheDocument();
     // Staff cannot see the catalogue, and the heading still stands for the rest.
     expect(workspace.queryByRole('button', { name: /^Catalogue/ })).not.toBeInTheDocument();
