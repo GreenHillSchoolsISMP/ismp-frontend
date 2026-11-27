@@ -1062,7 +1062,6 @@ describe("Incident Report Form", () => {
       await setTitle(user, "New staff ID badge");
       await user.click(nextPartButton());
       await chooseCampus(user);
-      await user.type(locationInput(), "Administration block");
       await user.click(nextPartButton());
 
       expect(
@@ -1121,7 +1120,6 @@ describe("Incident Report Form", () => {
       await setTitle(user, "New staff ID badge");
       await user.click(nextPartButton());
       await chooseCampus(user);
-      await user.type(locationInput(), "Administration block");
       await user.click(nextPartButton());
       await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.type(screen.getByLabelText(/asset tag/i), "ASSET-12");
@@ -1159,7 +1157,6 @@ describe("Incident Report Form", () => {
       await setTitle(user, "New staff ID badge");
       await user.click(nextPartButton());
       await chooseCampus(user);
-      await user.type(locationInput(), "Administration block");
       await user.click(nextPartButton());
       const proof = new File(["proof"], "proof.png", { type: "image/png" });
       fireEvent.change(screen.getByLabelText(/proof/i), {
@@ -1215,7 +1212,6 @@ describe("Incident Report Form", () => {
       await setTitle(user, "New staff ID badge");
       await user.click(nextPartButton());
       await chooseCampus(user);
-      await user.type(locationInput(), "Administration block");
       await user.click(nextPartButton());
       await user.type(descriptionInput(), "Replacement for a damaged badge");
       await user.type(screen.getByLabelText(/number of items/i), "2");
@@ -1343,7 +1339,6 @@ describe("Incident Report Form", () => {
       await user.click(nextPartButton());
 
       await chooseCampus(user);
-      await user.type(locationInput(), "Administration block");
 
       // "Where & when": the date sits with the place on step 2.
       const requiredBy = screen.getByLabelText(/required by/i);
@@ -1368,12 +1363,43 @@ describe("Incident Report Form", () => {
           title: "New staff ID badge",
           category: "20",
           campus: "1",
-          location: "Administration block",
+          location: "",
           required_by: localRequestedTime,
           description: "Replacement for a damaged badge",
         })
       );
     });
+  });
+
+  describe("Service mode has no location", () => {
+    it("does not ask for a location and submits without one", async () => {
+      const user = userEvent.setup();
+      const handleSubmit = vi
+        .fn<SubmitHandler>()
+        .mockResolvedValue("REQ-TEST-9");
+      renderForm({ mode: "service", onSubmit: handleSubmit });
+
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", { name: "New ID Badge" })
+        ).toBeInTheDocument()
+      );
+      await chooseService(user, "20");
+      await setTitle(user, "New staff ID badge");
+      await user.click(nextPartButton());
+      await chooseCampus(user);
+
+      expect(
+        screen.queryByRole("textbox", { name: /^location/i })
+      ).not.toBeInTheDocument();
+
+      await user.click(nextPartButton());
+      await user.type(descriptionInput(), "Replacement for a damaged badge");
+      await user.click(submitButton(/submit request/i));
+
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
+      expect(handleSubmit.mock.calls[0][0].location).toBe("");
+    }, 15_000);
   });
 
   //  SHARED CARD CHROME

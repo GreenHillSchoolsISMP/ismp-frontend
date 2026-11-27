@@ -114,10 +114,6 @@ describe("ReportFlow service submission", () => {
       screen.getByRole("combobox", { name: /^campus/i }),
       "1"
     );
-    await user.type(
-      screen.getByRole("textbox", { name: /^location/i }),
-      "Administration block"
-    );
 
     const localRequiredBy = new Date(Date.now() + 24 * 60 * 60 * 1000);
     const requiredByValue = new Date(
@@ -152,7 +148,7 @@ describe("ReportFlow service submission", () => {
     expect(body?.get("service")).toBe("20");
     expect(body?.get("category")).toBe("10");
     expect(body?.get("campus")).toBe("1");
-    expect(body?.get("service_location")).toBe("Administration block");
+    expect(body?.get("service_location")).toBe("");
     expect(body?.get("required_by")).toBe(
       new Date(requiredByValue).toISOString()
     );
