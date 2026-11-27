@@ -2,7 +2,7 @@
 import Callback from './pages/Callback';
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './api/queryClient';
 import { AppProviders } from './context/AppProviders';
@@ -13,6 +13,13 @@ import { RoleLanding } from './components/RoleLanding';
 import { RoleGuard } from './components/RoleGuard';
 import { useUser } from './context/UserContext';
 import { isSsoEnabled } from './api/sso';
+import {
+  loadAdmindashboard,
+  loadCampusActionOfficer,
+  loadHome,
+  loadSupervisorDashboard,
+  useWorkspaceReady,
+} from './routePreload';
 import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from './api/demoLogin';
 import {
   ADMIN_PAGE_ROLES,
@@ -26,7 +33,7 @@ import {
  * Staff pages are loaded on demand so the first screen only downloads the code
  * it needs. Pages with named exports are re-exposed as defaults for `lazy`.
  */
-const Home = lazy(() => import('./pages/Home/Home'));
+const Home = lazy(loadHome);
 const ReportFlow = lazy(() => import('./pages/ReportFlow'));
 const DemoLogin = lazy(() => import('./pages/DemoLogin/DemoLogin'));
 const RateByLink = lazy(() => import('./pages/ReporterFeedback/RateByLink'));
@@ -48,21 +55,13 @@ const FaqsIndex = lazy(() =>
 const FaqDetail = lazy(() =>
   import('./pages/Faqs/Faqs').then((m) => ({ default: m.FaqDetail }))
 );
-const SupervisorDashboard = lazy(() =>
-  import('./pages/SupervisorDashboard').then((m) => ({
-    default: m.SupervisorDashboard,
-  }))
-);
+const SupervisorDashboard = lazy(loadSupervisorDashboard);
 const QueueListPage = lazy(() =>
   import('./pages/SupervisorDashboard/QueueListPage').then((m) => ({
     default: m.QueueListPage,
   }))
 );
-const CampusActionOfficer = lazy(() =>
-  import('./pages/CampusActionOfficer').then((m) => ({
-    default: m.CampusActionOfficer,
-  }))
-);
+const CampusActionOfficer = lazy(loadCampusActionOfficer);
 const EscalatedToMe = lazy(() => import('./pages/EscalatedToMe/EscalatedToMe'));
 const SlaEscalations = lazy(() =>
   import('./pages/SlaEscalations/SlaEscalations').then((m) => ({
@@ -74,11 +73,7 @@ const TicketMovements = lazy(() =>
     default: m.TicketMovements,
   }))
 );
-const Admindashboard = lazy(() =>
-  import('./pages/Admindashboard/Admindashboard').then((m) => ({
-    default: m.Admindashboard,
-  }))
-);
+const Admindashboard = lazy(loadAdmindashboard);
 const ActiveEscalationsPage = lazy(() =>
   import('./pages/Admindashboard/ActiveEscalationsPage').then((m) => ({
     default: m.ActiveEscalationsPage,
@@ -374,8 +369,22 @@ function StaffHome() {
 }
 
 function StaffAuthGate({ children }: { children: ReactNode }) {
-  const { accessDenied, isAuthChecking, isLoading, isLoggedIn, syncError } =
-    useUser();
+  const {
+    accessDenied,
+    isAuthChecking,
+    isLoading,
+    isLoggedIn,
+    profile,
+    syncError,
+  } = useUser();
+  const { pathname } = useLocation();
+  // The code of the page they land on is fetched while the sign-in screen is
+  // still up, so the side menu and the page appear together, not one by one.
+  const workspaceReady = useWorkspaceReady(
+    isLoggedIn && !accessDenied,
+    profile.role,
+    pathname
+  );
   if (!isSsoEnabled()) return <>{children}</>;
   if (accessDenied) {
     return (
@@ -392,6 +401,13 @@ function StaffAuthGate({ children }: { children: ReactNode }) {
       <main role={syncError ? "alert" : "status"} className="page-loading">
         {syncError || "You have been signed out."}
       </main>
+    );
+  }
+  if (!workspaceReady) {
+    return (
+      <div className="page-loading" role="status">
+        Loading your workspace…
+      </div>
     );
   }
   return <>{children}</>;
