@@ -72,7 +72,8 @@ export function isRequiredFieldComplete(
     case "description":
       return data.description.trim().length >= MIN_DESCRIPTION_LENGTH;
     case "location":
-      return data.location.trim().length > 0;
+      // Only incidents ask where; a service request has no location.
+      return mode === "service" || data.location.trim().length > 0;
     case "campus":
       return data.campus.length > 0;
     // Incident mode requires a subcategory alongside its selected title
@@ -128,7 +129,8 @@ export function collectErrors(
     return found;
   }
 
-  if (!data.location.trim()) found.location = "Location is required";
+  if (mode === "incident" && !data.location.trim())
+    found.location = "Location is required";
   if (!data.description.trim()) found.description = "Description is required";
   else if (!isRequiredFieldComplete("description", data, mode))
     found.description = SHORT_DESCRIPTION;
@@ -175,7 +177,7 @@ export const STEP_FIELDS: Record<
   incident: [["subcategory", "title"], ["campus", "location"], ["description"]],
   service: [
     ["title", "category"],
-    ["campus", "location", "required_by"],
+    ["campus", "required_by"],
     ["description"],
   ],
 };

@@ -1030,7 +1030,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 )}
               </div>
 
-              {/* Location */}
+              {/* Location: incidents only */}
+              {mode === "incident" && (
               <div className="form-group">
                 <label htmlFor="location" className="form-label">
                   Location <span className="required-asterisk">*</span>
@@ -1060,6 +1061,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   </p>
                 )}
               </div>
+              )}
 
               {mode === "service" && (
                 <div className="form-group">
