@@ -2,13 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
-  BookOpen,
   ChevronRight,
   Info,
-  LifeBuoy,
   LogOut,
-  Mail,
-  MessageSquare,
   Pencil,
   Moon,
   RotateCcw,
@@ -65,7 +61,7 @@ const Toggle: React.FC<ToggleProps> = ({ label, checked, onChange }) => (
   </button>
 );
 
-type Panel = 'appearance' | 'notifications' | 'bin' | 'help' | 'about' | 'catalogue';
+type Panel = 'appearance' | 'notifications' | 'bin' | 'about' | 'catalogue';
 
 /**
  * One card of the settings grid: a tinted icon on the left, the name and one
@@ -122,7 +118,6 @@ export const Settings: React.FC = () => {
   const { appInfo } = useAppInfo();
 
   const [notice, setNotice] = useState('');
-  const [dialog, setDialog] = useState<'feedback' | null>(null);
   // The small panel opened from the list, if any.
   const [panel, setPanel] = useState<Panel | null>(null);
   const closePanel = () => setPanel(null);
@@ -130,9 +125,6 @@ export const Settings: React.FC = () => {
   // enforces its own permissions on the write endpoints.
   const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
   const [logoutStage, setLogoutStage] = useState<'confirm' | null>(null);
-
-  const [feedback, setFeedback] = useState('');
-  const [feedbackSent, setFeedbackSent] = useState(false);
 
   const binSize = useMemo(
     () => formatBytes(JSON.stringify(deletedTickets).length),
@@ -181,14 +173,6 @@ export const Settings: React.FC = () => {
       .map((part) => part[0])
       .join('')
       .toUpperCase() || '?';
-
-  const handleSendFeedback = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!feedback.trim()) return;
-    setFeedback('');
-    setFeedbackSent(true);
-    setDialog(null);
-  };
 
   const handleLogout = async () => {
     await signOut();
@@ -251,13 +235,6 @@ export const Settings: React.FC = () => {
               />,
             ]
           : []),
-        <SettingsTile
-          key="help"
-          icon={<LifeBuoy size={20} />}
-          label="Help and feedback"
-          about="Guides, support and your ideas."
-          onClick={() => setPanel('help')}
-        />,
         <SettingsTile
           key="about"
           icon={<Info size={20} />}
@@ -566,67 +543,6 @@ export const Settings: React.FC = () => {
         </div>
       </Modal>
 
-      <Modal open={panel === 'help'} onClose={closePanel} title="Help and feedback" variant="center">
-        <div className="settings-panel">
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Help centre</span>
-              <span className="settings-row__desc">
-                Answers and guides for every department.
-              </span>
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost settings-row__btn"
-              onClick={() => navigate('/faqs')}
-            >
-              <BookOpen size={15} aria-hidden="true" />
-              Open
-            </button>
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Contact support</span>
-              <span className="settings-row__desc">
-                {appInfo.support_email}
-              </span>
-            </span>
-            <a
-              className="btn btn-ghost settings-row__btn"
-              href={`mailto:${appInfo.support_email}`}
-            >
-              <Mail size={15} aria-hidden="true" />
-              Email
-            </a>
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Send feedback</span>
-              <span className="settings-row__desc">
-                Report a problem or suggest an idea.
-              </span>
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost settings-row__btn"
-              onClick={() => setDialog('feedback')}
-            >
-              <MessageSquare size={15} aria-hidden="true" />
-              Write
-            </button>
-          </div>
-
-          {feedbackSent && (
-            <p className="settings-notice settings-notice--inline" role="status">
-              <CheckIcon />
-              Thanks! Your feedback was sent to the ISMP team.
-            </p>
-          )}
-        </div>
-      </Modal>
-
       <Modal open={panel === 'about'} onClose={closePanel} title="About the system" variant="center">
         <div className="settings-panel">
           <dl className="settings-facts">
@@ -697,46 +613,6 @@ export const Settings: React.FC = () => {
       )}
 
       {/* ------------------------------------------------------------ */}
-      {/* Send feedback                                                 */}
-      {/* ------------------------------------------------------------ */}
-      <Modal
-        open={dialog === 'feedback'}
-        onClose={() => setDialog(null)}
-        title="Send feedback"
-        variant="center"
-      >
-        <form className="settings-dialog-form" onSubmit={handleSendFeedback}>
-          <label className="settings-dialog-field">
-            <span>What would you like to tell us?</span>
-            <textarea
-              rows={5}
-              value={feedback}
-              placeholder="Tell us what worked, what did not, or what you would like to see next..."
-              onChange={(event) => setFeedback(event.target.value)}
-            />
-          </label>
-
-          <div className="settings-dialog-actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setDialog(null)}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={!feedback.trim()}
-            >
-              <MessageSquare size={15} aria-hidden="true" />
-              Send feedback
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* ------------------------------------------------------------ */}
       {/* Log out confirmation                                          */}
       {/* ------------------------------------------------------------ */}
       <Modal
@@ -778,28 +654,5 @@ export const Settings: React.FC = () => {
     </div>
   );
 };
-
-/* Small inline check mark used in confirmations. */
-function CheckIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className="settings-check"
-    >
-      <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.15" />
-      <path
-        d="M8 12.5l2.5 2.5L16 9.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 export default Settings;
