@@ -23,6 +23,7 @@ import type {
   ProfileDto,
   ProfileUpdate,
   ServiceCategoryDto,
+  ServiceSubcategoryDto,
   ServiceDto,
   ServiceRequestSubmission,
   ServiceTitleOptionDto,
@@ -87,6 +88,19 @@ export async function fetchServiceCategories(
   const { data } = await apiClient.get<ServiceCategoryDto[]>(
     "/service-categories/",
     { params: search ? { search } : undefined }
+  );
+  return data;
+}
+
+/**
+ * `GET /api/v1/service-categories/<id>/subcategories/` — the subcategories of
+ * one service category that still have an active service.
+ */
+export async function fetchServiceSubcategories(
+  categoryId: string | number
+): Promise<ServiceSubcategoryDto[]> {
+  const { data } = await apiClient.get<ServiceSubcategoryDto[]>(
+    `/service-categories/${encodeURIComponent(String(categoryId))}/subcategories/`
   );
   return data;
 }
@@ -346,11 +360,28 @@ export async function submitServiceRequest(
   payload: ServiceRequestSubmission
 ): Promise<TicketDto> {
   const form = new FormData();
-  form.append("service", String(payload.service));
-  form.append("category", String(payload.category));
+  // A listed service sends its id; a typed one sends only its name.
+  if (payload.service !== undefined) {
+    form.append("service", String(payload.service));
+  }
+  if (payload.service_other) {
+    form.append("service_other", payload.service_other);
+  }
+  if (payload.service_subcategory !== undefined) {
+    form.append("service_subcategory", String(payload.service_subcategory));
+  }
+  if (payload.department !== undefined) {
+    form.append("department", String(payload.department));
+  }
+  if (payload.category !== undefined) {
+    form.append("category", String(payload.category));
+  }
   form.append("campus", String(payload.campus));
   form.append("title", payload.title);
-  form.append("service_location", payload.service_location);
+  // Service requests no longer carry a location; only send one if given.
+  if (payload.service_location) {
+    form.append("service_location", payload.service_location);
+  }
   if (payload.required_by) form.append("required_by", payload.required_by);
   form.append("description", payload.description);
   if (payload.service_details !== undefined) {

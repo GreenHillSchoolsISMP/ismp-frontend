@@ -1254,9 +1254,12 @@ describe("Incident Report Form", () => {
           "No services are available for this team right now."
         )
       ).toBeInTheDocument();
+      // Only the placeholder and "Other" remain: no listed or bundled service.
       expect(
-        within(serviceSelect()).getAllByRole("option")
-      ).toHaveLength(1);
+        within(serviceSelect())
+          .getAllByRole("option")
+          .map((option) => option.textContent)
+      ).toEqual(["No services available", "Other"]);
       expect(
         within(serviceSelect()).queryByRole("option", { name: "New ID Badge" })
       ).not.toBeInTheDocument();

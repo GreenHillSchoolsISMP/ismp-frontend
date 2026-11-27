@@ -18,7 +18,9 @@ import type {
   NotificationDto,
   PopularDepartmentDto,
   ProfileDto,
+  ServiceCategoryDto,
   ServiceDto,
+  ServiceSubcategoryDto,
   SubcategoryDto,
   TicketDto,
   TrackTicketDto,
@@ -460,6 +462,10 @@ export interface ApiMockOptions {
   incidentTitleOptions?: Record<string, IncidentTitleOptionDto[]>;
   /** Replaces the `GET /services/` payload. */
   services?: ServiceDto[];
+  /** Replaces the `GET /service-categories/` payload. */
+  serviceCategories?: ServiceCategoryDto[];
+  /** `GET /service-categories/<id>/subcategories/` rows, keyed by category id. */
+  serviceSubcategories?: Record<number, ServiceSubcategoryDto[]>;
   /** Replaces the `GET /campuses/` payload. */
   campuses?: CampusDto[];
   /** Fails these exact GET urls with the given HTTP status. */
@@ -522,7 +528,15 @@ export function installApiMock(options: ApiMockOptions = {}) {
     }
     if (url === "/categories/") return { data: FIXTURES.categories };
     if (url === "/service-categories/")
-      return { data: FIXTURES.serviceCategories };
+      return { data: options.serviceCategories ?? FIXTURES.serviceCategories };
+    // Service subcategories of one service category.
+    if (
+      url.startsWith("/service-categories/") &&
+      url.endsWith("/subcategories/")
+    ) {
+      const id = Number(url.split("/")[2]);
+      return { data: options.serviceSubcategories?.[id] ?? [] };
+    }
 
     // The "My Requests" page reads both history endpoints.
     if (url === "/incidents/history/") return { data: incidentHistory };

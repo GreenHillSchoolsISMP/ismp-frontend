@@ -1,4 +1,5 @@
 import type { IncidentFormErrors } from "./types";
+import { OTHER_SERVICE } from "./serviceFields";
 
 /** The two kinds of report the staff form can file. */
 export type FormMode = "incident" | "service";
@@ -39,9 +40,12 @@ export const FIELD_ERRORS: Record<
   service: {
     title: "Request title is required",
     category: "Please select a service",
-    subcategory: "Please select an option",
+    subcategory: "Please select a subcategory",
   },
 };
+
+/** Shown when "Other" is chosen as the service but nothing is typed. */
+export const SERVICE_OTHER_REQUIRED = "Enter the service you need";
 
 /** Whatever a form has typed so far; both variants fit this shape. */
 export interface ReportValues {
@@ -52,6 +56,13 @@ export interface ReportValues {
   location: string;
   description: string;
   required_by?: string;
+  /** Service mode: the service typed in when "Other" is chosen. */
+  service_other?: string;
+  /**
+   * Service mode: true when the chosen department has service subcategories,
+   * so one must be picked before a service. Absent means no subcategory step.
+   */
+  subcategoryRequired?: boolean;
 }
 
 /**
@@ -80,7 +91,8 @@ export function isRequiredFieldComplete(
     // category; service mode uses the selected service instead.
     case "subcategory":
       return mode === "service"
-        ? (data.category ?? "").length > 0
+        ? (data.category ?? "").length > 0 &&
+            (!data.subcategoryRequired || data.subcategory.length > 0)
         : data.subcategory.length > 0;
   }
 }
@@ -122,7 +134,17 @@ export function collectErrors(
       found.title = SHORT_TITLE;
     // Incident mode has no separate category field: picking a subcategory is
     // what establishes both the subcategory and its parent category.
-    if (mode === "service" && !data.category) found.category = messages.category;
+    if (mode === "service") {
+      // A department with subcategories asks for one before the service.
+      if (data.subcategoryRequired && !data.subcategory)
+        found.subcategory = messages.subcategory;
+      if (!data.category) found.category = messages.category;
+      else if (
+        data.category === OTHER_SERVICE &&
+        !(data.service_other ?? "").trim()
+      )
+        found.service_other = SERVICE_OTHER_REQUIRED;
+    }
     if (mode === "incident" && !data.subcategory)
       found.subcategory = messages.subcategory;
     if (!data.campus) found.campus = "Please select a campus";
@@ -156,7 +178,7 @@ export function firstErrorOn(
   const partOne: (keyof IncidentFormErrors)[] =
     mode === "incident"
       ? ["subcategory", "campus", "title"]
-      : ["title", "category", "campus"];
+      : ["subcategory", "category", "service_other", "title", "campus"];
   const order: (keyof IncidentFormErrors)[] =
     which === 1 ? partOne : ["required_by", "location", "description"];
   return order.find((field) => found[field]);
@@ -176,7 +198,7 @@ export const STEP_FIELDS: Record<
 > = {
   incident: [["subcategory", "title"], ["campus", "location"], ["description"]],
   service: [
-    ["title", "category"],
+    ["subcategory", "category", "service_other", "title"],
     ["campus", "required_by"],
     ["description"],
   ],

@@ -26,6 +26,16 @@ export interface ServiceCategoryDto {
   id: number;
   name: string;
   description: string;
+  /** The department that owns this service category. */
+  department?: number | null;
+}
+
+/** A row of `GET /api/v1/service-categories/<id>/subcategories/`. */
+export interface ServiceSubcategoryDto {
+  id: number;
+  name: string;
+  /** The service category this subcategory belongs to. */
+  service_category: number;
 }
 
 export interface CategoryDto {
@@ -95,6 +105,12 @@ export interface ServiceDto {
   requirements: string;
   eligibility: string;
   requires_purchase: boolean;
+  /** The service subcategory this service sits under (null when ungrouped). */
+  service_subcategory?: number | null;
+  service_subcategory_name?: string | null;
+  /** The questions the request form asks for this service. */
+  form_fields?: unknown;
+  is_active?: boolean;
 }
 
 /**
@@ -246,11 +262,19 @@ export interface IncidentSubmission {
 
 /** Payload used by the reporting form when submitting a service request. */
 export interface ServiceRequestSubmission {
-  service: number;
-  category: number;
+  /** A listed service. Left out when the requester typed their own. */
+  service?: number;
+  /** The service the requester typed when none was listed ("Other"). */
+  service_other?: string;
+  /** The service subcategory the request was chosen under, if any. */
+  service_subcategory?: number;
+  /** The responsible department; the backend needs it for an "Other" service. */
+  department?: number;
+  category?: number;
   campus: number;
   title: string;
-  service_location: string;
+  /** Service requests no longer ask for a location. */
+  service_location?: string;
   required_by?: string;
   description: string;
   attachments?: File[];

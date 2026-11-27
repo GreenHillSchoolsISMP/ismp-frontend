@@ -6,8 +6,16 @@ export interface IncidentFormData {
    * Service mode: the backend service id.
    */
   category: string;
-  /** Incident mode only: the backend subcategory id. */
+  /**
+   * Incident mode: the backend incident subcategory id.
+   * Service mode: the backend service subcategory id ("" when the department
+   * has none).
+   */
   subcategory: string;
+  /** Service mode: the service the requester typed when "Other" is chosen. */
+  service_other?: string;
+  /** Service mode: the department id the request is filed under. */
+  department?: string;
   /** Backend campus id. */
   campus: string;
   location: string;
@@ -25,6 +33,7 @@ export interface IncidentFormErrors {
   title?: string;
   category?: string;
   subcategory?: string;
+  service_other?: string;
   campus?: string;
   location?: string;
   required_by?: string;

@@ -148,7 +148,10 @@ describe("ReportFlow service submission", () => {
     expect(body?.get("service")).toBe("20");
     expect(body?.get("category")).toBe("10");
     expect(body?.get("campus")).toBe("1");
-    expect(body?.get("service_location")).toBe("");
+    // Service requests no longer ask for a location, so none is sent.
+    expect(body?.get("service_location")).toBeNull();
+    // The request is filed under the department the form is open for.
+    expect(body?.get("department")).toBe("2");
     expect(body?.get("required_by")).toBe(
       new Date(requiredByValue).toISOString()
     );
