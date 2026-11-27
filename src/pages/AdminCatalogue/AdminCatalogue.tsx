@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Pencil, Plus } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus } from 'lucide-react';
 import { fetchDepartments } from '../../api/ismp';
 import { useDepartments } from '../../hooks/useCatalogue';
 import { PageBanner } from '../../components/PageBanner';
@@ -59,16 +59,16 @@ export const AdminCatalogue: React.FC = () => {
       <PageBanner
         title="Catalogue management"
         subtitle="Add departments with a picture, then the categories, subcategories, services and titles people choose from."
-        actions={
-          <button
-            type="button"
-            className="page-banner__btn"
-            onClick={() => navigate('/admin')}
-          >
-            Back to dashboard
-          </button>
-        }
       />
+
+      <button
+        type="button"
+        className="catalogue-back"
+        onClick={() => navigate('/admin')}
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        Back
+      </button>
 
       {notice && (
         <p className="catalogue-notice" role="status">

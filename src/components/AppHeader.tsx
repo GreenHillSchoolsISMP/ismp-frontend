@@ -1,21 +1,19 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Menu, UserRound } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Menu, UserRound } from 'lucide-react';
 import { StaffLogo } from './StaffLogo';
 import { useSideNav } from './SideNav';
 import { useUser } from '../context/UserContext';
 import './AppHeader.css';
 
 interface AppHeaderProps {
-  showBack?: boolean;
-  onBack?: () => void;
   /** Set to false to hide the profile picture. */
   showAvatar?: boolean;
   /** Hides the centred logo and the "GreenHill Schools / ISMP" wordmark. */
   hideBrand?: boolean;
   /**
-   * Hides the leading buttons (the drawer menu and the back arrow). Used on
-   * pages whose own card already provides a way back.
+   * Hides the leading buttons (the drawer menu). Used on pages whose own
+   * card already provides a way back.
    */
   hideLeading?: boolean;
   /**
@@ -26,14 +24,11 @@ interface AppHeaderProps {
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
-  showBack,
-  onBack,
   showAvatar = true,
   hideBrand = false,
   hideLeading = false,
   plain = false,
 }) => {
-  const navigate = useNavigate();
   const { profile, dto, initials, isLoggedIn } = useUser();
   const { isOpen: sideNavOpen, toggle: toggleSideNav } = useSideNav();
 
@@ -45,24 +40,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   return (
     <>
       <header
-        className={`app-header${plain ? '' : ' app-header--band'}${
-          showBack && !hideLeading ? ' app-header--has-back' : ''
-        }`}
+        className={`app-header${plain ? '' : ' app-header--band'}`}
       >
-        <div className="app-header__side">
-          {!hideLeading && (
-            showBack && (
-              <button
-                type="button"
-                className="app-header__icon-btn"
-                aria-label="Go back"
-                onClick={() => (onBack ? onBack() : navigate(-1))}
-              >
-                <ArrowLeft size={20} />
-              </button>
-            )
-          )}
-        </div>
+        {/* Empty on purpose: it balances the centred brand against the right side. */}
+        <div className="app-header__side" />
 
         <div className="app-header__center">
           {!hideBrand && (

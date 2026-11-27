@@ -1,7 +1,7 @@
 import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { AdminCatalogue } from './AdminCatalogue';
@@ -233,6 +233,35 @@ beforeEach(install);
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+describe('Catalogue management — going back', () => {
+  it('has a Back button below the header, not "Back to dashboard" inside it', async () => {
+    const user = userEvent.setup();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/admin/catalogue']}>
+          <Routes>
+            <Route path="/admin/catalogue" element={<AdminCatalogue />} />
+            <Route path="/admin" element={<p>Admin dashboard page</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    await screen.findByRole('button', { name: /^ICT/ });
+
+    const banner = container.querySelector('header') as HTMLElement;
+    expect(within(banner).queryByRole('button', { name: /back/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Back to dashboard')).not.toBeInTheDocument();
+
+    const back = screen.getByRole('button', { name: 'Back' });
+    // It comes straight after the banner in the page.
+    expect(banner.nextElementSibling).toBe(back);
+
+    await user.click(back);
+    expect(await screen.findByText('Admin dashboard page')).toBeInTheDocument();
+  });
 });
 
 describe('Catalogue management — departments', () => {

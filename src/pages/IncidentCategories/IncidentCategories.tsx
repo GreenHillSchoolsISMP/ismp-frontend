@@ -100,7 +100,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
 
   return (
     <div className="page-shell categories-page">
-      <AppHeader showBack onBack={() => navigate('/staff')} />
+      <AppHeader />
 
       <header className="categories-head">
         <h1 className="page-title">{copy.title}</h1>
