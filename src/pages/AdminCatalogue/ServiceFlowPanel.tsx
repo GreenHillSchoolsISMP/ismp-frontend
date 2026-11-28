@@ -81,6 +81,7 @@ export const ServiceFlowPanel: React.FC<ServiceFlowPanelProps> = ({
               key={category.id}
               category={category}
               services={services.filter((service) => service.category === category.id)}
+              departmentServices={services}
               departmentId={departmentId}
               departmentName={departmentName}
               onEdit={onEdit}
@@ -95,6 +96,8 @@ export const ServiceFlowPanel: React.FC<ServiceFlowPanelProps> = ({
 interface BlockProps {
   category: ServiceCategoryDto;
   services: ServiceDto[];
+  /** Every service of the department: where questions can be copied from. */
+  departmentServices: ServiceDto[];
   departmentId: number;
   departmentName: string;
   onEdit: (target: EditorTarget) => void;
@@ -103,6 +106,7 @@ interface BlockProps {
 const ServiceCategoryBlock: React.FC<BlockProps> = ({
   category,
   services,
+  departmentServices,
   departmentId,
   departmentName,
   onEdit,
@@ -154,6 +158,7 @@ const ServiceCategoryBlock: React.FC<BlockProps> = ({
                   category,
                   subcategory,
                   row: service,
+                  copyFrom: departmentServices,
                 })
               }
             >
@@ -266,6 +271,7 @@ const ServiceCategoryBlock: React.FC<BlockProps> = ({
                           departmentName,
                           category,
                           subcategory,
+                          copyFrom: departmentServices,
                         })
                       }
                     >

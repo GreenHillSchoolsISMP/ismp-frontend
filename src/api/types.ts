@@ -166,6 +166,8 @@ export interface ServicePayload {
   service_subcategory?: number | null;
   /** False hides the service from the request form. */
   is_active?: boolean;
+  /** The questions the request form asks for this service. */
+  form_fields?: unknown[];
 }
 
 /**
