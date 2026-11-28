@@ -801,21 +801,65 @@
   font-weight: 600;
 }
 
-/* A row holding several tick-boxes and a note. */
+/* The "Appears in" row: each choice is a tidy tile with its tick-box and words
+   on one line, side by side, with the explanation underneath. */
 .catalogue-sheet .catalogue-form__options {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 8px;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
 }
 
 .catalogue-sheet .catalogue-form__options .catalogue-form__checkbox {
-  padding: 0;
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 150px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid #d5dcec;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1c2a4d;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
 }
 
+/* A tick-box is not a text box: the rule that stretches inputs must not reach it. */
+.catalogue-sheet .catalogue-form__options input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: #0b1f5c;
+  cursor: pointer;
+}
+
+.catalogue-sheet .catalogue-form__options .catalogue-form__checkbox:hover {
+  border-color: #94a3b8;
+}
+
+/* A ticked choice stands out. */
+.catalogue-sheet .catalogue-form__options .catalogue-form__checkbox:has(input:checked) {
+  border-color: #0b1f5c;
+  background: #eef2ff;
+}
+
+.catalogue-sheet .catalogue-form__options .catalogue-form__checkbox:has(input:focus-visible) {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
+}
+
+/* The explanation takes the whole row, under the two tiles. */
 .catalogue-sheet .catalogue-form__note {
-  margin: 2px 0 0;
+  flex: 1 1 100%;
+  margin: 0;
   color: var(--ink-3, #6b7591);
   font-size: 12.5px;
   font-weight: 500;
@@ -1109,4 +1153,15 @@
   background: #0b1220;
   border-color: #334155;
   color: #e2e8f0;
+}
+
+[data-theme='dark'] .catalogue-sheet .catalogue-form__options .catalogue-form__checkbox {
+  background: #0b1220;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .catalogue-sheet .catalogue-form__options .catalogue-form__checkbox:has(input:checked) {
+  background: #16254a;
+  border-color: #93c5fd;
 }
