@@ -1,0 +1,37 @@
+/* The Back button under a banner. The pages stack their blocks in a column that
+   stretches every child to full width, so this one asks to stay its own size. */
+.page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 0 14px 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.page-back:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.page-back:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
+}
+
+[data-theme='dark'] .page-back {
+  background: #111a2e;
+  border-color: #334155;
+  color: #e2e8f0;
+}

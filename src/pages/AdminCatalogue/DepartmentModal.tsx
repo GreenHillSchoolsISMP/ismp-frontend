@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../../components/Modal';
 import { toApiError } from '../../api/client';
@@ -165,30 +166,35 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
       open={open}
       onClose={onClose}
       title={editing ? 'Edit department' : 'Add department'}
-      panelClassName="catalogue-department-modal"
+      panelClassName="catalogue-sheet"
       footer={
-        <div className="catalogue-form__actions">
-          <button type="button" className="catalogue-btn" onClick={onClose} disabled={saving}>
+        <div className="catalogue-sheet__actions">
+          <button
+            type="button"
+            className="catalogue-sheet__btn"
+            onClick={onClose}
+            disabled={saving}
+          >
             Cancel
           </button>
           <button
             type="submit"
             form="catalogue-department-form"
-            className="catalogue-btn catalogue-btn--primary"
+            className="catalogue-sheet__btn catalogue-sheet__btn--primary"
             disabled={saving}
           >
             {saving ? 'Saving…' : editing ? 'Save changes' : 'Add department'}
+            {!saving && <Check size={16} aria-hidden="true" />}
           </button>
         </div>
       }
     >
       <form id="catalogue-department-form" className="catalogue-form" onSubmit={save}>
-        {!editing && (
-          <p className="catalogue-form__parent">
-            A new department gets its own card in the incident and service request
-            flows. You add its subcategories, services and titles after saving.
-          </p>
-        )}
+        <p className="catalogue-form__parent">
+          {editing
+            ? "Change this department's details, its card picture and where it appears."
+            : 'A new department gets its own card in the incident and service request flows. You add its subcategories, services and titles after saving.'}
+        </p>
 
         <label className="catalogue-form__field">
           <span>Department name</span>
@@ -233,35 +239,42 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
           />
         </label>
 
-        <fieldset className="catalogue-form__group">
-          <legend>Where should this department appear?</legend>
-          <label className="catalogue-form__checkbox">
-            <input
-              type="checkbox"
-              checked={offersIncidents}
-              onChange={(event) => setOffersIncidents(event.target.checked)}
-            />
-            <span>Incident reports</span>
-          </label>
-          <label className="catalogue-form__checkbox">
-            <input
-              type="checkbox"
-              checked={offersServices}
-              onChange={(event) => setOffersServices(event.target.checked)}
-            />
-            <span>Service requests</span>
-          </label>
-          <p className="catalogue-form__parent">
-            Its FAQs always show. Leave both unticked for a department kept only for
-            its FAQs: it will not be offered when people report or request anything.
-          </p>
-        </fieldset>
+        <div
+          className="catalogue-form__field"
+          role="group"
+          aria-labelledby="catalogue-appears-label"
+        >
+          <span id="catalogue-appears-label">Appears in</span>
+          <div className="catalogue-form__options">
+            <label className="catalogue-form__checkbox">
+              <input
+                type="checkbox"
+                checked={offersIncidents}
+                onChange={(event) => setOffersIncidents(event.target.checked)}
+              />
+              <span>Incident reports</span>
+            </label>
+            <label className="catalogue-form__checkbox">
+              <input
+                type="checkbox"
+                checked={offersServices}
+                onChange={(event) => setOffersServices(event.target.checked)}
+              />
+              <span>Service requests</span>
+            </label>
+            <p className="catalogue-form__note">
+              Its FAQs always show. Leave both unticked for a department kept only for
+              its FAQs: it will not be offered when people report or request anything.
+            </p>
+          </div>
+        </div>
 
         <label className="catalogue-form__field">
-          <span>Picture for the department card (optional)</span>
+          <span>Card picture</span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
+            aria-label="Card picture (optional)"
             onChange={(event) => void choosePicture(event)}
           />
         </label>

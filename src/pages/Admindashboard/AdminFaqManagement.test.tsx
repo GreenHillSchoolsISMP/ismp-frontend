@@ -34,6 +34,22 @@ function renderPage() {
   );
 }
 
+describe('AdminFaqManagement — going back', () => {
+  it('has a compact Back button below the banner, not "Back to dashboard" inside it', () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] } as never);
+    const { container } = renderPage();
+
+    const banner = container.querySelector('header') as HTMLElement;
+    expect(within(banner).queryByRole('button', { name: /back/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Back to dashboard')).not.toBeInTheDocument();
+
+    const back = screen.getByRole('button', { name: 'Back' });
+    expect(banner.nextElementSibling).toBe(back);
+    // It sizes itself to its words, so the page's column layout cannot stretch it.
+    expect(back).toHaveClass('page-back');
+  });
+});
+
 describe('AdminFaqManagement', () => {
   it('asks for a department first, then a question and an answer', async () => {
     const get = vi

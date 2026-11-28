@@ -8,7 +8,9 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Laptop } from "lucide-react";
 import { ReportForm } from "./ReportForm";
+import type { Department } from "../../data/departments";
 import type { IncidentFormData } from "./types";
 import { installApiMock } from "../../test/apiMock";
 import type {
@@ -408,9 +410,23 @@ describe("Service request catalogue — listed service", () => {
   });
 });
 
+const ICT_DEPARTMENT: Department = {
+  id: "1",
+  name: "ICT",
+  description: "",
+  shortName: "ICT",
+  image: "",
+  tagline: "",
+  about: "",
+  faqs: [],
+  icon: Laptop,
+  allowAnonymous: false,
+};
+
 function renderServiceWith(props: {
   onSubmit?: (data: IncidentFormData) => Promise<string | void>;
   onBack?: () => void;
+  department?: Department;
 }) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -566,7 +582,7 @@ describe("Service request form — review before sending", () => {
     install();
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue("SRV-3");
-    renderServiceWith({ onSubmit });
+    renderServiceWith({ onSubmit, department: ICT_DEPARTMENT });
     await fillShortRequest(user);
 
     const review = await screen.findByRole("dialog", {
@@ -579,6 +595,9 @@ describe("Service request form — review before sending", () => {
       within(review).getByText("Computer systems and hardware upgrade")
     ).toBeInTheDocument();
     expect(within(review).getByText("Devices & Hardware")).toBeInTheDocument();
+    // The team is called Category here; "Department" is a backend word.
+    expect(within(review).getByText("Category")).toBeInTheDocument();
+    expect(within(review).queryByText("Department")).not.toBeInTheDocument();
     expect(
       within(review).getByText("Upgrade the memory in the staff room computers")
     ).toBeInTheDocument();
