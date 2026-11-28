@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, CircleHelp, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { CircleHelp, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import {
   createDepartmentFaq,
   deleteGeneralFaq,
@@ -12,6 +12,7 @@ import { toApiError } from '../../api/client';
 import { useDepartments } from '../../hooks/useCatalogue';
 import { Modal } from '../../components/Modal';
 import { PageBanner } from '../../components/PageBanner';
+import { PageBackButton } from '../../components/PageBackButton';
 import './Admindashboard.css';
 
 export const AdminFaqManagement: React.FC = () => {
@@ -141,17 +142,9 @@ export const AdminFaqManagement: React.FC = () => {
       <PageBanner
         title="Manage FAQs"
         subtitle="Pick a department, then add, edit, or remove its questions."
-        actions={
-          <button
-            type="button"
-            className="page-banner__btn"
-            onClick={() => navigate('/admin')}
-          >
-            <ArrowLeft size={15} aria-hidden="true" />
-            Back to dashboard
-          </button>
-        }
       />
+
+      <PageBackButton onClick={() => navigate('/admin')} />
 
       <section className="admin-section-card admin-faq-form-card">
         <div className="admin-faq-form-heading">

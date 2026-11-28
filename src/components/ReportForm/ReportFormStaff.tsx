@@ -812,7 +812,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
   /** What the review pop-up reads back for a service request. */
   const serviceReviewRows = [
-    { label: "Department", value: activeDepartment?.name ?? "" },
+    { label: "Category", value: activeDepartment?.name ?? "" },
     {
       label: "Subcategory",
       value:

@@ -202,6 +202,9 @@ describe('Requests list', () => {
     );
     expect(screen.getByText('Access Control')).toBeInTheDocument();
     expect(screen.queryByText('35')).not.toBeInTheDocument();
+    // A service request has no location, so none is shown (an incident still shows one).
+    expect(screen.queryByRole('heading', { name: 'Location' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Administration block')).not.toBeInTheDocument();
   });
 
   test('narrows the list with the status filter', async () => {

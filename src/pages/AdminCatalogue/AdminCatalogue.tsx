@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { fetchDepartments } from '../../api/ismp';
 import { useDepartments } from '../../hooks/useCatalogue';
 import { PageBanner } from '../../components/PageBanner';
+import { PageBackButton } from '../../components/PageBackButton';
 import { CatalogueEditor, type EditorTarget } from './CatalogueEditor';
 import { DepartmentModal } from './DepartmentModal';
 import { IncidentFlowPanel } from './IncidentFlowPanel';
@@ -61,20 +62,17 @@ export const AdminCatalogue: React.FC = () => {
         subtitle="Add departments with a picture, then the categories, subcategories, services and titles people choose from."
       />
 
-      <button
-        type="button"
-        className="catalogue-back"
-        onClick={() => navigate('/admin')}
-      >
-        <ArrowLeft size={16} aria-hidden="true" />
-        Back
-      </button>
+      <PageBackButton onClick={() => navigate('/admin')} />
 
       {notice && (
         <p className="catalogue-notice" role="status">
           {notice}
         </p>
       )}
+
+      <p className="catalogue-intro">
+        Choose a department to manage its categories, subcategories, services and titles.
+      </p>
 
       <section className="catalogue-depts" aria-label="Departments">
         {isLoading ? (
@@ -124,14 +122,7 @@ export const AdminCatalogue: React.FC = () => {
         )}
       </section>
 
-      {!selected ? (
-        !isLoading && (
-          <p className="catalogue-muted">
-            Choose a department to manage its categories, subcategories, services and
-            titles.
-          </p>
-        )
-      ) : (
+      {!selected ? null : (
         <>
           <div className="catalogue-selected">
             <div>

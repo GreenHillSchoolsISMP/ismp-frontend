@@ -330,10 +330,12 @@ export function RequestDetail() {
                 <li>
                   <TypeBadge kind={record.kind} />
                 </li>
-                <li>
-                  <MapPin size={14} strokeWidth={2} aria-hidden="true" />
-                  {record.location}
-                </li>
+                {record.kind !== "service" && (
+                  <li>
+                    <MapPin size={14} strokeWidth={2} aria-hidden="true" />
+                    {record.location}
+                  </li>
+                )}
                 <li>
                   <Flag size={14} strokeWidth={2} aria-hidden="true" />
                   {priorityLabel(record.priority)} priority
@@ -620,13 +622,15 @@ export function RequestDetail() {
                   </div>
                 </section>
 
-                <section className="detail-card">
-                  <h2 className="detail-card__title">Location</h2>
-                  <p className="detail-card__location">
-                    <MapPin size={15} aria-hidden="true" />
-                    {record.location}
-                  </p>
-                </section>
+                {record.kind !== "service" && (
+                  <section className="detail-card">
+                    <h2 className="detail-card__title">Location</h2>
+                    <p className="detail-card__location">
+                      <MapPin size={15} aria-hidden="true" />
+                      {record.location}
+                    </p>
+                  </section>
+                )}
               </div>
 
               <section className="detail-card detail-card--block">

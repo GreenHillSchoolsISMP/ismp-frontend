@@ -248,7 +248,9 @@ export const TicketWorkPage = ({
               {details?.resolved_at && <div><dt>Resolved</dt><dd>{formatDate(details.resolved_at)}</dd></div>}
               {details?.closed_at && <div><dt>Closed</dt><dd>{formatDate(details.closed_at)}</dd></div>}
               <div><dt>Category</dt><dd>{category}</dd></div>
-              <div><dt>Location</dt><dd>{details?.location || ticket.location || 'Not recorded'}</dd></div>
+              {ticket.kind !== 'service' && (
+                <div><dt>Location</dt><dd>{details?.location || ticket.location || 'Not recorded'}</dd></div>
+              )}
               <div className="co-ticket-reporter">
                 <dt>Reported by</dt>
                 <dd>

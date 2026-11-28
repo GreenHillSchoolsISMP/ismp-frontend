@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../../components/Modal';
 import { toApiError } from '../../api/client';
@@ -241,18 +242,20 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
       open
       onClose={onClose}
       title={`${editing ? 'Edit' : 'Add'} ${LABELS[target.kind]}`}
+      panelClassName="catalogue-sheet"
       footer={
-        <div className="catalogue-form__actions">
-          <button type="button" className="catalogue-btn" onClick={onClose}>
+        <div className="catalogue-sheet__actions">
+          <button type="button" className="catalogue-sheet__btn" onClick={onClose}>
             Cancel
           </button>
           <button
             type="submit"
             form="catalogue-editor-form"
-            className="catalogue-btn catalogue-btn--primary"
+            className="catalogue-sheet__btn catalogue-sheet__btn--primary"
             disabled={saving}
           >
             {saving ? 'Saving…' : editing ? 'Save changes' : 'Add'}
+            {!saving && <Check size={16} aria-hidden="true" />}
           </button>
         </div>
       }

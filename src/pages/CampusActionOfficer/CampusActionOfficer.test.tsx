@@ -531,6 +531,8 @@ it('calls the card Request details for a service request, and Incident details f
     expect(within(card).getByRole('heading', { name: 'Request details' })).toBeInTheDocument();
     expect(within(card).queryByText('Incident details')).not.toBeInTheDocument();
     expect(within(card).getByText('Request title')).toBeInTheDocument();
+    // A request has no location; an incident does (checked below).
+    expect(within(card).queryByText('Location')).not.toBeInTheDocument();
     cleanup();
 
     fetchOfficerQueue.mockResolvedValue(QUEUE);
@@ -538,6 +540,7 @@ it('calls the card Request details for a service request, and Incident details f
     const incidentCard = await screen.findByTestId('incident-details-card');
     expect(within(incidentCard).getByRole('heading', { name: 'Incident details' })).toBeInTheDocument();
     expect(within(incidentCard).getByText('Incident title')).toBeInTheDocument();
+    expect(within(incidentCard).getByText('Location')).toBeInTheDocument();
   });
 
 it('puts the details on the left and the status, notes and history on the right', async () => {

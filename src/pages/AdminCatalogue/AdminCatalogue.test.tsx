@@ -235,6 +235,28 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('Catalogue management — layout', () => {
+  it('puts the instruction above the department cards, not below them', async () => {
+    renderPage();
+    const first = await screen.findByRole('button', { name: /^ICT/ });
+    const instruction = screen.getByText(/choose a department to manage/i);
+
+    // The instruction comes before the cards in the page, and stays after one is chosen.
+    expect(
+      instruction.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    await userEvent.setup().click(first);
+    expect(screen.getByText(/choose a department to manage/i)).toBeInTheDocument();
+  });
+
+  it('keeps the Back button compact', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: /^ICT/ });
+
+    expect(screen.getByRole('button', { name: 'Back' })).toHaveClass('page-back');
+  });
+});
+
 describe('Catalogue management — going back', () => {
   it('has a Back button below the header, not "Back to dashboard" inside it', async () => {
     const user = userEvent.setup();
@@ -313,7 +335,7 @@ describe('Catalogue management — departments', () => {
     await user.type(within(dialog).getByLabelText(/department name/i), 'Library');
     await user.type(within(dialog).getByLabelText(/short name/i), 'Lib');
     const picture = new File(['png'], 'library.png', { type: 'image/png' });
-    await user.upload(within(dialog).getByLabelText(/picture for the department card/i), picture);
+    await user.upload(within(dialog).getByLabelText(/card picture/i), picture);
     expect(await within(dialog).findByAltText('Department card picture')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: /add department/i }));
 
@@ -339,7 +361,7 @@ describe('Catalogue management — departments', () => {
     const notes = new File(['hello'], 'notes.txt', { type: 'text/plain' });
     // (The file box would filter this out on a real page; the check is a second
     // guard, so it is fed the file directly.)
-    fireEvent.change(within(dialog).getByLabelText(/picture for the department card/i), {
+    fireEvent.change(within(dialog).getByLabelText(/card picture/i), {
       target: { files: [notes] },
     });
 
@@ -354,6 +376,35 @@ describe('Catalogue management — where a department appears', () => {
     await user.click(screen.getByRole('button', { name: /add department/i }));
     return screen.findByRole('dialog');
   }
+
+  it('lays the dialog out like the review pop-up: lead, labelled rows, fixed buttons', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openAddDialog(user);
+
+    expect(dialog).toHaveClass('catalogue-sheet');
+    // A lead line, then one labelled row per answer.
+    expect(within(dialog).getByText(/gets its own card/i)).toBeInTheDocument();
+    for (const label of ['Department name', 'Short name', 'Appears in', 'Card picture']) {
+      expect(within(dialog).getByText(label)).toBeInTheDocument();
+    }
+    // Cancel on the left, the main action on the right.
+    const buttons = within(dialog).getAllByRole('button').filter((b) => b.className.includes('catalogue-sheet__btn'));
+    expect(buttons.map((b) => b.textContent)).toEqual(['Cancel', 'Add department']);
+    expect(buttons[1]).toHaveClass('catalogue-sheet__btn--primary');
+  });
+
+  it('shows the same layout when editing a department', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: /^ICT/ }));
+    await user.click(await screen.findByRole('button', { name: /edit department/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(dialog).toHaveClass('catalogue-sheet');
+    expect(within(dialog).getByText(/change this department/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /save changes/i })).toHaveClass('catalogue-sheet__btn--primary');
+  });
 
   it('offers both flows, ticked, when adding a department', async () => {
     const user = userEvent.setup();

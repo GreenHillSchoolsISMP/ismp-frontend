@@ -689,37 +689,218 @@
   font-weight: 600;
 }
 
-/* "Back": its own row under the banner, level with the page content. */
+/* The line above the department cards. */
+.catalogue-intro {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+}
 
-.catalogue-back {
+[data-theme='dark'] .catalogue-intro {
+  color: #cbd5e1;
+}
+
+/* Dialogs: laid out like the review pop-up. A fixed title, a short lead, rows
+   with a small label on the left and the answer on the right, and buttons that
+   stay put at the bottom while only the rows scroll. */
+
+.modal-panel.catalogue-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, calc(100vw - 32px));
+  max-height: min(88vh, 760px);
+  overflow: hidden;
+}
+
+.catalogue-sheet .modal-header {
+  flex: none;
+}
+
+.catalogue-sheet .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+}
+
+.catalogue-sheet .modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.catalogue-sheet .modal-body::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  border-radius: 999px;
+}
+
+.catalogue-sheet .modal-footer {
+  flex: none;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #e4e9f3);
+}
+
+.catalogue-sheet .catalogue-form {
+  gap: 0;
+}
+
+/* The line under the title: what this dialog is for, or what it adds to. */
+.catalogue-sheet .catalogue-form__parent {
+  margin: 0 0 6px;
+  color: var(--ink-2, #4a5570);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Each answer is a row: its label in small capitals, then the field. */
+.catalogue-sheet .catalogue-form__field {
+  display: grid;
+  grid-template-columns: minmax(110px, 30%) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, #e4e9f3);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.catalogue-sheet .catalogue-form__field > span:first-child {
+  padding-top: 11px;
+  color: var(--ink-3, #6b7591);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.catalogue-sheet .catalogue-form__field input[type='text'],
+.catalogue-sheet .catalogue-form__field select,
+.catalogue-sheet .catalogue-form__field textarea {
+  padding: 10px 12px;
+  border: 1px solid #d5dcec;
+  border-radius: 10px;
+  background: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.catalogue-sheet .catalogue-form__field input[type='file'] {
+  width: 100%;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Side-by-side fields stack, so every answer reads as one row. */
+.catalogue-sheet .catalogue-form__row {
+  display: block;
+}
+
+.catalogue-sheet .catalogue-form__checkbox {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, #e4e9f3);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* A row holding several tick-boxes and a note. */
+.catalogue-sheet .catalogue-form__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.catalogue-sheet .catalogue-form__options .catalogue-form__checkbox {
+  padding: 0;
+  border: 0;
+}
+
+.catalogue-sheet .catalogue-form__note {
+  margin: 2px 0 0;
+  color: var(--ink-3, #6b7591);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.catalogue-sheet .catalogue-department-image-preview {
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, #e4e9f3);
+}
+
+.catalogue-sheet .catalogue-error {
+  margin: 10px 0 0;
+}
+
+/* Buttons: Cancel on the left, the main action on the right. */
+.catalogue-sheet__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.catalogue-sheet__btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  min-height: 38px;
-  margin: 18px 0 20px;
-  padding: 0 16px 0 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #334155;
-  font-size: 13.5px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 14px;
+  background: #eef1f8;
+  color: #1c2a4d;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s, border-color 0.2s;
+  transition: background 0.2s;
 }
 
-.catalogue-back:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
+.catalogue-sheet__btn:hover:not(:disabled) {
+  background: #e1e6f2;
 }
 
-.catalogue-back:focus-visible {
+.catalogue-sheet__btn:focus-visible {
   outline: 3px solid #f5c518;
   outline-offset: 2px;
 }
 
-[data-theme='dark'] .catalogue-back {
-  background: #111a2e;
+.catalogue-sheet__btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Like the review pop-up, the main button names its own colours. */
+.catalogue-sheet__btn--primary {
+  background: #0b1f5c;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.catalogue-sheet__btn--primary:hover:not(:disabled) {
+  background: #14307f;
+}
+
+@media (max-width: 480px) {
+  .catalogue-sheet .catalogue-form__field {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .catalogue-sheet .catalogue-form__field > span:first-child {
+    padding-top: 0;
+  }
+
+  .catalogue-sheet__btn {
+    flex: 1;
+  }
+}
+
+[data-theme='dark'] .catalogue-sheet .catalogue-form__field input[type='text'],
+[data-theme='dark'] .catalogue-sheet .catalogue-form__field select,
+[data-theme='dark'] .catalogue-sheet .catalogue-form__field textarea {
+  background: #0b1220;
   border-color: #334155;
   color: #e2e8f0;
 }
