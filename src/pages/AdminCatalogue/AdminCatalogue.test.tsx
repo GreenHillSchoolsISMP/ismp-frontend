@@ -532,6 +532,248 @@ describe('Catalogue management — incident flow', () => {
   });
 });
 
+describe('Catalogue management — service questions', () => {
+  const SEEDED_FIELDS = [
+    { key: 'device_needed', label: 'Device needed', type: 'select', required: true, options: ['Laptop', 'Desktop'] },
+    { key: 'quantity', label: 'Quantity', type: 'number', required: true, min: 1 },
+    { key: 'reason', label: 'Reason', type: 'textarea', required: false },
+  ];
+
+  function existingService(id: number, name: string, form_fields: unknown[]) {
+    return {
+      id,
+      name,
+      description: 'Something people ask for',
+      category: 71,
+      department: 1,
+      service_subcategory: 501,
+      approval_person: 'Head of ICT',
+      fulfilment_target: '2 days',
+      is_active: true,
+      form_fields,
+    };
+  }
+
+  async function openAddService(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: /^ICT/ }));
+    await user.click(screen.getByRole('tab', { name: /service request flow/i }));
+    await user.click(await screen.findByRole('button', { name: 'Add a service to Devices & Hardware' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/^name/i), 'Order a book');
+    await user.type(within(dialog).getByLabelText(/what is this service for/i), 'Ask the library to order a book.');
+    await user.type(within(dialog).getByLabelText(/approval person/i), 'Librarian');
+    await user.type(within(dialog).getByLabelText(/usually takes/i), '5 days');
+    return dialog;
+  }
+
+  async function openEditService(user: ReturnType<typeof userEvent.setup>, name: string) {
+    await user.click(await screen.findByRole('button', { name: /^ICT/ }));
+    await user.click(screen.getByRole('tab', { name: /service request flow/i }));
+    await user.click(await screen.findByRole('button', { name: `Edit service ${name}` }));
+    return screen.findByRole('dialog');
+  }
+
+  const savedService = () =>
+    db.posts.find((post) => post.url === '/departments/1/services/')!.body as Record<string, unknown>;
+  const questionBoxes = (dialog: HTMLElement) =>
+    (within(dialog).queryAllByLabelText(/^Question \d+$/) as HTMLInputElement[]).map((box) => box.value);
+
+  it('saves the questions an admin writes along with a new service', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openAddService(user);
+
+    expect(within(dialog).getByText('No questions yet.')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /add a question/i }));
+    await user.type(within(dialog).getByLabelText('Question 1'), 'Book title');
+    await user.type(within(dialog).getByLabelText('Hint for question 1'), 'e.g. Sozaboy');
+
+    await user.click(within(dialog).getByRole('button', { name: /add a question/i }));
+    await user.type(within(dialog).getByLabelText('Question 2'), 'Format');
+    await user.selectOptions(within(dialog).getByLabelText('Answer type for question 2'), 'dropdown');
+    fireEvent.change(within(dialog).getByLabelText('Choices for question 2'), {
+      target: { value: 'Hardcover\nPaperback' },
+    });
+
+    await user.click(within(dialog).getByRole('button', { name: /add a question/i }));
+    await user.type(within(dialog).getByLabelText('Question 3'), 'Urgent');
+    await user.selectOptions(within(dialog).getByLabelText('Answer type for question 3'), 'yesno');
+    await user.click(within(dialog).getByLabelText('Question 3 is required'));
+
+    await user.click(within(dialog).getByRole('button', { name: /^add$/i }));
+
+    await waitFor(() => expect(db.posts.some((post) => post.url === '/departments/1/services/')).toBe(true));
+    expect(savedService().form_fields).toEqual([
+      { key: 'book_title', label: 'Book title', type: 'text', required: true, placeholder: 'e.g. Sozaboy' },
+      { key: 'format', label: 'Format', type: 'select', required: true, options: ['Hardcover', 'Paperback'] },
+      { key: 'urgent', label: 'Urgent', type: 'select', required: false, options: ['Yes', 'No'] },
+    ]);
+  });
+
+  it('saves a service with no questions as an empty list', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openAddService(user);
+
+    await user.click(within(dialog).getByRole('button', { name: /^add$/i }));
+
+    await waitFor(() => expect(db.posts.some((post) => post.url === '/departments/1/services/')).toBe(true));
+    expect(savedService().form_fields).toEqual([]);
+  });
+
+  it('marks what is wrong and saves nothing until it is put right', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openAddService(user);
+
+    await user.click(within(dialog).getByRole('button', { name: /add a question/i }));
+    await user.click(within(dialog).getByRole('button', { name: /add a question/i }));
+    await user.type(within(dialog).getByLabelText('Question 2'), 'Format');
+    await user.selectOptions(within(dialog).getByLabelText('Answer type for question 2'), 'dropdown');
+    await user.click(within(dialog).getByRole('button', { name: /^add$/i }));
+
+    const alerts = await within(dialog).findAllByRole('alert');
+    const text = alerts.map((alert) => alert.textContent).join(' | ');
+    expect(text).toMatch(/write the question/i);
+    expect(text).toMatch(/at least two choices/i);
+    expect(text).toMatch(/marked below/i);
+    expect(db.posts.some((post) => post.url === '/departments/1/services/')).toBe(false);
+
+    // Put it right and it saves.
+    await user.type(within(dialog).getByLabelText('Question 1'), 'Book title');
+    fireEvent.change(within(dialog).getByLabelText('Choices for question 2'), {
+      target: { value: 'Hardcover\nPaperback' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: /^add$/i }));
+    await waitFor(() => expect(db.posts.some((post) => post.url === '/departments/1/services/')).toBe(true));
+  });
+
+  it('previews the questions the way people will see them', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openAddService(user);
+
+    await user.click(within(dialog).getByRole('button', { name: /add a question/i }));
+    await user.type(within(dialog).getByLabelText('Question 1'), 'Book title');
+    await user.type(within(dialog).getByLabelText('Hint for question 1'), 'e.g. Sozaboy');
+    await user.click(within(dialog).getByRole('button', { name: /preview the form/i }));
+
+    const preview = within(dialog).getByLabelText('Preview of the questions');
+    expect(within(preview).getByLabelText(/book title/i)).toHaveAttribute('placeholder', 'e.g. Sozaboy');
+
+    await user.click(within(dialog).getByRole('button', { name: /hide preview/i }));
+    expect(within(dialog).queryByLabelText('Preview of the questions')).not.toBeInTheDocument();
+  });
+
+  it('moves a question up or down, and removes one', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openAddService(user);
+
+    for (const label of ['First', 'Second', 'Third']) {
+      await user.click(within(dialog).getByRole('button', { name: /add a question/i }));
+      const boxes = within(dialog).getAllByLabelText(/^Question \d+$/);
+      await user.type(boxes[boxes.length - 1], label);
+    }
+    expect(questionBoxes(dialog)).toEqual(['First', 'Second', 'Third']);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Move question 3 up' }));
+    expect(questionBoxes(dialog)).toEqual(['First', 'Third', 'Second']);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Move question 1 down' }));
+    expect(questionBoxes(dialog)).toEqual(['Third', 'First', 'Second']);
+
+    // The first cannot go higher and the last cannot go lower.
+    expect(within(dialog).getByRole('button', { name: 'Move question 1 up' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Move question 3 down' })).toBeDisabled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Remove question 2' }));
+    expect(questionBoxes(dialog)).toEqual(['Third', 'Second']);
+  });
+
+  it('copies the questions of another service, once', async () => {
+    db.services.push(existingService(900, 'Laptop request', SEEDED_FIELDS));
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openAddService(user);
+
+    await user.selectOptions(within(dialog).getByLabelText('Copy questions from another service'), '900');
+    await user.click(within(dialog).getByRole('button', { name: /^copy$/i }));
+    expect(questionBoxes(dialog)).toEqual(['Device needed', 'Quantity', 'Reason']);
+
+    // Copying the same service again adds nothing new.
+    await user.selectOptions(within(dialog).getByLabelText('Copy questions from another service'), '900');
+    await user.click(within(dialog).getByRole('button', { name: /^copy$/i }));
+    expect(questionBoxes(dialog)).toEqual(['Device needed', 'Quantity', 'Reason']);
+
+    await user.click(within(dialog).getByRole('button', { name: /^add$/i }));
+    await waitFor(() => expect(db.posts.some((post) => post.url === '/departments/1/services/')).toBe(true));
+    expect(savedService().form_fields).toEqual(SEEDED_FIELDS);
+  });
+
+  it('offers no copy list when no other service has questions', async () => {
+    db.services.push(existingService(900, 'Plain request', []));
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openAddService(user);
+
+    expect(within(dialog).queryByLabelText('Copy questions from another service')).not.toBeInTheDocument();
+  });
+
+  it('shows the saved questions of a service when it is edited', async () => {
+    db.services.push(existingService(900, 'Laptop request', SEEDED_FIELDS));
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openEditService(user, 'Laptop request');
+
+    expect(questionBoxes(dialog)).toEqual(['Device needed', 'Quantity', 'Reason']);
+    expect(within(dialog).getByLabelText('Answer type for question 1')).toHaveValue('dropdown');
+    expect(within(dialog).getByLabelText('Choices for question 1')).toHaveValue('Laptop\nDesktop');
+    expect(within(dialog).getByLabelText('Question 3 is required')).not.toBeChecked();
+    // A service cannot copy from itself.
+    expect(within(dialog).queryByLabelText('Copy questions from another service')).not.toBeInTheDocument();
+  });
+
+  it('saves a reworded question under its old name and leaves the others as they were', async () => {
+    db.services.push(existingService(900, 'Laptop request', SEEDED_FIELDS));
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openEditService(user, 'Laptop request');
+
+    const second = within(dialog).getByLabelText('Question 2');
+    await user.clear(second);
+    await user.type(second, 'How many do you need?');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(vi.mocked(apiClient.patch).mock.calls.some(([url]) => url === '/services/900/')).toBe(true)
+    );
+    const patch = vi.mocked(apiClient.patch).mock.calls.find(([url]) => url === '/services/900/')!;
+    expect((patch[1] as Record<string, unknown>).form_fields).toEqual([
+      SEEDED_FIELDS[0],
+      // Same key, so earlier answers still belong to it; the minimum is kept.
+      { key: 'quantity', label: 'How many do you need?', type: 'number', required: true, min: 1 },
+      SEEDED_FIELDS[2],
+    ]);
+  });
+
+  it('saves a service opened and saved again without any change', async () => {
+    db.services.push(existingService(900, 'Laptop request', SEEDED_FIELDS));
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openEditService(user, 'Laptop request');
+
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(vi.mocked(apiClient.patch).mock.calls.some(([url]) => url === '/services/900/')).toBe(true)
+    );
+    const patch = vi.mocked(apiClient.patch).mock.calls.find(([url]) => url === '/services/900/')!;
+    expect((patch[1] as Record<string, unknown>).form_fields).toEqual(SEEDED_FIELDS);
+  });
+});
+
 describe('Catalogue management — service flow', () => {
   async function openServiceFlow(user: ReturnType<typeof userEvent.setup>) {
     await openIct(user);

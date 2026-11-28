@@ -23,6 +23,14 @@ import type {
   SubcategoryDto,
 } from '../../api/types';
 import { invalidateCatalogue } from './catalogueInvalidation';
+import { QuestionEditor, type CopySource } from './QuestionEditor';
+import {
+  formFieldsFromQuestions,
+  hasProblems,
+  questionsFromFormFields,
+  validateQuestions,
+  type Question,
+} from './serviceQuestions';
 
 const PRIORITIES = ['P1', 'P2', 'P3', 'P4'];
 
@@ -39,6 +47,8 @@ export type EditorTarget =
       category: ServiceCategoryDto;
       subcategory: ServiceSubcategoryDto;
       row?: ServiceDto;
+      /** Services whose questions can be copied into this one. */
+      copyFrom?: readonly CopySource[];
     };
 
 const LABELS: Record<EditorTarget['kind'], string> = {
@@ -116,12 +126,18 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
 }) => {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [questionProblems, setQuestionProblems] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   // A fresh form each time the dialog opens on something.
   useEffect(() => {
     setDraft(draftFor(target));
+    setQuestions(
+      target?.kind === 'service' ? questionsFromFormFields(target.row?.form_fields) : []
+    );
+    setQuestionProblems({});
     setError('');
     setSaving(false);
   }, [target]);
@@ -193,6 +209,12 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
           if (!description) throw new Error('Describe what this service is for.');
           if (!approvalPerson) throw new Error('Say who approves this service.');
           if (!fulfilmentTarget) throw new Error('Say how long this service usually takes.');
+          const problems = validateQuestions(questions);
+          if (hasProblems(problems)) {
+            setQuestionProblems(problems.byQuestion);
+            throw new Error(problems.overall);
+          }
+          setQuestionProblems({});
           const payload = {
             name,
             description,
@@ -205,6 +227,7 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
             requirements: draft.requirements.trim(),
             eligibility: draft.eligibility.trim(),
             requires_purchase: draft.requiresPurchase,
+            form_fields: formFieldsFromQuestions(questions),
           };
           if (target.row) await updateService(target.row.id, payload);
           else await createService(payload);
@@ -365,10 +388,15 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
               />
               <span>Requires a purchase</span>
             </label>
+            <QuestionEditor
+              questions={questions}
+              onChange={setQuestions}
+              problems={questionProblems}
+              copyFrom={(target.copyFrom ?? []).filter((service) => service.id !== target.row?.id)}
+            />
             {!editing && (
               <p className="catalogue-form__parent">
-                A new service starts with the common request details only. Add its titles
-                after saving.
+                Add the service&apos;s titles after saving.
               </p>
             )}
           </>
