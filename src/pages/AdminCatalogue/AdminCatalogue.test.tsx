@@ -601,6 +601,35 @@ describe('Catalogue management — service questions', () => {
     return dialog;
   }
 
+  it('lays the add service dialog out wide, in two columns, with the questions below', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openAddService(user);
+
+    expect(dialog).toHaveClass('catalogue-sheet--wide');
+    const columns = dialog.querySelectorAll<HTMLElement>('.catalogue-form__col');
+    expect(columns).toHaveLength(2);
+    const [left, right] = Array.from(columns);
+
+    // What the service is, on the left; the rules for asking for it, on the right.
+    for (const label of ['Name', 'What is this service for?', 'Requirements (optional)']) {
+      expect(within(left).getByText(label)).toBeInTheDocument();
+    }
+    for (const label of [
+      'Approval person',
+      'Usually takes',
+      'Advance notice (optional)',
+      'Who can ask for it (optional)',
+      'Requires a purchase',
+    ]) {
+      expect(within(right).getByText(label)).toBeInTheDocument();
+    }
+    // The questions get the full width under both columns, not inside either one.
+    const questions = dialog.querySelector('.catalogue-questions') as HTMLElement;
+    expect(questions).toBeInTheDocument();
+    expect(left.contains(questions) || right.contains(questions)).toBe(false);
+  });
+
   async function openEditService(user: ReturnType<typeof userEvent.setup>, name: string) {
     await user.click(await screen.findByRole('button', { name: /^ICT/ }));
     await user.click(screen.getByRole('tab', { name: /service request flow/i }));

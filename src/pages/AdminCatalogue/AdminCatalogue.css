@@ -1249,3 +1249,39 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The service dialog reuses the wide two-column layout above. */
+
+.catalogue-form__group {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line, #e4e9f3);
+  color: var(--ink-3, #6b7591);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Two short fields side by side inside one column. */
+.catalogue-sheet--wide .catalogue-form__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+
+.catalogue-sheet--wide .catalogue-form__col > .catalogue-form__checkbox {
+  padding: 4px 0 0;
+  border-bottom: 0;
+}
+
+/* The questions get the whole width under the two columns. */
+.catalogue-sheet--wide .catalogue-questions {
+  margin-top: 6px;
+}
+
+@media (max-width: 800px) {
+  .catalogue-sheet--wide .catalogue-form__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
