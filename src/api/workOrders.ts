@@ -53,6 +53,8 @@ export interface WorkOrderFilters {
   priority?: WorkOrderPriority | "";
   search?: string;
   mine?: boolean;
+  /** Only the work orders linked to this ticket, however old. */
+  ticket?: string;
 }
 
 export interface NewWorkOrder {
@@ -80,6 +82,7 @@ export async function fetchWorkOrders(filters: WorkOrderFilters, signal?: AbortS
   if (filters.priority) params.priority = filters.priority;
   if (filters.search?.trim()) params.search = filters.search.trim();
   if (filters.mine) params.mine = "true";
+  if (filters.ticket) params.ticket = filters.ticket;
   const { data } = await apiClient.get<WorkOrderBoard>("/work-orders/", { params, signal });
   return data;
 }
