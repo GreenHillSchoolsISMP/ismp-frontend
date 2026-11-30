@@ -650,10 +650,8 @@ export function RequestDetail() {
                 <section className="detail-card detail-card--block" aria-label="Service requirement">
                   <h2 className="detail-card__title">Service requirement</h2>
                   <dl className="detail-pairs">
-                    <div><dt>Category</dt><dd>{record.category}</dd></div>
-                    <div><dt>Resource / service</dt><dd>{record.service || record.title}</dd></div>
                     {record.requiredBy && <div><dt>Required date</dt><dd>{formatDate(record.requiredBy)}</dd></div>}
-                    {record.location && <div><dt>Location</dt><dd>{record.location}</dd></div>}
+                    {record.serviceLocation && <div><dt>Location</dt><dd>{record.serviceLocation}</dd></div>}
                     {record.description && <div><dt>Purpose / justification</dt><dd>{record.description}</dd></div>}
                     {Object.entries(record.serviceDetails ?? {}).map(([key, value]) => {
                       const displayValue = serviceDetailValue(value);

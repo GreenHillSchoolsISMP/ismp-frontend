@@ -234,6 +234,7 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
       raw.service_name?.trim() ||
       'Service request',
     service: raw.service_name ?? undefined,
+    serviceLocation: raw.service_location ?? undefined,
     serviceDetails: raw.service_details ?? undefined,
     location: raw.service_location ?? raw.campus_name ?? 'Not specified',
     status,
