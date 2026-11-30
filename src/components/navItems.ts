@@ -7,6 +7,7 @@ import {
   HelpCircle,
   Home as HomeIcon,
   LayoutDashboard,
+  Boxes,
   ListChecks,
   SlidersHorizontal,
   ScrollText,
@@ -22,6 +23,7 @@ import {
   DASHBOARD_PAGE_ROLES,
   ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
+  RESOURCE_PAGE_ROLES,
   WORKLOAD_PAGE_ROLES,
 } from '../utils/roleAccess';
 
@@ -94,6 +96,10 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
   {
     roles: WORKLOAD_PAGE_ROLES,
     item: { to: '/team-workload', label: 'Team workload', icon: Users, end: false },
+  },
+  {
+    roles: RESOURCE_PAGE_ROLES,
+    item: { to: '/resources', label: 'Resource register', icon: Boxes, end: false },
   },
   {
     roles: ADMIN_PAGE_ROLES,

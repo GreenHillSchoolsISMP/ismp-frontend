@@ -42,6 +42,19 @@ export const ADMIN_PAGE_ROLES: string[] = ['Administrator'];
 export const WORKLOAD_PAGE_ROLES: string[] = ['Administrator', 'Department Head'];
 
 /**
+ * Who may open the resource register: what each department keeps for the school
+ * to use. An administrator sees every department, a department head their own
+ * department on every campus, and a supervisor or officer their own campus and
+ * department. What each may change is decided by the server.
+ */
+export const RESOURCE_PAGE_ROLES: string[] = [
+  'Administrator',
+  'Department Head',
+  'Department Supervisor',
+  'Campus Action Officer',
+];
+
+/**
  * Who may open the "Escalated to me" view. Only a Department Supervisor may
  * call the backend escalation queue (`/technician/sla-escalations/`); a
  * Department Head and an Administrator read the same escalations from the
