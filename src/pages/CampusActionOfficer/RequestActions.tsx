@@ -1,0 +1,218 @@
+import { useState } from 'react';
+import { Check, CheckCircle2, PackageCheck, X } from 'lucide-react';
+import { Modal } from '../../components/Modal';
+import type { RequestLifecycleAction } from '../../api/officer';
+import type { OfficerQueueRow } from './officerQueue';
+import { MIN_RESOLUTION_SUMMARY } from './officerStatus';
+
+/** A decline reason must say something, not just be a word. */
+export const MIN_DECLINE_REASON = 5;
+
+interface RequestActionsProps {
+  ticket: OfficerQueueRow;
+  /** True while a step is being sent. */
+  busy?: boolean;
+  /** False when this person cannot act: not their request, or not accepted. */
+  enabled: boolean;
+  /** Smaller buttons, for a row in the queue. */
+  compact?: boolean;
+  /**
+   * Sends a step. `text` is the reason for a decline or the summary for a
+   * completion. Resolves with a message to show, or null when it worked.
+   */
+  onAct: (action: RequestLifecycleAction, text: string) => Promise<string | null>;
+}
+
+/** A request for something that comes back: it has a "return by" answer. */
+export const isBorrowed = (ticket: OfficerQueueRow): boolean =>
+  ticket.details.some((detail) => detail.key === 'return_by');
+
+type Asking = 'decline' | 'complete' | null;
+
+/**
+ * The next steps of a service request, as buttons: Approve or Decline, then
+ * Mark as provided, then Complete (confirm the return). Decline and Complete
+ * ask for a few words first. Nothing shows on an incident.
+ */
+export function RequestActions({ ticket, busy = false, enabled, compact = false, onAct }: RequestActionsProps) {
+  const [asking, setAsking] = useState<Asking>(null);
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+
+  const stage = ticket.lifecycle;
+  if (ticket.kind !== 'service' || !stage || stage === 'completed' || stage === 'declined') {
+    return null;
+  }
+
+  const borrowed = isBorrowed(ticket);
+  const size = compact ? 'co-act co-act--compact' : 'co-act';
+  const completeLabel = borrowed ? 'Complete / confirm return' : 'Complete';
+  const provideLabel = borrowed ? 'Mark as provided / issued' : 'Mark as provided';
+
+  const close = () => {
+    setAsking(null);
+    setText('');
+    setError('');
+  };
+
+  const send = async (action: RequestLifecycleAction, note = '') => {
+    const message = await onAct(action, note);
+    if (message) {
+      setError(message);
+      return false;
+    }
+    close();
+    return true;
+  };
+
+  const confirm = async () => {
+    const value = text.trim();
+    if (asking === 'decline' && value.length < MIN_DECLINE_REASON) {
+      setError(`Say why it is declined (at least ${MIN_DECLINE_REASON} characters).`);
+      return;
+    }
+    if (asking === 'complete' && value.length < MIN_RESOLUTION_SUMMARY) {
+      setError(
+        borrowed
+          ? `Say what came back and its condition (at least ${MIN_RESOLUTION_SUMMARY} characters).`
+          : `Say what was done (at least ${MIN_RESOLUTION_SUMMARY} characters).`
+      );
+      return;
+    }
+    await send(asking === 'decline' ? 'decline' : 'complete', value);
+  };
+
+  return (
+    <div className="co-acts" data-testid={`request-actions-${ticket.id}`}>
+      {stage === 'pending' && (
+        <>
+          <button
+            type="button"
+            className={`${size} co-act--approve`}
+            disabled={!enabled || busy}
+            data-testid={`act-approve-${ticket.id}`}
+            aria-label={`Approve request ${ticket.id}`}
+            onClick={() => send('approve')}
+          >
+            <Check size={14} aria-hidden="true" /> Approve
+          </button>
+          <button
+            type="button"
+            className={`${size} co-act--decline`}
+            disabled={!enabled || busy}
+            data-testid={`act-decline-${ticket.id}`}
+            aria-label={`Decline request ${ticket.id}`}
+            onClick={() => setAsking('decline')}
+          >
+            <X size={14} aria-hidden="true" /> Decline
+          </button>
+        </>
+      )}
+
+      {stage === 'approved' && (
+        <>
+          <button
+            type="button"
+            className={`${size} co-act--provide`}
+            disabled={!enabled || busy}
+            data-testid={`act-provide-${ticket.id}`}
+            aria-label={`${provideLabel}: ${ticket.id}`}
+            onClick={() => send('provide')}
+          >
+            <PackageCheck size={14} aria-hidden="true" /> {provideLabel}
+          </button>
+          <button
+            type="button"
+            className={`${size} co-act--complete`}
+            disabled={!enabled || busy}
+            data-testid={`act-complete-${ticket.id}`}
+            aria-label={`Complete request ${ticket.id}`}
+            onClick={() => setAsking('complete')}
+          >
+            <CheckCircle2 size={14} aria-hidden="true" /> Complete
+          </button>
+          <button
+            type="button"
+            className={`${size} co-act--decline`}
+            disabled={!enabled || busy}
+            data-testid={`act-decline-${ticket.id}`}
+            aria-label={`Decline request ${ticket.id}`}
+            onClick={() => setAsking('decline')}
+          >
+            <X size={14} aria-hidden="true" /> Decline
+          </button>
+        </>
+      )}
+
+      {stage === 'provided' && (
+        <button
+          type="button"
+          className={`${size} co-act--complete co-act--primary`}
+          disabled={!enabled || busy}
+          data-testid={`act-complete-${ticket.id}`}
+          aria-label={`${completeLabel}: ${ticket.id}`}
+          onClick={() => setAsking('complete')}
+        >
+          <CheckCircle2 size={14} aria-hidden="true" /> {completeLabel}
+        </button>
+      )}
+
+      <Modal
+        open={asking !== null}
+        onClose={close}
+        title={asking === 'decline' ? 'Decline this request' : completeLabel}
+        panelClassName="co-act-dialog"
+        footer={
+          <div className="co-act-dialog__footer">
+            <button type="button" className="gh-btn-outline" onClick={close} disabled={busy}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={asking === 'decline' ? 'co-act co-act--decline' : 'co-act co-act--complete co-act--primary'}
+              onClick={confirm}
+              disabled={busy}
+              data-testid="act-dialog-confirm"
+            >
+              {busy ? 'Saving…' : asking === 'decline' ? 'Decline request' : borrowed ? 'Confirm return' : 'Complete request'}
+            </button>
+          </div>
+        }
+      >
+        <p className="co-act-dialog__lead">
+          {asking === 'decline'
+            ? `${ticket.id} will be closed and the requester will be told why.`
+            : borrowed
+              ? `${ticket.id} is back. Say what came back and its condition. The requester then confirms it.`
+              : `${ticket.id} is done. Say what was done. The requester then confirms it.`}
+        </p>
+        <label className="co-act-dialog__field" htmlFor={`act-note-${ticket.id}`}>
+          {asking === 'decline' ? 'Reason' : borrowed ? 'What came back, and its condition' : 'What was done'}
+          <textarea
+            id={`act-note-${ticket.id}`}
+            rows={4}
+            value={text}
+            maxLength={asking === 'decline' ? 1000 : 2000}
+            onChange={(event) => {
+              setText(event.currentTarget.value);
+              setError('');
+            }}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? `act-error-${ticket.id}` : undefined}
+          />
+        </label>
+        {error && (
+          <p className="co-error" role="alert" id={`act-error-${ticket.id}`}>
+            {error}
+          </p>
+        )}
+      </Modal>
+
+      {error && asking === null && (
+        <p className="co-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

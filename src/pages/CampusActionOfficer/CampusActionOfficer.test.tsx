@@ -20,6 +20,7 @@ const acceptTicket = vi.fn();
 const updateOfficerTicketStatus = vi.fn();
 const fetchWorkNotes = vi.fn();
 const createWorkNote = vi.fn();
+const applyRequestLifecycle = vi.fn();
 
 /**
  * A loaded CI runner can take seconds to answer a request and paint the result,
@@ -42,6 +43,7 @@ vi.mock('../../api/officer', () => ({
   updateOfficerTicketStatus: (...args: unknown[]) => updateOfficerTicketStatus(...args),
   fetchWorkNotes: (...args: unknown[]) => fetchWorkNotes(...args),
   createWorkNote: (...args: unknown[]) => createWorkNote(...args),
+  applyRequestLifecycle: (...args: unknown[]) => applyRequestLifecycle(...args),
 }));
 
 const ME = 21;
@@ -254,6 +256,7 @@ beforeEach(() => {
   updateOfficerTicketStatus.mockReset().mockResolvedValue(statusResult());
   fetchWorkNotes.mockReset().mockResolvedValue([]);
   createWorkNote.mockReset();
+  applyRequestLifecycle.mockReset();
 });
 
 afterEach(() => {
@@ -1075,5 +1078,316 @@ describe('Incidents and service requests are separate queues', () => {
     expect(
       await screen.findByText(/there are no service requests in this queue yet/i)
     ).toBeInTheDocument();
+  });
+});
+
+
+// --- The steps of a service request ------------------------------------------
+
+const BORROWED_DETAILS = [
+  { key: 'item', label: 'Item', type: 'select', value: 'Projector' },
+  { key: 'quantity', label: 'Quantity', type: 'number', value: '1' },
+  { key: 'return_by', label: 'Return by', type: 'datetime-local', value: '2026-12-03T17:00' },
+];
+
+const step = (overrides: Partial<OfficerQueueItemDto> = {}) =>
+  request({
+    ticket_number: 'REQ-20261205-0001',
+    title: 'Projector for the hall',
+    subcategory: 'Borrow projector or screen',
+    details: BORROWED_DETAILS,
+    lifecycle: 'pending',
+    assigned_to_id: ME,
+    assigned_to_name: 'Grace Achieng',
+    accepted_at: hoursAgo(1),
+    picked_up: true,
+    ...overrides,
+  });
+
+const queueOf = (...rows: OfficerQueueItemDto[]): OfficerQueueDto => ({
+  ...QUEUE,
+  count: rows.length,
+  results: rows,
+});
+
+const stage = (id: string) => within(screen.getByTestId(`officer-status-${id}`));
+
+describe('Service request steps', () => {
+  it('shows each request in its stage', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step(),
+        step({ ticket_number: 'REQ-2', lifecycle: 'approved', approved_at: hoursAgo(1) }),
+        step({ ticket_number: 'REQ-3', lifecycle: 'provided', provided_at: hoursAgo(1) }),
+        step({
+          ticket_number: 'REQ-4',
+          lifecycle: 'completed',
+          status: 'RESOLVED',
+          state: 'RESOLVED',
+          state_label: 'Resolved',
+          awaiting_confirmation: true,
+        }),
+        step({
+          ticket_number: 'REQ-5',
+          lifecycle: 'declined',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          state_label: 'Closed',
+          closed: true,
+          decline_reason: 'No projector is free that day.',
+        })
+      )
+    );
+    renderAt('/officer/service-requests');
+    await screen.findByTestId('officer-row-REQ-20261205-0001');
+
+    expect(stage('REQ-20261205-0001').getByText('Pending')).toBeInTheDocument();
+    expect(stage('REQ-2').getByText('Approved')).toBeInTheDocument();
+    expect(stage('REQ-3').getByText('Provided')).toBeInTheDocument();
+    expect(stage('REQ-4').getByText('Completed')).toBeInTheDocument();
+    expect(stage('REQ-4').getByText('Awaiting confirmation')).toBeInTheDocument();
+    expect(stage('REQ-5').getByText('Declined')).toBeInTheDocument();
+    expect(stage('REQ-5').queryByText('Closed')).not.toBeInTheDocument();
+  });
+
+  it('offers the next step for the stage, and nothing once it is finished', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step(),
+        step({ ticket_number: 'REQ-2', lifecycle: 'approved', approved_at: hoursAgo(1) }),
+        step({ ticket_number: 'REQ-3', lifecycle: 'provided', provided_at: hoursAgo(1) }),
+        step({ ticket_number: 'REQ-4', lifecycle: 'completed', status: 'RESOLVED', state: 'RESOLVED' }),
+        step({ ticket_number: 'REQ-5', lifecycle: 'declined', status: 'CLOSED', state: 'CLOSED', closed: true })
+      )
+    );
+    renderAt('/officer/service-requests');
+    await screen.findByTestId('officer-row-REQ-20261205-0001');
+
+    expect(screen.getByTestId('act-approve-REQ-20261205-0001')).toBeEnabled();
+    expect(screen.getByTestId('act-decline-REQ-20261205-0001')).toBeEnabled();
+    expect(screen.queryByTestId('act-provide-REQ-20261205-0001')).not.toBeInTheDocument();
+
+    expect(screen.getByTestId('act-provide-REQ-2')).toHaveTextContent('Mark as provided / issued');
+    expect(screen.getByTestId('act-complete-REQ-2')).toBeInTheDocument();
+    expect(screen.getByTestId('act-decline-REQ-2')).toBeInTheDocument();
+
+    expect(screen.getByTestId('act-complete-REQ-3')).toHaveTextContent('Complete / confirm return');
+    expect(screen.queryByTestId('act-provide-REQ-3')).not.toBeInTheDocument();
+
+    expect(screen.queryByTestId('request-actions-REQ-4')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('request-actions-REQ-5')).not.toBeInTheDocument();
+  });
+
+  it('says Complete, not confirm return, for a request with nothing to bring back', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step({
+          lifecycle: 'provided',
+          provided_at: hoursAgo(1),
+          details: [{ key: 'where', label: 'Where', type: 'text', value: 'Block B' }],
+        })
+      )
+    );
+    renderAt('/officer/service-requests');
+
+    const button = await screen.findByTestId('act-complete-REQ-20261205-0001');
+    expect(button).toHaveTextContent(/^Complete$/);
+  });
+
+  it('keeps the steps off a request that nobody has accepted', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ assigned_to_id: null, assigned_to_name: '', accepted_at: null, picked_up: false }))
+    );
+    renderAt('/officer/service-requests');
+
+    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeDisabled();
+  });
+
+  it('keeps the steps off a request held by someone else', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ assigned_to_id: 99, assigned_to_name: 'Sam O.' }))
+    );
+    renderAt('/officer/service-requests');
+
+    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeDisabled();
+  });
+
+  it('never shows the steps on an incident', async () => {
+    fetchOfficerQueue.mockResolvedValue(QUEUE);
+    renderAt('/officer/incidents');
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    expect(screen.queryByTestId(/^request-actions-/)).not.toBeInTheDocument();
+  });
+
+  it('approves in one click and shows the new stage', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step()));
+    applyRequestLifecycle.mockResolvedValue(
+      step({ lifecycle: 'approved', approved_at: hoursAgo(0), status: 'IN_PROGRESS', state: 'IN_PROGRESS' })
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve' })
+    );
+    expect(await within(screen.getByTestId('officer-status-REQ-20261205-0001')).findByText('Approved')).toBeInTheDocument();
+    expect(screen.getByTestId('act-provide-REQ-20261205-0001')).toBeInTheDocument();
+    expect(screen.queryByTestId('act-approve-REQ-20261205-0001')).not.toBeInTheDocument();
+  });
+
+  it('asks why before declining, then closes the request as declined', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step()));
+    applyRequestLifecycle.mockResolvedValue(
+      step({
+        lifecycle: 'declined',
+        declined_at: hoursAgo(0),
+        decline_reason: 'No projector is free that day.',
+        status: 'CLOSED',
+        state: 'CLOSED',
+        closed: true,
+      })
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-decline-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+    expect(await within(dialog).findByText(/say why it is declined/i)).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText('Reason'), {
+      target: { value: 'No projector is free that day.' },
+    });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
+        action: 'decline',
+        reason: 'No projector is free that day.',
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(stage('REQ-20261205-0001').getByText('Declined')).toBeInTheDocument();
+  });
+
+  it('lists a declined request under Declined, not under Completed', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step({
+          ticket_number: 'REQ-DECL',
+          lifecycle: 'declined',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          closed: true,
+        }),
+        step({
+          ticket_number: 'REQ-DONE',
+          lifecycle: 'completed',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          closed: true,
+        })
+      )
+    );
+    renderAt('/officer/service-requests');
+    await screen.findByTestId('officer-row-REQ-DECL');
+
+    expect(within(screen.getByTestId('officer-stat-completed')).getByText('1')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('queue-view-declined'));
+    expect(screen.getByTestId('officer-row-REQ-DECL')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-REQ-DONE')).not.toBeInTheDocument();
+  });
+
+  it('completes a borrowed request by confirming what came back', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ lifecycle: 'provided', provided_at: hoursAgo(2) }))
+    );
+    applyRequestLifecycle.mockResolvedValue(
+      step({
+        lifecycle: 'completed',
+        status: 'RESOLVED',
+        state: 'RESOLVED',
+        state_label: 'Resolved',
+        awaiting_confirmation: true,
+      })
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-complete-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog', { name: /complete \/ confirm return/i });
+    fireEvent.change(within(dialog).getByLabelText(/what came back/i), {
+      target: { value: 'The projector came back clean and working.' },
+    });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
+        action: 'complete',
+        summary: 'The projector came back clean and working.',
+      })
+    );
+    const status = await within(screen.getByTestId('officer-status-REQ-20261205-0001')).findByText('Completed');
+    expect(status).toBeInTheDocument();
+    expect(stage('REQ-20261205-0001').getByText('Awaiting confirmation')).toBeInTheDocument();
+  });
+
+  it('needs a real summary before it completes', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ lifecycle: 'provided', provided_at: hoursAgo(2) }))
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-complete-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/what came back/i), { target: { value: 'ok' } });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+
+    expect(await within(dialog).findByText(/at least 10 characters/i)).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+  });
+
+  it('shows the reason the backend gives when a step is refused', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step()));
+    applyRequestLifecycle.mockRejectedValue(
+      httpError(409, { detail: 'This request has already been approved.' })
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+
+    expect(await screen.findByText('This request has already been approved.')).toBeInTheDocument();
+  });
+
+  it('puts the steps, the answers and the stage on the request page', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(3) }))
+    );
+    renderAt('/officer/tickets/REQ-20261205-0001');
+
+    const steps = await screen.findByTestId('request-steps');
+    expect(within(steps).getByText(/^Approved/)).toBeInTheDocument();
+    expect(within(steps).getByTestId('act-provide-REQ-20261205-0001')).toBeInTheDocument();
+    expect(within(screen.getByTestId('request-answers')).getByText('Projector')).toBeInTheDocument();
+    expect(screen.getByTestId('stage-approved')).toBeInTheDocument();
+  });
+
+  it('shows why a request was declined on its page, with no steps left', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step({
+          lifecycle: 'declined',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          closed: true,
+          decline_reason: 'No projector is free that day.',
+        })
+      )
+    );
+    renderAt('/officer/tickets/REQ-20261205-0001');
+
+    expect(await screen.findByTestId('decline-reason')).toHaveTextContent('No projector is free that day.');
+    expect(screen.queryByTestId('request-actions-REQ-20261205-0001')).not.toBeInTheDocument();
   });
 });

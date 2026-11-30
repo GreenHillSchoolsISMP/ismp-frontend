@@ -1,4 +1,7 @@
 import { TicketKindBadge } from '../../components/TicketKindBadge/TicketKindBadge';
+import type { RequestLifecycleAction } from '../../api/officer';
+import { RequestActions } from './RequestActions';
+import { RequestStageBadge } from './RequestStageBadge';
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { fetchTicketDetails, type TicketDetailsDto } from '../../api/ticketDetails';
@@ -37,6 +40,14 @@ interface TicketWorkPageProps {
     message: string
   ) => Promise<string | null>;
   onAddNote: (ticket: OfficerQueueRow, body: string) => Promise<boolean>;
+  /** Approve, decline, provide or complete a service request. */
+  onStep?: (
+    ticket: OfficerQueueRow,
+    action: RequestLifecycleAction,
+    text: string
+  ) => Promise<string | null>;
+  /** True while a step is being sent. */
+  stepping?: boolean;
 }
 
 type SideTab = 'notes' | 'history';
@@ -113,6 +124,8 @@ export const TicketWorkPage = ({
   onAccept,
   onUpdate,
   onAddNote,
+  onStep,
+  stepping = false,
 }: TicketWorkPageProps) => {
   const [details, setDetails] = useState<TicketDetailsDto | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
@@ -220,6 +233,14 @@ export const TicketWorkPage = ({
                   )}
                 </dd>
               </div>
+              {ticket.kind === 'service' && ticket.lifecycle && (
+                <div>
+                  <dt>Stage</dt>
+                  <dd>
+                    <RequestStageBadge stage={ticket.lifecycle} />
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Current status</dt>
                 <dd>
@@ -278,6 +299,27 @@ export const TicketWorkPage = ({
               </div>
             </dl>
 
+            {ticket.kind === 'service' && ticket.details.length > 0 && (
+              <section className="co-asked" aria-label="What was asked" data-testid="request-answers">
+                <h4>What was asked</h4>
+                <dl>
+                  {ticket.details.map((detail) => (
+                    <div key={detail.key}>
+                      <dt>{detail.label}</dt>
+                      <dd>{detail.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
+            {ticket.lifecycle === 'declined' && (
+              <section className="co-declined" aria-label="Why it was declined" data-testid="decline-reason">
+                <h4>Why it was declined</h4>
+                <p>{ticket.declineReason || 'No reason was recorded.'}</p>
+              </section>
+            )}
+
             {resolutionSummary && (
               <section className="co-resolution" aria-label="Resolution summary">
                 <h4>How this was resolved</h4>
@@ -326,6 +368,38 @@ export const TicketWorkPage = ({
               onAccept={() => onAccept(ticket)}
               onUpdate={(status, message) => onUpdate(ticket, status, message)}
             />
+            {ticket.kind === 'service' && ticket.lifecycle && onStep && (
+              <section className="co-steps" aria-label="Request steps" data-testid="request-steps">
+                <h4>Request steps</h4>
+                <ol className="co-steps__list">
+                  <li className={ticket.approvedAt ? 'is-done' : ''}>
+                    Approved{ticket.approvedAt ? ` · ${formatDate(ticket.approvedAt)}` : ''}
+                  </li>
+                  <li className={ticket.providedAt ? 'is-done' : ''}>
+                    Provided{ticket.providedAt ? ` · ${formatDate(ticket.providedAt)}` : ''}
+                  </li>
+                  <li className={ticket.lifecycle === 'completed' ? 'is-done' : ''}>Completed</li>
+                </ol>
+                <RequestActions
+                  key={`${ticket.id}-${ticket.lifecycle}`}
+                  ticket={ticket}
+                  busy={stepping}
+                  enabled={
+                    canUpdateStatus &&
+                    Boolean(ticket.assigneeId) &&
+                    Boolean(ticket.acceptedAt) &&
+                    (heldByMe || supervisorView)
+                  }
+                  onAct={(action, text) => onStep(ticket, action, text)}
+                />
+                {(ticket.lifecycle === 'pending' || ticket.lifecycle === 'approved') &&
+                  !ticket.acceptedAt && (
+                    <p className="co-steps__hint">
+                      Accept this request first, then you can approve or decline it.
+                    </p>
+                  )}
+              </section>
+            )}
             {canEscalate && (
               <div className="co-ticket-status-escalate">
                 <EscalateControl
