@@ -94,6 +94,19 @@ const INCIDENT_STEPS: DetailStep[] = [
   { label: "Closed", statuses: ["closed"], match: /closed/i },
 ];
 
+const serviceDetailLabel = (key: string) =>
+  key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+const serviceDetailValue = (value: unknown): string => {
+  if (Array.isArray(value)) return value.map(serviceDetailValue).filter(Boolean).join(', ');
+  if (value && typeof value === 'object') return JSON.stringify(value);
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  return value == null ? '' : String(value);
+};
+
 /** A rejected request stops where it was declined. */
 const REJECTED_STEPS: DetailStep[] = [
   { label: "Submitted", statuses: ["submitted"], match: /submitted|reported/i },
@@ -633,10 +646,35 @@ export function RequestDetail() {
                 )}
               </div>
 
-              <section className="detail-card detail-card--block">
-                <h2 className="detail-card__title">Description</h2>
-                <p className="detail-copy">{record.description}</p>
-              </section>
+              {record.kind === 'service' && (
+                <section className="detail-card detail-card--block" aria-label="Service requirement">
+                  <h2 className="detail-card__title">Service requirement</h2>
+                  <dl className="detail-pairs">
+                    <div><dt>Category</dt><dd>{record.category}</dd></div>
+                    <div><dt>Resource / service</dt><dd>{record.service || record.title}</dd></div>
+                    {record.requiredBy && <div><dt>Required date</dt><dd>{formatDate(record.requiredBy)}</dd></div>}
+                    {record.location && <div><dt>Location</dt><dd>{record.location}</dd></div>}
+                    {record.description && <div><dt>Purpose / justification</dt><dd>{record.description}</dd></div>}
+                    {Object.entries(record.serviceDetails ?? {}).map(([key, value]) => {
+                      const displayValue = serviceDetailValue(value);
+                      if (!displayValue.trim()) return null;
+                      return (
+                        <div key={key}>
+                          <dt>{serviceDetailLabel(key)}</dt>
+                          <dd>{displayValue}</dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                </section>
+              )}
+
+              {record.kind !== 'service' && (
+                <section className="detail-card detail-card--block">
+                  <h2 className="detail-card__title">Description</h2>
+                  <p className="detail-copy">{record.description}</p>
+                </section>
+              )}
 
               <section className="detail-card detail-card--block">
                 <div className="detail-card__head">

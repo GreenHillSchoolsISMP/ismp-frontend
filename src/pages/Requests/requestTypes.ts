@@ -78,6 +78,8 @@ export interface Ticket {
   category: string;
   /** Catalogue service name, for service requests. */
   service?: string;
+  /** Answers to the configurable questions shown on a service request form. */
+  serviceDetails?: Record<string, unknown>;
   location: string;
   status: TicketStatus;
   priority: TicketPriority;
