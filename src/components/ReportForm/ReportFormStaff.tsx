@@ -62,6 +62,7 @@ import {
   formatServiceAnswer,
   getServiceFormFields,
   OTHER_SERVICE,
+  OTHER_SUBCATEGORY,
   paginateServiceFields,
   type ServiceDetailValue,
 } from "./serviceFields";
@@ -290,6 +291,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   /** True while "Other" is the chosen service and its name is typed in. */
   const otherServiceChosen =
     mode === "service" && formData.category === OTHER_SERVICE;
+  /** "Other" in the subcategory list: the service is typed in instead. */
+  const otherSubcategoryChosen =
+    mode === "service" && formData.subcategory === OTHER_SUBCATEGORY;
   const selectedService = otherServiceChosen
     ? undefined
     : servicesQuery.services.find(
@@ -421,10 +425,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
           ...prev,
           subcategory: value,
           // The services belong to the subcategory, so a new one clears the
-          // service, its typed name, its title and its answers.
+          // service, its typed name, its title and its answers. "Other" has no
+          // listed services, so it goes straight to a typed service.
           ...(changed
             ? {
-                category: "",
+                category: value === OTHER_SUBCATEGORY ? OTHER_SERVICE : "",
                 service_other: "",
                 title: "",
                 service_details: {},
@@ -745,6 +750,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         submissionData.service_other = otherServiceChosen
           ? (formData.service_other ?? "").trim()
           : "";
+        // "Other" is not a real subcategory, so none is sent with the request.
+        if (otherSubcategoryChosen) submissionData.subcategory = "";
       }
       const result = await onSubmit?.(submissionData);
       setCreatedTicket(typeof result === "string" ? result : null);
@@ -815,10 +822,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     { label: "Category", value: activeDepartment?.name ?? "" },
     {
       label: "Subcategory",
-      value:
-        serviceSubcategoriesQuery.options.find(
-          (option) => option.value === formData.subcategory
-        )?.label ?? "",
+      value: otherSubcategoryChosen
+        ? "Other"
+        : (serviceSubcategoriesQuery.options.find(
+            (option) => option.value === formData.subcategory
+          )?.label ?? ""),
     },
     {
       label: "Service",
@@ -1133,6 +1141,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                         {opt.label}
                       </option>
                     ))}
+                    {!serviceSubcategoriesQuery.isLoading && (
+                      <option value={OTHER_SUBCATEGORY}>Other</option>
+                    )}
                   </SelectField>
                   {errors.subcategory && (
                     <p className="error-message" id="staff-e-subcategory">
@@ -1167,7 +1178,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     icon={<Tags size={16} />}
                     value={formData.category}
                     onChange={handleChange}
-                    disabled={optionsLoading || waitingForSubcategory}
+                    disabled={
+                      optionsLoading ||
+                      waitingForSubcategory ||
+                      otherSubcategoryChosen
+                    }
                     {...invalidProps({ errors, field: "category", idPrefix: "staff-e" })}
                   >
                     <option value="">
