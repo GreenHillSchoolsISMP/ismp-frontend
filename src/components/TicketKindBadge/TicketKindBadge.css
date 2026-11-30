@@ -1,0 +1,39 @@
+/* Incident is red, service request is blue, everywhere in the app. */
+:root {
+  --kind-incident-bg: #fdeeee;
+  --kind-incident-fg: #b34444;
+  --kind-incident-line: #d96a6a;
+  --kind-service-bg: #e9f0fe;
+  --kind-service-fg: #2d5fae;
+  --kind-service-line: #4b7fd0;
+}
+
+[data-theme='dark'] {
+  --kind-incident-bg: #3a1c1f;
+  --kind-incident-fg: #f0a0a0;
+  --kind-incident-line: #d96a6a;
+  --kind-service-bg: #17233f;
+  --kind-service-fg: #9db9f0;
+  --kind-service-line: #5b86d8;
+}
+
+.kind-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kind-badge--incident {
+  background: var(--kind-incident-bg);
+  color: var(--kind-incident-fg);
+}
+
+.kind-badge--service {
+  background: var(--kind-service-bg);
+  color: var(--kind-service-fg);
+}

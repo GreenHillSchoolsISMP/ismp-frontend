@@ -1116,3 +1116,123 @@
   font-size: 12.5px;
   line-height: 1.5;
 }
+
+/* Incidents and service requests are two queues: a switch between them, then
+   the one the officer is on. Red marks incidents and blue marks requests, the
+   same as the badge everywhere else. */
+
+.co-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.co-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line, #e1e6f0);
+  border-radius: 12px;
+  background: #ffffff;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.co-kind:hover {
+  background: #f5f7fc;
+}
+
+.co-kind:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
+}
+
+.co-kind.is-active {
+  box-shadow: inset 0 -3px 0 var(--kind-line);
+}
+
+.co-kind--incident {
+  --kind-line: var(--kind-incident-line, #d96a6a);
+}
+
+.co-kind--service {
+  --kind-line: var(--kind-service-line, #4b7fd0);
+}
+
+.co-kind__count {
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef1f8;
+  font-size: 12px;
+  text-align: center;
+}
+
+.co-kind-blurb {
+  margin: 4px 0 0;
+  color: var(--text-muted, #64748b);
+  font-size: 13px;
+}
+
+/* A coloured edge on every row says which kind it is. */
+.co-row--incident > td:first-child {
+  box-shadow: inset 3px 0 0 var(--kind-incident-line, #d96a6a);
+}
+
+.co-row--service > td:first-child {
+  box-shadow: inset 3px 0 0 var(--kind-service-line, #4b7fd0);
+}
+
+.co-row__service {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted, #64748b);
+  font-size: 11.5px;
+}
+
+/* What the requester answered: small label and value pairs. */
+.co-answers dl {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+}
+
+.co-answers dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 12px;
+}
+
+.co-answers dt {
+  color: var(--text-muted, #64748b);
+}
+
+.co-answers dt::after {
+  content: ':';
+}
+
+.co-answers dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.co-answers__more {
+  color: var(--text-muted, #64748b);
+  font-size: 11.5px;
+}
+
+.co-needed {
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+.co-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
