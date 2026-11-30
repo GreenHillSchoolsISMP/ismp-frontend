@@ -8,7 +8,7 @@ import type { IncidentFormData } from '../components/ReportForm/types';
 import { useCampuses, useDepartments, useServices } from '../hooks/useCatalogue';
 import { fetchServices, submitIncident, submitServiceRequest } from '../api/ismp';
 import type { ServiceDto } from '../api/types';
-import { OTHER_SERVICE } from '../components/ReportForm/serviceFields';
+import { OTHER_SERVICE, OTHER_SUBCATEGORY } from '../components/ReportForm/serviceFields';
 import { useTickets } from '../context/AppDataContext';
 import type { TicketKind } from '../context/AppDataContext';
 import { useUser } from '../context/UserContext';
@@ -102,7 +102,7 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       // the backend routes it to the chosen team.
       const subcategoryId = service
         ? service.service_subcategory ?? undefined
-        : data.subcategory
+        : data.subcategory && data.subcategory !== OTHER_SUBCATEGORY
           ? Number(data.subcategory)
           : undefined;
       const ticket = await submitServiceRequest({

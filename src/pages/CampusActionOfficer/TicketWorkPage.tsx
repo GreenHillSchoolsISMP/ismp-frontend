@@ -1,3 +1,4 @@
+import { TicketKindBadge } from '../../components/TicketKindBadge/TicketKindBadge';
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { fetchTicketDetails, type TicketDetailsDto } from '../../api/ticketDetails';
@@ -177,7 +178,10 @@ export const TicketWorkPage = ({
     <DashboardLayout title="Ticket details" note="Ticket view">
       <div className="co-page" />
       <div className="gh-section-head">
-        <h2>Ticket details</h2>
+        <div className="co-title-row">
+          <h2>Ticket details</h2>
+          <TicketKindBadge kind={ticket.kind} long />
+        </div>
         <button type="button" className="co-back" onClick={onBack}>
           <ArrowLeft size={16} aria-hidden="true" />
           Back to queue
