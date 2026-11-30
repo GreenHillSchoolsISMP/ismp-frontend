@@ -6,6 +6,36 @@ import type { ServiceDto } from "../../api/types";
  */
 export const OTHER_SERVICE = "__other_service__";
 
+/**
+ * The value the subcategory dropdown holds while "Other" is chosen. It is never
+ * sent to the backend: the request goes in with the typed service name only.
+ */
+export const OTHER_SUBCATEGORY = "__other_subcategory__";
+
+/**
+ * A question's "Other" choice sends what the person typed, as "Other: <text>".
+ * The text is kept with the prefix so a half-finished "Other" can be told from
+ * an unanswered question.
+ */
+export const OTHER_ANSWER_PREFIX = "Other: ";
+/** Value of the "Other" entry in a question's dropdown. It is never sent. */
+export const OTHER_OPTION_VALUE = "__other_answer__";
+export const OTHER_ANSWER_MAX_LENGTH = 200;
+
+export function isOtherAnswer(value: unknown): value is string {
+  return typeof value === "string" && value.startsWith(OTHER_ANSWER_PREFIX);
+}
+
+/** What was typed after "Other: ". */
+export function otherAnswerText(value: string): string {
+  return value.slice(OTHER_ANSWER_PREFIX.length);
+}
+
+/** An option the catalogue itself calls "Other"; the form shows its own. */
+function isOtherOption(option: { label: string }): boolean {
+  return option.label.trim().toLowerCase() === "other";
+}
+
 export type ServiceDetailValue =
   | string
   | number
@@ -146,6 +176,14 @@ export function getServiceFormFields(
  * An answer as the review pop-up reads it back: a choice shows its label,
  * a list is joined, and true or false read as Yes or No. Empty when unanswered.
  */
+/**
+ * The choices a dropdown or tick-list lists. The catalogue's own "Other" is
+ * left out because every question gets one "Other" that opens a text box.
+ */
+export function choiceOptions(field: ServiceFormField): ServiceFormOption[] {
+  return field.options.filter((option) => !isOtherOption(option));
+}
+
 export function formatServiceAnswer(
   field: ServiceFormField,
   value: ServiceDetailValue | undefined
@@ -215,10 +253,28 @@ export function collectServiceFieldErrors(
     }
     if (isMissing(value)) continue;
 
+    const typedOther = (item: unknown) =>
+      isOtherAnswer(item) && otherAnswerText(item).trim() !== "";
+    const emptyOther = (item: unknown) =>
+      isOtherAnswer(item) && otherAnswerText(item).trim() === "";
+
+    if (["select", "dropdown"].includes(field.type) && emptyOther(value)) {
+      errors[field.key] = `Type your answer for "Other" in ${field.label}.`;
+      continue;
+    }
+    if (
+      ["multiselect", "multi-select", "checkboxes"].includes(field.type) &&
+      Array.isArray(value) &&
+      value.some(emptyOther)
+    ) {
+      errors[field.key] = `Type your answer for "Other" in ${field.label}.`;
+      continue;
+    }
     if (
       ["select", "dropdown", "radio"].includes(field.type) &&
       field.options.length > 0 &&
-      !optionMatches(field, value)
+      !optionMatches(field, value) &&
+      !(field.type !== "radio" && typedOther(value))
     ) {
       errors[field.key] = `${field.label} must be one of the available options.`;
       continue;
@@ -227,7 +283,7 @@ export function collectServiceFieldErrors(
       ["multiselect", "multi-select", "checkboxes"].includes(field.type) &&
       (!Array.isArray(value) ||
         (field.options.length > 0 &&
-          value.some((item) => !optionMatches(field, item))))
+          value.some((item) => !optionMatches(field, item) && !typedOther(item))))
     ) {
       errors[field.key] = `${field.label} contains an unavailable option.`;
       continue;
