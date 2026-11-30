@@ -28,15 +28,17 @@ import {
   claimTicket,
   updateOfficerTicketStatus,
   type RequestLifecycleAction,
+  type ReturnCondition,
   type TicketKind,
 } from '../../api/officer';
 import { toApiError } from '../../api/client';
 import type { Priority, RecentTicketStatus } from '../../types';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
 import type { OfficerQueueRow } from './officerQueue';
-import { officerRouting, toOfficerQueueRow, withAssignment, withStatusResult } from './officerQueue';
+import { officerRouting, stockLine, toOfficerQueueRow, withAssignment, withStatusResult } from './officerQueue';
 import { RequestActions } from './RequestActions';
 import { RequestStageBadge } from './RequestStageBadge';
+import type { StockChoice } from './ApproveWithStockDialog';
 import { backendStatusFor, statusClass, statusLabel, type OfficerStatus } from './officerStatus';
 import { TicketWorkPage } from './TicketWorkPage';
 import { useOfficerQueue } from './useOfficerQueue';
@@ -274,7 +276,8 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
   const stepRequest = async (
     ticket: OfficerQueueRow,
     action: RequestLifecycleAction,
-    text: string
+    text: string,
+    extra?: StockChoice & { condition?: ReturnCondition }
   ): Promise<string | null> => {
     setBusyTicketId(ticket.id);
     try {
@@ -282,6 +285,7 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
         action,
         ...(action === 'decline' ? { reason: text } : {}),
         ...(action === 'complete' ? { summary: text } : {}),
+        ...(extra ?? {}),
       });
       const row = toOfficerQueueRow(answer);
       queue.applyRow(action === 'complete' ? { ...row, resolutionSummary: text } : row);
@@ -299,6 +303,19 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
       setBusyTicketId(undefined);
     }
   };
+
+  /**
+   * Who may approve, decline, provide or complete a request: the officer who
+   * holds it, or a supervisor, department head or administrator on any request
+   * once somebody has accepted it. The server decides; this only hides buttons.
+   */
+  const canStepRequest = (ticket: OfficerQueueRow) =>
+    ['Campus Action Officer', 'Department Supervisor', 'Department Head', 'Administrator'].includes(
+      profile.role
+    ) &&
+    Boolean(ticket.assigneeId) &&
+    Boolean(ticket.acceptedAt) &&
+    (isMine(ticket) || profile.role !== 'Campus Action Officer');
 
   const addNote = async (_ticket: OfficerQueueRow, body: string): Promise<boolean> => {
     const saved = await ticketNotes.add(body);
@@ -407,6 +424,7 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
         onUpdate={updateStatus}
         onStep={stepRequest}
         stepping={busyTicketId === ticketId}
+        canStep={ticket ? canStepRequest(ticket) : false}
         onAddNote={addNote}
       />
     );
@@ -728,6 +746,14 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
                       {isService && ticket.subcategory && (
                         <small className="co-row__service">{ticket.subcategory}</small>
                       )}
+                      {isService && ticket.allocation && (
+                        <small
+                          className={`co-row__stock${ticket.allocation.over_capacity ? ' is-over' : ''}`}
+                          data-testid={`officer-stock-${ticket.id}`}
+                        >
+                          {stockLine(ticket.allocation)}
+                        </small>
+                      )}
                     </td>
                     {isService ? (
                       <>
@@ -842,13 +868,8 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
                           ticket={ticket}
                           compact
                           busy={busy}
-                          enabled={
-                            can('ticket:update-status') &&
-                            Boolean(ticket.assigneeId) &&
-                            Boolean(ticket.acceptedAt) &&
-                            (isMine(ticket) || can('ticket:reassign'))
-                          }
-                          onAct={(action, text) => stepRequest(ticket, action, text)}
+                          enabled={canStepRequest(ticket)}
+                          onAct={(action, text, extra) => stepRequest(ticket, action, text, extra)}
                         />
                       )}
                       <button

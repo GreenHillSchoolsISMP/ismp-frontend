@@ -1,4 +1,5 @@
 import type {
+  OfficerAllocationDto,
   OfficerAssignmentDto,
   OfficerQueueDetailDto,
   RequestStage,
@@ -72,6 +73,8 @@ export interface OfficerQueueRow {
   providedAt: string | null;
   declinedAt: string | null;
   declineReason: string;
+  /** What this request has set aside from the register, if anything. */
+  allocation: OfficerAllocationDto | null;
   /** Only known after this session resolves the ticket; the queue API omits it. */
   resolutionSummary?: string;
 }
@@ -114,6 +117,7 @@ export const toOfficerQueueRow = (item: OfficerQueueItemDto): OfficerQueueRow =>
     providedAt: item.provided_at ?? null,
     declinedAt: item.declined_at ?? null,
     declineReason: item.decline_reason ?? '',
+    allocation: item.allocation ?? null,
   };
 
   if (item.assigned_to_id !== null && item.assigned_to_id !== undefined) {
@@ -214,3 +218,20 @@ export const workNoteFromDto = (note: WorkNoteDto): OfficerWorkNote => ({
   author: note.author_name || 'Team member',
   createdAt: note.created_at,
 });
+
+/** "Reserved: 3 × Projectors (AST-004)": what a request has set aside. */
+export const stockLine = (allocation: OfficerAllocationDto): string => {
+  const what = `${allocation.quantity} × ${allocation.resource} (${allocation.code})`;
+  const state = {
+    RESERVED: 'Reserved',
+    ISSUED: 'Out on loan',
+    RETURNED: 'Returned',
+    RELEASED: 'Released',
+  }[allocation.status];
+  const condition =
+    allocation.status === 'RETURNED' && allocation.condition
+      ? ` · ${{ GOOD: 'came back good', DAMAGED: 'came back damaged', LOST: 'lost' }[allocation.condition] ?? ''}`
+      : '';
+  const over = allocation.over_capacity ? ' · approved over capacity' : '';
+  return `${state}: ${what}${condition}${over}`;
+};

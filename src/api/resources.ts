@@ -99,8 +99,29 @@ export interface ResourceHistoryEntry {
   created_at: string;
 }
 
+/** Units a request has set aside from a resource, or has out on loan. */
+export interface ResourceLoan {
+  id: number;
+  ticket_number: string;
+  title: string;
+  requested_by: string;
+  quantity: number;
+  status: "RESERVED" | "ISSUED" | "RETURNED" | "RELEASED";
+  status_label: string;
+  starts_at: string;
+  ends_at: string | null;
+  issued_at: string | null;
+  returned_at: string | null;
+  condition: string;
+  condition_label: string;
+  over_capacity: boolean;
+  override_reason: string;
+  override_by: string;
+}
+
 export interface ResourceDetail extends ResourceRow {
   history: ResourceHistoryEntry[];
+  allocations: ResourceLoan[];
 }
 
 export interface ResourceListDto {
