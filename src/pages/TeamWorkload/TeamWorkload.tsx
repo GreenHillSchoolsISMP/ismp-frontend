@@ -1,20 +1,37 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ChevronsUpDown, Download, RefreshCw, Search } from 'lucide-react';
+import {
+  AlarmClock,
+  ArrowDown,
+  ArrowUp,
+  CheckCheck,
+  ChevronsUpDown,
+  Download,
+  Hourglass,
+  Inbox,
+  RefreshCw,
+  Search,
+  Users,
+  UserX,
+  X,
+} from 'lucide-react';
 import { PageBanner } from '../../components/PageBanner';
 import { PageBackButton } from '../../components/PageBackButton';
+import { StatCard } from '../../components/StatCard/StatCard';
 import { useOptionalUser } from '../../context/UserContext';
 import { dashboardPathForRole } from '../../api/sso';
 import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
 import {
   fetchTeamWorkload,
   type KindCounts,
+  type MetricKey,
   type WorkloadFilters,
   type WorkloadOfficer,
   type WorkloadPeriod,
 } from '../../api/teamWorkload';
 import { OfficerTicketsPanel } from './OfficerTicketsPanel';
+import { MetricTicketsList } from './MetricTicketsList';
 import {
   PERIOD_LABELS,
   breakdown,
@@ -44,6 +61,17 @@ const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'completed', label: 'Completed', numeric: true },
   { key: 'time', label: 'Average time to resolve', numeric: true },
 ];
+
+/** A summary card that can be selected: the five that open into tickets. */
+type CardKey = MetricKey;
+
+/** The table column each card narrows and sorts the officers by. */
+const CARD_COLUMN: Partial<Record<CardKey, SortKey>> = {
+  open: 'open',
+  awaiting: 'awaiting',
+  overdue: 'overdue',
+  completed: 'completed',
+};
 
 /** A number, with its incident and request shares underneath when both are shown. */
 function Figure({ counts, view, tone }: { counts: KindCounts; view: KindView; tone?: 'danger' | 'warn' }) {
@@ -81,6 +109,7 @@ export const TeamWorkload: React.FC = () => {
     direction: 'desc',
   });
   const [selected, setSelected] = useState<WorkloadOfficer | null>(null);
+  const [card, setCard] = useState<CardKey | null>(null);
 
   // The search waits for a pause in typing, so each key is not a request.
   useEffect(() => {
@@ -106,10 +135,25 @@ export const TeamWorkload: React.FC = () => {
   const { departments } = useDepartments({ allowFallback: false });
 
   const headDepartment = data?.scope.department_id != null ? data.scope.department : null;
-  const rows = useMemo(
-    () => sortOfficers(data?.officers ?? [], sort.key, sort.direction, view),
-    [data, sort, view]
-  );
+  const cardColumn = card ? CARD_COLUMN[card] : undefined;
+  const rows = useMemo(() => {
+    const officers = data?.officers ?? [];
+    // A selected card keeps only the officers who have something behind it.
+    const kept = cardColumn
+      ? officers.filter((officer) => {
+          const counts =
+            cardColumn === 'open'
+              ? officer.open
+              : cardColumn === 'awaiting'
+                ? officer.awaiting_acceptance
+                : cardColumn === 'overdue'
+                  ? officer.overdue
+                  : officer.completed;
+          return pick(counts, view) > 0;
+        })
+      : officers;
+    return sortOfficers(kept, sort.key, sort.direction, view);
+  }, [data, sort, view, cardColumn]);
   const busiest = useMemo(
     () => Math.max(0, ...(data?.officers ?? []).map((officer) => officer.open.total)),
     [data]
@@ -122,30 +166,38 @@ export const TeamWorkload: React.FC = () => {
         : { key, direction: key === 'name' ? 'asc' : 'desc' }
     );
 
+  const chooseCard = (key: CardKey) => {
+    if (card === key) {
+      setCard(null);
+      return;
+    }
+    setCard(key);
+    const column = CARD_COLUMN[key];
+    if (column) setSort({ key: column, direction: 'desc' });
+  };
+
   const exportCsv = () => {
     const stamp = new Date().toISOString().slice(0, 10);
     downloadText(`team-workload-${stamp}.csv`, buildCsv(rows, PERIOD_LABELS[period]));
   };
 
   const summary = data?.summary;
-  const cards: { key: string; label: string; counts?: KindCounts; value?: number; note?: string; tone?: 'danger' | 'warn' }[] =
-    summary
-      ? [
-          {
-            key: 'officers',
-            label: 'Officers',
-            value: summary.officers,
-            note:
-              `${summary.available} available` +
-              (summary.at_cap > 0 ? ` · ${summary.at_cap} at their limit` : ''),
-          },
-          { key: 'open', label: 'Open tickets', counts: summary.open },
-          { key: 'awaiting', label: 'Waiting to be accepted', counts: summary.awaiting_acceptance },
-          { key: 'overdue', label: 'Overdue', counts: summary.overdue, tone: 'danger' },
-          { key: 'unassigned', label: 'Not assigned yet', counts: summary.unassigned, tone: 'warn' },
-          { key: 'completed', label: `Completed · ${PERIOD_LABELS[period]}`, counts: summary.completed },
-        ]
-      : [];
+  const figure = (counts: KindCounts | undefined) => (counts ? pick(counts, view) : 0);
+  const split = (counts: KindCounts | undefined) =>
+    counts && view === 'all' ? breakdown(counts) : undefined;
+
+  const cardTitles: Record<CardKey, string> = {
+    open: 'Open tickets',
+    awaiting: 'Waiting to be accepted',
+    overdue: 'Overdue tickets',
+    unassigned: 'Tickets not assigned to anyone yet',
+    completed: `Completed tickets · ${PERIOD_LABELS[period]}`,
+  };
+
+  const openOfficerById = (id: number) => {
+    const officer = data?.officers.find((item) => item.id === id);
+    if (officer) setSelected(officer);
+  };
 
   return (
     <main className="admin-main-content admin-sla-page tw-page">
@@ -159,6 +211,72 @@ export const TeamWorkload: React.FC = () => {
       />
 
       <PageBackButton onClick={() => navigate(backPath)} />
+
+      {summary && (
+        <section className="tw-cards" aria-label="Summary">
+          <StatCard
+            label="Officers"
+            value={summary.officers}
+            subtitle={
+              `${summary.available} available` +
+              (summary.at_cap > 0 ? ` · ${summary.at_cap} at their limit` : '')
+            }
+            icon={Users}
+            tone="blue"
+            testId="tw-stat-officers"
+          />
+          <StatCard
+            label="Open tickets"
+            value={figure(summary.open)}
+            subtitle={split(summary.open)}
+            icon={Inbox}
+            tone="blue"
+            onClick={() => chooseCard('open')}
+            selected={card === 'open'}
+            testId="tw-stat-open"
+          />
+          <StatCard
+            label="Waiting to be accepted"
+            value={figure(summary.awaiting_acceptance)}
+            subtitle={split(summary.awaiting_acceptance)}
+            icon={Hourglass}
+            tone="amber"
+            onClick={() => chooseCard('awaiting')}
+            selected={card === 'awaiting'}
+            testId="tw-stat-awaiting"
+          />
+          <StatCard
+            label="Overdue"
+            value={figure(summary.overdue)}
+            subtitle={split(summary.overdue)}
+            icon={AlarmClock}
+            tone="rose"
+            onClick={() => chooseCard('overdue')}
+            selected={card === 'overdue'}
+            testId="tw-stat-overdue"
+          />
+          <StatCard
+            label="Not assigned yet"
+            value={figure(summary.unassigned)}
+            subtitle={split(summary.unassigned)}
+            icon={UserX}
+            tone="slate"
+            onClick={() => chooseCard('unassigned')}
+            selected={card === 'unassigned'}
+            testId="tw-stat-unassigned"
+          />
+          <StatCard
+            label="Completed"
+            value={figure(summary.completed)}
+            subtitle={[PERIOD_LABELS[period], split(summary.completed)].filter(Boolean).join(' · ')}
+            icon={CheckCheck}
+            tone="green"
+            onClick={() => chooseCard('completed')}
+            selected={card === 'completed'}
+            testId="tw-stat-completed"
+          />
+        </section>
+      )}
 
       <section className="tw-toolbar" aria-label="Filters">
         <label className="tw-search">
@@ -269,19 +387,17 @@ export const TeamWorkload: React.FC = () => {
         </p>
       ) : (
         <>
-          <ul className="tw-cards" aria-label="Summary">
-            {cards.map((card) => (
-              <li key={card.key} className={`tw-card${card.tone && (card.counts?.total ?? 0) > 0 ? ` is-${card.tone}` : ''}`}>
-                <span className="tw-card__label">{card.label}</span>
-                <strong className="tw-card__n">
-                  {card.counts ? pick(card.counts, view) : card.value}
-                </strong>
-                <small>
-                  {card.counts ? (view === 'all' ? breakdown(card.counts) : ' ') : card.note}
-                </small>
-              </li>
-            ))}
-          </ul>
+          {card && (
+            <div className="tw-selection" role="status">
+              <span>
+                Showing: <strong>{cardTitles[card]}</strong>
+                {cardColumn ? ' — officers with none are hidden' : ''}
+              </span>
+              <button type="button" className="tw-link-btn" onClick={() => setCard(null)}>
+                <X size={13} aria-hidden="true" /> Clear
+              </button>
+            </div>
+          )}
 
           {rows.length === 0 ? (
             <p className="tw-muted">No officers match these filters.</p>
@@ -394,6 +510,16 @@ export const TeamWorkload: React.FC = () => {
               </table>
             </div>
           )}
+          {card && (
+            <MetricTicketsList
+              metric={card}
+              title={cardTitles[card]}
+              view={view}
+              filters={filters}
+              onOpenOfficer={openOfficerById}
+            />
+          )}
+
           <p className="tw-note">
             Open means not yet resolved or closed. Overdue means the ticket&apos;s SLA clock is running and
             its deadline has passed. The times are information about workload, not a ranking of people.

@@ -69,6 +69,11 @@
   --tone-soft: #efe7fd;
 }
 
+.stat-tile--slate {
+  --tone: #475569;
+  --tone-soft: #eaeef3;
+}
+
 .stat-tile__body {
   display: flex;
   flex-direction: column;

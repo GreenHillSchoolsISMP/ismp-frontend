@@ -253,6 +253,7 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
         : 'departmentName' in target
           ? target.departmentName
           : '';
+  const isService = target.kind === 'service';
   const parentLabel =
     target.kind === 'incident-category' || target.kind === 'service-category'
       ? 'Department'
@@ -265,7 +266,7 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
       open
       onClose={onClose}
       title={`${editing ? 'Edit' : 'Add'} ${LABELS[target.kind]}`}
-      panelClassName="catalogue-sheet"
+      panelClassName={isService ? 'catalogue-sheet catalogue-sheet--wide' : 'catalogue-sheet'}
       footer={
         <div className="catalogue-sheet__actions">
           <button type="button" className="catalogue-sheet__btn" onClick={onClose}>
@@ -283,24 +284,30 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
         </div>
       }
     >
-      <form id="catalogue-editor-form" className="catalogue-form" onSubmit={save}>
+      <form
+        id="catalogue-editor-form"
+        className={isService ? 'catalogue-form catalogue-form--wide' : 'catalogue-form'}
+        onSubmit={save}
+      >
         <p className="catalogue-form__parent">
           {parentLabel}: <strong>{parent}</strong>
         </p>
 
-        <label className="catalogue-form__field">
-          <span>Name</span>
-          <input
-            type="text"
-            required
-            value={draft.name}
-            onChange={(event) => set('name', event.target.value)}
-          />
-        </label>
-
-        {target.kind !== 'service-subcategory' && (
+        {!isService && (
           <label className="catalogue-form__field">
-            <span>{target.kind === 'service' ? 'What is this service for?' : 'Description'}</span>
+            <span>Name</span>
+            <input
+              type="text"
+              required
+              value={draft.name}
+              onChange={(event) => set('name', event.target.value)}
+            />
+          </label>
+        )}
+
+        {target.kind !== 'service-subcategory' && !isService && (
+          <label className="catalogue-form__field">
+            <span>Description</span>
             <textarea
               rows={2}
               value={draft.description}
@@ -333,61 +340,89 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
           </div>
         )}
 
-        {target.kind === 'service' && (
+        {isService && (
           <>
-            <div className="catalogue-form__row">
-              <label className="catalogue-form__field">
-                <span>Approval person</span>
-                <input
-                  type="text"
-                  value={draft.approvalPerson}
-                  placeholder="e.g. Head of ICT"
-                  onChange={(event) => set('approvalPerson', event.target.value)}
-                />
-              </label>
-              <label className="catalogue-form__field">
-                <span>Usually takes</span>
-                <input
-                  type="text"
-                  value={draft.fulfilmentTarget}
-                  placeholder="e.g. 3 working days"
-                  onChange={(event) => set('fulfilmentTarget', event.target.value)}
-                />
-              </label>
+            {/* Two columns: what the service is, and the rules for asking for it. */}
+            <div className="catalogue-form__columns">
+              <div className="catalogue-form__col">
+                <h3 className="catalogue-form__group">About the service</h3>
+                <label className="catalogue-form__field">
+                  <span>Name</span>
+                  <input
+                    type="text"
+                    required
+                    value={draft.name}
+                    onChange={(event) => set('name', event.target.value)}
+                  />
+                </label>
+                <label className="catalogue-form__field">
+                  <span>What is this service for?</span>
+                  <textarea
+                    rows={4}
+                    value={draft.description}
+                    onChange={(event) => set('description', event.target.value)}
+                  />
+                </label>
+                <label className="catalogue-form__field">
+                  <span>Requirements (optional)</span>
+                  <textarea
+                    rows={3}
+                    value={draft.requirements}
+                    onChange={(event) => set('requirements', event.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div className="catalogue-form__col">
+                <h3 className="catalogue-form__group">Rules for asking</h3>
+                <div className="catalogue-form__pair">
+                  <label className="catalogue-form__field">
+                    <span>Approval person</span>
+                    <input
+                      type="text"
+                      value={draft.approvalPerson}
+                      placeholder="e.g. Head of ICT"
+                      onChange={(event) => set('approvalPerson', event.target.value)}
+                    />
+                  </label>
+                  <label className="catalogue-form__field">
+                    <span>Usually takes</span>
+                    <input
+                      type="text"
+                      value={draft.fulfilmentTarget}
+                      placeholder="e.g. 3 working days"
+                      onChange={(event) => set('fulfilmentTarget', event.target.value)}
+                    />
+                  </label>
+                </div>
+                <label className="catalogue-form__field">
+                  <span>Advance notice (optional)</span>
+                  <input
+                    type="text"
+                    value={draft.advanceNotice}
+                    placeholder="e.g. 5 business days"
+                    onChange={(event) => set('advanceNotice', event.target.value)}
+                  />
+                </label>
+                <label className="catalogue-form__field">
+                  <span>Who can ask for it (optional)</span>
+                  <input
+                    type="text"
+                    value={draft.eligibility}
+                    onChange={(event) => set('eligibility', event.target.value)}
+                  />
+                </label>
+                <label className="catalogue-form__checkbox">
+                  <input
+                    type="checkbox"
+                    checked={draft.requiresPurchase}
+                    onChange={(event) => set('requiresPurchase', event.target.checked)}
+                  />
+                  <span>Requires a purchase</span>
+                </label>
+              </div>
             </div>
-            <label className="catalogue-form__field">
-              <span>Advance notice (optional)</span>
-              <input
-                type="text"
-                value={draft.advanceNotice}
-                placeholder="e.g. 5 business days"
-                onChange={(event) => set('advanceNotice', event.target.value)}
-              />
-            </label>
-            <label className="catalogue-form__field">
-              <span>Requirements (optional)</span>
-              <input
-                type="text"
-                value={draft.requirements}
-                onChange={(event) => set('requirements', event.target.value)}
-              />
-            </label>
-            <label className="catalogue-form__field">
-              <span>Who can ask for it (optional)</span>
-              <input
-                type="text"
-                value={draft.eligibility}
-                onChange={(event) => set('eligibility', event.target.value)}
-              />
-            </label>
-            <label className="catalogue-form__checkbox">
-              <input
-                type="checkbox"
-                checked={draft.requiresPurchase}
-                onChange={(event) => set('requiresPurchase', event.target.checked)}
-              />
-              <span>Requires a purchase</span>
-            </label>
+
             <QuestionEditor
               questions={questions}
               onChange={setQuestions}

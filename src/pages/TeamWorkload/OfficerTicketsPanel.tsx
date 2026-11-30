@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Modal } from '../../components/Modal';
 import {
   fetchOfficerTickets,
   type WorkloadOfficer,
   type WorkloadPeriod,
-  type WorkloadTicket,
 } from '../../api/teamWorkload';
+import { TicketRow } from './TicketRow';
 import { PERIOD_LABELS, type KindView } from './workloadFormat';
 
 interface OfficerTicketsPanelProps {
@@ -26,49 +25,6 @@ const KIND_FOR_VIEW: Record<KindView, KindFilter> = {
   incidents: 'incident',
   service_requests: 'service',
 };
-
-function formatDate(iso: string | null): string {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-function TicketRow({ ticket }: { ticket: WorkloadTicket }) {
-  return (
-    <li className={`tw-ticket${ticket.overdue ? ' is-overdue' : ''}`}>
-      <div className="tw-ticket__top">
-        <Link
-          className="tw-ticket__number"
-          to={`/officer/tickets/${encodeURIComponent(ticket.ticket_number)}`}
-        >
-          {ticket.ticket_number}
-        </Link>
-        <span className={`tw-tag tw-tag--${ticket.kind}`}>
-          {ticket.kind === 'incident' ? 'Incident' : 'Service request'}
-        </span>
-        <span className="tw-tag">{ticket.state_label}</span>
-        {ticket.priority && <span className="tw-tag">{ticket.priority}</span>}
-        {ticket.overdue && <span className="tw-tag tw-tag--danger">Overdue</span>}
-        {!ticket.accepted && ticket.state_label === 'Open' && (
-          <span className="tw-tag tw-tag--warn">Not accepted yet</span>
-        )}
-      </div>
-      <p className="tw-ticket__title">{ticket.title}</p>
-      <p className="tw-ticket__meta">
-        {[ticket.campus, ticket.department].filter(Boolean).join(' · ')}
-        {' · '}Filed {formatDate(ticket.created_at)}
-        {ticket.resolved_at
-          ? ` · Completed ${formatDate(ticket.resolved_at)}`
-          : ticket.due_at
-            ? ` · Due ${formatDate(ticket.due_at)}`
-            : ''}
-      </p>
-    </li>
-  );
-}
 
 /**
  * The tickets behind one officer's numbers: what is on their desk now, or what
