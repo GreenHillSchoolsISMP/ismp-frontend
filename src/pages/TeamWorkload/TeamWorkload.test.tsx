@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import type {
   KindCounts,
+  MetricTicket,
+  MetricTicketsDto,
   OfficerTicketsDto,
   TeamWorkloadDto,
   WorkloadOfficer,
@@ -112,7 +114,18 @@ function ticket(number: string, kind: 'incident' | 'service', extra: Partial<Wor
   };
 }
 
+function metricTicket(
+  number: string,
+  kind: 'incident' | 'service',
+  officer: MetricTicket['officer'],
+  extra: Partial<MetricTicket> = {}
+): MetricTicket {
+  return { ...ticket(number, kind), officer, ...extra };
+}
+
 let current: TeamWorkloadDto;
+let metric: (params: Record<string, string>) => MetricTicketsDto;
+let failMetric = false;
 let tickets: (params: Record<string, string>) => OfficerTicketsDto;
 let failWorkload = false;
 
@@ -131,6 +144,15 @@ function install() {
         });
       }
       return { data: current };
+    }
+    if (url === '/team-workload/tickets/') {
+      if (failMetric) {
+        throw Object.assign(new Error('boom'), {
+          isAxiosError: true,
+          response: { status: 500, data: { detail: 'boom' } },
+        });
+      }
+      return { data: metric(config?.params ?? {}) };
     }
     if (/^\/team-workload\/officers\/\d+\/tickets\/$/.test(url)) {
       return { data: tickets(config?.params ?? {}) };
@@ -176,7 +198,17 @@ const rowNames = () =>
 
 beforeEach(() => {
   failWorkload = false;
+  failMetric = false;
   current = dataset([OLIVIA, BEN, CARA]);
+  metric = (params) => ({
+    metric: params.metric as MetricTicketsDto['metric'],
+    counts: counts(1, 1),
+    truncated: false,
+    results: [
+      metricTicket('INC-9', 'incident', { id: 11, name: 'Olivia Officer' }, { overdue: true }),
+      metricTicket('REQ-9', 'service', params.metric === 'unassigned' ? null : { id: 12, name: 'Ben Away' }),
+    ].map((row, index) => (params.metric === 'unassigned' ? { ...row, officer: null } : row)),
+  });
   tickets = () => ({
     officer: { id: 11, name: 'Olivia Officer', campus: 'Kibuli', department: 'ICT' },
     state: 'open',
@@ -211,16 +243,26 @@ describe('Team workload — the summary and the table', () => {
     renderPage();
     await screen.findByText('Olivia Officer');
 
-    const cards = within(screen.getByRole('list', { name: 'Summary' }));
-    const card = (label: RegExp) => cards.getByText(label).closest('li') as HTMLElement;
+    const card = (id: string) => within(screen.getByTestId(`tw-stat-${id}`));
 
-    expect(within(card(/^Officers$/)).getByText('3')).toBeInTheDocument();
-    expect(within(card(/^Officers$/)).getByText(/2 available · 1 at their limit/)).toBeInTheDocument();
-    expect(within(card(/^Open tickets$/)).getByText('10')).toBeInTheDocument();
-    expect(within(card(/^Open tickets$/)).getByText('7 incidents · 3 requests')).toBeInTheDocument();
-    expect(within(card(/^Not assigned yet$/)).getByText('5')).toBeInTheDocument();
-    expect(within(card(/^Not assigned yet$/)).getByText('2 incidents · 3 requests')).toBeInTheDocument();
-    expect(card(/^Overdue$/)).toHaveClass('is-danger');
+    expect(card('officers').getByText('3')).toBeInTheDocument();
+    expect(card('officers').getByText(/2 available · 1 at their limit/)).toBeInTheDocument();
+    expect(card('open').getByText('10')).toBeInTheDocument();
+    expect(card('open').getByText('7 incidents · 3 requests')).toBeInTheDocument();
+    expect(card('unassigned').getByText('5')).toBeInTheDocument();
+    expect(card('unassigned').getByText('2 incidents · 3 requests')).toBeInTheDocument();
+    expect(screen.getByTestId('tw-stat-overdue')).toHaveClass('stat-tile--rose');
+  });
+
+  it('puts the cards above the filters', async () => {
+    renderPage();
+    await screen.findByText('Olivia Officer');
+
+    const cards = screen.getByRole('region', { name: 'Summary' });
+    const filters = screen.getByRole('region', { name: 'Filters' });
+
+    expect(cards.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(cards).getAllByTestId(/^tw-stat-/)).toHaveLength(6);
   });
 
   it('shows availability, the limit, and a bar for how full the desk is', async () => {
@@ -267,8 +309,7 @@ describe('Team workload — the summary and the table', () => {
     expect(olivia.getByText('3')).toBeInTheDocument(); // open incidents
     expect(olivia.getByText('4')).toBeInTheDocument(); // completed incidents
     expect(olivia.getByText('24 h')).toBeInTheDocument(); // incidents only
-    const cards = within(screen.getByRole('list', { name: 'Summary' }));
-    expect(within(cards.getByText(/^Open tickets$/).closest('li') as HTMLElement).getByText('7')).toBeInTheDocument();
+    expect(within(screen.getByTestId('tw-stat-open')).getByText('7')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Tickets shown'), 'service_requests');
     expect(within(rowOf('Olivia Officer')).getByText('35 h')).toBeInTheDocument();
@@ -534,9 +575,128 @@ describe('Team workload — export', () => {
     expect(lines[0]).toBe('Team workload,Last 30 days');
     expect(lines[1]).toContain('Open incidents');
     // The same order as the screen: the busiest first.
-    expect(lines[2].startsWith('Olivia Officer,olivia@greenhill.test,Kibuli,ICT,Yes,6,3,2,5')).toBe(true);
+    expect(lines[2].startsWith('Olivia Officer,olivia@greenhill.test,Kibuli,ICT,Yes,3,2,5')).toBe(true);
+    expect(lines[1]).not.toContain('Ticket limit');
     // A name a spreadsheet would run as a formula is kept as plain text.
     expect(lines[3].startsWith('"\'=HYPERLINK(""x"")"')).toBe(true);
   });
 });
 
+
+describe('Team workload — the cards open into tickets', () => {
+  const behind = (metric: string) =>
+    vi
+      .mocked(apiClient.get)
+      .mock.calls.filter(([url]) => url === '/team-workload/tickets/')
+      .map(([, config]) => (config as { params: Record<string, string> }).params)
+      .filter((params) => params.metric === metric);
+
+  it('narrows the officers to those behind the number and lists the tickets', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Olivia Officer');
+    expect(rowNames()).toHaveLength(3);
+
+    await user.click(screen.getByTestId('tw-stat-overdue'));
+
+    expect(screen.getByTestId('tw-stat-overdue')).toHaveAttribute('aria-pressed', 'true');
+    // Only Olivia has anything overdue.
+    expect(rowNames()).toEqual(['Olivia Officer']);
+    expect(await screen.findByText('INC-9')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Overdue tickets' })).toBeInTheDocument();
+    expect(behind('overdue')[0]).toMatchObject({ kind: 'all', period: '30' });
+  });
+
+  it('shows who has each ticket, and opens that officer from the name', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Olivia Officer');
+
+    await user.click(screen.getByTestId('tw-stat-open'));
+    const list = await screen.findByRole('region', { name: 'Tickets: Open tickets' });
+    await user.click(within(list).getByRole('button', { name: 'View the tickets of Olivia Officer' }));
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('lists tickets nobody has under Not assigned yet, and keeps every officer', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Olivia Officer');
+
+    await user.click(screen.getByTestId('tw-stat-unassigned'));
+
+    expect(await screen.findAllByText('Not assigned to anyone')).toHaveLength(2);
+    expect(rowNames()).toHaveLength(3);
+  });
+
+  it('asks for one kind of ticket when the page shows one kind', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Olivia Officer');
+    await user.selectOptions(screen.getByLabelText('Tickets shown'), 'service_requests');
+
+    await user.click(screen.getByTestId('tw-stat-open'));
+    await screen.findByRole('region', { name: 'Tickets: Open tickets' });
+
+    expect(behind('open')[0].kind).toBe('service');
+  });
+
+  it('clears the selection and goes back to every officer', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Olivia Officer');
+
+    await user.click(screen.getByTestId('tw-stat-overdue'));
+    await screen.findByText('INC-9');
+    await user.click(screen.getByRole('button', { name: /clear/i }));
+
+    expect(rowNames()).toHaveLength(3);
+    expect(screen.queryByText('INC-9')).not.toBeInTheDocument();
+    expect(screen.getByTestId('tw-stat-overdue')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('selecting the same card again lets go of it', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Olivia Officer');
+
+    await user.click(screen.getByTestId('tw-stat-open'));
+    await user.click(screen.getByTestId('tw-stat-open'));
+
+    expect(screen.queryByRole('region', { name: /^Tickets:/ })).not.toBeInTheDocument();
+  });
+
+  it('says when there are no tickets, and when the list was cut', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Olivia Officer');
+
+    metric = () => ({ metric: 'open', counts: counts(0, 0), truncated: false, results: [] });
+    await user.click(screen.getByTestId('tw-stat-open'));
+    expect(await screen.findByText('No tickets here.')).toBeInTheDocument();
+
+    metric = () => ({
+      metric: 'awaiting',
+      counts: counts(40, 20),
+      truncated: true,
+      results: [metricTicket('INC-1', 'incident', { id: 11, name: 'Olivia Officer' })],
+    });
+    await user.click(screen.getByTestId('tw-stat-awaiting'));
+    expect(await screen.findByText('Showing the first 1 of 60 tickets')).toBeInTheDocument();
+  });
+
+  it('offers another try when the tickets cannot be loaded', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Olivia Officer');
+
+    failMetric = true;
+    await user.click(screen.getByTestId('tw-stat-open'));
+    expect(await screen.findByText(/couldn.t load these tickets/i)).toBeInTheDocument();
+
+    failMetric = false;
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('INC-9')).toBeInTheDocument();
+  });
+});

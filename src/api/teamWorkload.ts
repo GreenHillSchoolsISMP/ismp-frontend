@@ -138,3 +138,36 @@ export async function fetchOfficerTickets(
   );
   return data;
 }
+
+/** The five numbers on the summary cards that can be opened up. */
+export type MetricKey = "open" | "awaiting" | "overdue" | "unassigned" | "completed";
+
+/** A ticket behind a card: who has it, or `null` when nobody does yet. */
+export interface MetricTicket extends WorkloadTicket {
+  officer: { id: number; name: string } | null;
+}
+
+export interface MetricTicketsDto {
+  metric: MetricKey;
+  counts: KindCounts;
+  /** True when there are more tickets than the list shows. */
+  truncated: boolean;
+  results: MetricTicket[];
+}
+
+/**
+ * `GET /api/v1/team-workload/tickets/` — the tickets behind one summary card,
+ * across every officer the page is showing (the same filters apply).
+ */
+export async function fetchMetricTickets(
+  metric: MetricKey,
+  kind: "all" | "incident" | "service",
+  filters: WorkloadFilters,
+  signal?: AbortSignal
+): Promise<MetricTicketsDto> {
+  const { data } = await apiClient.get<MetricTicketsDto>("/team-workload/tickets/", {
+    params: cleanParams({ ...filters, metric, kind }),
+    signal,
+  });
+  return data;
+}

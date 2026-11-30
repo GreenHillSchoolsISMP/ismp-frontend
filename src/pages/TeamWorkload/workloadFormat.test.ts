@@ -140,7 +140,7 @@ describe('csv', () => {
     expect(lines[1]).toContain('Open incidents,Open service requests,Open total');
     expect(lines[2]).toBe(
       'Olivia O,olivia.o@greenhill.test'.replace('olivia.o', 'oliviao') +
-        ',Kibuli,ICT,Yes,6,3,2,5,1,1,1,0,4,6,10,30.5'
+        ',Kibuli,ICT,Yes,3,2,5,1,1,1,0,4,6,10,30.5'
     );
     expect(lines[3].startsWith("'=Evil")).toBe(true);
     expect(lines[3]).toContain(',No,');

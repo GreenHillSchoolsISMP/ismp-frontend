@@ -95,7 +95,6 @@ const CSV_HEADERS = [
   'Campus',
   'Department',
   'Available',
-  'Ticket limit',
   'Open incidents',
   'Open service requests',
   'Open total',
@@ -120,7 +119,6 @@ export function buildCsv(officers: readonly WorkloadOfficer[], periodLabel: stri
         o.campus,
         o.department,
         o.is_available ? 'Yes' : 'No',
-        o.ticket_cap,
         o.open.incidents,
         o.open.service_requests,
         o.open.total,
@@ -150,6 +148,16 @@ export function downloadText(filename: string, text: string): void {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+/** A date as people read it: 5 Dec 2026, or a dash when there is none. */
+export function formatDate(iso: string | null): string {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 /** Which colour a workload bar takes: green, amber, or full. */

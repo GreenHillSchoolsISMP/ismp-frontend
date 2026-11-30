@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import './StatCard.css';
 
 /** The accent colours the dashboards use on their tiles. */
-export type StatTone = 'blue' | 'rose' | 'amber' | 'green' | 'purple';
+export type StatTone = 'blue' | 'rose' | 'amber' | 'green' | 'purple' | 'slate';
 
 export interface StatCardProps {
   label: string;
