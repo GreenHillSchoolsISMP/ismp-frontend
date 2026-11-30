@@ -1170,6 +1170,9 @@
    narrow dialogs above keep their label-beside-field rows. */
 
 .modal-panel.catalogue-sheet--wide {
+  /* The shared dialog caps its width at 480px; without this the width below
+     never takes effect and the dialog stays narrow. */
+  max-width: none;
   width: min(980px, calc(100vw - 32px));
   max-height: min(92vh, 820px);
 }
