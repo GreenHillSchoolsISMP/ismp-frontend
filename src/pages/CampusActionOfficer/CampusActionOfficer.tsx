@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowDownUp,
@@ -17,11 +17,17 @@ import './campusActionOfficer.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ApiNotice } from '../../components/ApiNotice';
 import { StatCard } from '../../components/StatCard/StatCard';
+import { TicketKindBadge } from '../../components/TicketKindBadge/TicketKindBadge';
 import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
 import { useCan, useUser } from '../../context/UserContext';
 import { isSsoEnabled } from '../../api/sso';
-import { acceptTicket, claimTicket, updateOfficerTicketStatus } from '../../api/officer';
+import {
+  acceptTicket,
+  claimTicket,
+  updateOfficerTicketStatus,
+  type TicketKind,
+} from '../../api/officer';
 import { toApiError } from '../../api/client';
 import type { Priority, RecentTicketStatus } from '../../types';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
@@ -52,7 +58,37 @@ const MATCHES: Record<QueueView, (ticket: OfficerQueueRow, mine: boolean) => boo
   closed: (ticket) => ticket.closed,
 };
 
-type SortKey = 'id' | 'title' | 'priority' | 'status' | 'reportedBy' | 'reportedOn' | 'assignee';
+/**
+ * Incidents and service requests are two separate queues. Each has its own
+ * address, so Back and a shared link land on the right one.
+ */
+const KIND_SIDES: { kind: TicketKind; path: string; label: string; blurb: string }[] = [
+  {
+    kind: 'incident',
+    path: '/officer/incidents',
+    label: 'Incidents',
+    blurb: 'Something is broken, unsafe or has stopped working. Each one has a priority and a clock.',
+  },
+  {
+    kind: 'service',
+    path: '/officer/service-requests',
+    label: 'Service requests',
+    blurb: 'Someone is asking for something to be provided, set up or borrowed.',
+  },
+];
+
+/** The most answers a request shows in the list; the rest are on its page. */
+const DETAILS_IN_LIST = 3;
+
+type SortKey =
+  | 'id'
+  | 'title'
+  | 'priority'
+  | 'requiredBy'
+  | 'status'
+  | 'reportedBy'
+  | 'reportedOn'
+  | 'assignee';
 type SortDirection = 'asc' | 'desc';
 type QueueFilters = {
   search: string;
@@ -79,6 +115,13 @@ function compareTickets(
       return a.title.trim().localeCompare(b.title.trim());
     case 'priority':
       return PRIORITY_ORDER.indexOf(a.priority ?? 'Low') - PRIORITY_ORDER.indexOf(b.priority ?? 'Low');
+    case 'requiredBy': {
+      // A request with no date goes last whichever way the column is sorted.
+      const neededA = a.requiredBy ? Date.parse(a.requiredBy) : Number.POSITIVE_INFINITY;
+      const neededB = b.requiredBy ? Date.parse(b.requiredBy) : Number.POSITIVE_INFINITY;
+      if (neededA === neededB) return 0;
+      return neededA < neededB ? -1 : 1;
+    }
     case 'status':
       return STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status);
     case 'reportedBy':
@@ -112,7 +155,7 @@ function failureMessage(error: unknown, fields: string[] = []): string {
  * Pending and Resolved, and keep internal work notes. Every row and every
  * action comes from the ticket API, so nothing here is invented on the client.
  */
-export const CampusActionOfficer = () => {
+export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }) => {
   const can = useCan();
   const navigate = useNavigate();
   const location = useLocation();
@@ -131,6 +174,13 @@ export const CampusActionOfficer = () => {
     key: 'reportedOn',
     direction: 'desc',
   });
+
+  // Each side starts clean: a priority filter means nothing for a request.
+  useEffect(() => {
+    setView('all');
+    setFilters({ search: '', status: 'all', priority: 'all', assignee: 'all' });
+    setSort({ key: 'reportedOn', direction: 'desc' });
+  }, [kind]);
 
   const ssoEnabled = isSsoEnabled();
   /** The backend scopes a queue by the campus and department of the account. */
@@ -155,7 +205,13 @@ export const CampusActionOfficer = () => {
 
   /** Back to the page the ticket was opened from, else the campus queue. */
   const openedFrom = (location.state as { from?: string } | null)?.from;
-  const backToQueue = () => navigate(openedFrom ?? '/officer');
+  const sidePath = (side: TicketKind) =>
+    KIND_SIDES.find((item) => item.kind === side)?.path ?? '/officer';
+  const backToQueue = () =>
+    navigate(
+      openedFrom ??
+        sidePath(queue.rows.find((row) => row.id === ticketId)?.kind ?? kind)
+    );
 
   const claim = async (ticket: OfficerQueueRow) => {
     setBusyTicketId(ticket.id);
@@ -314,9 +370,16 @@ export const CampusActionOfficer = () => {
     );
   }
 
+  /** This page shows one kind at a time; the other kind has its own page. */
+  const sideRows = rows.filter((row) => row.kind === kind);
+  const isService = kind === 'service';
+  const side = KIND_SIDES.find((item) => item.kind === kind) ?? KIND_SIDES[0];
+  const stillOpen = (side: TicketKind) =>
+    rows.filter((row) => row.kind === side && !row.closed).length;
+
   const count = (key: QueueView) =>
-    rows.filter((ticket) => MATCHES[key](ticket, isMine(ticket))).length;
-  const visibleQueue = rows.filter((ticket) => MATCHES[view](ticket, isMine(ticket)));
+    sideRows.filter((ticket) => MATCHES[key](ticket, isMine(ticket))).length;
+  const visibleQueue = sideRows.filter((ticket) => MATCHES[view](ticket, isMine(ticket)));
   const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = visibleQueue
     .filter((ticket) => {
@@ -336,6 +399,7 @@ export const CampusActionOfficer = () => {
         ticket.status,
         ticket.priority,
         resolver,
+        ...ticket.details.map((detail) => `${detail.label} ${detail.value}`),
       ].join(' ').toLowerCase();
       return words.every((word) => searchable.includes(word));
     })
@@ -347,7 +411,7 @@ export const CampusActionOfficer = () => {
   /** Only the resolvers the queue actually mentions can be filtered on. */
   const assignees = [
     ...new Map(
-      rows
+      sideRows
         .filter((ticket) => Boolean(ticket.assigneeId))
         .map((ticket) => [
           ticket.assigneeId as string,
@@ -356,7 +420,8 @@ export const CampusActionOfficer = () => {
     ).entries(),
   ];
 
-  const openTicket = (id: string) => navigate(`/officer/tickets/${encodeURIComponent(id)}`);
+  const openTicket = (id: string) =>
+    navigate(`/officer/tickets/${encodeURIComponent(id)}`, { state: { from: side.path } });
   const canAccept = can('ticket:self-assign');
   const updateFilter = <K extends keyof QueueFilters>(key: K, value: QueueFilters[K]) => {
     setFilters((current) => ({ ...current, [key]: value }));
@@ -414,6 +479,27 @@ export const CampusActionOfficer = () => {
         </h2>
       </div>
 
+      <nav className="co-kinds" aria-label="Kind of ticket">
+        {KIND_SIDES.map((item) => (
+          <Link
+            key={item.kind}
+            to={item.path}
+            className={`co-kind co-kind--${item.kind}${item.kind === kind ? ' is-active' : ''}`}
+            aria-current={item.kind === kind ? 'page' : undefined}
+            data-testid={`officer-kind-${item.kind}`}
+          >
+            <TicketKindBadge kind={item.kind} long />
+            <span className="co-kind__label">{item.label}</span>
+            <span className="co-kind__count" aria-label={`${stillOpen(item.kind)} open`}>
+              {stillOpen(item.kind)}
+            </span>
+          </Link>
+        ))}
+      </nav>
+      <p className="co-kind-blurb" data-testid="officer-kind-blurb">
+        {side.blurb}
+      </p>
+
       <div className="co-metrics">
         <StatCard
           label="UNASSIGNED"
@@ -426,7 +512,7 @@ export const CampusActionOfficer = () => {
         />
         <StatCard
           label="IN PROGRESS"
-          value={rows.filter((row) => isMine(row) && row.status === 'In Progress').length}
+          value={sideRows.filter((row) => isMine(row) && row.status === 'In Progress').length}
           icon={Play}
           tone="blue"
           onClick={() => selectCard('mine', 'In Progress')}
@@ -435,7 +521,7 @@ export const CampusActionOfficer = () => {
         />
         <StatCard
           label="PENDING"
-          value={rows.filter((row) => isMine(row) && row.status === 'Pending').length}
+          value={sideRows.filter((row) => isMine(row) && row.status === 'Pending').length}
           icon={Pause}
           tone="amber"
           onClick={() => selectCard('mine', 'Pending')}
@@ -462,9 +548,9 @@ export const CampusActionOfficer = () => {
         />
       </div>
 
-      <div className="gh-card">
+      <div className={`gh-card co-side co-side--${kind}`}>
         <div className="gh-table-head">
-          <h2>Tickets</h2>
+          <h2>{side.label}</h2>
           <span className="gh-muted" data-testid="officer-ticket-count">
             {queue.reloading ? 'Refreshing... ' : ''}
             {filtered.length} of {visibleQueue.length}
@@ -493,7 +579,11 @@ export const CampusActionOfficer = () => {
               className="gh-toolbar-search"
               data-testid="queue-filter-search"
               aria-label="Search tickets"
-              placeholder="Search by ID, title, reporter or assignee"
+              placeholder={
+                isService
+                  ? 'Search by ID, title, answers, requester or assignee'
+                  : 'Search by ID, title, reporter or assignee'
+              }
               value={filters.search}
               onChange={(event) => updateFilter('search', event.currentTarget.value)}
             />
@@ -508,17 +598,21 @@ export const CampusActionOfficer = () => {
               <option value="all">All statuses</option>
               {STATUS_ORDER.map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
-            <label className="gh-sr-only" htmlFor="queue-filter-priority">Priority</label>
-            <select
-              id="queue-filter-priority"
-              className="gh-select"
-              data-testid="queue-filter-priority"
-              value={filters.priority}
-              onChange={(event) => updateFilter('priority', event.currentTarget.value as QueueFilters['priority'])}
-            >
-              <option value="all">All priorities</option>
-              {PRIORITY_ORDER.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
-            </select>
+            {!isService && (
+              <>
+                <label className="gh-sr-only" htmlFor="queue-filter-priority">Priority</label>
+                <select
+                  id="queue-filter-priority"
+                  className="gh-select"
+                  data-testid="queue-filter-priority"
+                  value={filters.priority}
+                  onChange={(event) => updateFilter('priority', event.currentTarget.value as QueueFilters['priority'])}
+                >
+                  <option value="all">All priorities</option>
+                  {PRIORITY_ORDER.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
+                </select>
+              </>
+            )}
             <label className="gh-sr-only" htmlFor="queue-filter-assignee">Assignee</label>
             <select
               id="queue-filter-assignee"
@@ -555,11 +649,12 @@ export const CampusActionOfficer = () => {
             <thead>
               <tr>
                 {sortHeader('id', 'ID')}
-                {sortHeader('title', 'Title')}
-                {sortHeader('priority', 'Priority')}
+                {sortHeader('title', isService ? 'Request' : 'Title')}
+                {isService ? <th>Answers</th> : sortHeader('priority', 'Priority')}
+                {isService && sortHeader('requiredBy', 'Needed by')}
                 {sortHeader('status', 'Status')}
-                {sortHeader('reportedBy', 'Reported By')}
-                {sortHeader('reportedOn', 'Reported On')}
+                {sortHeader('reportedBy', isService ? 'Requested By' : 'Reported By')}
+                {sortHeader('reportedOn', isService ? 'Requested On' : 'Reported On')}
                 {sortHeader('assignee', 'Resolver')}
                 <th>Actions</th>
               </tr>
@@ -569,7 +664,12 @@ export const CampusActionOfficer = () => {
                 const rowRouting = routing.get(ticket.id);
                 const busy = busyTicketId === ticket.id;
                 return (
-                  <tr key={ticket.id} data-testid={`officer-row-${ticket.id}`} {...rowOpen(() => openTicket(ticket.id))}>
+                  <tr
+                    key={ticket.id}
+                    className={`co-row co-row--${ticket.kind}`}
+                    data-testid={`officer-row-${ticket.id}`}
+                    {...rowOpen(() => openTicket(ticket.id))}
+                  >
                     <td className="gh-id">
                       <button type="button" className="gh-ticket-link" onClick={() => openTicket(ticket.id)}>
                         {ticket.id}
@@ -583,14 +683,52 @@ export const CampusActionOfficer = () => {
                       >
                         {ticket.title}
                       </button>
-                    </td>
-                    <td>
-                      {ticket.priority ? (
-                        <span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span>
-                      ) : (
-                        <span className="gh-muted">Service request</span>
+                      {isService && ticket.subcategory && (
+                        <small className="co-row__service">{ticket.subcategory}</small>
                       )}
                     </td>
+                    {isService ? (
+                      <>
+                        <td className="co-answers" data-testid={`officer-answers-${ticket.id}`}>
+                          {ticket.details.length === 0 ? (
+                            <span className="gh-muted">No answers</span>
+                          ) : (
+                            <dl>
+                              {ticket.details.slice(0, DETAILS_IN_LIST).map((detail) => (
+                                <div key={detail.key}>
+                                  <dt>{detail.label}</dt>
+                                  <dd>{detail.value}</dd>
+                                </div>
+                              ))}
+                              {ticket.details.length > DETAILS_IN_LIST && (
+                                <div className="co-answers__more">
+                                  +{ticket.details.length - DETAILS_IN_LIST} more on the request
+                                </div>
+                              )}
+                            </dl>
+                          )}
+                        </td>
+                        <td className="co-needed" data-testid={`officer-needed-${ticket.id}`}>
+                          {ticket.requiredBy ? (
+                            new Date(ticket.requiredBy).toLocaleDateString(undefined, {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })
+                          ) : (
+                            <span className="gh-muted">No date</span>
+                          )}
+                        </td>
+                      </>
+                    ) : (
+                      <td>
+                        {ticket.priority ? (
+                          <span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span>
+                        ) : (
+                          <span className="gh-muted">—</span>
+                        )}
+                      </td>
+                    )}
                     <td>
                       {/* Resolved but not confirmed: the state and what happens next, stacked. */}
                       {ticket.awaitingConfirmation ? (
@@ -661,7 +799,13 @@ export const CampusActionOfficer = () => {
           </table>
         </div>
 
-        {filtered.length === 0 && <p className="gh-empty">No tickets match these filters.</p>}
+        {filtered.length === 0 && (
+          <p className="gh-empty">
+            {sideRows.length === 0
+              ? `There are no ${side.label.toLowerCase()} in this queue yet.`
+              : `No ${side.label.toLowerCase()} match these filters.`}
+          </p>
+        )}
       </div>
 
       <ToastStack toasts={toasts} />

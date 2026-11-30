@@ -214,6 +214,22 @@ function StaffApp() {
               }
             />
             <Route
+              path="/officer/incidents"
+              element={
+                <RoleGuard roles={OFFICER_PAGE_ROLES} page="the campus queue">
+                  <CampusActionOfficer kind="incident" />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/officer/service-requests"
+              element={
+                <RoleGuard roles={OFFICER_PAGE_ROLES} page="the campus queue">
+                  <CampusActionOfficer kind="service" />
+                </RoleGuard>
+              }
+            />
+            <Route
               path="/officer/tickets/:ticketId"
               element={
                 <RoleGuard roles={TICKET_PAGE_ROLES} page="the campus queue">

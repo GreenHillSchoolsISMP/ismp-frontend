@@ -61,27 +61,6 @@
   font-size: 11.5px;
 }
 
-:is(.requests-page, .ticket-detail-page) .type-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border-radius: 7px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-:is(.requests-page, .ticket-detail-page) .type-badge--incident {
-  background: #fdeeee;
-  color: #b34444;
-}
-
-:is(.requests-page, .ticket-detail-page) .type-badge--service {
-  background: #e9f0fe;
-  color: #2d5fae;
-}
-
 :is(.requests-page, .ticket-detail-page) .status-pill {
   display: inline-flex;
   align-items: center;

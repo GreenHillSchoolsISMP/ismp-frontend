@@ -1,5 +1,6 @@
 import type {
   OfficerAssignmentDto,
+  OfficerQueueDetailDto,
   OfficerQueueItemDto,
   OfficerStatusResultDto,
   OfficerSuggestionDto,
@@ -62,6 +63,8 @@ export interface OfficerQueueRow {
   closureDeadlineAt: string | null;
   ageDays: number;
   escalationTier: number | null;
+  /** A service request's own answers, as the requester filled them in. */
+  details: OfficerQueueDetailDto[];
   /** Only known after this session resolves the ticket; the queue API omits it. */
   resolutionSummary?: string;
 }
@@ -98,6 +101,7 @@ export const toOfficerQueueRow = (item: OfficerQueueItemDto): OfficerQueueRow =>
     closureDeadlineAt: item.closure_deadline_at ?? null,
     ageDays: item.age_days,
     escalationTier: item.current_escalation_tier,
+    details: item.details ?? [],
   };
 
   if (item.assigned_to_id !== null && item.assigned_to_id !== undefined) {
