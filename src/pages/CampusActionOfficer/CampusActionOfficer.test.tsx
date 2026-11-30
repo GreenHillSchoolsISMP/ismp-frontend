@@ -215,6 +215,11 @@ const renderAt = (path = '/officer', options: RenderOptions = {}) => {
       <UserContext.Provider value={value}>
         <Routes>
           <Route path="/officer" element={<CampusActionOfficer />} />
+          <Route path="/officer/incidents" element={<CampusActionOfficer kind="incident" />} />
+          <Route
+            path="/officer/service-requests"
+            element={<CampusActionOfficer kind="service" />}
+          />
           <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
         </Routes>
       </UserContext.Provider>
@@ -890,5 +895,185 @@ describe('Campus Action Officer without queue access', () => {
 
     await waitFor(() => expect(fetchOfficerQueue).toHaveBeenCalledTimes(2), SETTLE);
     expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
+  });
+});
+
+
+// --- Incidents and service requests are two queues ---------------------------
+
+const request = (overrides: Partial<OfficerQueueItemDto> = {}): OfficerQueueItemDto =>
+  ticket({
+    ticket_number: 'REQ-20261204-0001',
+    kind: 'service',
+    title: 'Classroom chairs',
+    priority: null,
+    category: 'Facilities Management',
+    subcategory: 'Request furniture',
+    location: '',
+    required_by: '2026-12-02T08:00:00Z',
+    reported_by: 'Sarah N.',
+    details: [
+      { key: 'item', label: 'Item', type: 'select', value: 'Chair' },
+      { key: 'quantity', label: 'Quantity', type: 'number', value: '24' },
+      { key: 'room', label: 'Room or office', type: 'text', value: 'Science Block S2' },
+      { key: 'reason', label: 'Reason', type: 'select', value: 'Extra need' },
+    ],
+    ...overrides,
+  });
+
+const MIXED: OfficerQueueDto = {
+  ...QUEUE,
+  count: QUEUE.count + 2,
+  results: [
+    ...QUEUE.results,
+    request(),
+    request({
+      ticket_number: 'REQ-20261204-0002',
+      title: 'Hall projector',
+      subcategory: 'Borrow projector or screen',
+      required_by: null,
+      details: [],
+      assigned_to_id: ME,
+      assigned_to_name: 'Grace Achieng',
+      status: 'IN_PROGRESS',
+      state: 'IN_PROGRESS',
+      state_label: 'In progress',
+      accepted_at: hoursAgo(1),
+      picked_up: true,
+    }),
+  ],
+};
+
+const requestIds = () =>
+  screen.getAllByTestId(/^officer-row-/).map((row) => within(row).getByText(/^REQ-/).textContent);
+
+describe('Incidents and service requests are separate queues', () => {
+  beforeEach(() => {
+    fetchOfficerQueue.mockResolvedValue(MIXED);
+  });
+
+  it('opens on the incidents and keeps requests out of the list', async () => {
+    renderAt('/officer');
+
+    expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-REQ-20261204-0001')).not.toBeInTheDocument();
+    expect(screen.getByTestId('officer-ticket-count')).toHaveTextContent('3 of 3');
+    expect(screen.getByRole('heading', { name: 'Incidents' })).toBeInTheDocument();
+  });
+
+  it('shows both kinds in the switch, each with how many are still open', async () => {
+    renderAt('/officer');
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    expect(within(screen.getByTestId('officer-kind-incident')).getByText('3')).toBeInTheDocument();
+    expect(within(screen.getByTestId('officer-kind-service')).getByText('2')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-kind-incident')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('officer-kind-service')).not.toHaveAttribute('aria-current');
+  });
+
+  it('lists only the requests on the service requests page, with their own columns', async () => {
+    renderAt('/officer/service-requests');
+
+    expect(await screen.findByTestId('officer-row-REQ-20261204-0001')).toBeInTheDocument();
+    expect(requestIds().sort()).toEqual(['REQ-20261204-0001', 'REQ-20261204-0002']);
+    expect(screen.getByRole('heading', { name: 'Service requests' })).toBeInTheDocument();
+
+    // No priority for a request; its answers and its date take that place.
+    expect(screen.queryByRole('button', { name: /sort by priority/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('queue-filter-priority')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /sort by needed by/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Answers' })).toBeInTheDocument();
+  });
+
+  it('shows what the requester answered, the first three, and says how many more', async () => {
+    renderAt('/officer/service-requests');
+    const answers = await screen.findByTestId('officer-answers-REQ-20261204-0001');
+
+    expect(within(answers).getByText('Item')).toBeInTheDocument();
+    expect(within(answers).getByText('Chair')).toBeInTheDocument();
+    expect(within(answers).getByText('Quantity')).toBeInTheDocument();
+    expect(within(answers).getByText('24')).toBeInTheDocument();
+    expect(within(answers).getByText('Science Block S2')).toBeInTheDocument();
+    // The fourth answer is on the request itself.
+    expect(within(answers).queryByText('Extra need')).not.toBeInTheDocument();
+    expect(within(answers).getByText(/\+1 more on the request/)).toBeInTheDocument();
+
+    // A request with no answers says so, and a request with no date says that too.
+    expect(
+      within(screen.getByTestId('officer-answers-REQ-20261204-0002')).getByText('No answers')
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('officer-needed-REQ-20261204-0002')).getByText('No date')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('officer-needed-REQ-20261204-0001')).toHaveTextContent('2026');
+  });
+
+  it('names the service under the request title', async () => {
+    renderAt('/officer/service-requests');
+    const row = await screen.findByTestId('officer-row-REQ-20261204-0001');
+
+    expect(within(row).getByText('Request furniture')).toBeInTheDocument();
+  });
+
+  it('searches a request by what was answered', async () => {
+    renderAt('/officer/service-requests');
+    await screen.findByTestId('officer-row-REQ-20261204-0001');
+
+    fireEvent.change(screen.getByTestId('queue-filter-search'), {
+      target: { value: 'science block' },
+    });
+
+    expect(requestIds()).toEqual(['REQ-20261204-0001']);
+  });
+
+  it('counts the cards from the requests only', async () => {
+    renderAt('/officer/service-requests');
+    await screen.findByTestId('officer-row-REQ-20261204-0001');
+
+    // Two requests: one unassigned, one in progress and mine.
+    expect(within(screen.getByTestId('officer-stat-unassigned')).getByText('1')).toBeInTheDocument();
+    expect(within(screen.getByTestId('officer-stat-in-progress')).getByText('1')).toBeInTheDocument();
+  });
+
+  it('moves between the two with the switch', async () => {
+    renderAt('/officer/incidents');
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    fireEvent.click(screen.getByTestId('officer-kind-service'));
+
+    expect(await screen.findByTestId('officer-row-REQ-20261204-0001')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-INC-20261104-0014')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('officer-kind-incident'));
+    expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
+  });
+
+  it('starts each side clean, so a filter from one does not hide the other', async () => {
+    renderAt('/officer/incidents');
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+    fireEvent.change(screen.getByTestId('queue-filter-priority'), { target: { value: 'High' } });
+
+    fireEvent.click(screen.getByTestId('officer-kind-service'));
+
+    expect(await screen.findByTestId('officer-row-REQ-20261204-0001')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-ticket-count')).toHaveTextContent('2 of 2');
+  });
+
+  it('goes back to the side the ticket was opened from', async () => {
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('queue-open-REQ-20261204-0001'));
+    fireEvent.click(await screen.findByRole('button', { name: /back/i }));
+
+    expect(await screen.findByTestId('officer-row-REQ-20261204-0001')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-INC-20261104-0014')).not.toBeInTheDocument();
+  });
+
+  it('says so when a side has nothing in it', async () => {
+    fetchOfficerQueue.mockResolvedValue(QUEUE);
+    renderAt('/officer/service-requests');
+
+    expect(
+      await screen.findByText(/there are no service requests in this queue yet/i)
+    ).toBeInTheDocument();
   });
 });

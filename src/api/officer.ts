@@ -42,6 +42,14 @@ export interface OfficerEscalationDto {
   created_at: string;
 }
 
+/** One answer the requester gave on a service's own form. */
+export interface OfficerQueueDetailDto {
+  key: string;
+  label: string;
+  type: string;
+  value: string;
+}
+
 /** One ticket in `GET /technician/queue/`. */
 export interface OfficerQueueItemDto {
   ticket_number: string;
@@ -87,6 +95,11 @@ export interface OfficerQueueItemDto {
   sla_percent_elapsed?: number | null;
   sla_clock?: "running" | "paused" | "stopped" | null;
   sla_paused?: boolean;
+  /**
+   * What the requester answered on the service's own form, in the form's
+   * order. Empty for an incident.
+   */
+  details?: OfficerQueueDetailDto[];
 }
 
 export interface OfficerQueueDto {
