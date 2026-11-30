@@ -1103,8 +1103,12 @@
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-title-text {
-  color: #1f2e49;
+  color: #000000;
   font-weight: 650;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-description dd {
+  color: #1f2e49;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-status-message {
