@@ -1066,3 +1066,49 @@
 .co-ticket-title-label::after {
   content: ':';
 }
+
+/* Keep ticket answers compact while preserving a clear label hierarchy. */
+.gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-card-title {
+  color: #182846;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid dt,
+.gh-dashboard:has(.co-page) .co-ticket-fields dt {
+  color: #74809a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid dd,
+.gh-dashboard:has(.co-page) .co-ticket-fields dd {
+  color: #28364f;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-title {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-title-label {
+  color: #74809a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-title-text {
+  color: #1f2e49;
+  font-weight: 650;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-status-message {
+  color: #34415a;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
