@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Tags,
   User,
+  Users,
   Wrench,
 } from 'lucide-react';
 import {
@@ -21,6 +22,7 @@ import {
   DASHBOARD_PAGE_ROLES,
   ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
+  WORKLOAD_PAGE_ROLES,
 } from '../utils/roleAccess';
 
 export interface NavItemConfig {
@@ -88,6 +90,10 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
       icon: AlertTriangle,
       end: false,
     },
+  },
+  {
+    roles: WORKLOAD_PAGE_ROLES,
+    item: { to: '/team-workload', label: 'Team workload', icon: Users, end: false },
   },
   {
     roles: ADMIN_PAGE_ROLES,
