@@ -1077,7 +1077,7 @@
 
 .gh-dashboard:has(.co-page) .co-ticket-summary-grid dt,
 .gh-dashboard:has(.co-page) .co-ticket-fields dt {
-  color: #74809a;
+  color: #000000;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.055em;
@@ -1097,7 +1097,7 @@
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-title-label {
-  color: #74809a;
+  color: #000000;
   font-size: 11px;
   font-weight: 700;
 }
@@ -1108,7 +1108,7 @@
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-description dd {
-  color: #1f2e49;
+  color: #74809a;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-status-message {
