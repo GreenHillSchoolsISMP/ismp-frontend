@@ -166,7 +166,7 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
       open={open}
       onClose={onClose}
       title={editing ? 'Edit department' : 'Add department'}
-      panelClassName="catalogue-sheet"
+      panelClassName="catalogue-sheet catalogue-sheet--wide"
       footer={
         <div className="catalogue-sheet__actions">
           <button
@@ -189,116 +189,130 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
         </div>
       }
     >
-      <form id="catalogue-department-form" className="catalogue-form" onSubmit={save}>
+      <form
+        id="catalogue-department-form"
+        className="catalogue-form catalogue-form--wide"
+        onSubmit={save}
+      >
         <p className="catalogue-form__parent">
           {editing
             ? "Change this department's details, its card picture and where it appears."
             : 'A new department gets its own card in the incident and service request flows. You add its subcategories, services and titles after saving.'}
         </p>
 
-        <label className="catalogue-form__field">
-          <span>Department name</span>
-          <input
-            type="text"
-            required
-            value={draft.name}
-            onChange={(event) => set('name', event.target.value)}
-          />
-        </label>
-        <label className="catalogue-form__field">
-          <span>Short name</span>
-          <input
-            type="text"
-            required
-            value={draft.short_name}
-            onChange={(event) => set('short_name', event.target.value)}
-          />
-        </label>
-        <label className="catalogue-form__field">
-          <span>Description</span>
-          <textarea
-            rows={2}
-            value={draft.description}
-            onChange={(event) => set('description', event.target.value)}
-          />
-        </label>
-        <label className="catalogue-form__field">
-          <span>Home page tagline</span>
-          <input
-            type="text"
-            value={draft.tagline}
-            onChange={(event) => set('tagline', event.target.value)}
-          />
-        </label>
-        <label className="catalogue-form__field">
-          <span>About this department</span>
-          <textarea
-            rows={3}
-            value={draft.about}
-            onChange={(event) => set('about', event.target.value)}
-          />
-        </label>
+        {/* Two columns, so everything fits on screen without scrolling. */}
+        <div className="catalogue-form__columns">
+          <div className="catalogue-form__col">
+            <label className="catalogue-form__field">
+              <span>Department name</span>
+              <input
+                type="text"
+                required
+                value={draft.name}
+                onChange={(event) => set('name', event.target.value)}
+              />
+            </label>
+            <label className="catalogue-form__field">
+              <span>Short name</span>
+              <input
+                type="text"
+                required
+                value={draft.short_name}
+                onChange={(event) => set('short_name', event.target.value)}
+              />
+            </label>
+            <label className="catalogue-form__field">
+              <span>Home page tagline</span>
+              <input
+                type="text"
+                value={draft.tagline}
+                onChange={(event) => set('tagline', event.target.value)}
+              />
+            </label>
+            <label className="catalogue-form__field">
+              <span>Description</span>
+              <textarea
+                rows={4}
+                value={draft.description}
+                onChange={(event) => set('description', event.target.value)}
+              />
+            </label>
+          </div>
 
-        <div
-          className="catalogue-form__field"
-          role="group"
-          aria-labelledby="catalogue-appears-label"
-        >
-          <span id="catalogue-appears-label">Appears in</span>
-          <div className="catalogue-form__options">
-            <label className="catalogue-form__checkbox">
-              <input
-                type="checkbox"
-                checked={offersIncidents}
-                onChange={(event) => setOffersIncidents(event.target.checked)}
+          <div className="catalogue-form__col">
+            <label className="catalogue-form__field">
+              <span>About this department</span>
+              <textarea
+                rows={4}
+                value={draft.about}
+                onChange={(event) => set('about', event.target.value)}
               />
-              <span>Incident reports</span>
             </label>
-            <label className="catalogue-form__checkbox">
-              <input
-                type="checkbox"
-                checked={offersServices}
-                onChange={(event) => setOffersServices(event.target.checked)}
-              />
-              <span>Service requests</span>
-            </label>
-            <p className="catalogue-form__note">
-              Its FAQs always show. Leave both unticked for a department kept only for
-              its FAQs: it will not be offered when people report or request anything.
-            </p>
+
+            <div
+              className="catalogue-form__field"
+              role="group"
+              aria-labelledby="catalogue-appears-label"
+            >
+              <span id="catalogue-appears-label">Appears in</span>
+              <div className="catalogue-form__options">
+                <label className="catalogue-form__checkbox">
+                  <input
+                    type="checkbox"
+                    checked={offersIncidents}
+                    onChange={(event) => setOffersIncidents(event.target.checked)}
+                  />
+                  <span>Incident reports</span>
+                </label>
+                <label className="catalogue-form__checkbox">
+                  <input
+                    type="checkbox"
+                    checked={offersServices}
+                    onChange={(event) => setOffersServices(event.target.checked)}
+                  />
+                  <span>Service requests</span>
+                </label>
+                <p className="catalogue-form__note">
+                  Its FAQs always show. Leave both unticked for a department kept only for
+                  its FAQs: it will not be offered when people report or request anything.
+                </p>
+              </div>
+            </div>
+
+            <div className="catalogue-form__picture">
+              <label className="catalogue-form__field">
+                <span>Card picture</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  aria-label="Card picture (optional)"
+                  onChange={(event) => void choosePicture(event)}
+                />
+              </label>
+              {pictureError && (
+                <p className="catalogue-error" role="alert">
+                  {pictureError}
+                </p>
+              )}
+              {shownPicture && (
+                <div className="catalogue-department-image-preview">
+                  <img src={shownPicture} alt="Department card picture" />
+                  <span>{picture ? picture.name : 'Current picture'}</span>
+                </div>
+              )}
+              {editing && currentPicture && !picture && (
+                <label className="catalogue-form__checkbox">
+                  <input
+                    type="checkbox"
+                    checked={removePicture}
+                    onChange={(event) => setRemovePicture(event.target.checked)}
+                  />
+                  <span>Remove this picture</span>
+                </label>
+              )}
+            </div>
           </div>
         </div>
-
-        <label className="catalogue-form__field">
-          <span>Card picture</span>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            aria-label="Card picture (optional)"
-            onChange={(event) => void choosePicture(event)}
-          />
-        </label>
-        {pictureError && (
-          <p className="catalogue-error" role="alert">
-            {pictureError}
-          </p>
-        )}
-        {shownPicture && (
-          <div className="catalogue-department-image-preview">
-            <img src={shownPicture} alt="Department card picture" />
-            <span>{picture ? picture.name : 'Current picture'}</span>
-          </div>
-        )}
-        {editing && currentPicture && !picture && (
-          <label className="catalogue-form__checkbox">
-            <input
-              type="checkbox"
-              checked={removePicture}
-              onChange={(event) => setRemovePicture(event.target.checked)}
-            />
-            <span>Remove this picture</span>
-          </label>
-        )}
 
         {error && (
           <p className="catalogue-error" role="alert">
