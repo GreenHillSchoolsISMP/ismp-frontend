@@ -29,6 +29,10 @@ const row = (id: number, name: string, extra: Partial<ResourceRow> = {}): Resour
   custodian: '',
   storage_location: 'Main store',
   notes: '',
+  buffer_before_minutes: null,
+  buffer_after_minutes: null,
+  effective_buffer_before: 0,
+  effective_buffer_after: 0,
   total: 420,
   under_repair: 0,
   allocated: 286,
@@ -631,5 +635,86 @@ describe('Resource register — loans and reservations', () => {
     renderAt('/resources/1');
 
     expect(await screen.findByText('Nothing has been reserved or lent out yet.')).toBeInTheDocument();
+  });
+});
+
+describe('Resource register — setup time of a venue', () => {
+  const HALL_ROW = row(7, 'Assembly hall', {
+    resource_type: 'VENUE',
+    type_label: 'Venue',
+    is_bookable: true,
+    total: 1,
+    effective_buffer_before: 30,
+    effective_buffer_after: 30,
+  });
+
+  it('shows the setup time kept clear, and says when it is the department rule', async () => {
+    detail = { ...detail, ...HALL_ROW, history: detail.history, allocations: [] };
+    renderAt('/resources/7');
+
+    expect(await screen.findByTestId('setup-time')).toHaveTextContent('30 min before, 30 min after (department rule)');
+  });
+
+  it('shows the own setup time of a venue when it has one', async () => {
+    detail = {
+      ...detail,
+      ...HALL_ROW,
+      buffer_before_minutes: 0,
+      buffer_after_minutes: 60,
+      effective_buffer_before: 0,
+      effective_buffer_after: 60,
+      history: detail.history,
+      allocations: [],
+    };
+    renderAt('/resources/7');
+
+    expect(await screen.findByTestId('setup-time')).toHaveTextContent(/^0 min before, 60 min after$/);
+  });
+
+  it('shows nothing about setup time for stock lent by the piece', async () => {
+    renderAt('/resources/1');
+    await screen.findByRole('heading', { name: 'Classroom chairs' });
+
+    expect(screen.queryByTestId('setup-time')).not.toBeInTheDocument();
+  });
+
+  it('lets a head set the own setup time of a venue, or clear it', async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: HALL_ROW } as never);
+    detail = { ...detail, ...HALL_ROW, history: detail.history, allocations: [] };
+    renderAt('/resources/7');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    await user.type(within(dialog).getByLabelText('Setup before (minutes)'), '15');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toMatchObject({ buffer_before_minutes: 15, buffer_after_minutes: null });
+  });
+
+  it('keeps the setup time off the form for someone who may not change it', async () => {
+    const user = userEvent.setup();
+    detail = { ...detail, ...HALL_ROW, can_retire: false, history: detail.history, allocations: [] };
+    renderAt('/resources/7', 'Department Supervisor');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).queryByLabelText('Setup before (minutes)')).not.toBeInTheDocument();
+  });
+
+  it('refuses a setup time that is not a whole number of minutes', async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: HALL_ROW } as never);
+    detail = { ...detail, ...HALL_ROW, history: detail.history, allocations: [] };
+    renderAt('/resources/7');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    await user.type(within(dialog).getByLabelText('Setup after (minutes)'), '500');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    expect(await within(dialog).findByText(/from 0 to 240/i)).toBeInTheDocument();
+    expect(patch).not.toHaveBeenCalled();
   });
 });

@@ -33,6 +33,15 @@ interface RequestActionsProps {
 export const isBorrowed = (ticket: OfficerQueueRow): boolean =>
   ticket.details.some((detail) => detail.key === 'return_by');
 
+/**
+ * A request that might be a booking of a venue: it gave a start and an end.
+ * The server decides whether a venue on the register matches it.
+ */
+export const hasWindow = (ticket: OfficerQueueRow): boolean => {
+  const keys = new Set(ticket.details.map((detail) => detail.key));
+  return (keys.has('start') && keys.has('end')) || (keys.has('from') && keys.has('until'));
+};
+
 type Asking = 'decline' | 'complete' | null;
 
 const CONDITIONS: { value: ReturnCondition; label: string }[] = [
@@ -120,7 +129,7 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
    * to choose, so that is one click too.
    */
   const startApprove = async () => {
-    if (!isBorrowed(ticket)) {
+    if (!isBorrowed(ticket) && !hasWindow(ticket)) {
       await send('approve');
       return;
     }

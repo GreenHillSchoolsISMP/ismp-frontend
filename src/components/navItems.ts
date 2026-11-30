@@ -8,6 +8,7 @@ import {
   Home as HomeIcon,
   LayoutDashboard,
   Boxes,
+  CalendarDays,
   ListChecks,
   SlidersHorizontal,
   ScrollText,
@@ -100,6 +101,10 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
   {
     roles: RESOURCE_PAGE_ROLES,
     item: { to: '/resources', label: 'Resource register', icon: Boxes, end: false },
+  },
+  {
+    roles: RESOURCE_PAGE_ROLES,
+    item: { to: '/bookings', label: 'Bookings & calendar', icon: CalendarDays, end: false },
   },
   {
     roles: ADMIN_PAGE_ROLES,

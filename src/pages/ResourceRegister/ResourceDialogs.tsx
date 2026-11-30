@@ -211,11 +211,26 @@ export function EditResourceDialog({ resource, onClose, onSave }: EditProps) {
   const [bookable, setBookable] = useState(resource.is_bookable);
   const [location, setLocation] = useState(resource.storage_location);
   const [notes, setNotes] = useState(resource.notes);
+  const [before, setBefore] = useState(resource.buffer_before_minutes === null ? '' : String(resource.buffer_before_minutes));
+  const [after, setAfter] = useState(resource.buffer_after_minutes === null ? '' : String(resource.buffer_after_minutes));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  /** Only a head or administrator may change setup time: they are the ones who may retire. */
+  const mayChangeSetup = resource.can_retire;
+
   const save = async () => {
     if (!name.trim()) return setError('Enter a name for this resource.');
+    const minutes = (text: string): number | null | 'bad' => {
+      if (text.trim() === '') return null;
+      const value = Number(text);
+      return Number.isInteger(value) && value >= 0 && value <= 240 ? value : 'bad';
+    };
+    const setupBefore = minutes(before);
+    const setupAfter = minutes(after);
+    if (mayChangeSetup && bookable && (setupBefore === 'bad' || setupAfter === 'bad')) {
+      return setError('Use a whole number of minutes from 0 to 240, or leave it empty.');
+    }
     setBusy(true);
     setError('');
     try {
@@ -225,6 +240,12 @@ export function EditResourceDialog({ resource, onClose, onSave }: EditProps) {
         is_bookable: bookable,
         storage_location: location.trim(),
         notes: notes.trim(),
+        ...(mayChangeSetup && bookable
+          ? {
+              buffer_before_minutes: setupBefore === 'bad' ? null : setupBefore,
+              buffer_after_minutes: setupAfter === 'bad' ? null : setupAfter,
+            }
+          : {}),
       });
     } catch (cause) {
       setError(problemText(cause, ['name', 'resource_type']));
@@ -261,6 +282,32 @@ export function EditResourceDialog({ resource, onClose, onSave }: EditProps) {
         <input type="checkbox" checked={bookable} onChange={(event) => setBookable(event.target.checked)} />
         <span>Booked for a time (a venue or a team) instead of borrowed by the piece</span>
       </label>
+      {bookable && mayChangeSetup && (
+        <div className="rr-form__grid">
+          <label className="rr-field">
+            <span>Setup before (minutes)</span>
+            <input
+              type="number"
+              min={0}
+              max={240}
+              value={before}
+              placeholder={`Department rule (${resource.effective_buffer_before})`}
+              onChange={(event) => setBefore(event.target.value)}
+            />
+          </label>
+          <label className="rr-field">
+            <span>Setup after (minutes)</span>
+            <input
+              type="number"
+              min={0}
+              max={240}
+              value={after}
+              placeholder={`Department rule (${resource.effective_buffer_after})`}
+              onChange={(event) => setAfter(event.target.value)}
+            />
+          </label>
+        </div>
+      )}
       <label className="rr-field">
         <span>Notes (optional)</span>
         <textarea rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />

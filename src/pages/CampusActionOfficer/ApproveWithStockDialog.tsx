@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import type { ResourceOptionsDto } from '../../api/officer';
 import type { OfficerQueueRow } from './officerQueue';
+import { shortRange } from '../Bookings/calendarMath';
 
 /** What the approval sends to the server about the stock. */
 export interface StockChoice {
@@ -47,7 +48,9 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
   );
   const units = Number(quantity);
   const validUnits = Number.isInteger(units) && units >= 1;
-  const short = tracked && resource && validUnits && units > resource.free;
+  const venue = Boolean(resource?.is_bookable);
+  // A venue is booked as one, so only whether it is free matters.
+  const short = tracked && resource && (venue ? resource.free < 1 : validUnits && units > resource.free);
   const usable = resource ? resource.total - resource.under_repair : 0;
 
   const from = formatWhen(options.starts_at);
@@ -57,7 +60,7 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
   const approve = async () => {
     if (choice === '') return setError('Choose where it comes from, or say it is not tracked in the register.');
     if (tracked) {
-      if (!validUnits) return setError('Enter how many units to set aside, at least 1.');
+      if (!venue && !validUnits) return setError('Enter how many units to set aside, at least 1.');
       if (short && options.can_override && !reason.trim()) {
         return setError('Say why you are approving more than is free.');
       }
@@ -67,7 +70,7 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
       tracked
         ? {
             resource: Number(choice),
-            quantity: units,
+            ...(venue ? {} : { quantity: units }),
             ...(short && options.can_override ? { override_reason: reason.trim() } : {}),
           }
         : { untracked: true }
@@ -102,7 +105,9 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
       }
     >
       <p className="co-act-dialog__lead">
-        {ticket.id} asks for {options.quantity ?? 'some'} {options.quantity === 1 ? 'unit' : 'units'} ({window}).
+        {options.booking
+          ? `${ticket.id} asks to book a venue (${window}).`
+          : `${ticket.id} asks for ${options.quantity ?? 'some'} ${options.quantity === 1 ? 'unit' : 'units'} (${window}).`}
       </p>
 
       <label className="co-act-dialog__field" htmlFor="stock-resource">
@@ -118,7 +123,7 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
           <option value="">Choose…</option>
           {options.resources.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.name} ({item.code}) · {item.free} free
+              {item.name} ({item.code}) · {item.is_bookable ? (item.free > 0 ? 'free' : 'booked') : `${item.free} free`}
             </option>
           ))}
           <option value={NOT_TRACKED}>Not tracked in the register</option>
@@ -127,6 +132,7 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
 
       {tracked && (
         <>
+          {!venue && (
           <label className="co-act-dialog__field" htmlFor="stock-quantity">
             How many to set aside
             <input
@@ -140,16 +146,27 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
               }}
             />
           </label>
+          )}
           {resource && (
             <p className={`co-stock-line${short ? ' is-short' : ' is-ok'}`} data-testid="stock-line" role="status">
-              {short
-                ? `Only ${resource.free} of ${usable} ${resource.name} are free for those dates, and ${units} are asked for.`
-                : `${resource.free} of ${usable} ${resource.name} are free for those dates.`}
+              {venue
+                ? short
+                  ? `${resource.name} is already booked at those times${
+                      resource.clashes && resource.clashes.length > 0
+                        ? `: ${resource.clashes
+                            .map((clash) => `${clash.title || 'a booking'} (${shortRange(clash.starts_at, clash.ends_at)})`)
+                            .join(', ')}`
+                        : ''
+                    }.`
+                  : `${resource.name} is free at those times.`
+                : short
+                  ? `Only ${resource.free} of ${usable} ${resource.name} are free for those dates, and ${units} are asked for.`
+                  : `${resource.free} of ${usable} ${resource.name} are free for those dates.`}
             </p>
           )}
           {short && options.can_override && (
             <label className="co-act-dialog__field" htmlFor="stock-override">
-              Why approve more than is free
+              {venue ? 'Why approve over the clash' : 'Why approve more than is free'}
               <textarea
                 id="stock-override"
                 rows={3}
@@ -163,8 +180,9 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
           )}
           {blocked && (
             <p className="co-error" data-testid="stock-blocked">
-              This cannot be approved as asked. Lower the number, or ask a department head or administrator to approve
-              more than is free.
+              {venue
+                ? 'This cannot be approved at that time. Ask a department head or administrator to approve it over the clash, or decline the request.'
+                : 'This cannot be approved as asked. Lower the number, or ask a department head or administrator to approve more than is free.'}
             </p>
           )}
         </>

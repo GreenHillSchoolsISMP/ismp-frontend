@@ -1706,3 +1706,112 @@ describe('Who may take the steps', () => {
     expect(within(stock).getByRole('link', { name: 'View resource' })).toHaveAttribute('href', '/resources/4');
   });
 });
+
+
+// --- Approving a booking of a venue ------------------------------------------
+
+const VENUES = {
+  borrowed: false,
+  booking: true,
+  needs_resource: true,
+  quantity: null,
+  starts_at: '2026-12-03T08:00:00Z',
+  ends_at: '2026-12-03T10:00:00Z',
+  suggested_id: 7,
+  can_override: false,
+  resources: [
+    { id: 7, code: 'AST-007', name: 'Assembly hall', total: 1, under_repair: 0, free: 1, is_bookable: true, clashes: [] },
+    {
+      id: 8,
+      code: 'AST-008',
+      name: 'Conference Room 1',
+      total: 1,
+      under_repair: 0,
+      free: 0,
+      is_bookable: true,
+      clashes: [{ ticket_number: '', title: 'Staff briefing', starts_at: '2026-12-03T07:30:00Z', ends_at: '2026-12-03T09:00:00Z' }],
+    },
+  ],
+};
+
+const venueRequest = () =>
+  step({
+    title: 'Hall for the parents',
+    subcategory: 'Meeting room / venue booking',
+    details: [
+      { key: 'venue_wanted', label: 'Venue wanted', type: 'text', value: 'Hall' },
+      { key: 'start', label: 'Start', type: 'datetime-local', value: '2026-12-03T11:00' },
+      { key: 'end', label: 'End', type: 'datetime-local', value: '2026-12-03T13:00' },
+    ],
+  });
+
+describe('Approving a booking of a venue', () => {
+  beforeEach(() => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(venueRequest()));
+    fetchResourceOptions.mockResolvedValue(VENUES);
+  });
+
+  it('is not treated as a borrowed item, so it still looks at the register', async () => {
+    renderAt('/officer/service-requests');
+
+    // No return time was asked for, but the request has a start, an end and a venue.
+    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeInTheDocument();
+  });
+
+  it('offers the venues, says which is free, and asks no quantity', async () => {
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByText(/asks to book a venue/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: /Assembly hall \(AST-007\) · free/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: /Conference Room 1 \(AST-008\) · booked/ })).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/how many to set aside/i)).not.toBeInTheDocument();
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('Assembly hall is free at those times.');
+  });
+
+  it('books it with no quantity sent', async () => {
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved', allocation: { ...reserved, resource_id: 7, resource: 'Assembly hall', code: 'AST-007', quantity: 1 } }));
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve', resource: 7 })
+    );
+  });
+
+  it('names who holds the time when the venue is taken, and blocks an officer', async () => {
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '8' } });
+
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent(/Conference Room 1 is already booked at those times: Staff briefing/);
+    expect(within(dialog).getByTestId('stock-blocked')).toHaveTextContent(/approve it over the clash, or decline/i);
+    expect(within(dialog).getByTestId('stock-approve')).toBeDisabled();
+  });
+
+  it('lets a head approve over the clash with a reason', async () => {
+    fetchResourceOptions.mockResolvedValue({ ...VENUES, can_override: true });
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests', { role: 'Department Head' });
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '8' } });
+
+    fireEvent.change(within(dialog).getByLabelText(/why approve over the clash/i), { target: { value: 'The Head asked.' } });
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
+        action: 'approve',
+        resource: 8,
+        override_reason: 'The Head asked.',
+      })
+    );
+  });
+});

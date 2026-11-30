@@ -66,6 +66,11 @@ export interface ResourceRow {
   custodian: string;
   storage_location: string;
   notes: string;
+  /** This venue's own setup time; null means the department's rule. */
+  buffer_before_minutes: number | null;
+  buffer_after_minutes: number | null;
+  effective_buffer_before: number;
+  effective_buffer_after: number;
   total: number;
   under_repair: number;
   /** Units out on loan. */
@@ -157,7 +162,11 @@ export interface NewResource {
 
 export type ResourceEdit = Partial<
   Pick<NewResource, "name" | "resource_type" | "is_bookable" | "storage_location" | "notes">
->;
+> & {
+  /** Setup time around a booking. null clears it, so the department's rule applies. */
+  buffer_before_minutes?: number | null;
+  buffer_after_minutes?: number | null;
+};
 
 /** `GET /api/v1/resources/` */
 export async function fetchResources(
