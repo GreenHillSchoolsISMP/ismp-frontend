@@ -207,7 +207,7 @@ beforeEach(() => {
     results: [
       metricTicket('INC-9', 'incident', { id: 11, name: 'Olivia Officer' }, { overdue: true }),
       metricTicket('REQ-9', 'service', params.metric === 'unassigned' ? null : { id: 12, name: 'Ben Away' }),
-    ].map((row, index) => (params.metric === 'unassigned' ? { ...row, officer: null } : row)),
+    ].map((row) => (params.metric === 'unassigned' ? { ...row, officer: null } : row)),
   });
   tickets = () => ({
     officer: { id: 11, name: 'Olivia Officer', campus: 'Kibuli', department: 'ICT' },
