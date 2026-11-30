@@ -394,6 +394,41 @@ describe('Catalogue management — where a department appears', () => {
     expect(buttons[1]).toHaveClass('catalogue-sheet__btn--primary');
   });
 
+  it('is wide and in two columns, so nothing needs scrolling', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openAddDialog(user);
+
+    expect(dialog).toHaveClass('catalogue-sheet--wide');
+    const columns = dialog.querySelectorAll<HTMLElement>('.catalogue-form__col');
+    expect(columns).toHaveLength(2);
+
+    // The short fields on the left; the long text, the choices and the picture on the right.
+    const [left, right] = Array.from(columns);
+    for (const label of ['Department name', 'Short name', 'Home page tagline', 'Description']) {
+      expect(within(left).getByText(label)).toBeInTheDocument();
+    }
+    for (const label of ['About this department', 'Appears in', 'Card picture']) {
+      expect(within(right).getByText(label)).toBeInTheDocument();
+    }
+    // Every answer is still reachable by its label.
+    expect(within(dialog).getByLabelText(/^department name/i)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Incident reports')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/card picture/i)).toBeInTheDocument();
+  });
+
+  it('keeps the same two columns when editing, with the picture options on the right', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: /^ICT/ }));
+    await user.click(await screen.findByRole('button', { name: /edit department/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(dialog).toHaveClass('catalogue-sheet--wide');
+    expect(dialog.querySelectorAll('.catalogue-form__col')).toHaveLength(2);
+    expect(within(dialog).getByRole('button', { name: /save changes/i })).toBeInTheDocument();
+  });
+
   it('shows the same layout when editing a department', async () => {
     const user = userEvent.setup();
     renderPage();

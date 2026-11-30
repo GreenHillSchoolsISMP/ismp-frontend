@@ -1165,3 +1165,84 @@
   background: #16254a;
   border-color: #93c5fd;
 }
+
+/* The department dialogs: wide, in two columns, so nothing needs scrolling. The
+   narrow dialogs above keep their label-beside-field rows. */
+
+.modal-panel.catalogue-sheet--wide {
+  width: min(980px, calc(100vw - 32px));
+  max-height: min(92vh, 820px);
+}
+
+.catalogue-sheet--wide .catalogue-form__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 32px;
+  margin-top: 8px;
+}
+
+.catalogue-sheet--wide .catalogue-form__col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Labels sit above their fields here, which uses the width better. */
+.catalogue-sheet--wide .catalogue-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 14px;
+  border-bottom: 0;
+}
+
+.catalogue-sheet--wide .catalogue-form__field > span:first-child {
+  padding-top: 0;
+}
+
+.catalogue-sheet--wide .catalogue-form__field textarea {
+  min-height: 0;
+  resize: vertical;
+}
+
+.catalogue-sheet--wide .catalogue-form__options {
+  padding-top: 0;
+}
+
+.catalogue-sheet--wide .catalogue-form__picture {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.catalogue-sheet--wide .catalogue-form__picture .catalogue-form__field {
+  padding-bottom: 6px;
+}
+
+/* The picture preview sits beside its file name, small. */
+.catalogue-sheet--wide .catalogue-department-image-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 8px;
+  border-bottom: 0;
+}
+
+.catalogue-sheet--wide .catalogue-department-image-preview img {
+  width: auto;
+  max-width: 150px;
+  max-height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.catalogue-sheet--wide .catalogue-form__picture .catalogue-form__checkbox {
+  padding: 4px 0 0;
+  border-bottom: 0;
+}
+
+@media (max-width: 800px) {
+  .catalogue-sheet--wide .catalogue-form__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
