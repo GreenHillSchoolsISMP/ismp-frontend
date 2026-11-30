@@ -34,6 +34,14 @@ export const DASHBOARD_PAGE_ROLES: string[] = [
 export const ADMIN_PAGE_ROLES: string[] = ['Administrator'];
 
 /**
+ * Who may open Team workload, the officers and the tickets on their desks. An
+ * administrator sees every campus and department; a department head sees only
+ * their own department (the server decides, whatever the page asks for).
+ * Supervisors keep their own queue pages, and officers cannot see each other.
+ */
+export const WORKLOAD_PAGE_ROLES: string[] = ['Administrator', 'Department Head'];
+
+/**
  * Who may open the "Escalated to me" view. Only a Department Supervisor may
  * call the backend escalation queue (`/technician/sla-escalations/`); a
  * Department Head and an Administrator read the same escalations from the
