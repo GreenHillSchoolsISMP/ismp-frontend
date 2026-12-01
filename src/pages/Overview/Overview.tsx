@@ -7,7 +7,7 @@ import { StatCard } from '../../components/StatCard/StatCard';
 import { useOptionalUser } from '../../context/UserContext';
 import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
 import { fetchOverview, type ActivityPoint, type OverviewAlert } from '../../api/overview';
-import { OFFICER_PAGE_ROLES } from '../../utils/roleAccess';
+import { REPORTS_PAGE_ROLES } from '../../utils/roleAccess';
 import {
   CHART,
   MIX_COLOURS,
@@ -105,7 +105,7 @@ export default function Overview() {
 
   const cards = data?.cards;
   const loading = query.isLoading;
-  const canSeeReports = OFFICER_PAGE_ROLES.includes(role);
+  const canSeeReports = REPORTS_PAGE_ROLES.includes(role);
   const number = (value: number | undefined) => (loading || value === undefined ? '…' : value);
 
   return (

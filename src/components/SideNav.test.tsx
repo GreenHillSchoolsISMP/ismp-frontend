@@ -210,9 +210,9 @@ describe('Side navigation', () => {
       Teacher: [],
       Student: [],
       Parent: [],
-      'Campus Action Officer': ['Campus queue', 'Overview', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
+      'Campus Action Officer': ['Campus queue', 'Overview', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
       'Department Supervisor': ['Campus queue', 'Dashboard', 'Escalated to me', 'Overview', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
-      'Department Head': ['Overview', 'Dashboard', 'Escalated to me', 'Team workload', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
+      'Department Head': ['Overview', 'Dashboard', 'Escalated to me', 'Team workload', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
       Administrator: [
         'Campus queue',
         'Manage tickets',
@@ -275,6 +275,25 @@ describe('Side navigation', () => {
       const homeIndex = workspaceLinks.indexOf('Home');
 
       expect(workspaceLinks[homeIndex + 1]).toBe('Dashboard');
+    });
+
+    test.each(['Department Supervisor', 'Department Head', 'Administrator'])(
+      'puts Reports & analytics straight after Notifications for a %s',
+      (role) => {
+        renderNav('/staff/home', role);
+
+        const links = within(drawer())
+          .getAllByRole('link')
+          .map((link) => link.textContent?.trim());
+
+        expect(links[links.indexOf('Notifications') + 1]).toBe('Reports & analytics');
+      }
+    );
+
+    test('does not offer Reports & analytics to an officer', () => {
+      renderNav('/staff/home', 'Campus Action Officer');
+
+      expect(within(drawer()).queryByRole('link', { name: 'Reports & analytics' })).not.toBeInTheDocument();
     });
 
     for (const [role, labels] of Object.entries(extraPages)) {

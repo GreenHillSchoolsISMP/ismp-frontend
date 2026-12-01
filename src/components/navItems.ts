@@ -27,6 +27,7 @@ import {
   ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
   OVERVIEW_PAGE_ROLES,
+  REPORTS_PAGE_ROLES,
   RESOURCE_PAGE_ROLES,
   WORKLOAD_PAGE_ROLES,
 } from '../utils/roleAccess';
@@ -84,7 +85,7 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
     item: { to: '/facilities-overview', label: 'Overview', icon: LayoutDashboard, end: true },
   },
   {
-    roles: OFFICER_PAGE_ROLES,
+    roles: REPORTS_PAGE_ROLES,
     item: { to: '/facilities-reports', label: 'Reports & analytics', icon: BarChart3, end: true },
   },
   {
@@ -161,12 +162,13 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
     { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
     ...(adminDashboard ? [adminDashboard] : []),
     ...(overview ? [overview] : []),
-    ...(reports ? [reports] : []),
     { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
     ...roleWorkspaceItems.filter(
       (item) => item.to !== '/admin' && item.to !== '/facilities-overview' && item.to !== '/facilities-reports'
     ),
     { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
+    // Reports come last: they look back at how the work went, after the day-to-day pages.
+    ...(reports ? [reports] : []),
   ];
 
   return [
