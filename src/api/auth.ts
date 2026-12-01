@@ -25,6 +25,17 @@ export const AUTH_LOGIN_URL =
 export const ISMP_SYSTEM_NAME = "Incident Service Management";
 
 /**
+ * The GreenHill workspace picker, taken from the address this deployment
+ * already configured for auth. Empty when that address was not configured, so
+ * a "back to the workspace" link is left out instead of guessing a host.
+ */
+export function authWorkspaceUrl(): string {
+  const base = (import.meta.env.VITE_AUTH_LOGIN_URL ?? "").trim();
+  if (!base) return "";
+  return `${base.replace(/\/$/, "")}/workspaces`;
+}
+
+/**
  * Asks auth "who is signed in?" using the login cookie.
  *
  * Pass an {@link AbortSignal} to cancel the check (for example when the screen

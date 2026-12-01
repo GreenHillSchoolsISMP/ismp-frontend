@@ -43,12 +43,14 @@ function pendingFetch(): PendingFetch {
 
 /** Shows what the provider decided, so a test can read it as text. */
 function SessionProbe() {
-  const { accessDenied, isAuthChecking, isLoggedIn, profile } = useUser();
+  const { accessDenied, authError, isAuthChecking, isLoggedIn, profile } =
+    useUser();
   return (
     <div>
       <span data-testid="signed-in">{String(isLoggedIn)}</span>
       <span data-testid="checking">{String(isAuthChecking)}</span>
       <span data-testid="denied">{String(accessDenied)}</span>
+      <span data-testid="auth-error">{authError ?? ''}</span>
       <span data-testid="email">{profile.email}</span>
     </div>
   );
@@ -212,5 +214,37 @@ describe('UserContext — ISMP session', () => {
       expect(screen.getByTestId('checking')).toHaveTextContent('false')
     );
     expect(screen.getByTestId('signed-in')).toHaveTextContent('false');
+  });
+
+  it('reports ISMP as unreachable, after one retry and never more', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    const fetchMock = vi.fn(() => Promise.reject(new Error('network down')));
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('offline'));
+
+    render(
+      <UserProvider>
+        <SessionProbe />
+      </UserProvider>
+    );
+
+    // The second check is deliberate: one dropped request is not an outage.
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2), {
+      timeout: 5_000,
+    });
+
+    await waitFor(
+      () =>
+        expect(screen.getByTestId('auth-error')).toHaveTextContent(
+          /can't reach ISMP right now/i
+        ),
+      { timeout: 5_000 }
+    );
+    expect(screen.getByTestId('signed-in')).toHaveTextContent('false');
+    expect(screen.getByTestId('checking')).toHaveTextContent('false');
+
+    // Stopped, so the browser cannot bounce between ISMP and auth for ever.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
