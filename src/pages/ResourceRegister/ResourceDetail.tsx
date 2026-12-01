@@ -279,7 +279,7 @@ export const ResourceDetail: React.FC = () => {
           onClose={() => setOpen(null)}
           onSave={async (payload) => {
             await adjustResource(detail.id, payload);
-            await refresh('The count was changed and the reason kept.');
+            await refresh('Count updated. The reason is saved in the history.');
           }}
         />
       )}

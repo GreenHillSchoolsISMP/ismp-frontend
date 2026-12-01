@@ -165,6 +165,7 @@ describe('Issuance & returns', () => {
     await user.click(within(dialog).getByRole('button', { name: /confirm return/i }));
 
     await waitFor(() => expect(post).toHaveBeenCalledWith('/issuance/1/return/', { condition: 'good', note: '' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Return confirmed for ISS-0001: 2 × Projector back in good condition.');
   });
 
   it('needs a note for a damaged item, and no checklist for a lost one', async () => {
@@ -211,6 +212,7 @@ describe('Issuance & returns', () => {
 
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0][1]).toEqual({ action: 'provide' });
+    expect(await screen.findByRole('status')).toHaveTextContent('Handed over 2 × Speaker for REQ-20261205-0001.');
     expect(screen.getByTestId('issue-4')).toHaveTextContent('Accept REQ-20261205-0002 first');
     expect(screen.queryByTestId('handover-4')).not.toBeInTheDocument();
   });
@@ -234,6 +236,7 @@ describe('Issuance & returns', () => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post.mock.calls[0][0]).toBe('/issuance/');
     expect(post.mock.calls[0][1]).toMatchObject({ resource: 3, quantity: 2, holder_name: 'Grace Nakato', due_at: null });
+    expect(await screen.findByRole('status')).toHaveTextContent('Issued 2 × Projector to Grace Nakato.');
   });
 
   it('says how many are free when there is not enough, and lets a head go ahead with a reason', async () => {
