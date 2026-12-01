@@ -594,7 +594,7 @@ export function RequestDetail() {
                   </h2>
                   <dl className="detail-pairs">
                     <div>
-                      <dt>Reported</dt>
+                      <dt>{record.kind === "service" ? "Requested" : "Reported"}</dt>
                       <dd>{formatDateTime(record.requestedAt)}</dd>
                     </div>
                     <div>
@@ -615,7 +615,9 @@ export function RequestDetail() {
                 </section>
 
                 <section className="detail-card">
-                  <h2 className="detail-card__title">Reported by</h2>
+                  <h2 className="detail-card__title">
+                    {record.kind === "service" ? "Requested by" : "Reported by"}
+                  </h2>
                   <div className="detail-person">
                     <span
                       className="detail-person__avatar detail-person__avatar--alt"
