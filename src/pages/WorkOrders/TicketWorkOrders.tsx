@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTransientMessage } from '../../hooks/useTransientMessage';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useOptionalUser } from '../../context/UserContext';
@@ -83,7 +84,9 @@ export function TicketWorkOrders({ ticket }: Props) {
       >
         <Plus size={15} aria-hidden="true" /> Create work order
       </button>
-      {creating && ready && (
+      {creating &&
+        ready &&
+        createPortal(
         <NewWorkOrderDialog
           departments={[{ value: String(ticket.departmentId), label: ticket.department }]}
           campuses={[{ value: String(ticket.campusId), label: ticket.campus }]}
@@ -97,7 +100,8 @@ export function TicketWorkOrders({ ticket }: Props) {
             setCreating(false);
             setNotice(`${made.code} was raised.`);
           }}
-        />
+        />,
+        document.body
       )}
     </section>
   );

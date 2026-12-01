@@ -363,12 +363,54 @@
 /* Dialogs. */
 
 .modal-panel.bk-dialog {
+  --bk-ink: #0f172a;
+  --bk-muted: #64748b;
+  --bk-line: #e2e8f0;
+  --bk-navy: #0b1f5c;
   max-width: none;
   width: min(520px, calc(100vw - 32px));
 }
 
 .modal-panel.bk-dialog--wide {
-  width: min(680px, calc(100vw - 32px));
+  width: min(720px, calc(100vw - 32px));
+}
+
+/* Two columns of fields; a field marked bk-span2 takes the whole row. */
+.bk-form--grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 14px;
+}
+
+.bk-span2 {
+  grid-column: 1 / -1;
+}
+
+.bk-field textarea {
+  resize: vertical;
+}
+
+.bk-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  width: fit-content;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid #c7d7fe;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+@media (max-width: 560px) {
+  .bk-form--grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .bk-form {
