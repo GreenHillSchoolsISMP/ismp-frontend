@@ -497,7 +497,7 @@ describe('Resource register — one resource', () => {
     expect(screen.queryByRole('button', { name: /change the count/i })).not.toBeInTheDocument();
   });
 
-  it('only lets an officer pick a repair, and does not ask a reason for it', async () => {
+  it('only lets an officer pick a repair, and still asks for a reason', async () => {
     const user = userEvent.setup();
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: row(1, 'Classroom chairs') } as never);
     detail = { ...detail, can_edit: false, can_retire: false, adjust_kinds: ['repair_started', 'repair_done'] };
@@ -507,13 +507,17 @@ describe('Resource register — one resource', () => {
 
     const kinds = within(dialog).getAllByRole('option').map((o) => o.textContent);
     expect(kinds).toEqual(['Send for repair', 'Back from repair']);
-    expect(within(dialog).getByText('Reason (optional)')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/optional/i)).not.toBeInTheDocument();
 
     await user.type(within(dialog).getByLabelText('Number of units'), '3');
     await user.click(within(dialog).getByRole('button', { name: /save the change/i }));
+    expect(await within(dialog).findByText(/please enter a reason for this change/i)).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
 
+    await user.type(within(dialog).getByLabelText('Reason'), 'Cracked screens');
+    await user.click(within(dialog).getByRole('button', { name: /save the change/i }));
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/resources/1/adjust/', { kind: 'repair_started', quantity: 3, reason: '' })
+      expect(post).toHaveBeenCalledWith('/resources/1/adjust/', { kind: 'repair_started', quantity: 3, reason: 'Cracked screens' })
     );
   });
 
@@ -526,7 +530,7 @@ describe('Resource register — one resource', () => {
 
     await user.type(within(dialog).getByLabelText('Number of units'), '20');
     await user.click(within(dialog).getByRole('button', { name: /save the change/i }));
-    expect(await within(dialog).findByText('Say why the count is changing.')).toBeInTheDocument();
+    expect(await within(dialog).findByText(/please enter a reason for this change/i)).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
 
     await user.type(within(dialog).getByLabelText('Reason'), 'Bought 20 chairs');
@@ -620,7 +624,7 @@ describe('Resource register — one resource', () => {
     const dialog = await screen.findByRole('dialog');
 
     await user.click(within(dialog).getByRole('button', { name: /^retire$/i }));
-    expect(await within(dialog).findByText('Say why this resource is being retired.')).toBeInTheDocument();
+    expect(await within(dialog).findByText(/please enter a reason for retiring this resource/i)).toBeInTheDocument();
 
     await user.type(within(dialog).getByLabelText('Reason'), 'Sold with the old block');
     await user.click(within(dialog).getByRole('button', { name: /^retire$/i }));
