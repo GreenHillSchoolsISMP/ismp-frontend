@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
@@ -63,7 +64,7 @@ export const BookingsCalendar: React.FC = () => {
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState<Booking | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useTransientMessage();
 
   const range = useMemo(() => ({ from: anchor.toISOString(), to: addDays(anchor, 7).toISOString(), campus }), [anchor, campus]);
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { Link, useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -123,7 +124,7 @@ export const ResourceRegister: React.FC = () => {
   const [search, setSearch] = useState('');
   const [includeRetired, setIncludeRetired] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useTransientMessage();
 
   // The search waits for a pause in typing, so each key is not a request.
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Modal } from '../../components/Modal';
@@ -339,7 +340,7 @@ export function SchedulingRulesDialog({ rules, onClose, onSave }: RulesProps) {
     )
   );
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState('');
+  const [saved, setSaved] = useTransientMessage();
   const [busy, setBusy] = useState<number | null>(null);
 
   const save = async (rule: SchedulingRule) => {

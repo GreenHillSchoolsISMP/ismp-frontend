@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useOptionalUser } from '../../context/UserContext';
@@ -28,7 +29,7 @@ export function TicketWorkOrders({ ticket }: Props) {
   const user = useOptionalUser();
   const allowed = RESOURCE_PAGE_ROLES.includes(user?.profile.role ?? '');
   const [creating, setCreating] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useTransientMessage();
   const [orders, setOrders] = useState<WorkOrder[]>([]);
 
   const load = useCallback(
