@@ -1383,7 +1383,51 @@
   font-size: 10px;
 }
 
+.co-ticket-page--service .co-asked h4,
+.co-ticket-page--service .co-steps h4 {
+  font-size: 10px;
+}
+
 .co-ticket-page--service .co-asked dd {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.co-ticket-page--service .co-steps__list,
+.co-ticket-page--service .co-steps__hint,
+.co-ticket-page--service .co-steps .wo-list {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card-title,
+.co-ticket-page--service .co-asked dt,
+.co-ticket-page--service .co-asked h4,
+.co-ticket-page--service .co-steps h4,
+.co-ticket-page--service .co-declined h4,
+.co-ticket-page--service .co-resolution h4,
+.co-ticket-page--service .co-ticket-tab,
+.co-ticket-page--service .co-note-list strong {
+  color: #000000;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-status-message,
+.co-ticket-page--service .co-asked dd,
+.co-ticket-page--service .co-steps__list,
+.co-ticket-page--service .co-steps__hint,
+.co-ticket-page--service .co-steps .wo-list,
+.co-ticket-page--service .co-ticket-status-message,
+.co-ticket-page--service .co-declined p,
+.co-ticket-page--service .co-resolution p {
+  color: #28364f;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card.co-notes .co-note-list p,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card.co-notes .co-note-list time {
+  color: #28364f;
   font-size: 12.5px;
   line-height: 1.45;
 }
