@@ -235,3 +235,23 @@ export const stockLine = (allocation: OfficerAllocationDto): string => {
   const over = allocation.over_capacity ? ' · approved over capacity' : '';
   return `${state}: ${what}${condition}${over}`;
 };
+
+/**
+ * An answer from the request form as a person reads it. A date and time is
+ * stored as 2026-12-03T11:00; it is shown as "3 Dec 2026, 11:00 AM".
+ */
+export function formatAnswer(detail: { type: string; value: string }): string {
+  const value = detail.value;
+  if (!value) return value;
+  if (detail.type === 'datetime-local' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+      return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    }
+  }
+  if (detail.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const date = new Date(`${value}T00:00:00`);
+    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString([], { dateStyle: 'medium' });
+  }
+  return value;
+}
