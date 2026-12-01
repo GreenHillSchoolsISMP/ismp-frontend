@@ -1386,6 +1386,15 @@ describe('Service request steps', () => {
     expect(screen.getByTestId('stage-approved')).toBeInTheDocument();
   });
 
+  it('gives the status its own wide tile on a request, so a long status is not cut off', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(3) })));
+    renderAt('/officer/tickets/REQ-20261205-0001');
+
+    const status = await screen.findByTestId('ticket-status');
+
+    expect(status.closest('.co-ticket-status-tile')).not.toBeNull();
+  });
+
   it('calls the person on a request page the one who requested it, not the one who reported it', async () => {
     fetchOfficerQueue.mockResolvedValue(queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(3) })));
     renderAt('/officer/tickets/REQ-20261205-0001');
