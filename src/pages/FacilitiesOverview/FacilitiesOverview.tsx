@@ -221,9 +221,7 @@ export default function FacilitiesOverview() {
           <p>Here is the current service and facilities position across Greenhill Academy.</p>
         </div>
         <div className="fac-heading__actions">
-          {(user?.profile.role === 'Administrator' || user?.profile.role === 'Department Supervisor') && (
-            <button type="button" className="fac-button" onClick={() => navigate('/dashboard')}>View reports <ArrowUpRight size={13} /></button>
-          )}
+          <button type="button" className="fac-button" onClick={() => navigate('/facilities-reports')}>View reports <ArrowUpRight size={13} /></button>
           <button type="button" className="fac-button fac-button--primary" onClick={() => navigate('/work-orders')}><Plus size={14} /> Create work order</button>
         </div>
       </section>

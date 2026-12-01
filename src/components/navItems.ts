@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
+  BarChart3,
   Bell,
   BookOpen,
   ClipboardList,
@@ -82,6 +83,10 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
     item: { to: '/facilities-overview', label: 'Overview', icon: LayoutDashboard, end: true },
   },
   {
+    roles: OFFICER_PAGE_ROLES,
+    item: { to: '/facilities-reports', label: 'Reports & analytics', icon: BarChart3, end: true },
+  },
+  {
     roles: DASHBOARD_PAGE_ROLES,
     item: {
       to: '/dashboard',
@@ -148,14 +153,17 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
       : undefined;
   const overview =
     roleWorkspaceItems.find((item) => item.to === '/facilities-overview');
+  const reports =
+    roleWorkspaceItems.find((item) => item.to === '/facilities-reports');
 
   const workspace: NavItemConfig[] = [
     { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
     ...(adminDashboard ? [adminDashboard] : []),
     ...(overview ? [overview] : []),
+    ...(reports ? [reports] : []),
     { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
     ...roleWorkspaceItems.filter(
-      (item) => item.to !== '/admin' && item.to !== '/facilities-overview'
+      (item) => item.to !== '/admin' && item.to !== '/facilities-overview' && item.to !== '/facilities-reports'
     ),
     { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
   ];
