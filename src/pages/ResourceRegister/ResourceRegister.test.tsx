@@ -148,6 +148,44 @@ beforeEach(() => {
   current = list([CHAIRS, PROJECTORS, HALL]);
   detail = {
     ...CHAIRS,
+    allocations: [
+      {
+        id: 7,
+        ticket_number: 'REQ-20261205-0001',
+        title: 'Chairs for a lesson',
+        requested_by: 'Sarah N.',
+        quantity: 24,
+        status: 'ISSUED',
+        status_label: 'Issued',
+        starts_at: '2026-12-02T08:00:00Z',
+        ends_at: '2026-12-02T17:00:00Z',
+        issued_at: '2026-12-02T08:05:00Z',
+        returned_at: null,
+        condition: '',
+        condition_label: '',
+        over_capacity: true,
+        override_reason: 'Prize-giving needs them all.',
+        override_by: 'Hana Head',
+      },
+      {
+        id: 6,
+        ticket_number: 'REQ-20261130-0004',
+        title: 'Chairs for a meeting',
+        requested_by: 'Peter O.',
+        quantity: 10,
+        status: 'RETURNED',
+        status_label: 'Returned',
+        starts_at: '2026-11-30T08:00:00Z',
+        ends_at: '2026-11-30T12:00:00Z',
+        issued_at: null,
+        returned_at: '2026-11-30T12:30:00Z',
+        condition: 'DAMAGED',
+        condition_label: 'Damaged, needs repair',
+        over_capacity: false,
+        override_reason: '',
+        override_by: '',
+      },
+    ],
     history: [
       {
         id: 2,
@@ -561,5 +599,37 @@ describe('Resource register — one resource', () => {
     renderAt('/resources/99');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/isn.t in your register/i);
+  });
+});
+
+describe('Resource register — loans and reservations', () => {
+  it('lists what is out and what came back, with a link to each request', async () => {
+    renderAt('/resources/1');
+
+    const out = within(await screen.findByTestId('loan-7'));
+    expect(out.getByRole('link', { name: 'REQ-20261205-0001' })).toHaveAttribute(
+      'href',
+      '/officer/tickets/REQ-20261205-0001'
+    );
+    expect(out.getByText('Chairs for a lesson')).toBeInTheDocument();
+    expect(out.getByText('24')).toBeInTheDocument();
+    expect(out.getByText('Issued')).toBeInTheDocument();
+
+    const back = within(screen.getByTestId('loan-6'));
+    expect(back.getByText('Returned')).toBeInTheDocument();
+    expect(back.getByText(/Came back: Damaged, needs repair/)).toBeInTheDocument();
+  });
+
+  it('says who approved a loan over capacity, and why', async () => {
+    renderAt('/resources/1');
+
+    expect(await screen.findByText(/Approved over capacity by Hana Head: Prize-giving needs them all\./)).toBeInTheDocument();
+  });
+
+  it('says so when nothing has been lent', async () => {
+    detail = { ...detail, allocations: [] };
+    renderAt('/resources/1');
+
+    expect(await screen.findByText('Nothing has been reserved or lent out yet.')).toBeInTheDocument();
   });
 });
