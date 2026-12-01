@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Check, Pencil, SlidersHorizontal } from 'lucide-react';
@@ -31,7 +32,7 @@ export const ResourceDetail: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState<Open>(null);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useTransientMessage();
 
   const query = useQuery({
     queryKey: ['resource', id],

@@ -388,8 +388,16 @@ const ADJUST_HELP: Record<AdjustKind, string> = {
   correct: 'What is the correct total now?',
 };
 
-/** A repair needs no reason; every other change to a count does. */
-const NEEDS_REASON = (kind: AdjustKind) => kind !== 'repair_started' && kind !== 'repair_done';
+/** What a good reason looks like, shown inside the box. */
+const REASON_EXAMPLE: Record<AdjustKind, string> = {
+  add: 'For example: new stock delivered by the supplier',
+  remove: 'For example: transferred to another campus',
+  repair_started: 'For example: screens cracked, sent to the workshop',
+  repair_done: 'For example: repaired and tested',
+  lost: 'For example: not returned after the trip',
+  disposed: 'For example: beyond repair, disposed of',
+  correct: 'For example: the stock check found a different number',
+};
 
 export function AdjustResourceDialog({ resource, onClose, onSave }: AdjustProps) {
   const kinds = resource.adjust_kinds;
@@ -405,7 +413,11 @@ export function AdjustResourceDialog({ resource, onClose, onSave }: AdjustProps)
       return setError('Enter a whole number of units.');
     }
     if (kind !== 'correct' && units < 1) return setError('Enter how many units, at least 1.');
-    if (NEEDS_REASON(kind) && !reason.trim()) return setError('Say why the count is changing.');
+    if (!reason.trim()) {
+      return setError(
+        'Please enter a reason for this change. It is kept in the history so everyone can see why the count changed.'
+      );
+    }
     setBusy(true);
     setError('');
     try {
@@ -448,8 +460,13 @@ export function AdjustResourceDialog({ resource, onClose, onSave }: AdjustProps)
         />
       </label>
       <label className="rr-field">
-        <span>{NEEDS_REASON(kind) ? 'Reason' : 'Reason (optional)'}</span>
-        <textarea rows={3} value={reason} onChange={(event) => setReason(event.target.value)} />
+        <span>Reason</span>
+        <textarea
+          rows={3}
+          value={reason}
+          placeholder={REASON_EXAMPLE[kind]}
+          onChange={(event) => setReason(event.target.value)}
+        />
       </label>
     </DialogShell>
   );
@@ -470,7 +487,7 @@ export function RetireResourceDialog({ resource, onClose, onSave }: RetireProps)
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
-    if (retiring && !reason.trim()) return setError('Say why this resource is being retired.');
+    if (retiring && !reason.trim()) return setError('Please enter a reason for retiring this resource. It is kept in its history.');
     setBusy(true);
     setError('');
     try {
