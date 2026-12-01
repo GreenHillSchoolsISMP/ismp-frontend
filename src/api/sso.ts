@@ -179,7 +179,11 @@ export async function startSignIn({
     sessionStorage.setItem(STATE_KEY, state);
     sessionStorage.setItem(PROMPT_KEY, quiet ? "none" : "default");
 
-    window.location.assign(signInUrl(state, await challengeFor(verifier), quiet));
+    // Replace, not assign: Back must not return to the screen that only
+    // existed to hand the browser over.
+    window.location.replace(
+      signInUrl(state, await challengeFor(verifier), quiet)
+    );
   } catch (error) {
     signInStarted = false;
     throw error;

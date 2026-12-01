@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
   // share one origin, exactly as Caddy does on the droplet. Point it at a
   // local backend with VITE_DEV_PROXY_TARGET=http://localhost:8000 in .env.local.
   const backend =
-    env.VITE_DEV_PROXY_TARGET || "https://165.232.50.141.sslip.io";
+    env.VITE_DEV_PROXY_TARGET || "https://ismp.greenhillacademy.ac.ug";
 
   return {
   plugins: [

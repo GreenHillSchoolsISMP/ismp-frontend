@@ -54,6 +54,7 @@ export interface RawServiceRequest {
   category?: number | string | null;
   category_name?: string | null;
   campus_name?: string | null;
+  department_name?: string | null;
   service_location?: string | null;
   urgency?: string | null;
   required_by?: string | null;
@@ -63,6 +64,7 @@ export interface RawServiceRequest {
   attachment_count?: number;
   resolution?: string | null;
   business_justification?: string | null;
+  service_details?: Record<string, unknown> | null;
   timeline?: RawTimelineEntry[];
 }
 
@@ -232,6 +234,8 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
       raw.service_name?.trim() ||
       'Service request',
     service: raw.service_name ?? undefined,
+    serviceLocation: raw.service_location ?? undefined,
+    serviceDetails: raw.service_details ?? undefined,
     location: raw.service_location ?? raw.campus_name ?? 'Not specified',
     status,
     priority: mapPriority(raw.urgency),
@@ -241,7 +245,7 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
     requester: {
       name: reporter,
       email: '',
-      department: raw.campus_name ?? 'GreenHill',
+      department: raw.department_name ?? raw.campus_name ?? 'GreenHill',
     },
     description:
       raw.description ??
