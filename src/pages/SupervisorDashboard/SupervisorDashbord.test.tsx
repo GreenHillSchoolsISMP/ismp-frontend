@@ -518,6 +518,10 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
 
     expect(within(page()).getByRole('heading', { name: firstId })).toBeInTheDocument();
     expect(within(page()).getByText(INITIAL_INCIDENTS[0].title)).toBeInTheDocument();
+    // The title row reads like the officer's page: a label that is bigger than its words.
+    expect(within(page()).getByText('Incident title')).toHaveClass('co-ticket-title-label');
+    expect(within(page()).getByText(INITIAL_INCIDENTS[0].title)).toHaveClass('co-ticket-title-text');
+    expect(within(page()).getByText('Ticket')).toBeInTheDocument();
     expect(within(page()).getByTestId(`detail-escalate-${firstId}`)).toBeInTheDocument();
     expect(within(page()).getByTestId(`detail-assignee-${firstId}`)).toBeInTheDocument();
     expect(within(page()).getByTestId(`detail-priority-${firstId}`)).toBeInTheDocument();

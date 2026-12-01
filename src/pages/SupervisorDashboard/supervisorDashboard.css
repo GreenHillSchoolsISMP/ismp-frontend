@@ -949,10 +949,65 @@
   box-shadow: 0 8px 22px rgba(31, 48, 83, 0.055);
 }
 
+/* The same look as the officer's ticket page: plain labels and values, not boxed tiles. */
+.co-dashboard-ticket-detail .co-ticket-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.co-dashboard-ticket-detail .co-ticket-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e8efff;
+  color: #1f4fbf;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.co-dashboard-ticket-detail .co-ticket-number {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.co-dashboard-ticket-detail .co-ticket-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 10px 0 14px;
+  line-height: 1.4;
+}
+
+.co-dashboard-ticket-detail .co-ticket-title-label {
+  color: #000000;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.co-dashboard-ticket-detail .co-ticket-title-label::after {
+  content: ':';
+}
+
+.co-dashboard-ticket-detail .co-ticket-title-text {
+  color: #28364f;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
 .co-dashboard-ticket-detail .co-ticket-summary-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px 16px;
   margin: 0;
 }
 
@@ -961,31 +1016,27 @@
   align-content: start;
   gap: 5px;
   min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid #e8edf7;
-  border-radius: 14px;
-  background: #f8faff;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .co-dashboard-ticket-detail .co-ticket-summary-grid dt {
-  color: var(--text-muted);
+  color: #000000;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.055em;
   text-transform: uppercase;
 }
 
 .co-dashboard-ticket-detail .co-ticket-summary-grid dd {
   margin: 0;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
+  color: #28364f;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
   overflow-wrap: anywhere;
-}
-
-.co-dashboard-ticket-detail .gh-modal-title {
-  margin: 0;
 }
 
 @media (max-width: 900px) {
