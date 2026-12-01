@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Boxes, CalendarClock, Clock3, Download, Plus } from 'lucide-react';
@@ -35,7 +36,7 @@ export const IssuanceReturns: React.FC = () => {
   const [showReturned, setShowReturned] = useState(false);
   const [recording, setRecording] = useState(false);
   const [returning, setReturning] = useState<IssueRow | null>(null);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useTransientMessage();
   const [problem, setProblem] = useState('');
   const [working, setWorking] = useState<number | null>(null);
 

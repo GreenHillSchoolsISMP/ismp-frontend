@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ClipboardList, Download, Flame, Hammer, Plus } from 'lucide-react';
@@ -51,7 +52,7 @@ export const WorkOrders: React.FC = () => {
   const [finishing, setFinishing] = useState<WorkOrder | null>(null);
   const [viewing, setViewing] = useState<WorkOrder | null>(null);
   const [editing, setEditing] = useState<WorkOrder | null>(null);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useTransientMessage();
 
   const filters = useMemo(() => ({ search, campus, priority, mine }), [search, campus, priority, mine]);
   const query = useQuery({
