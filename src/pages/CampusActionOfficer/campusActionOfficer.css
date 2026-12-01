@@ -1432,12 +1432,15 @@
   line-height: 1.45;
 }
 
-/* Keep service request labels and values consistent with Description. */
+/* Keep all service request label-value pairs typographically consistent. */
 .gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-title-label,
 .gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dt,
 .gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dt,
 .co-ticket-page--service .co-asked dt {
   font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-title-text,
@@ -1445,6 +1448,14 @@
 .gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd,
 .co-ticket-page--service .co-asked dd {
   font-size: 12.5px;
+  font-weight: 400;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dd > :not(.co-routing-state):not(.td-chip),
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd > :not(.co-routing-state):not(.td-chip),
+.co-ticket-page--service .co-asked dd > * {
+  font-size: 12.5px;
+  font-weight: 400;
 }
 
 .co-declined {
