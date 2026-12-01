@@ -208,7 +208,10 @@ export const TicketWorkPage = ({
         </button>
       </div>
 
-      <div className="co-ticket-page" data-testid="officer-ticket-page">
+      <div
+        className={`co-ticket-page${ticket.kind === 'service' ? ' co-ticket-page--service' : ''}`}
+        data-testid="officer-ticket-page"
+      >
         <div className="co-ticket-main">
           <section
             className="gh-card co-ticket-card"
