@@ -1432,6 +1432,21 @@
   line-height: 1.45;
 }
 
+/* Keep service request labels and values consistent with Description. */
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-title-label,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dt,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dt,
+.co-ticket-page--service .co-asked dt {
+  font-size: 11px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-title-text,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dd,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd,
+.co-ticket-page--service .co-asked dd {
+  font-size: 12.5px;
+}
+
 .co-declined {
   padding: 12px 14px;
   border: 1px solid #fca5a5;
