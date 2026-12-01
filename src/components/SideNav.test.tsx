@@ -71,6 +71,7 @@ describe('Side navigation', () => {
       screen.getByRole('navigation', { name: 'Sections' })
     ).toBeInTheDocument();
     expect(screen.getByText('Workspace')).toBeInTheDocument();
+    expect(screen.getByText('Tickets')).toBeInTheDocument();
     expect(screen.getByText('Raise a request')).toBeInTheDocument();
     expect(screen.getByText('Account')).toBeInTheDocument();
 
@@ -278,7 +279,7 @@ describe('Side navigation', () => {
     });
 
     test.each(['Department Supervisor', 'Department Head', 'Administrator'])(
-      'puts Reports & analytics straight after Notifications for a %s',
+      'puts Reports & analytics in its own Insights group after Resources for a %s',
       (role) => {
         renderNav('/staff/home', role);
 
@@ -286,9 +287,24 @@ describe('Side navigation', () => {
           .getAllByRole('link')
           .map((link) => link.textContent?.trim());
 
-        expect(links[links.indexOf('Notifications') + 1]).toBe('Reports & analytics');
+        expect(within(drawer()).getByText('Insights')).toBeInTheDocument();
+        expect(links.indexOf('Reports & analytics')).toBeGreaterThan(links.indexOf('Notifications'));
+        expect(links[links.indexOf('Reports & analytics') + 1]).toBe('Report an incident');
       }
     );
+
+    test('groups an administrator\'s links into Workspace, Tickets and Resources', () => {
+      renderNav('/staff/home', 'Administrator');
+
+      const links = within(drawer())
+        .getAllByRole('link')
+        .map((link) => link.textContent?.trim());
+
+      expect(links.slice(0, 4)).toEqual(['Home', 'Dashboard', 'Overview', 'Notifications']);
+      expect(links.slice(4, 6)).toEqual(['My tickets', 'Campus queue']);
+      expect(links.indexOf('Resource register')).toBeGreaterThan(links.indexOf('Team workload'));
+      expect(links.indexOf('Work orders')).toBeLessThan(links.indexOf('Reports & analytics'));
+    });
 
     test('does not offer Reports & analytics to an officer', () => {
       renderNav('/staff/home', 'Campus Action Officer');

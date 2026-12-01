@@ -149,30 +149,40 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
       ? { ...entry.item, label: 'Manage tickets' }
       : entry.item
   );
-  const adminDashboard =
-    role === 'Administrator'
-      ? roleWorkspaceItems.find((item) => item.to === '/admin')
-      : undefined;
-  const overview =
-    roleWorkspaceItems.find((item) => item.to === '/facilities-overview');
-  const reports =
-    roleWorkspaceItems.find((item) => item.to === '/facilities-reports');
+  const pick = (...paths: string[]) =>
+    paths
+      .map((path) => roleWorkspaceItems.find((item) => item.to === path))
+      .filter((item): item is NavItemConfig => Boolean(item));
 
+  // Where you land and glance: home, the dashboards and notifications.
   const workspace: NavItemConfig[] = [
     { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
-    ...(adminDashboard ? [adminDashboard] : []),
-    ...(overview ? [overview] : []),
-    { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
-    ...roleWorkspaceItems.filter(
-      (item) => item.to !== '/admin' && item.to !== '/facilities-overview' && item.to !== '/facilities-reports'
+    ...pick('/admin', '/dashboard', '/facilities-overview').filter(
+      (item) => item.to !== '/dashboard' || role !== 'Administrator'
     ),
     { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
-    // Reports come last: they look back at how the work went, after the day-to-day pages.
-    ...(reports ? [reports] : []),
   ];
+  // Handling incidents and requests. Administrators reach /dashboard as "Manage tickets".
+  const tickets: NavItemConfig[] = [
+    { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
+    ...pick('/officer', '/dashboard', '/escalations', '/team-workload').filter(
+      (item) => item.to !== '/dashboard' || role === 'Administrator'
+    ),
+  ];
+  // Stock, rooms, loans and repairs.
+  const resources = pick('/resources', '/bookings', '/issuance', '/work-orders');
+  // Looking back at how the work went.
+  const insights = pick('/facilities-reports');
+
+  const groups: SideNavGroupConfig[] = [
+    { label: 'Workspace', items: workspace },
+    { label: 'Tickets', items: tickets },
+    { label: 'Resources', items: resources },
+    { label: 'Insights', items: insights },
+  ].filter((group) => group.items.length > 0);
 
   return [
-    { label: 'Workspace', items: workspace },
+    ...groups,
     {
       label: 'Raise a request',
       items: [
