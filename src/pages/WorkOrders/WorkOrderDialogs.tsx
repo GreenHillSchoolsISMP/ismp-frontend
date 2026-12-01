@@ -60,7 +60,7 @@ export function AssigneePicker({ department, campus, person, name, onPerson, onN
         </select>
       </label>
       {person === OTHER && (
-        <label className="bk-field">
+        <label className="bk-field bk-span2">
           <span>Their name</span>
           <input type="text" value={name} maxLength={150} onChange={(event) => onName(event.target.value)} />
         </label>
@@ -154,20 +154,25 @@ export function NewWorkOrderDialog({
         </div>
       }
     >
+      <p className="bk-lead">
+        {from
+          ? 'Raise maintenance work for this ticket. Fill in who does it and by when.'
+          : 'Assign, track and close maintenance and facilities work.'}
+      </p>
       <form
         id="wo-new-form"
-        className="bk-form"
+        className="bk-form bk-form--grid"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void save();
         }}
       >
-        <label className="bk-field">
+        <label className="bk-field bk-span2">
           <span>Title</span>
           <input type="text" value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
         </label>
-        <label className="bk-field">
+        <label className="bk-field bk-span2">
           <span>Details (optional)</span>
           <textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
         </label>
@@ -231,19 +236,27 @@ export function NewWorkOrderDialog({
           onPerson={setPerson}
           onName={setName}
         />
-        <label className="bk-field">
-          <span>Linked ticket (optional)</span>
-          <input
-            type="text"
-            value={ticket}
-            maxLength={50}
-            placeholder="INC-… or REQ-…"
-            readOnly={Boolean(from)}
-            onChange={(event) => setTicket(event.target.value)}
-          />
-        </label>
+        {from ? (
+          <div className="bk-field bk-span2">
+            <span>Linked ticket</span>
+            <p className="bk-chip" data-testid="linked-ticket">
+              {from.ticket_number}
+            </p>
+          </div>
+        ) : (
+          <label className="bk-field bk-span2">
+            <span>Linked ticket (optional)</span>
+            <input
+              type="text"
+              value={ticket}
+              maxLength={50}
+              placeholder="INC-… or REQ-…"
+              onChange={(event) => setTicket(event.target.value)}
+            />
+          </label>
+        )}
         {error && (
-          <p className="bk-error" role="alert">
+          <p className="bk-error bk-span2" role="alert">
             {error}
           </p>
         )}

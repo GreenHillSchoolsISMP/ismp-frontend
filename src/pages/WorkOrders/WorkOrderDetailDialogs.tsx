@@ -94,22 +94,22 @@ export function EditWorkOrderDialog({ order, onClose, onSave }: EditProps) {
       </p>
       <form
         id="wo-edit-form"
-        className="bk-form"
+        className="bk-form bk-form--grid"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void save();
         }}
       >
-        <label className="bk-field">
+        <label className="bk-field bk-span2">
           <span>Title</span>
           <input type="text" value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
         </label>
-        <label className="bk-field">
+        <label className="bk-field bk-span2">
           <span>Details (optional)</span>
           <textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
         </label>
-        <label className="bk-field">
+        <label className="bk-field bk-span2">
           <span>Location (optional)</span>
           <input type="text" value={location} maxLength={150} onChange={(event) => setLocation(event.target.value)} />
         </label>
@@ -136,7 +136,7 @@ export function EditWorkOrderDialog({ order, onClose, onSave }: EditProps) {
           onName={setName}
         />
         {error && (
-          <p className="bk-error" role="alert">
+          <p className="bk-error bk-span2" role="alert">
             {error}
           </p>
         )}
