@@ -26,8 +26,8 @@
 
 .td-description {
   margin: 0;
-  color: #28364f;
-  font-size: 12.5px;
+  color: #16203a;
+  font-size: 14px;
   line-height: 1.6;
   white-space: pre-wrap;
 }
@@ -36,9 +36,9 @@
 .td-fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 16px;
+  gap: 18px 20px;
   margin: 0;
-  padding-top: 12px;
+  padding-top: 18px;
   border-top: 1px solid var(--border, #e2e8f0);
 }
 
@@ -54,10 +54,10 @@
 }
 
 .td-field dt {
-  color: #000000;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.055em;
+  color: #64708a;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
@@ -68,10 +68,10 @@
   gap: 5px 10px;
   min-width: 0;
   margin: 0;
-  color: #28364f;
-  font-size: 12.5px;
-  font-weight: 400;
-  line-height: 1.45;
+  color: #16203a;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 

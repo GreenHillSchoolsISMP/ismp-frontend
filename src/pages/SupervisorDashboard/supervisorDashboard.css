@@ -949,94 +949,155 @@
   box-shadow: 0 8px 22px rgba(31, 48, 83, 0.055);
 }
 
-/* The same look as the officer's ticket page: plain labels and values, not boxed tiles. */
+/* Ticket page: quiet small labels, clear readable values, a headline title. */
 .co-dashboard-ticket-detail .co-ticket-heading {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 6px 10px;
-  padding-bottom: 10px;
+  gap: 8px 12px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--border);
 }
 
 .co-dashboard-ticket-detail .co-ticket-tag {
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: #e8efff;
   color: #1f4fbf;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 }
 
 .co-dashboard-ticket-detail .co-ticket-number {
   margin: 0;
-  color: var(--text-muted);
-  font-size: 16px;
-  font-weight: 600;
+  color: #16203a;
+  font-size: 18px;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .co-dashboard-ticket-detail .co-ticket-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  margin: 10px 0 14px;
-  line-height: 1.4;
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 2px;
 }
 
 .co-dashboard-ticket-detail .co-ticket-title-label {
-  color: #000000;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.055em;
+  color: #64708a;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
-.co-dashboard-ticket-detail .co-ticket-title-label::after {
-  content: ':';
-}
-
 .co-dashboard-ticket-detail .co-ticket-title-text {
-  color: #28364f;
-  font-size: 12.5px;
-  font-weight: 400;
+  color: #16203a;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
+/* The facts sit on one soft panel, four to a row. */
 .co-dashboard-ticket-detail .co-ticket-summary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 10px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px 20px;
   margin: 0;
+  padding: 16px 18px;
+  border: 1px solid #e8edf7;
+  border-radius: 14px;
+  background: #f8faff;
 }
 
 .co-dashboard-ticket-detail .co-ticket-summary-grid > div {
   display: grid;
   align-content: start;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
-  min-height: 42px;
   padding: 0;
   border: 0;
   background: none;
 }
 
 .co-dashboard-ticket-detail .co-ticket-summary-grid dt {
-  color: #000000;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.055em;
+  color: #64708a;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .co-dashboard-ticket-detail .co-ticket-summary-grid dd {
   margin: 0;
-  color: #28364f;
-  font-size: 12.5px;
-  font-weight: 400;
+  color: #16203a;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+/* The action cards: every field fills its card instead of spilling out of it. */
+.co-dashboard-ticket-detail .co-ticket-side > section {
+  display: grid;
+  gap: 14px;
+}
+
+.co-dashboard-ticket-detail .co-ticket-side h4 {
+  margin: 0;
+  color: #16203a;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.co-dashboard-ticket-detail .gh-detail-actions {
+  margin-top: 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(30, 52, 104, 0.1);
+}
+
+.co-dashboard-ticket-detail .gh-detail-action-group {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.co-dashboard-ticket-detail .gh-detail-action-group label {
+  color: #3b4763;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.co-dashboard-ticket-detail .gh-action-comment,
+.co-dashboard-ticket-detail .gh-select {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.co-dashboard-ticket-detail .gh-detail-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.co-dashboard-ticket-detail .gh-detail-action-buttons .gh-select {
+  flex: 1 1 180px;
+  width: auto;
+}
+
+.co-dashboard-ticket-detail .gh-action-history li p,
+.co-dashboard-ticket-detail .gh-action-history > p {
+  font-size: 14px;
 }
 
 @media (max-width: 900px) {
