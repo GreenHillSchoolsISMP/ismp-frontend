@@ -212,7 +212,7 @@ describe('Side navigation', () => {
       Parent: [],
       'Campus Action Officer': ['Campus queue', 'Overview', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
       'Department Supervisor': ['Campus queue', 'Dashboard', 'Escalated to me', 'Overview', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
-      'Department Head': ['Dashboard', 'Escalated to me', 'Team workload', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
+      'Department Head': ['Overview', 'Dashboard', 'Escalated to me', 'Team workload', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
       Administrator: [
         'Campus queue',
         'Manage tickets',
