@@ -55,6 +55,13 @@ export const RESOURCE_PAGE_ROLES: string[] = [
 ];
 
 /**
+ * Who may open the overview: the numbers a department starts its day with.
+ * An administrator sees every department, a department head their own department
+ * on every campus, and a supervisor or officer their own campus and department.
+ */
+export const OVERVIEW_PAGE_ROLES: string[] = [...RESOURCE_PAGE_ROLES];
+
+/**
  * Who may open the "Escalated to me" view. Only a Department Supervisor may
  * call the backend escalation queue (`/technician/sla-escalations/`); a
  * Department Head and an Administrator read the same escalations from the

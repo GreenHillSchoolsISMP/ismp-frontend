@@ -26,6 +26,7 @@ import {
   DASHBOARD_PAGE_ROLES,
   ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
+  OVERVIEW_PAGE_ROLES,
   RESOURCE_PAGE_ROLES,
   WORKLOAD_PAGE_ROLES,
 } from '../utils/roleAccess';
@@ -79,7 +80,7 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
     item: { to: '/officer', label: 'Campus queue', icon: ListChecks, end: false },
   },
   {
-    roles: OFFICER_PAGE_ROLES,
+    roles: OVERVIEW_PAGE_ROLES,
     item: { to: '/facilities-overview', label: 'Overview', icon: LayoutDashboard, end: true },
   },
   {
