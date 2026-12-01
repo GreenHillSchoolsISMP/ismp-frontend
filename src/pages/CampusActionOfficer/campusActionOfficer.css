@@ -1377,6 +1377,17 @@
   overflow-wrap: anywhere;
 }
 
+/* Service request answers follow the same label and value sizes as the
+   routing reason and the other ticket detail fields. */
+.co-ticket-page--service .co-asked dt {
+  font-size: 10px;
+}
+
+.co-ticket-page--service .co-asked dd {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
 .co-declined {
   padding: 12px 14px;
   border: 1px solid #fca5a5;
