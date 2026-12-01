@@ -322,7 +322,7 @@ export const BookingsCalendar: React.FC = () => {
             const made = await createBooking(payload);
             await refresh();
             setCreating(false);
-            setNotice(`${made.title} was booked in ${made.resource}.`);
+            setNotice(`Booked ${made.resource}: ${made.title}.`);
           }}
         />
       )}
@@ -334,7 +334,7 @@ export const BookingsCalendar: React.FC = () => {
             await cancelBooking(open.id, reason);
             await refresh();
             setOpen(null);
-            setNotice(`${open.title || 'The booking'} was cancelled.`);
+            setNotice(open.title ? `Booking cancelled: ${open.title}.` : 'Booking cancelled.');
           }}
         />
       )}

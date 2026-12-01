@@ -298,7 +298,7 @@ describe('Bookings & calendar — one booking', () => {
     await user.click(within(dialog).getByTestId('confirm-cancel'));
 
     await waitFor(() => expect(post).toHaveBeenCalledWith('/bookings/1/cancel/', { reason: 'Meeting moved' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Staff briefing was cancelled.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Booking cancelled: Staff briefing.');
   });
 
   it('shows the reason the server gives when it cannot be cancelled', async () => {
@@ -364,7 +364,7 @@ describe('Bookings & calendar — creating a booking', () => {
     expect(post.mock.calls[0][1]).toMatchObject({ resource: 7, title: 'Club showcase' });
     const sent = post.mock.calls[0][1] as { starts_at: string; ends_at: string };
     expect(new Date(sent.ends_at).getTime()).toBeGreaterThan(new Date(sent.starts_at).getTime());
-    expect(await screen.findByRole('status')).toHaveTextContent('Club showcase was booked in Assembly hall.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Booked Assembly hall: Club showcase.');
   });
 
   const clash = (canOverride: boolean) =>
