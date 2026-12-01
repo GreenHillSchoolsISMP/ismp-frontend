@@ -191,8 +191,6 @@ export function RequestDetail() {
 
   /** Where the person came from (the notifications page, say); back and the X return there. */
   const from = (location.state as { from?: string } | null)?.from;
-  const dashboardDetail =
-    from === '/admin' || from === '/officer' || Boolean(from?.startsWith('/dashboard'));
   const goBack = () => navigate(from ?? "/requests");
   const backLabel =
     from === "/notifications"
@@ -285,7 +283,7 @@ export function RequestDetail() {
       : (record.attachmentCount ?? 0));
 
   return (
-    <div className={`page-shell ticket-detail-page${dashboardDetail ? ' is-dashboard-detail' : ''}`}>
+    <div className="page-shell ticket-detail-page">
       <AppHeader />
       <div className="detail-page">
         <div className="detail-bar">
