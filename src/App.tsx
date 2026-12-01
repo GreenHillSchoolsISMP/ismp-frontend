@@ -9,6 +9,7 @@ import { AppProviders } from './context/AppProviders';
 import PublicReport from './pages/PublicReport/PublicReport';
 import SignInRedirect from './pages/SignInRedirect/SignInRedirect';
 import { SideNavProvider } from './components/SideNav';
+import SignInScreen from './components/SignInScreen/SignInScreen';
 import { RoleLanding } from './components/RoleLanding';
 import { RoleGuard } from './components/RoleGuard';
 import { useUser } from './context/UserContext';
@@ -443,10 +444,11 @@ function StaffHome() {
 function StaffAuthGate({ children }: { children: ReactNode }) {
   const {
     accessDenied,
-    isAuthChecking,
+    authError,
     isLoading,
     isLoggedIn,
     profile,
+    retrySignIn,
     syncError,
   } = useUser();
   const { pathname } = useLocation();
@@ -465,17 +467,25 @@ function StaffAuthGate({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  if (isAuthChecking || isLoading) {
-    return <div className="page-loading" role="status">Signing you in…</div>;
-  }
   if (!isLoggedIn) {
+    // One check is under way, or the browser is being handed to auth, or the
+    // check could not be answered. Nothing else is waited for before leaving.
+    if (authError) {
+      return (
+        <SignInScreen
+          variant="error"
+          title="We can't reach ISMP right now."
+          message="Check your connection and try again."
+          onRetry={retrySignIn}
+          showWorkspaceLink
+        />
+      );
+    }
     return (
-      <main role={syncError ? "alert" : "status"} className="page-loading">
-        {syncError || "You have been signed out."}
-      </main>
+      <SignInScreen variant="checking" onRetry={retrySignIn} showWorkspaceLink />
     );
   }
-  if (!workspaceReady) {
+  if (isLoading || !workspaceReady) {
     return (
       <div className="page-loading" role="status">
         Loading your workspace…

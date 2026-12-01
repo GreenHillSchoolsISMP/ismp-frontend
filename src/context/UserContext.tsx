@@ -104,6 +104,8 @@ export interface UserContextValue {
   refresh: () => Promise<void>;
   /** Re-asks central auth who is signed in, then re-reads the profile. */
   refreshAuth: () => Promise<void>;
+  /** Starts the sign-in check again from scratch, with a fresh attempt budget. */
+  retrySignIn: () => Promise<void>;
   revokeSession: (id: number) => Promise<boolean>;
   changePassword: (payload: PasswordChange) => Promise<PasswordChangeResult>;
   initials: string;
@@ -176,8 +178,19 @@ function belongsToOtherAccount(
   return signedInEmail !== profileEmail;
 }
 
-const AUTH_UNREACHABLE =
-  'Could not reach the sign-in service. Please try again.';
+export const AUTH_UNREACHABLE =
+  "We can't reach ISMP right now. Check your connection and try again.";
+
+/**
+ * How many times in a row the session may be asked before the page reports the
+ * outage instead of asking again. Two is enough to ride out a dropped packet,
+ * and few enough that a broken backend cannot bounce the browser between ISMP
+ * and auth for ever.
+ */
+const MAX_SESSION_CHECKS = 2;
+
+/** A short pause before the second check, so a blip is not called an outage. */
+const RETRY_DELAY_MS = 600;
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -206,6 +219,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const inFlight = useRef(new Set<AbortController>());
   /** False once the provider is gone: nothing may touch state after that. */
   const isMounted = useRef(true);
+  /** Session checks that failed one after another, so a loop is stopped. */
+  const failedChecks = useRef(0);
+  /** The pause before the second check, cancelled if the page goes away. */
+  const retryTimer = useRef<number | undefined>(undefined);
+  /** The current auth check, so the delayed second attempt can call it. */
+  const refreshAuthRef = useRef<() => Promise<void>>(async () => {});
 
   /** True while the given request is still allowed to update state. */
   const isLive = useCallback(
@@ -282,6 +301,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
    */
   const refreshAuth = useCallback(async () => {
     if (!isMounted.current) return;
+    // A manual retry supersedes the delayed second check.
+    if (retryTimer.current !== undefined) {
+      window.clearTimeout(retryTimer.current);
+      retryTimer.current = undefined;
+    }
     setIsAuthChecking(true);
     setAuthError(null);
 
@@ -295,6 +319,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         if (session.state === 'aborted' || !isLive(signal)) return;
 
         if (session.state === 'signed-in') {
+          failedChecks.current = 0;
           authIdentity.current = identityFromAuth(session.user);
           setProfile((prev) => ({ ...prev, ...authIdentity.current }));
           setIsLoggedIn(true);
@@ -324,12 +349,22 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
           return;
         }
 
+        failedChecks.current += 1;
+        if (failedChecks.current < MAX_SESSION_CHECKS) {
+          // Ask once more before reporting an outage: a sleeping laptop or a
+          // dropped packet is not the same as an ISMP that cannot be reached.
+          // The screen stays up meanwhile, so this second attempt is invisible.
+          retryTimer.current = window.setTimeout(() => {
+            retryTimer.current = undefined;
+            void refreshAuthRef.current();
+          }, RETRY_DELAY_MS);
+          return;
+        }
+        // Twice in a row is an outage, not a blip: stop asking and say so.
         setIsLoggedIn(false);
         setAuthError(AUTH_UNREACHABLE);
         setSyncError(AUTH_UNREACHABLE);
         setIsAuthChecking(false);
-        // Show whatever the backend holds, so the rest of the app still works.
-        void refresh();
       } finally {
         finishRequest(controller);
       }
@@ -374,12 +409,27 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [finishRequest, isLive, refresh, startRequest]);
 
   useEffect(() => {
+    refreshAuthRef.current = refreshAuth;
+  }, [refreshAuth]);
+
+  /** What every "Try again" does: a clean attempt, with a new budget. */
+  const retrySignIn = useCallback(async () => {
+    failedChecks.current = 0;
+    setAuthError(null);
+    await refreshAuth();
+  }, [refreshAuth]);
+
+  useEffect(() => {
     isMounted.current = true;
     void refreshAuth();
     // Leaving the page cancels whatever auth or the profile is still doing, so
     // nothing can try to update state after unmount.
     return () => {
       isMounted.current = false;
+      if (retryTimer.current !== undefined) {
+        window.clearTimeout(retryTimer.current);
+        retryTimer.current = undefined;
+      }
       for (const controller of inFlight.current) controller.abort();
       inFlight.current.clear();
     };
@@ -494,6 +544,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       saveProfile,
       refresh,
       refreshAuth,
+      retrySignIn,
       revokeSession,
       changePassword,
       initials: dto?.initials || getInitials(profile.fullName),
@@ -520,6 +571,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       saveProfile,
       refresh,
       refreshAuth,
+      retrySignIn,
       revokeSession,
       changePassword,
     ]

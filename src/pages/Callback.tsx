@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import SignInScreen from "../components/SignInScreen/SignInScreen";
 import {
   consumeReturnPath,
   endSession,
@@ -7,6 +8,17 @@ import {
   signInFailure,
   startSignIn,
 } from "../api/sso";
+
+/** Longest reason shown under the heading before it stops being short. */
+const MAX_REASON_LENGTH = 160;
+
+/** Auth descriptions can be a paragraph; this keeps the screen readable. */
+function shortReason(message: string): string {
+  const tidy = message.replace(/\s+/g, " ").trim();
+  return tidy.length > MAX_REASON_LENGTH
+    ? `${tidy.slice(0, MAX_REASON_LENGTH - 1)}…`
+    : tidy;
+}
 
 /**
  * Auth sends the browser here with ?code=...&state=... after sign-in, or with
@@ -71,23 +83,26 @@ export default function Callback() {
         .catch((e: Error) => setError(e.message));
     };
     return (
-      <div role="alert" style={{ padding: 24 }}>
-        <p>{denied}</p>
-        <button onClick={switchAccount}>Sign in with a different account</button>
-      </div>
+      <SignInScreen
+        variant="error"
+        title="We couldn't sign you in."
+        message={shortReason(denied)}
+        onRetry={switchAccount}
+        retryLabel="Sign in with a different account"
+      />
     );
   }
 
   if (error) {
     return (
-      <div role="alert" style={{ padding: 24 }}>
-        <p>{error}</p>
-        <button onClick={() => void startSignIn().catch(() => undefined)}>
-          Try again
-        </button>
-      </div>
+      <SignInScreen
+        variant="error"
+        title="We couldn't sign you in."
+        message={shortReason(error)}
+        onRetry={() => void startSignIn().catch(() => undefined)}
+      />
     );
   }
 
-  return <div role="status" aria-label="Signing you in" style={{ padding: 24 }}>Signing you in…</div>;
+  return <SignInScreen />;
 }
