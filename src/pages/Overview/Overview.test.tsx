@@ -308,13 +308,14 @@ describe('Overview — who may pick what', () => {
     await waitFor(() => expect(calls().at(-1)).toMatchObject({ days: '30' }));
   });
 
-  it('shows the reports link to those who can open reports, and hides it from a head', async () => {
-    renderPage();
+  it('shows the reports link to those who can open reports, and hides it from an officer', async () => {
+    current = { ...FULL, scope: { ...FULL.scope, role: 'Department Head' } };
+    renderPage('Department Head');
     expect(await screen.findByRole('link', { name: /view reports/i })).toHaveAttribute('href', '/facilities-reports');
     cleanup();
 
-    current = { ...FULL, scope: { ...FULL.scope, role: 'Department Head' } };
-    renderPage('Department Head');
+    current = FULL;
+    renderPage('Campus Action Officer');
     await screen.findByTestId('attention-REQ-20261201-0014');
     expect(screen.queryByRole('link', { name: /view reports/i })).not.toBeInTheDocument();
   });

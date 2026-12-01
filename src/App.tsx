@@ -29,6 +29,7 @@ import {
   OFFICER_PAGE_ROLES,
   TICKET_PAGE_ROLES,
   OVERVIEW_PAGE_ROLES,
+  REPORTS_PAGE_ROLES,
   RESOURCE_PAGE_ROLES,
   WORKLOAD_PAGE_ROLES,
 } from './utils/roleAccess';
@@ -105,7 +106,7 @@ const BookingsCalendar = lazy(() => import('./pages/Bookings/BookingsCalendar'))
 const IssuanceReturns = lazy(() => import('./pages/Issuance/IssuanceReturns'));
 const WorkOrders = lazy(() => import('./pages/WorkOrders/WorkOrders'));
 const Overview = lazy(() => import('./pages/Overview/Overview'));
-const FacilitiesReports = lazy(() => import('./pages/FacilitiesReports/FacilitiesReports'));
+const Reports = lazy(() => import('./pages/Reports/Reports'));
 const AuditLog = lazy(() =>
   import('./pages/AuditLog/AuditLog').then((m) => ({ default: m.AuditLog }))
 );
@@ -234,8 +235,8 @@ function StaffApp() {
             <Route
               path="/facilities-reports"
               element={
-                <RoleGuard roles={OFFICER_PAGE_ROLES} page="facilities reports and analytics">
-                  <FacilitiesReports />
+                <RoleGuard roles={REPORTS_PAGE_ROLES} page="reports and analytics">
+                  <Reports />
                 </RoleGuard>
               }
             />
