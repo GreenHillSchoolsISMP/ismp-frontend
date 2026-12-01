@@ -39,3 +39,30 @@
 .fr-controls li strong.is-blue { background: #eaf3fb; color: #1763a6; }
 @media (max-width: 900px) { .fr-grid { grid-template-columns: minmax(0, 1fr); } .fr-volume { min-height: 200px; } }
 @media (max-width: 640px) { .fac-reports__heading { align-items: flex-start; } .fac-heading__actions { flex-wrap: wrap; } .fr-table { min-width: 430px; } }
+
+.fac-reports .fac-breadcrumb { font-size: 12px; }
+.fac-reports .fac-topbar__tools select,
+.fac-reports .fac-search,
+.fac-reports .fac-button { font-size: 12px; }
+.fac-reports .fac-eyebrow { font-size: 11px; }
+.fac-reports .fac-heading h1 { font-size: 24px; }
+.fac-reports .fac-heading p:not(.fac-eyebrow) { font-size: 12px; }
+.fac-reports .fac-metric > div > span { font-size: 12px; }
+.fac-reports .fac-metric strong { font-size: 24px; }
+.fac-reports .fac-metric small { font-size: 12px; }
+.fac-reports .fac-card__header h2 { font-size: 15px; }
+.fac-reports .fac-card__header p,
+.fac-reports .fac-card__header a { font-size: 12px; }
+.fac-reports .fac-search input { font-size: 12px; }
+.fac-reports .fr-month select { font-size: 12px; }
+.fac-reports .fr-bar-column strong { font-size: 12px; }
+.fac-reports .fr-bar-column small { font-size: 11px; }
+.fac-reports .fr-campus strong,
+.fac-reports .fr-campus span { font-size: 12px; }
+.fac-reports .fr-campus-note { font-size: 12px; }
+.fac-reports .fr-table th { font-size: 10px; }
+.fac-reports .fr-table td { font-size: 12px; }
+.fac-reports .fr-controls li { font-size: 12px; }
+.fac-reports .fr-controls li strong { font-size: 11px; }
+.fac-reports .fac-empty { font-size: 12px !important; }
+.fac-reports .fac-footer { font-size: 9px; }
