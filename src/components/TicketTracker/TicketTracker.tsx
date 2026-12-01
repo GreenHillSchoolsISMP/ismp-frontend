@@ -134,22 +134,6 @@ function CheckIcon() {
   );
 }
 
-function ClockIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path
-        d="M12 7.5V12l3 2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function PauseIcon() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
@@ -220,7 +204,7 @@ function SendIcon() {
 function currentIcon(status: TicketStage): ReactNode {
   if (status === 'Resolved' || status === 'Closed') return <CheckIcon />;
   if (status === 'On hold') return <PauseIcon />;
-  return <ClockIcon />;
+  return <span className="tt-current-inner" />;
 }
 
 interface FactProps {
