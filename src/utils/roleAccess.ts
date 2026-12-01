@@ -62,6 +62,14 @@ export const RESOURCE_PAGE_ROLES: string[] = [
 export const OVERVIEW_PAGE_ROLES: string[] = [...RESOURCE_PAGE_ROLES];
 
 /**
+ * Who may open reports and analytics: how a department performed in a month.
+ * Officers work the queue; supervisors, heads and administrators review how it went.
+ * A supervisor sees their campus and department, a head their department on every
+ * campus, and an administrator every department.
+ */
+export const REPORTS_PAGE_ROLES: string[] = ['Department Supervisor', 'Department Head', 'Administrator'];
+
+/**
  * Who may open the "Escalated to me" view. Only a Department Supervisor may
  * call the backend escalation queue (`/technician/sla-escalations/`); a
  * Department Head and an Administrator read the same escalations from the
