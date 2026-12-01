@@ -155,6 +155,17 @@ export const ResourceDetail: React.FC = () => {
             <dt>How it is used</dt>
             <dd>{detail.is_bookable ? 'Booked for a time' : 'Borrowed by the piece'}</dd>
           </div>
+          {detail.is_bookable && (
+            <div>
+              <dt>Setup time kept clear</dt>
+              <dd data-testid="setup-time">
+                {detail.effective_buffer_before} min before, {detail.effective_buffer_after} min after
+                {detail.buffer_before_minutes === null && detail.buffer_after_minutes === null
+                  ? ' (department rule)'
+                  : ''}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Kept at</dt>
             <dd>{detail.storage_location || 'Not recorded'}</dd>

@@ -65,6 +65,8 @@ export interface OfficerAllocationDto {
 /** What a borrowed item can be reserved from, and how much is free for its dates. */
 export interface ResourceOptionsDto {
   borrowed: boolean;
+  /** A venue booking: the request gave a start and an end and a venue looks like it. */
+  booking?: boolean;
   /** True when there is stock on the register to choose from. */
   needs_resource: boolean;
   quantity: number | null;
@@ -80,6 +82,10 @@ export interface ResourceOptionsDto {
     total: number;
     under_repair: number;
     free: number;
+    /** A venue or a team, booked for a time. */
+    is_bookable?: boolean;
+    /** Who holds the time, for a venue that is taken. */
+    clashes?: { ticket_number: string; title: string; starts_at: string; ends_at: string | null }[];
   }[];
 }
 
