@@ -76,9 +76,8 @@ describe('Work orders on a ticket', () => {
 
     expect(within(dialog).getByLabelText('Title')).toHaveValue('Broken corridor light');
     expect(within(dialog).getByLabelText('Location (optional)')).toHaveValue('Block A');
-    const ticket = within(dialog).getByLabelText(/linked ticket/i);
-    expect(ticket).toHaveValue(TICKET.id);
-    expect(ticket).toHaveAttribute('readonly');
+    expect(within(dialog).getByTestId('linked-ticket')).toHaveTextContent(TICKET.id);
+    expect(within(dialog).queryByLabelText(/linked ticket/i)).not.toBeInTheDocument();
     expect(within(dialog).getByLabelText('Department')).toHaveValue('1');
     expect(within(dialog).getByLabelText('Campus')).toHaveValue('2');
 
