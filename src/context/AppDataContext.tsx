@@ -502,6 +502,19 @@ export function useTickets(): TicketsContextValue {
   return context;
 }
 
+/** Outside the provider (the public pages) there is no list to re-read. */
+const noRefresh = () => undefined;
+
+/**
+ * Re-reads my tickets after a change that a list already on screen would
+ * otherwise not know about, such as the requester closing a ticket. Safe to
+ * call from a page that has no ticket list: it then does nothing.
+ */
+export function useTicketRefresh(): () => void {
+  const context = useContext(TicketsContext);
+  return context?.refresh ?? noRefresh;
+}
+
 export function useNotifications(): NotificationsContextValue {
   const context = useContext(NotificationsContext);
   if (!context) {

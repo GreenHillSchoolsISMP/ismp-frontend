@@ -1,4 +1,16 @@
 /* Only what the shared gh-* dashboard styles do not already cover. */
+
+/* Five filter cards: evenly spread on desktop, never narrower than a number. */
+.co-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1180px) {
+  .co-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 .co-hint {
   margin: 0;
   color: var(--text-muted);
@@ -76,7 +88,7 @@
   border-radius: 999px;
   background: var(--blue-bg);
   color: var(--blue-text);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
   text-transform: uppercase;
@@ -97,7 +109,7 @@
   max-width: 230px;
   margin-top: 4px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.4;
   white-space: normal;
 }
@@ -137,7 +149,7 @@
 .co-visibility {
   margin-left: 6px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -173,7 +185,7 @@
   border-radius: 999px;
   background: var(--orange-bg);
   color: var(--orange-text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -209,7 +221,7 @@
 
 .co-note-list time {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .co-back {
@@ -254,19 +266,16 @@
 
 /* Tablet */
 @media (max-width: 1024px) {
-  .gh-dashboard:has(.co-page) .gh-content { padding: 24px; }
   .gh-dashboard:has(.co-page) .gh-topbar { padding: 14px 24px; gap: 12px; flex-wrap: wrap; }
 }
 
 /* Large phone / small tablet */
 @media (max-width: 768px) {
-  .gh-dashboard:has(.co-page) .gh-content { padding: 16px; }
   .gh-dashboard:has(.co-page) .gh-topbar { padding: 12px 16px; }
   .gh-dashboard:has(.co-page) .gh-topbar-actions { width: 100%; flex-wrap: wrap; gap: 10px; }
   .gh-dashboard:has(.co-page) .gh-search { flex: 1 1 140px; width: auto; min-width: 0; }
 
-  .gh-dashboard:has(.co-page) .gh-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .gh-dashboard:has(.co-page) .gh-metric { padding: 14px; }
+  .gh-dashboard:has(.co-page) .co-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
   .gh-dashboard:has(.co-page) .gh-card { padding: 16px; }
   .co-queue-filters { margin: 0 -16px 14px; }
@@ -311,10 +320,9 @@
 
 /* Small phone */
 @media (max-width: 520px) {
-  .gh-dashboard:has(.co-page) .gh-content { padding: 12px; }
   .gh-dashboard:has(.co-page) .gh-card { padding: 12px; }
   .co-queue-filters { margin: 0 -12px 14px; }
-  .gh-dashboard:has(.co-page) .gh-metrics { gap: 8px; }
+  .gh-dashboard:has(.co-page) .co-metrics { gap: 8px; }
   .gh-dashboard:has(.co-page) .gh-table tbody tr { grid-template-columns: 1fr; }
   .gh-dashboard:has(.co-page) .gh-user-text { display: none; }
   .co-back { padding: 7px 12px 7px 10px; }
@@ -367,8 +375,9 @@
   box-shadow: 0 4px 10px rgba(30, 52, 104, 0.3);
 }
 
-/* The long "Resolved – Awaiting Confirmation" label wraps inside its pill in the queue.
-   The extra .gh-table keeps this ahead of the shared one-line pill whatever the CSS load order. */
+/* Older queue labels could wrap inside their pill; kept as a safety net for the
+   single-badge cells. The extra .gh-table keeps it ahead of the shared one-line
+   pill whatever the CSS load order. */
 .gh-dashboard:has(.co-page) .gh-table .gh-status {
   max-width: 120px;
   border-radius: 12px;
@@ -378,6 +387,39 @@
 .gh-dashboard:has(.co-page) .gh-modal-grid .gh-status {
   max-width: none;
   white-space: nowrap;
+}
+
+/* A resolved ticket is waiting on the requester, so the queue stacks two badges:
+   the state, then the step it is stuck on. */
+.gh-dashboard:has(.co-page) .gh-table .gh-status-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+/* Both badges in the stack are one line, whatever the wrapping rule above says. */
+.gh-dashboard:has(.co-page) .gh-table .gh-status-stack .gh-status {
+  max-width: none;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Same green as the Closed badge, outlined so it reads as one step less final.
+   The text is darkened from --green-dark to keep WCAG AA on the row background:
+   5.2:1 on white, 4.7:1 on the hover tint. */
+.gh-dashboard .gh-status.gh-status--awaiting {
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: color-mix(in srgb, var(--green-dark) 75%, #052e21);
+  font-size: 10.5px;
+}
+
+/* The clock replaces the status dot. */
+.gh-dashboard .gh-status.gh-status--awaiting::before {
+  display: none;
 }
 
 .gh-dashboard:has(.co-page) .co-routing-reason {
@@ -428,4 +470,1092 @@
     background: #ffffff;
     box-shadow: 0 6px 16px rgba(30, 52, 104, 0.07);
   }
+}
+
+/* Officer ticket work page */
+.gh-dashboard:has(.co-page) .co-ticket-page {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+}
+
+.co-ticket-top {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+  min-width: 0;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card {
+  min-width: 0;
+  margin: 0;
+  padding: 22px;
+  border: 1px solid rgba(30, 52, 104, 0.08);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--text);
+}
+
+.co-ticket-card-title {
+  margin: 0 0 16px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.co-ticket-page .td-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.co-ticket-page .td-note--error {
+  color: var(--red-text);
+}
+
+.co-ticket-page .td-chip {
+  display: inline-flex;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef2fb;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.co-ticket-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.co-ticket-number {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.co-ticket-title {
+  margin: 8px 0 18px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.co-ticket-summary-grid,
+.co-ticket-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+
+.co-ticket-summary-grid > div,
+.co-ticket-fields > div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #e8edf7;
+  border-radius: 14px;
+  background: #f8faff;
+}
+
+.co-ticket-summary-grid dt,
+.co-ticket-fields dt {
+  color: #6b7591;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.co-ticket-summary-grid dd,
+.co-ticket-fields dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.co-ticket-summary-grid .co-ticket-resolver,
+.co-ticket-fields .co-ticket-routing-reason,
+.co-ticket-fields .co-ticket-description {
+  grid-column: 1 / -1;
+}
+
+.co-ticket-attachments {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.co-ticket-attachments h4 {
+  margin: 0 0 10px;
+  color: #5b6784;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.co-ticket-attachments .detail-muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.co-ticket-attachments .detail-file__open {
+  min-height: 44px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-style: solid;
+  border-color: rgba(30, 52, 104, 0.08);
+  background: var(--card);
+}
+
+.co-notes-head {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .co-ticket-card-title {
+  margin: 0;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .co-hint {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .co-field {
+  gap: 8px;
+  margin-top: 0;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .co-field label {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .gh-action-comment {
+  min-height: 88px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .gh-btn-outline,
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .detail-file__open {
+  min-height: 44px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .co-error {
+  font-size: 14px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .co-note-list {
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .co-note-list li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .co-note-list strong {
+  font-size: 13px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .co-note-list p {
+  max-height: 160px;
+  overflow-y: auto;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-card.co-notes .co-note-list time {
+  font-size: 12px;
+}
+
+.co-ticket-history-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.co-ticket-history-list li {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+.co-ticket-history-list li > span {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 5px 6px 0;
+  border-radius: 50%;
+  background: #2f6fe4;
+  box-shadow: 0 0 0 4px #e8eefa;
+}
+
+.co-ticket-history-list li > div {
+  min-width: 0;
+}
+
+.co-ticket-history-list p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.co-ticket-history-list .td-meta {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.co-ticket-history-list .td-reason {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.co-ticket-status-message {
+  margin: 0 0 16px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.co-ticket-reporter dd {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.co-ticket-reporter a {
+  max-width: 100%;
+  color: #2f6fe4;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.co-ticket-reporter a:hover {
+  text-decoration: underline;
+}
+
+.co-ticket-fields .co-ticket-description dd {
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+
+.co-ticket-fields .co-ticket-description {
+  padding: 16px;
+}
+
+.co-ticket-action-row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-action-row > .gh-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.co-ticket-action-row > .gh-detail-actions h4,
+.co-ticket-action-row > .gh-detail-actions > .co-hint {
+  display: none;
+}
+
+.co-ticket-action-row .gh-detail-action-buttons {
+  gap: 8px;
+}
+
+.co-ticket-action-row .gh-btn-primary,
+.co-ticket-action-row .gh-btn-outline {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.co-ticket-action-row .co-escalate-button {
+  border-color: #e92323;
+  background: linear-gradient(180deg, #ff4242 0%, #e92323 100%);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 9px rgba(220, 38, 38, 0.28);
+  font-weight: 700;
+}
+
+.co-ticket-action-row .co-escalate-button:hover:not(:disabled) {
+  border-color: #e92323;
+  background: linear-gradient(180deg, #ff4242 0%, #e92323 100%);
+  color: #fff;
+  filter: brightness(0.97);
+}
+
+.co-ticket-action-row .co-escalate-button:focus-visible {
+  outline-color: #d97706;
+}
+
+@media (max-width: 767px) {
+  .co-ticket-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .co-ticket-summary-grid,
+  .co-ticket-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .co-ticket-summary-grid .co-ticket-resolver,
+  .co-ticket-fields .co-ticket-routing-reason,
+  .co-ticket-fields .co-ticket-description {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .gh-dashboard:has(.co-page) .co-ticket-card {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 359.5px) {
+  .co-ticket-action-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .co-ticket-action-row > .co-escalate-button,
+  .co-ticket-action-row > .gh-detail-actions,
+  .co-ticket-action-row > .gh-detail-actions > .gh-btn-primary,
+  .co-ticket-action-row > .gh-detail-actions > form,
+  .co-ticket-action-row > .gh-detail-actions > form > .gh-btn-primary {
+    width: 100%;
+  }
+
+  .co-ticket-action-row > .gh-detail-actions .gh-detail-action-buttons {
+    width: 100%;
+  }
+}
+
+/* The status buttons now sit inside the Status card, so drop their own title. */
+.co-ticket-status .gh-detail-actions > h4 {
+  display: none;
+}
+
+.co-ticket-status .gh-detail-actions {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* The fields now sit under the summary grid in Incident details. */
+.co-ticket-summary-grid + .co-ticket-fields {
+  margin-top: 12px;
+}
+
+/* Officer ticket page: details on the left, status and notes on the right. */
+.gh-dashboard:has(.co-page) .co-ticket-page {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.co-ticket-main,
+.co-ticket-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-card {
+  padding: 16px 18px;
+  border-radius: 16px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-card-title {
+  margin-bottom: 10px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-card {
+  box-shadow: 0 8px 22px rgba(31, 48, 83, 0.055);
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-heading {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-title {
+  margin: 10px 0 14px;
+  font-size: 16px;
+}
+
+/* Fields are plain label and value pairs, not boxed tiles. */
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px 16px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid > div,
+.gh-dashboard:has(.co-page) .co-ticket-fields > div {
+  min-height: 42px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid dt,
+.gh-dashboard:has(.co-page) .co-ticket-fields dt {
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.035em;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid > div,
+.gh-dashboard:has(.co-page) .co-ticket-fields > div {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.co-ticket-fields .co-ticket-reporter {
+  grid-column: span 2;
+}
+
+.co-ticket-fields .co-ticket-description {
+  order: -1;
+}
+
+/* Status card actions. */
+.co-ticket-status-escalate {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* Notes and History share one card. */
+.co-ticket-tabbar {
+  display: flex;
+  gap: 18px;
+  margin: -4px 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.co-ticket-tab {
+  margin-bottom: -1px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.co-ticket-tab[aria-selected='true'] {
+  border-bottom-color: var(--text);
+  color: var(--text);
+}
+
+.co-ticket-tabs [hidden] {
+  display: none;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-tabs [data-testid='work-notes'] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+
+@media (max-width: 900px) {
+  .gh-dashboard:has(.co-page) .co-ticket-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .gh-dashboard:has(.co-page) .co-ticket-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .co-ticket-fields .co-ticket-reporter {
+    grid-column: auto;
+  }
+}
+
+/* A long status badge, such as "Resolved – Awaiting Confirmation", gets two columns and wraps
+   instead of spilling over. It is found by name: on a request the stage comes before it, so it
+   is not always the second tile. */
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid > .co-ticket-status-tile {
+  grid-column: span 2;
+}
+
+.co-ticket-summary-grid dd > span {
+  max-width: 100%;
+  white-space: normal;
+}
+.co-ticket-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.co-ticket-title-label {
+  color: #6b7591;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.co-ticket-title-label::after {
+  content: ':';
+}
+
+/* Keep ticket answers compact while preserving a clear label hierarchy. */
+.gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-card-title {
+  color: #182846;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid dt,
+.gh-dashboard:has(.co-page) .co-ticket-fields dt {
+  color: #000000;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid dd,
+.gh-dashboard:has(.co-page) .co-ticket-fields dd {
+  color: #28364f;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-title {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-title-label {
+  color: #000000;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-title-text {
+  color: #28364f;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-description dd {
+  color: #74809a;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-status-message {
+  color: #34415a;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* Incidents and service requests are two queues: a switch between them, then
+   the one the officer is on. Red marks incidents and blue marks requests, the
+   same as the badge everywhere else. */
+
+.co-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.co-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line, #e1e6f0);
+  border-radius: 12px;
+  background: #ffffff;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.co-kind:hover {
+  background: #f5f7fc;
+}
+
+.co-kind:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
+}
+
+.co-kind.is-active {
+  box-shadow: inset 0 -3px 0 var(--kind-line);
+}
+
+.co-kind--incident {
+  --kind-line: var(--kind-incident-line, #d96a6a);
+}
+
+.co-kind--service {
+  --kind-line: var(--kind-service-line, #4b7fd0);
+}
+
+.co-kind__count {
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef1f8;
+  font-size: 12px;
+  text-align: center;
+}
+
+.co-kind-blurb {
+  margin: 4px 0 0;
+  color: var(--text-muted, #64748b);
+  font-size: 13px;
+}
+
+/* A coloured edge on every row says which kind it is. */
+.co-row--incident > td:first-child {
+  box-shadow: inset 3px 0 0 var(--kind-incident-line, #d96a6a);
+}
+
+.co-row--service > td:first-child {
+  box-shadow: inset 3px 0 0 var(--kind-service-line, #4b7fd0);
+}
+
+.co-row__service {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted, #64748b);
+  font-size: 11.5px;
+}
+
+/* What the requester answered: small label and value pairs. */
+.co-answers dl {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+}
+
+.co-answers dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 12px;
+}
+
+.co-answers dt {
+  color: var(--text-muted, #64748b);
+}
+
+.co-answers dt::after {
+  content: ':';
+}
+
+.co-answers dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.co-answers__more {
+  color: var(--text-muted, #64748b);
+  font-size: 11.5px;
+}
+
+.co-needed {
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+.co-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The stage of a service request: Pending, Approved, Provided, Completed, Declined. */
+
+.co-stage {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.co-stage--pending { background: #fff4de; color: #9a5b00; }
+.co-stage--approved { background: #e6efff; color: #2147a8; }
+.co-stage--provided { background: #efe7fd; color: #5b2bb5; }
+.co-stage--completed { background: #e4f6ea; color: #1b6b3a; }
+.co-stage--declined { background: #fdeaea; color: #a32d2d; }
+
+/* The next steps of a request, as buttons. */
+
+.co-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.co-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1e293b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.co-act--compact {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.co-act:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.co-act:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
+}
+
+.co-act--approve {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.co-act--provide {
+  border-color: #1f2937;
+  background: #1f2937;
+  color: #ffffff;
+}
+
+.co-act--complete {
+  border-color: #16a34a;
+  color: #166534;
+}
+
+.co-act--complete.co-act--primary {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.co-act--decline {
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.co-act-dialog {
+  max-width: 520px;
+}
+
+.co-act-dialog__lead {
+  margin: 0 0 12px;
+  color: var(--text-muted, #64748b);
+  font-size: 14px;
+}
+
+.co-act-dialog__field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.co-act-dialog__field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.co-act-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+/* The ticket page: what was asked, why it was declined, and the steps. */
+
+.co-asked dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 18px;
+  margin: 0;
+}
+
+.co-asked dt {
+  color: var(--text-muted, #64748b);
+  font-size: 12px;
+}
+
+.co-asked dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Service request answers follow the same label and value sizes as the
+   routing reason and the other ticket detail fields. */
+.co-ticket-page--service .co-asked dt {
+  font-size: 10px;
+}
+
+.co-ticket-page--service .co-asked h4 {
+  font-size: 12px;
+}
+
+.co-ticket-page--service .co-steps h4 {
+  font-size: 14px;
+}
+
+.co-ticket-page--service .co-asked dd {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.co-ticket-page--service .co-steps__list,
+.co-ticket-page--service .co-steps__hint,
+.co-ticket-page--service .co-steps .wo-list {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card-title,
+.co-ticket-page--service .co-asked dt,
+.co-ticket-page--service .co-asked h4,
+.co-ticket-page--service .co-steps h4,
+.co-ticket-page--service .co-declined h4,
+.co-ticket-page--service .co-resolution h4,
+.co-ticket-page--service .co-ticket-tab,
+.co-ticket-page--service .co-note-list strong {
+  color: #000000;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-status-message,
+.co-ticket-page--service .co-asked dd,
+.co-ticket-page--service .co-steps__list,
+.co-ticket-page--service .co-steps__hint,
+.co-ticket-page--service .co-steps .wo-list,
+.co-ticket-page--service .co-ticket-status-message,
+.co-ticket-page--service .co-declined p,
+.co-ticket-page--service .co-resolution p {
+  color: #28364f;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card.co-notes .co-note-list p,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card.co-notes .co-note-list time {
+  color: #28364f;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* Keep all service request label-value pairs typographically consistent. */
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dt,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dt,
+.co-ticket-page--service .co-asked dt {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-title-text,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dd,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd,
+.co-ticket-page--service .co-asked dd {
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dd > :not(.co-routing-state):not(.td-chip),
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd > :not(.co-routing-state):not(.td-chip),
+.co-ticket-page--service .co-asked dd > * {
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.co-declined {
+  padding: 12px 14px;
+  border: 1px solid #fca5a5;
+  border-radius: 12px;
+  background: #fef6f6;
+}
+
+.co-declined p {
+  margin: 4px 0 0;
+}
+
+.co-steps {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #e1e6f0);
+}
+
+.co-steps h4 {
+  margin: 0 0 8px;
+}
+
+.co-steps__list {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding-left: 20px;
+  color: var(--text-muted, #64748b);
+  font-size: 13px;
+}
+
+.co-steps__list .is-done {
+  color: #166534;
+  font-weight: 600;
+}
+
+.co-steps__hint {
+  margin: 8px 0 0;
+  color: var(--text-muted, #64748b);
+  font-size: 12.5px;
+}
+
+/* What a request has set aside from the register. */
+
+.co-row__stock,
+.co-steps__stock {
+  display: block;
+  margin-top: 2px;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.co-row__stock.is-over,
+.co-steps__stock.is-over {
+  color: #b45309;
+}
+
+.co-steps__stock {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+}
+
+.co-act-dialog--stock {
+  max-width: 560px;
+}
+
+.co-act-dialog__field select,
+.co-act-dialog__field input {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.co-stock-line {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.co-stock-line.is-ok {
+  background: #e4f6ea;
+  color: #1b6b3a;
+}
+
+.co-stock-line.is-short {
+  background: #fff4de;
+  color: #9a5b00;
 }

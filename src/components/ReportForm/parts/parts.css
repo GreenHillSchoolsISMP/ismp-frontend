@@ -68,8 +68,15 @@
   color: var(--ink-2);
 }
 
+/*
+ * The open list is drawn by the browser, so it never inherits the field's
+ * colours. Paint it with the same tokens as the field: dark themes set
+ * `color-scheme: dark`, which makes the popup dark, and a fixed dark option
+ * colour would then be unreadable on it.
+ */
 .select-field__input option {
-  color: #0f172a;
+  background-color: var(--surface);
+  color: var(--ink);
 }
 
 .select-field__icon {
@@ -455,7 +462,7 @@ button.fs-btn-step:hover .fs-dot {
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -559,7 +566,7 @@ button.photo-thumb:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #dbe3f7;
-  font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
 }
@@ -606,4 +613,45 @@ button.photo-thumb:focus-visible {
   .photo-viewer {
     animation: none;
   }
+}
+
+/* Date and time with an explicit AM or PM (DateTimeAmPm). */
+.dt-ampm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dt-ampm__time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dt-ampm__time .select-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.dt-ampm__clear {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+}
+
+.dt-ampm__clear:hover {
+  background: #f1f5f9;
+}
+
+.dt-ampm__clear:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
 }

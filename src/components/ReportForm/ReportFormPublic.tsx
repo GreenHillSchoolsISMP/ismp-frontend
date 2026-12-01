@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './ReportForm.css';
 import './parts/parts.css';
-import { ArrowLeft, ClipboardList, FileText, MapPin } from 'lucide-react';
+import {
+  ArrowLeft,
+  Building2,
+  ClipboardList,
+  FileText,
+  Layers,
+  MapPin,
+} from 'lucide-react';
 import type { Department } from '../../data/departments';
 import {
   LOAD_ERROR_MESSAGE,
@@ -577,7 +584,7 @@ export function ReportFormPublic({
       aria-labelledby="pr-form-heading"
     >
       <form
-        className="pr-panel"
+        className="pr-panel pr-panel-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -605,6 +612,7 @@ export function ReportFormPublic({
               labelClassName="pr-dept-label"
               valueClassName="pr-dept-value"
               current={activeDepartment}
+              flow="incident"
               onPick={changeDepartment}
               listLabel="Report a different category"
             />
@@ -627,9 +635,12 @@ export function ReportFormPublic({
             {step === 1 && (
               <>
                 <div className="pr-field pr-full">
-                  <label htmlFor="pr-f-subcategory">Subcategory</label>
+                  <label htmlFor="pr-f-subcategory" data-required="true">
+                    Subcategory
+                  </label>
                   <SelectField
                     id="pr-f-subcategory"
+                    icon={<Layers size={16} />}
                     value={draft.subcategory}
                     onChange={(event) =>
                       chooseIncidentSubcategory(event.target.value)
@@ -672,9 +683,12 @@ export function ReportFormPublic({
                 </div>
 
                 <div className="pr-field pr-full">
-                  <label htmlFor="pr-f-title">Incident Title</label>
+                  <label htmlFor="pr-f-title" data-required="true">
+                    Incident Title
+                  </label>
                   <SelectField
                     id="pr-f-title"
+                    icon={<Layers size={16} />}
                     value={
                       otherTitleChosen ? OTHER_INCIDENT_TITLE : draft.title
                     }
@@ -722,18 +736,21 @@ export function ReportFormPublic({
                       </p>
                     )}
                   {otherTitleChosen && (
-                    <input
-                      className="pr-input"
-                      id="pr-f-title-other"
-                      type="text"
-                      placeholder="Type the incident title"
-                      value={draft.title}
-                      onChange={(event) =>
-                        updateOtherIncidentTitle(event.target.value)
-                      }
-                      aria-label="Your incident title"
-                      {...invalidProps({ errors, field: 'title' })}
-                    />
+                    <div className="pr-inp">
+                      <FileText className="pr-ico" aria-hidden="true" />
+                      <input
+                        className="pr-input"
+                        id="pr-f-title-other"
+                        type="text"
+                        placeholder="Type the incident title"
+                        value={draft.title}
+                        onChange={(event) =>
+                          updateOtherIncidentTitle(event.target.value)
+                        }
+                        aria-label="Your incident title"
+                        {...invalidProps({ errors, field: 'title' })}
+                      />
+                    </div>
                   )}
                   <FieldError errors={errors} field="title" />
                 </div>
@@ -743,9 +760,12 @@ export function ReportFormPublic({
             {step === 2 && (
               <>
                 <div className="pr-field pr-full">
-                  <label htmlFor="pr-f-campus">Campus</label>
+                  <label htmlFor="pr-f-campus" data-required="true">
+                    Campus
+                  </label>
                   <SelectField
                     id="pr-f-campus"
+                    icon={<Building2 size={16} />}
                     value={draft.campus}
                     onChange={(event) =>
                       chooseCampus(event.target.value)

@@ -85,6 +85,17 @@
   color: inherit;
 }
 
+/*
+ * The browser draws the open dropdown list itself, so it does not inherit the
+ * field's colours. Paint it from the palette instead: dark themes set
+ * `color-scheme: dark`, which gives the popup a dark background, so its words
+ * have to follow `--ink` to stay readable.
+ */
+.gh-brand select option {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
 .gh-brand :focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;

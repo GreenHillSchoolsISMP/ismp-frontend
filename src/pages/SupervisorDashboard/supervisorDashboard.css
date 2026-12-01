@@ -97,7 +97,7 @@
 .co-escalation-history time {
   grid-column: 2;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 * { 
@@ -222,7 +222,7 @@
 
 .gh-user-text small { 
   color: var(--text-muted); 
-  font-size: 10px; 
+  font-size: 11px; 
 }
 
 /* ============================== CONTENT ============================== */
@@ -428,7 +428,7 @@
 
 .gh-table thead th {
   text-align: left; 
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase; 
   color: var(--text-muted);
   letter-spacing: 0.5px; 
@@ -574,12 +574,14 @@
 .gh-status.pending { color: var(--red-text); }
 .gh-status.inprogress { color: var(--blue-text); }
 .gh-status.resolved { color: var(--green-dark); }
+.gh-status.closed { color: var(--slate-text, #475569); }
+.gh-status.reopened { color: var(--amber-text, #b45309); }
 
 .gh-escalated {
   display: inline-block;
   margin-left: 6px;
   padding: 2px 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.3px;
@@ -622,7 +624,7 @@
 
 .gh-menu-label {
   padding: 8px 12px 4px; 
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase; 
   color: var(--text-light);
   letter-spacing: 0.5px;
@@ -781,7 +783,7 @@
 }
 
 .gh-modal-eyebrow {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-light);
@@ -818,7 +820,7 @@
 }
 
 .gh-modal-grid dt {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-light);
@@ -838,7 +840,7 @@
 .gh-ticket-description h4 {
   margin: 0 0 6px;
   color: var(--text-light);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -910,6 +912,139 @@
   gap: 8px;
 }
 
+/* The supervisor and administrator detail pages share the Campus Action
+   Officer's two-column ticket layout while retaining their own actions. */
+.co-dashboard-ticket-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  align-items: start;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.co-dashboard-ticket-detail .co-ticket-main,
+.co-dashboard-ticket-detail .co-ticket-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.co-dashboard-ticket-detail .co-ticket-main {
+  padding: 20px;
+  border: 1px solid rgba(30, 52, 104, 0.1);
+  border-radius: 18px;
+  background: var(--card, #fff);
+  box-shadow: 0 8px 22px rgba(31, 48, 83, 0.055);
+}
+
+.co-dashboard-ticket-detail .co-ticket-side > section {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(30, 52, 104, 0.1);
+  border-radius: 16px;
+  background: var(--card, #fff);
+  box-shadow: 0 8px 22px rgba(31, 48, 83, 0.055);
+}
+
+/* The same look as the officer's ticket page: plain labels and values, not boxed tiles. */
+.co-dashboard-ticket-detail .co-ticket-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.co-dashboard-ticket-detail .co-ticket-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e8efff;
+  color: #1f4fbf;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.co-dashboard-ticket-detail .co-ticket-number {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.co-dashboard-ticket-detail .co-ticket-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 10px 0 14px;
+  line-height: 1.4;
+}
+
+.co-dashboard-ticket-detail .co-ticket-title-label {
+  color: #000000;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.co-dashboard-ticket-detail .co-ticket-title-label::after {
+  content: ':';
+}
+
+.co-dashboard-ticket-detail .co-ticket-title-text {
+  color: #28364f;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.co-dashboard-ticket-detail .co-ticket-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.co-dashboard-ticket-detail .co-ticket-summary-grid > div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.co-dashboard-ticket-detail .co-ticket-summary-grid dt {
+  color: #000000;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.co-dashboard-ticket-detail .co-ticket-summary-grid dd {
+  margin: 0;
+  color: #28364f;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .co-dashboard-ticket-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .gh-detail-actions .gh-btn-outline.danger {
   color: var(--red-text);
 }
@@ -976,7 +1111,7 @@
 
 .gh-action-history li time {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 /* ============================== TOASTS ============================== */

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { useActiveEscalations } from './activeEscalations';
 import './Admindashboard.css';
+import { rowOpen } from '../../utils/rowOpen';
 
 export function ActiveEscalationsPage() {
   const navigate = useNavigate();
@@ -64,6 +65,7 @@ export function ActiveEscalationsPage() {
                   <tr
                     key={row.ticketNumber}
                     data-testid={`admin-escalation-row-${row.ticketNumber}`}
+                    {...rowOpen(() => openTicket(row.ticketNumber))}
                   >
                     <td>
                       <button

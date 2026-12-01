@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
-  Ban,
+  CheckCheck,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -79,7 +79,7 @@ const NO_COUNTS: TicketCounts = {
   awaiting: 0,
   inProgress: 0,
   completed: 0,
-  rejected: 0,
+  closed: 0,
   needsAction: 0,
 };
 
@@ -136,7 +136,6 @@ export function RequestsPage() {
 
   const counts = data?.counts ?? NO_COUNTS;
   const items = data?.items ?? [];
-  const shareOf = (value: number) => (counts.all > 0 ? value / counts.all : 0);
 
   const incidentsAll = useMemo(
     () => items.filter((ticket) => ticket.kind === 'incident'),
@@ -263,7 +262,6 @@ export function RequestsPage() {
             value={counts.awaiting}
             hint="Submitted, not yet picked up"
             tone="amber"
-            share={shareOf(counts.awaiting)}
             active={status === 'submitted'}
             onClick={() => focusStatus('submitted')}
             icon={<Inbox size={20} strokeWidth={1.9} />}
@@ -273,30 +271,27 @@ export function RequestsPage() {
             value={counts.inProgress}
             hint="Being worked on"
             tone="purple"
-            share={shareOf(counts.inProgress)}
             active={status === 'in-progress'}
             onClick={() => focusStatus('in-progress')}
             icon={<Clock3 size={20} strokeWidth={1.9} />}
           />
-          <StatCard
-            label="Completed"
+            <StatCard
+            label="Resolved"
             value={counts.completed}
-            hint="Work finished, awaiting closure"
+            hint="Fixed, waiting for confirmation"
             tone="green"
-            share={shareOf(counts.completed)}
             active={status === 'completed'}
             onClick={() => focusStatus('completed')}
             icon={<CheckCircle2 size={20} strokeWidth={1.9} />}
           />
           <StatCard
-            label="Rejected"
-            value={counts.rejected}
-            hint="Declined or closed without action"
-            tone="red"
-            share={shareOf(counts.rejected)}
-            active={status === 'rejected'}
-            onClick={() => focusStatus('rejected')}
-            icon={<Ban size={20} strokeWidth={1.9} />}
+            label="Completed"
+            value={counts.closed}
+            hint="Closed, nothing more to do"
+            tone="slate"
+            active={status === 'closed'}
+            onClick={() => focusStatus('closed')}
+            icon={<CheckCheck size={20} strokeWidth={1.9} />}
           />
         </section>
 

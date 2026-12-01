@@ -1,4 +1,4 @@
-import { MapPin } from 'lucide-react';
+import { FileText, MapPin } from 'lucide-react';
 import type { ReportDraft } from '../../../pages/PublicReport/types';
 import type { GeolocationState } from '../../../pages/PublicReport/hooks/useGeolocation';
 import type { PlaceNameState } from '../../../pages/PublicReport/hooks/usePlaceName';
@@ -52,7 +52,9 @@ export function PlaceFields({
 }: PlaceProps) {
   return (
     <div className="pr-field pr-full">
-      <label htmlFor="pr-f-location">Location</label>
+      <label htmlFor="pr-f-location" data-required="true">
+        Location
+      </label>
       <div className="pr-inp">
         <MapPin className="pr-ico" aria-hidden="true" />
         <input
@@ -88,17 +90,22 @@ export function StoryFields({
   return (
     <>
       <div className="pr-field pr-full">
-        <label htmlFor="pr-f-description">Description</label>
-        <textarea
-          className="pr-input"
-          id="pr-f-description"
-          rows={4}
-          maxLength={DESCRIPTION_LIMIT}
-          placeholder="Please describe what happened, including relevant details..."
-          value={draft.description}
-          onChange={(event) => onDescription(event.target.value)}
-          {...invalidProps({ errors, field: 'description' })}
-        />
+        <label htmlFor="pr-f-description" data-required="true">
+          Description
+        </label>
+        <div className="pr-inp pr-inp-top">
+          <FileText className="pr-ico" aria-hidden="true" />
+          <textarea
+            className="pr-input"
+            id="pr-f-description"
+            rows={4}
+            maxLength={DESCRIPTION_LIMIT}
+            placeholder="Please describe what happened, including relevant details..."
+            value={draft.description}
+            onChange={(event) => onDescription(event.target.value)}
+            {...invalidProps({ errors, field: 'description' })}
+          />
+        </div>
         <span className="pr-count">
           {draft.description.length}/{DESCRIPTION_LIMIT}
         </span>

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Check, CircleCheck, Hand, Pause, Play, UserRoundPlus } from 'lucide-react';
 import type { RecentTicketStatus } from '../../types';
-import { MIN_RESOLUTION_SUMMARY, OFFICER_STATUSES } from './officerStatus';
+import { MIN_RESOLUTION_SUMMARY, OFFICER_STATUSES, type OfficerStatus } from './officerStatus';
+import { ReopenedAssignControls } from './ReopenedAssignControls';
 
 const STATUS_ICON = { 'In Progress': Play, Pending: Pause, Resolved: CircleCheck } as const;
 
@@ -15,10 +16,13 @@ interface StatusControlsProps {
   awaitingAcceptance: boolean;
   canAccept: boolean;
   canUpdateStatus: boolean;
+  hideMessages?: boolean;
+  /** A supervisor viewing the ticket: offers the reopened-ticket actions. */
+  supervisorView?: boolean;
   onAssignToMe: () => void;
   onAccept: () => void;
   /** Resolves with an error message when the update was refused, else null. */
-  onUpdate: (status: RecentTicketStatus, message: string) => Promise<string | null>;
+  onUpdate: (status: OfficerStatus, message: string) => Promise<string | null>;
 }
 
 /**
@@ -32,11 +36,13 @@ export const StatusControls = ({
   awaitingAcceptance,
   canAccept,
   canUpdateStatus,
+  hideMessages = false,
+  supervisorView = false,
   onAssignToMe,
   onAccept,
   onUpdate,
 }: StatusControlsProps) => {
-  const [next, setNext] = useState<RecentTicketStatus | null>(null);
+  const [next, setNext] = useState<OfficerStatus | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -69,28 +75,40 @@ export const StatusControls = ({
   };
 
   let body;
-  if (!assigneeName) {
+    if (!assigneeName && status === 'Reopened') {
+    body = supervisorView ? (
+      <ReopenedAssignControls
+        ticketId={ticketId}
+        canSelfAssign={canAccept}
+        onAssignToMe={onAssignToMe}
+      />
+    ) : hideMessages ? null : (
+      <p className="co-hint">This ticket was reopened. A supervisor will assign it.</p>
+    );
+  } else if (!assigneeName) {
     body = canAccept ? (
       <>
-        <p className="co-hint">Nobody is assigned to this ticket yet.</p>
+        {!hideMessages && <p className="co-hint">Nobody is assigned to this ticket yet.</p>}
         <button
           type="button"
           className="gh-btn-primary"
           data-testid={`assign-${ticketId}`}
           onClick={onAssignToMe}
         >
-          <UserRoundPlus size={14} aria-hidden="true" /> Assign to me
+          <UserRoundPlus size={14} aria-hidden="true" /> Self assign
         </button>
       </>
-    ) : (
+    ) : hideMessages ? null : (
       <p className="co-hint">This ticket is waiting to be assigned.</p>
     );
   } else if (!heldByMe) {
-    body = <p className="co-hint">{assigneeName} is working on this ticket.</p>;
+    body = hideMessages ? null : <p className="co-hint">{assigneeName} is working on this ticket.</p>;
   } else if (awaitingAcceptance) {
     body = canAccept ? (
       <>
-        <p className="co-hint">This ticket is assigned to you and is waiting to be accepted.</p>
+        {!hideMessages && (
+          <p className="co-hint">This ticket is assigned to you and is waiting to be accepted.</p>
+        )}
         <button
           type="button"
           className="gh-btn-primary"
@@ -100,11 +118,13 @@ export const StatusControls = ({
           <Hand size={14} aria-hidden="true" /> Accept ticket
         </button>
       </>
-    ) : (
+    ) : hideMessages ? null : (
       <p className="co-hint">This ticket is waiting to be accepted.</p>
     );
   } else if (!canUpdateStatus) {
-    body = <p className="co-hint">You do not have permission to change the status.</p>;
+    body = hideMessages
+      ? null
+      : <p className="co-hint">You do not have permission to change the status.</p>;
   } else {
     body = (
       <form onSubmit={submit} noValidate>

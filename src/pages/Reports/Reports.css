@@ -1,0 +1,278 @@
+/* Reports and analytics. Cards, pills, tables and the page frame come from the
+   Issuance, Bookings and Overview styles; this adds the bars, the lists and the print layout. */
+
+.rp-eyebrow {
+  color: #0e7490;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.rp-print-title {
+  display: none;
+}
+
+.rp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.rp-grid > .op-card {
+  min-width: 0;
+}
+
+/* Export menu */
+
+.rp-export {
+  position: relative;
+}
+
+.rp-export__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--bk-line);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+
+.rp-export__menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--bk-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rp-export__menu button:hover,
+.rp-export__menu button:focus-visible {
+  background: #f1f5f9;
+  outline: none;
+}
+
+/* Monthly request volume */
+
+.rp-bars {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  gap: 12px;
+  height: 230px;
+  margin: 8px 0 0;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--bk-line);
+  list-style: none;
+}
+
+.rp-bars li {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.rp-bars strong {
+  font-size: 12px;
+}
+
+.rp-bars small {
+  margin-bottom: -22px;
+  color: var(--bk-muted);
+  font-size: 12px;
+}
+
+.rp-bar {
+  display: block;
+  width: min(36px, 70%);
+  min-height: 0;
+  max-height: calc(100% - 26px);
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #2b8fb8, #1d4ed8);
+}
+
+.rp-bars .is-selected .rp-bar {
+  background: linear-gradient(180deg, #f4d06f, #d9a521);
+}
+
+.rp-volume {
+  padding-bottom: 36px;
+}
+
+/* Requests by campus */
+
+.rp-campus-list {
+  display: grid;
+  gap: 14px;
+  margin: 4px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-campus-list li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.rp-campus-list span {
+  color: var(--bk-muted);
+}
+
+.rp-track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8edf4;
+}
+
+.rp-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.rp-fill--0 {
+  background: #1d4ed8;
+}
+
+.rp-fill--1 {
+  background: #d9a521;
+}
+
+.rp-note {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f4f6fa;
+  color: #475569;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.rp-note dt {
+  display: inline;
+  font-weight: 700;
+}
+
+.rp-note dt::after {
+  content: ': ';
+}
+
+.rp-note dd {
+  display: inline;
+  margin: 0;
+}
+
+/* Control indicators */
+
+.rp-control-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-control-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #eef1f6;
+  font-size: 13.5px;
+}
+
+.rp-control-list li:last-child {
+  border-bottom: 0;
+}
+
+.rp-control-list a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rp-control-list a:hover {
+  text-decoration: underline;
+}
+
+.rp-count {
+  min-width: 34px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.rp-count--red {
+  background: #fde8e8;
+  color: #b91c1c;
+}
+
+.rp-count--amber {
+  background: #fff4de;
+  color: #9a5b00;
+}
+
+.rp-count--blue {
+  background: #e6efff;
+  color: #1d4ed8;
+}
+
+@media (max-width: 1100px) {
+  .rp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* "Save as PDF" uses the browser's print dialog, so the page prints on its own. */
+@media print {
+  .side-nav,
+  .app-header,
+  .bottom-nav,
+  .page-banner,
+  .rp-actions,
+  .modal-backdrop {
+    display: none !important;
+  }
+
+  .rp-print-title {
+    display: block;
+    margin: 0 0 12px;
+    font-size: 20px;
+  }
+
+  .rp-page .op-card,
+  .rp-page .stat-tile {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+
+  .rp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -5,13 +5,15 @@ export type Permission =
   | 'ticket:work-notes'
   | 'ticket:assign'
   | 'ticket:reassign'
+  | 'ticket:reassign-escalated'
   | 'ticket:change-priority'
   | 'ticket:escalate';
 
 /**
  * What a Level 2 (Campus Action Officer) may do in the campus department queue.
  * Mirrors the backend: `ASSIGN_ROLES` and `STATUS_UPDATE_ROLES` hold the
- * officer role only; `NOTE_WRITE_ROLES` also holds supervisors and heads.
+ * officer, supervisor and administrator roles; `NOTE_WRITE_ROLES` holds the
+ * officer, supervisors and heads.
  */
 const CAMPUS_ACTION_OFFICER: Permission[] = [
   'ticket:self-assign',
@@ -46,12 +48,25 @@ const ROLE_PERMISSIONS: Record<string, Permission[]> = {
   Student: [],
   Parent: [],
   'Campus Action Officer': CAMPUS_ACTION_OFFICER,
-  // Only the supervisor escalates, and only to the head.
-  'Department Supervisor': [...SUPERVISION, 'ticket:escalate'],
+  // Only the supervisor escalates, and only to the head. A supervisor may also
+  // pick up and work tickets, like an officer (not the officer's notes twice).
+  'Department Supervisor': [
+    ...SUPERVISION,
+    'ticket:escalate',
+    'ticket:self-assign',
+    'ticket:update-status',
+  ],
   'Department Head': SUPERVISION,
-  // An administrator may transfer and assign a ticket nobody holds yet, but
-  // not reassign one that already has an assignee.
-  Administrator: ['ticket:transfer', 'ticket:assign'],
+  // An administrator may transfer and assign a ticket nobody holds yet, pick up
+  // and work tickets, and move an escalated ticket to any officer. Reassigning
+  // a ticket that is not escalated is left to the supervisor.
+  Administrator: [
+    'ticket:transfer',
+    'ticket:assign',
+    'ticket:self-assign',
+    'ticket:update-status',
+    'ticket:reassign-escalated',
+  ],
 };
 
 /**

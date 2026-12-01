@@ -84,6 +84,59 @@ describe('Request details opened from a notification', () => {
 
     expect(screen.getByText('Requests list page')).toBeInTheDocument();
   });
+
+  test('does not offer an attachment button in the message composer', async () => {
+    renderDetailFrom('/notifications');
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
+
+    expect(screen.queryByRole('button', { name: 'Attach a file' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument();
+  });
+});
+
+describe('A ticket the person did not submit', () => {
+  function renderMissingTicket() {
+    return render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: '/requests/REQ-NOT-MINE', state: { from: '/notifications' } },
+        ]}
+      >
+        <AppProviders>
+          <Routes>
+            <Route path="/requests/:ticketId" element={<RequestDetail />} />
+            <Route
+              path="/officer/tickets/:ticketId"
+              element={<p>Officer ticket page</p>}
+            />
+          </Routes>
+        </AppProviders>
+      </MemoryRouter>
+    );
+  }
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  test('opens the work page for someone on the team, such as an assigned officer', async () => {
+    installApiMock({
+      profile: { ...FIXTURES.profile, role: 'Campus Action Officer' },
+    });
+    renderMissingTicket();
+
+    expect(await screen.findByText('Officer ticket page')).toBeInTheDocument();
+  });
+
+  test('still says it was not found for an ordinary member of staff', async () => {
+    installApiMock();
+    renderMissingTicket();
+
+    expect(await screen.findByText(/could not load this request/i)).toBeInTheDocument();
+    expect(screen.queryByText('Officer ticket page')).toBeNull();
+  });
 });
 
 describe('Requests list', () => {
@@ -149,6 +202,9 @@ describe('Requests list', () => {
     );
     expect(screen.getByText('Access Control')).toBeInTheDocument();
     expect(screen.queryByText('35')).not.toBeInTheDocument();
+    // Show the location supplied with the service request.
+    expect(screen.getByText('Location')).toBeInTheDocument();
+    expect(screen.getByText('Administration block')).toBeInTheDocument();
   });
 
   test('narrows the list with the status filter', async () => {
@@ -243,7 +299,7 @@ describe('Requests overview', () => {
     renderRequests();
     await screen.findByRole('region', { name: 'Incidents' });
 
-    fireEvent.click(screen.getByRole('button', { name: /^rejected/i }));
+        fireEvent.click(screen.getByRole('button', { name: /^completed/i }));
 
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Incidents' })).toBeNull());
   });

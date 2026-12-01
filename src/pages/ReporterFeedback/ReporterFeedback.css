@@ -1,3 +1,9 @@
+/* ==========================================================================
+   Feedback pages: the in-app page and the page behind the email link.
+   A navy brand band on top of a roomy card, large stars with a word for the
+   rating, and a dialog that asks whether the problem is fixed.
+   ========================================================================== */
+
 .reporter-feedback-page {
   min-height: 100vh;
   background: var(--bg-app);
@@ -5,140 +11,209 @@
   flex-direction: column;
 }
 
-.reporter-feedback-page .app-header {
-  width: 100%;
-  max-width: none;
-  margin: 0 0 24px;
-  flex: 0 0 auto;
+/* The link page has no side rail, so it keeps the plain gutter on every side. */
+@media (min-width: 1024px) {
+  html body .page-shell.reporter-feedback-page--public {
+    padding-left: var(--gutter);
+  }
 }
 
-.reporter-feedback-page .app-header__menu-btn {
-  display: none;
+.reporter-feedback-page--public {
+  justify-content: center;
 }
 
 .reporter-feedback {
   width: 100%;
-  max-width: none;
-  min-height: 0;
-  margin: 0 auto;
   display: flex;
   justify-content: center;
-  align-items: stretch;
+  align-items: flex-start;
   flex: 1 0 auto;
 }
 
+.reporter-feedback-page--public .reporter-feedback {
+  align-items: center;
+}
+
+/* ---- The card -------------------------------------------------------------- */
+
 .reporter-feedback__content {
   width: 100%;
-  max-width: 680px;
-  min-height: 100%;
-  margin: 12px auto 28px;
-  padding: 34px 40px 40px;
+  max-width: 600px;
+  overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: var(--card-radius, 20px);
   background: var(--surface);
   box-shadow: var(--shadow-2);
+}
+
+.reporter-feedback__band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 28px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
+  color: #ffffff;
+}
+
+.reporter-feedback__orb {
+  position: absolute;
+  top: -90px;
+  right: -40px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
+  pointer-events: none;
+}
+
+.reporter-feedback__logo {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.reporter-feedback__brand {
+  position: relative;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.reporter-feedback__brand-sub {
+  position: relative;
+  margin: 2px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.reporter-feedback__body {
+  padding: 32px 40px 36px;
   text-align: center;
 }
 
 .reporter-feedback__title {
-  margin: 0 0 10px;
-  color: var(--text);
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.reporter-feedback__avatar {
-  position: relative;
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 5px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  overflow: visible;
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.reporter-feedback__avatar img {
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: cover;
-}
-
-.reporter-feedback__online {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--surface);
-  border-radius: 50%;
-  background: var(--success);
-}
-
-.reporter-feedback__name {
   margin: 0;
   color: var(--text);
-  font-size: 16px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* ---- Ticket chip and prompt ------------------------------------------------ */
+
+.reporter-feedback__ticket {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-alt);
+  font-size: 13px;
+}
+
+.reporter-feedback__ticket-number {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.reporter-feedback__ticket-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .reporter-feedback__prompt {
-  max-width: 260px;
-  margin: 5px auto 8px;
+  max-width: 400px;
+  margin: 18px auto 0;
   color: var(--text-3);
-  font-size: 11px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ---- Stars ------------------------------------------------------------------ */
+
+.reporter-feedback__form {
+  margin-top: 4px;
 }
 
 .reporter-feedback__rating {
   display: flex;
   justify-content: center;
-  gap: 5px;
-  margin: 0 0 28px;
+  gap: 8px;
+  margin: 22px 0 6px;
 }
 
 .reporter-feedback__star {
-  width: 30px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--brand-2);
-  cursor: pointer;
   display: grid;
   place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #f2b705;
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease;
 }
 
 .reporter-feedback__star svg {
   fill: transparent;
-  transition: fill 120ms ease, transform 120ms ease;
+  color: var(--text-faint);
+  transition: fill 140ms ease, color 140ms ease;
 }
 
-.reporter-feedback__star:hover svg,
 .reporter-feedback__star.is-selected svg {
-  fill: currentColor;
+  fill: #f2b705;
+  color: #f2b705;
 }
 
-.reporter-feedback__star:hover svg {
-  transform: scale(1.08);
+.reporter-feedback__star:not(:disabled):hover {
+  background: rgba(242, 183, 5, 0.12);
+  transform: translateY(-2px);
 }
 
 .reporter-feedback__star:disabled {
   cursor: default;
 }
 
+.reporter-feedback__word {
+  min-height: 22px;
+  margin: 0 0 26px;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---- Comment ---------------------------------------------------------------- */
+
 .reporter-feedback__label {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin: 0 4px 7px;
+  gap: 8px;
+  margin: 0 2px 8px;
   color: var(--text);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   text-align: left;
 }
@@ -146,32 +221,44 @@
 .reporter-feedback__textarea {
   display: block;
   width: 100%;
-  min-height: 76px;
-  padding: 11px;
+  min-height: 112px;
+  padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: 13px;
-  background: var(--surface);
+  border-radius: 14px;
+  background: var(--surface-alt);
   color: var(--text);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.55;
   resize: vertical;
+  transition: border-color 140ms ease, background 140ms ease;
 }
 
 .reporter-feedback__textarea::placeholder {
-  color: var(--text-3);
-  opacity: 0.8;
+  color: var(--text-faint);
 }
 
 .reporter-feedback__textarea:focus-visible {
   border-color: var(--brand-2);
+  background: var(--surface);
   outline: none;
   box-shadow: var(--ring);
 }
 
-.reporter-feedback__message {
-  margin: 9px 0 0;
-  color: var(--success);
+.reporter-feedback__count {
+  display: block;
+  margin: 6px 4px 0;
+  color: var(--text-faint);
   font-size: 12px;
+  text-align: right;
+}
+
+/* ---- Messages and buttons ---------------------------------------------------- */
+
+.reporter-feedback__message {
+  margin: 14px 0 0;
+  color: var(--success);
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.5;
 }
 
@@ -179,87 +266,470 @@
   color: var(--danger);
 }
 
-.reporter-feedback__submit,
-.reporter-feedback__reopen {
-  width: min(100%, 188px);
-  min-height: 36px;
-  margin: 26px auto 0;
-  border-radius: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  font-size: 10px;
-  font-weight: 600;
-  cursor: pointer;
+.reporter-feedback__message.is-neutral {
+  color: var(--text-3);
+  font-weight: 500;
 }
 
 .reporter-feedback__submit {
-  border: 1px solid var(--brand);
-  background: var(--brand);
-  color: var(--on-brand);
-  box-shadow: var(--shadow-1);
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  margin: 22px 0 0;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1e3468, #2647c8);
+  box-shadow: 0 10px 24px rgba(38, 71, 200, 0.28);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.reporter-feedback__submit:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(38, 71, 200, 0.34);
 }
 
 .reporter-feedback__submit:disabled {
-  opacity: 0.76;
+  background: var(--surface-alt);
+  box-shadow: none;
+  color: var(--text-3);
   cursor: default;
 }
 
-.reporter-feedback__reopen {
-  margin-top: 25px;
-  border: 1px solid var(--text-3);
+.reporter-feedback__decide {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 14px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reporter-feedback__decide:hover {
+  background: var(--surface-hover);
+}
+
+/* ---- The done screen: the ticket was closed or reopened ---------------------- */
+
+.reporter-feedback__done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0 4px;
+  animation: reporter-feedback-done-in 240ms ease-out;
+}
+
+@keyframes reporter-feedback-done-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reporter-feedback__done {
+    animation: none;
+  }
+}
+
+.reporter-feedback__done-icon {
+  display: block;
+  margin: 0 auto;
+}
+
+.reporter-feedback__done-icon.is-closed {
+  color: var(--success);
+}
+
+.reporter-feedback__done-icon.is-reopened {
+  color: var(--info);
+}
+
+/* A ticket that was closed earlier: information, not a success tick. */
+.reporter-feedback__done-icon.is-info {
+  color: var(--info);
+}
+
+.reporter-feedback__done-title {
+  margin: 18px 0 0;
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.reporter-feedback__done-title:focus,
+.reporter-feedback__done-title:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.reporter-feedback__hint {
+  margin: 10px 0 0;
+  color: var(--text-faint);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* "Report a new issue" under the done screen. */
+.reporter-feedback__done-link {
+  margin: 16px 0 0;
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.reporter-feedback__done-link:hover {
+  text-decoration: underline;
+}
+
+/* ---- A rating that was already given ------------------------------------------ */
+
+.reporter-feedback__given {
+  margin: 6px 0 0;
+}
+
+.reporter-feedback__given .reporter-feedback__star {
+  width: 40px;
+  height: 40px;
+  cursor: default;
+}
+
+.reporter-feedback__comment {
+  max-width: 380px;
+  margin: 4px auto 0;
+  color: var(--text-2);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.55;
+}
+
+/* ---- The "Is the problem fixed?" dialog ---------------------------------------- */
+
+.modal-panel.resolution-dialog {
+  max-width: 480px;
+  border-radius: var(--card-radius, 20px);
+}
+
+.resolution-dialog__lead {
+  margin: 0 0 16px;
+  color: var(--text-3);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.resolution-dialog__choices {
+  display: grid;
+  gap: 12px;
+}
+
+.resolution-dialog__choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.resolution-dialog__choice:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.resolution-dialog__choice.is-picked {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.resolution-dialog__choice.is-picked.is-reopen {
+  border-color: var(--warning);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.resolution-dialog__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.resolution-dialog__icon.is-close {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.resolution-dialog__icon.is-reopen {
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--warning);
+}
+
+.resolution-dialog__choice-text {
+  display: grid;
+  gap: 2px;
+}
+
+.resolution-dialog__choice-text strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.resolution-dialog__choice-text small {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.resolution-dialog__reason {
+  margin-top: 16px;
+  text-align: left;
+}
+
+.resolution-dialog__reason label {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.resolution-dialog__reason textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.resolution-dialog__reason textarea:focus-visible {
+  border-color: var(--brand-2);
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.resolution-dialog__count {
+  display: block;
+  margin: 4px 2px 0;
+  color: var(--text-faint);
+  font-size: 12px;
+  text-align: right;
+}
+
+.resolution-dialog__note {
+  margin: 8px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.resolution-dialog__error {
+  margin: 14px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.resolution-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 4px 0 0;
+}
+
+.resolution-dialog__later,
+.resolution-dialog__go {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.resolution-dialog__later {
+  border: 1px solid var(--border);
   background: transparent;
   color: var(--text-2);
 }
 
-.reporter-feedback__reopen:hover {
-  background: var(--surface-hover);
+.resolution-dialog__go {
+  border: 0;
+  background: var(--brand);
+  color: var(--on-brand);
 }
 
-@media (min-width: 768px) {
-  .reporter-feedback-page .app-header {
-    margin-bottom: 28px;
-  }
-
-  .reporter-feedback__content {
-    padding: 38px 40px 40px;
-  }
+.resolution-dialog__go.is-reopen {
+  background: #d97706;
+  color: #ffffff;
 }
+
+.resolution-dialog__go:disabled {
+  background: var(--surface-alt);
+  color: var(--text-3);
+  cursor: default;
+}
+
+/* ---- Small screens --------------------------------------------------------------- */
 
 @media (max-width: 1023.98px) {
   .reporter-feedback-page {
     padding-bottom: calc(112px + var(--safe-bottom));
   }
-}
 
-@media (max-width: 480px) {
-  .reporter-feedback__content {
-    margin: 8px auto 24px;
-    padding: 26px 20px 30px;
-    border-radius: 18px;
+  .reporter-feedback-page--public {
+    padding-bottom: var(--gutter);
   }
 }
 
-.reporter-feedback__ticket {
-  margin: 4px 0 0;
-  color: var(--text-3);
-  font-size: 12px;
+@media (max-width: 520px) {
+  .reporter-feedback__band {
+    padding: 16px 20px;
+  }
+
+  .reporter-feedback__body {
+    padding: 26px 20px 28px;
+  }
+
+  .reporter-feedback__title {
+    font-size: 22px;
+  }
+
+  .reporter-feedback__done-title {
+    font-size: 21px;
+  }
+
+  .reporter-feedback__star {
+    width: 44px;
+    height: 44px;
+  }
+
+  .resolution-dialog__footer {
+    flex-direction: column-reverse;
+  }
+
+  .resolution-dialog__later,
+  .resolution-dialog__go {
+    width: 100%;
+  }
 }
 
-.reporter-feedback__given {
-  margin: 8px 0 16px;
+/* "Is the problem fixed?" dialog: the title and buttons stay put, only the choices scroll. */
+.modal-panel.resolution-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88vh, 720px);
+  overflow: hidden;
 }
 
-.reporter-feedback__given .reporter-feedback__star {
-  cursor: default;
+.modal-panel.resolution-dialog .modal-header,
+.modal-panel.resolution-dialog .modal-footer {
+  flex: none;
 }
 
-.reporter-feedback__comment {
-  max-width: 280px;
+.modal-panel.resolution-dialog .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+}
+
+.modal-panel.resolution-dialog .modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-panel.resolution-dialog .modal-body::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  border-radius: 999px;
+}
+
+.modal-panel.resolution-dialog .modal-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.resolution-dialog__footer {
+  padding-top: 0;
+}
+
+/* Smaller gaps, so most screens fit both choices and the reason box without scrolling. */
+.resolution-dialog__lead {
+  margin-bottom: 12px;
+}
+
+.resolution-dialog__choices {
+  gap: 10px;
+}
+
+.reporter-feedback__link {
+  display: block;
   margin: 8px auto 0;
-  color: var(--text-2, var(--text));
-  font-size: 13px;
-  font-style: italic;
-  line-height: 1.5;
+  padding: 4px 8px;
+  background: none;
+  border: 0;
+  color: #1f3a8a;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.reporter-feedback__link:hover,
+.reporter-feedback__link:focus-visible {
+  color: #162a66;
+}
+
+.reporter-feedback__secondary {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 16px;
+  background: transparent;
+  border: 1px solid #d5dae6;
+  border-radius: 12px;
+  color: #1a2b5f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reporter-feedback__secondary:hover:not(:disabled),
+.reporter-feedback__secondary:focus-visible {
+  background: #f3f5fa;
+}
+
+.reporter-feedback__secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

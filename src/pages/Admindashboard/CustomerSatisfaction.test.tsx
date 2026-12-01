@@ -15,8 +15,8 @@ function mockGet(feedback: () => Promise<unknown>) {
 
 const card = () =>
   screen
-    .getByText('Customer satisfaction (30 days)')
-    .closest('.admin-metric-card');
+    .getByText('CUSTOMER SATISFACTION')
+    .closest('.stat-tile');
 
 const renderDashboard = () =>
   render(
@@ -44,7 +44,7 @@ describe('Admindashboard customer satisfaction', () => {
     renderDashboard();
 
     await waitFor(() => expect(card()).toHaveTextContent('4.3 / 5'));
-    expect(card()).toHaveTextContent('12 ratings · 2 low');
+    expect(card()).toHaveTextContent('12 ratings · last 30 days · 2 low');
     expect(apiClient.get).toHaveBeenCalledWith(
       '/reports/feedback/',
       expect.objectContaining({

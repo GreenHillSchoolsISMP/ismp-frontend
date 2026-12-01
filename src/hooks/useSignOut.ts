@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { endLegacySession, endSession, forgetSignInState, isSsoEnabled } from '../api/sso';
+import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from '../api/demoLogin';
 import { useUser } from '../context/UserContext';
 import { clearAccountData } from '../utils/accountStorage';
 
@@ -37,7 +38,12 @@ export function useSignOut(): SignOutState {
 
     let destination = SIGN_IN_PATH;
     try {
-      if (isSsoEnabled()) {
+      if (isDemoLoginEnabled()) {
+        // A demo account has no GreenHill session: end the server login and
+        // return to the demo sign-in.
+        await endLegacySession();
+        destination = DEMO_LOGIN_PATH;
+      } else if (isSsoEnabled()) {
         destination = await endSession();
       } else {
         await endLegacySession();

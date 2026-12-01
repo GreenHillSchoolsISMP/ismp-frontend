@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { UserChip } from '../../components/UserChip';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
   Bell,
   CirclePlus,
-  ChevronDown,
   Download,
   Search,
   ShieldCheck,
@@ -13,10 +13,10 @@ import {
   SlidersHorizontal,
   Star,
   Tags,
-  type LucideIcon,
 } from 'lucide-react';
 import './Admindashboard.css';
 import { NavMenuButton } from '../../components/NavMenuButton';
+import { StatCard } from '../../components/StatCard/StatCard';
 import { useIdentity } from '../../hooks/useIdentity';
 import { useActiveEscalations } from './activeEscalations';
 import { fetchAdminRecentTickets } from '../Requests/requestsApi';
@@ -27,6 +27,7 @@ import { downloadExecutiveReportCsv, lastDaysPeriod } from '../../api/executiveR
 import { saveBlob } from '../../utils/saveBlob';
 import { SUMMARY_DAYS, useSlaSummary } from './slaSummary';
 import { useFeedbackSummary } from './feedbackSummary';
+import { rowOpen } from '../../utils/rowOpen';
 
 
 interface AdminRecentRow {
@@ -240,12 +241,7 @@ export const Admindashboard: React.FC = () => {
           </div>
           <div className="admin-topbar-right">
             <Bell size={18} className="admin-topbar-bell" onClick={() => navigate('/notifications')} />
-            <div className="admin-user-pill">
-              <span className="admin-user-name">{identity.name}</span>
-              <span className="admin-user-role">{identity.role}</span>
-              <div className="admin-user-avatar" aria-hidden="true">{identity.initials}</div>
-              <ChevronDown size={14} className="admin-user-chevron" />
-            </div>
+             <UserChip onNavy />
           </div>
         </header>
 
@@ -282,24 +278,26 @@ export const Admindashboard: React.FC = () => {
           )}
 
           <div className="admin-metrics-grid">
-                        <MetricCard
-              title={`Incident SLA Compliance (${SUMMARY_DAYS} days)`}
+            <StatCard
+              label="SLA COMPLIANCE"
               value={summaryValue(
                 summary.sla?.compliance_rate == null ? '—' : `${summary.sla.compliance_rate}%`
               )}
-              note="Resolved within their SLA"
+              subtitle={`Resolved within SLA · last ${SUMMARY_DAYS} days`}
               icon={ShieldCheck}
               tone="green"
+              testId="admin-stat-sla-compliance"
             />
-            <MetricCard
-              title={`SLA Breaches (${SUMMARY_DAYS} days)`}
+            <StatCard
+              label="SLA BREACHES"
               value={summaryValue(String(summary.sla?.breached ?? 0))}
-              note="Past their deadline"
+              subtitle={`Past their deadline · last ${SUMMARY_DAYS} days`}
               icon={Activity}
               tone="rose"
+              testId="admin-stat-sla-breaches"
             />
-            <MetricCard
-              title="Active Escalations"
+            <StatCard
+              label="ACTIVE ESCALATIONS"
               value={
                 escalations.error
                   ? '—'
@@ -307,12 +305,13 @@ export const Admindashboard: React.FC = () => {
                     ? '…'
                     : String(escalations.rows.length)
               }
-              note="Open and escalated"
+              subtitle="Open and escalated"
               icon={AlertTriangle}
               tone="amber"
+              testId="admin-stat-active-escalations"
             />
-            <MetricCard
-              title={`Customer satisfaction (${SUMMARY_DAYS} days)`}
+            <StatCard
+              label="CUSTOMER SATISFACTION"
               value={
                 feedback.failed
                   ? '—'
@@ -322,15 +321,16 @@ export const Admindashboard: React.FC = () => {
                       ? '—'
                       : `${feedback.summary.average.toFixed(1)} / 5`
               }
-              note={
+              subtitle={
                 feedback.summary && feedback.summary.count > 0
-                  ? `${feedback.summary.count} ${feedback.summary.count === 1 ? 'rating' : 'ratings'}${lowRatings > 0 ? ` · ${lowRatings} low` : ''}`
+                  ? `${feedback.summary.count} ${feedback.summary.count === 1 ? 'rating' : 'ratings'} · last ${SUMMARY_DAYS} days${lowRatings > 0 ? ` · ${lowRatings} low` : ''}`
                   : feedback.loading || feedback.failed
                     ? undefined
                     : 'No ratings yet'
               }
               icon={Star}
               tone="blue"
+              testId="admin-stat-customer-satisfaction"
             />
           </div>
         </section>
@@ -386,7 +386,7 @@ export const Admindashboard: React.FC = () => {
                 </thead>
                 <tbody>
                   {visibleEscalations.map((row) => (
-                    <tr key={row.ticketNumber} data-testid={`admin-escalation-row-${row.ticketNumber}`}>
+                    <tr key={row.ticketNumber} data-testid={`admin-escalation-row-${row.ticketNumber}`} {...rowOpen(() => openTicket(row.ticketNumber))}>
                       <td>
                         <button
                           type="button"
@@ -610,25 +610,6 @@ const SearchField: React.FC<{
   </div>
 );
 
-const MetricCard: React.FC<{
-  title: string;
-  value: string;
-  icon: LucideIcon;
-  tone: 'green' | 'blue' | 'amber' | 'rose';
-  note?: string;
-}> = ({ title, value, icon: Icon, tone, note }) => (
-  <div className={`admin-metric-card tone-${tone}`}>
-    <div className="admin-metric-body">
-      <span className="admin-metric-title">{title}</span>
-      <h2 className="admin-metric-value">{value}</h2>
-      {note && <span className="admin-metric-note">{note}</span>}
-    </div>
-    <span className="admin-metric-icon" aria-hidden="true">
-      <Icon size={20} strokeWidth={1.9} />
-    </span>
-  </div>
-);
-
 const FilterPills: React.FC<{
   active: AdminPriorityFilter;
   onChange: (value: AdminPriorityFilter) => void;
@@ -679,7 +660,7 @@ const IncidentRow: React.FC<{ id: string; title: string; type: string; campus: s
   };
 
   return (
-    <tr>
+    <tr {...rowOpen(onOpen)}>
       <td className="cell-id"><button type="button" className="admin-row-link" onClick={onOpen}>{id}</button></td>
       <td className="cell-title">{title}</td>
       <td className="cell-type">{type}</td>

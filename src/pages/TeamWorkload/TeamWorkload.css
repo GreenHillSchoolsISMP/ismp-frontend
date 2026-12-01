@@ -1,0 +1,605 @@
+/* Team workload. The page frame (spacing beside the side menu, gaps between
+   blocks) comes from the admin page classes it is built on. */
+
+.tw-muted {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.tw-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.tw-link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tw-updated {
+  margin: 0;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.tw-note {
+  margin: 0;
+  color: #64748b;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* Filters --------------------------------------------------------------- */
+
+.tw-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.tw-search {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #d5dcec;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #64748b;
+}
+
+.tw-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.tw-search:focus-within {
+  border-color: #0b1f5c;
+}
+
+.tw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 150px;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tw-field select {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid #d5dcec;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tw-toolbar__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.tw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tw-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.tw-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tw-btn:focus-visible,
+.tw-sort:focus-visible,
+.tw-officer__name:focus-visible,
+.tw-tab:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
+}
+
+.is-spinning {
+  animation: tw-spin 0.9s linear infinite;
+}
+
+@keyframes tw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-spinning {
+    animation: none;
+  }
+}
+
+/* Summary cards --------------------------------------------------------- */
+
+.tw-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .tw-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .tw-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tw-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 13.5px;
+}
+
+.tw-selection .tw-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tw-behind {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tw-behind__title {
+  margin: 0;
+  color: #0b1f5c;
+  font-size: 17px;
+}
+
+.tw-ticket__holder {
+  color: #0f172a;
+  font-size: 12.5px;
+}
+
+.tw-ticket__holder.is-none {
+  color: #b45309;
+}
+
+/* Table ----------------------------------------------------------------- */
+
+.tw-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.tw-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+}
+
+.tw-table th,
+.tw-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #eef1f6;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tw-table tbody tr:last-child th,
+.tw-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tw-table thead th {
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tw-table .is-numeric {
+  text-align: right;
+}
+
+.tw-table tbody tr:hover {
+  background: #f8fafd;
+}
+
+.tw-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.tw-sort:hover {
+  color: #0b1f5c;
+}
+
+.tw-officer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+  font-weight: 400;
+}
+
+.tw-officer__name {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0b1f5c;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  cursor: pointer;
+}
+
+.tw-officer__name:hover {
+  text-decoration-color: currentColor;
+}
+
+.tw-officer__where {
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.tw-officer__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tw-figure {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.tw-figure__n {
+  color: #0f172a;
+  font-size: 17px;
+}
+
+.tw-figure__n.is-danger {
+  color: #b91c1c;
+}
+
+.tw-figure__n.is-warn {
+  color: #b45309;
+}
+
+.tw-figure small {
+  color: #64748b;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.tw-cap {
+  display: block;
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 11.5px;
+}
+
+/* The bar under an officer's open tickets. */
+.tw-bar {
+  display: block;
+  width: 100%;
+  min-width: 90px;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8edf5;
+}
+
+.tw-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #64748b;
+}
+
+.tw-bar.is-ok i {
+  background: #16a34a;
+}
+
+.tw-bar.is-warn i {
+  background: #f59e0b;
+}
+
+.tw-bar.is-full i {
+  background: #dc2626;
+}
+
+.tw-bar.is-plain i {
+  background: #3b6fd4;
+}
+
+/* Small labels ---------------------------------------------------------- */
+
+.tw-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid #d5dcec;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tw-tag--ok {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.tw-tag--muted {
+  color: #64748b;
+}
+
+.tw-tag--warn {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.tw-tag--danger {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.tw-tag--incident {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.tw-tag--service {
+  border-color: #ddd6fe;
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+/* The officer's tickets, in a dialog like the review pop-up ---------------- */
+
+.modal-panel.tw-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(88vh, 780px);
+  overflow: hidden;
+}
+
+.tw-sheet .modal-header {
+  flex: none;
+}
+
+.tw-sheet .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tw-sheet .modal-footer {
+  flex: none;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #e4e9f3);
+}
+
+.tw-sheet__lead {
+  margin: 0 0 12px;
+  color: var(--ink-2, #4a5570);
+  font-size: 14px;
+}
+
+.tw-sheet__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tw-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.tw-tab {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tw-tab.is-active {
+  background: #0b1f5c;
+  color: #ffffff;
+}
+
+.tw-sheet__kind select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #d5dcec;
+  border-radius: 10px;
+  background: #ffffff;
+  font-size: 13.5px;
+}
+
+.tw-sheet__count {
+  margin: 0 0 8px;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.tw-tickets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.tw-ticket {
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.tw-ticket.is-overdue {
+  border-color: #fca5a5;
+  background: #fef9f9;
+}
+
+.tw-ticket__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tw-ticket__number {
+  margin-right: 4px;
+  color: #0b1f5c;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.tw-ticket__title {
+  margin: 6px 0 2px;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tw-ticket__meta {
+  margin: 0;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.tw-sheet__actions {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.tw-sheet__btn {
+  min-height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 14px;
+  background: #eef1f8;
+  color: #1c2a4d;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tw-sheet__btn:hover {
+  background: #e1e6f2;
+}
+
+@media (max-width: 720px) {
+  .tw-toolbar__actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .tw-toolbar__actions .tw-btn {
+    flex: 1;
+  }
+
+  .tw-field {
+    flex: 1 1 calc(50% - 12px);
+  }
+}

@@ -66,7 +66,7 @@ export function summariseTickets(tickets: Ticket[]): TicketCounts {
       IN_PROGRESS.includes(ticket.status)
     ).length,
     completed: tickets.filter((ticket) => ticket.status === 'completed').length,
-    rejected: tickets.filter((ticket) => ticket.status === 'rejected').length,
+    closed: tickets.filter((ticket) => ticket.status === 'closed').length,
     needsAction: tickets.filter(needsReporterAction).length,
   };
 }

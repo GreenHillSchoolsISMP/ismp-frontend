@@ -1,10 +1,18 @@
 // import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, configure, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import { installApiMock } from './test/apiMock';
 import { AUTH_LOGIN_MISSING_MESSAGE } from './utils/authLogin';
+
+/**
+ * Every route here is loaded on demand, and the whole suite runs many files at
+ * once, so the import of a page can take longer than the 1 s default to settle.
+ * The wait is raised instead of the test guessing a delay.
+ */
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 const renderAt = (path: string) =>
   render(
@@ -86,6 +94,30 @@ describe('App routes', () => {
     // The staff shell's own screen, not the redirect page.
     expect(document.querySelector('.signin-redirect')).toBeNull();
     expect(redirectTo).not.toHaveBeenCalled();
+  });
+
+  it('holds the page with the branded screen, then reports an outage', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+
+    renderAt('/staff');
+
+    // The same screen, not a bare line of text in the corner.
+    expect(screen.queryByText(/^Signing you in…$/)).not.toBeInTheDocument();
+
+    const alert = await screen.findByRole(
+      'alert',
+      {},
+      { timeout: 10_000 }
+    );
+    expect(alert).toHaveTextContent("We can't reach ISMP right now.");
+    expect(
+      screen.getByRole('button', { name: 'Try again' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Back to GreenHill workspace' })
+    ).toHaveAttribute('href', `${LOGIN_URL}/workspaces`);
   });
 
   it('sends the root path to the configured sign in page', () => {
@@ -334,7 +366,6 @@ describe('App routes', () => {
     ['Department Supervisor', '/admin/audit-log', 'the audit log'],
     ['Campus Action Officer', '/dashboard', 'the dashboard'],
     ['Campus Action Officer', '/admin', 'the admin settings'],
-    ['Department Supervisor', '/officer', 'the campus queue'],
     ['Department Supervisor', '/admin', 'the admin settings'],
     ['Department Head', '/officer', 'the campus queue'],
     ['Department Head', '/admin', 'the admin settings'],

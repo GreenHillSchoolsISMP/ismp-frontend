@@ -1,5 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { DashboardLayout } from '../../components/DashboardLayout';
+import { Modal } from '../../components/Modal';
 import { ToastStack } from '../../components/ToastStack';
 import { TicketMovementList, TransferNotice } from '../../components/TicketMovementList';
 import { TransferTicketDialog } from '../../components/TransferTicketDialog';
@@ -10,6 +11,7 @@ import type { Priority, Technician, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
 import type { OfficerTicket } from '../../utils/ticketProgress';
 import { statusLabel } from '../CampusActionOfficer/officerStatus';
+import { TicketDetailsSection } from '../../components/TicketDetailsSection';
 
 interface RecentTicketDetailsPageProps {
   ticket: OfficerTicket | null;
@@ -30,6 +32,9 @@ interface RecentTicketDetailsPageProps {
   /** Only supervisors and administrators may transfer tickets. */
   canTransfer?: boolean;
   movements?: TicketMovement[];
+  /** True while the ticket is being fetched, so the page does not say it is missing. */
+  loading?: boolean;
+  isAdministrator?: boolean;
 }
 
 export const RecentTicketDetailsPage = ({
@@ -49,8 +54,22 @@ export const RecentTicketDetailsPage = ({
   onTransfer,
   canTransfer = true,
   movements = [],
+  loading = false,
+  isAdministrator = false,
 }: RecentTicketDetailsPageProps) => {
   const [transferOpen, setTransferOpen] = useState(false);
+  const [tierInfoOpen, setTierInfoOpen] = useState(false);
+  const [showTierInfoButton, setShowTierInfoButton] = useState(false);
+
+  if (!ticket && loading) {
+    return (
+      <DashboardLayout title="Ticket details">
+        <p className="gh-empty" role="status">
+          Loading the ticket…
+        </p>
+      </DashboardLayout>
+    );
+  }
 
   if (!ticket) {
     return (
@@ -84,24 +103,26 @@ export const RecentTicketDetailsPage = ({
         </button>
       </div>
 
-      <article className="gh-card gh-incident-detail-page" data-testid="recent-ticket-page">
-        <div className="gh-modal-head">
-          <div>
-            <span className="gh-modal-eyebrow">Recent ticket</span>
-            <h3>{ticket.id}</h3>
-          </div>
+      <article className="gh-card gh-incident-detail-page co-dashboard-ticket-detail" data-testid="recent-ticket-page">
+        <div className="co-ticket-main">
+        <div className="co-ticket-heading">
+          <span className="gh-modal-eyebrow co-ticket-tag">Ticket</span>
+          <h3 className="co-ticket-number">{ticket.id}</h3>
         </div>
 
-        <p className="gh-modal-title">{ticket.title}</p>
+        <p className="co-ticket-title">
+          <span className="co-ticket-title-label">Ticket title</span>
+          <span className="co-ticket-title-text">{ticket.title}</span>
+        </p>
 
-        <dl className="gh-modal-grid">
+        <dl className="co-ticket-summary-grid">
           <div><dt>Department</dt><dd>{ticket.department}</dd></div>
           <div><dt>Campus</dt><dd>{ticket.campus}</dd></div>
           <div>
             <dt>Priority</dt>
             <dd><span className={`gh-badge ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span></dd>
           </div>
-          <div><dt>Status</dt><dd>{statusLabel(ticket.status)}</dd></div>
+          <div><dt>Status</dt><dd>{statusLabel(ticket.status, ticket.closed)}</dd></div>
           <div>
             <dt>Escalation</dt>
             <dd>{escalation?.currentTier ? `Tier ${escalation.currentTier}` : 'Not escalated'}</dd>
@@ -157,10 +178,17 @@ export const RecentTicketDetailsPage = ({
 
         <TransferNotice movements={movements} />
 
-        <section className="gh-ticket-description" aria-label="Ticket description">
-          <h4>Description</h4>
-          <p>{ticket.description}</p>
-        </section>
+        {ticket.description && (
+          <section className="gh-ticket-description" aria-label="Ticket description">
+            <h4>Description</h4>
+            <p>{ticket.description}</p>
+          </section>
+        )}
+
+        <TicketDetailsSection
+          ticketNumber={ticket.id}
+          withoutDescription={Boolean(ticket.description)}
+        />
 
         <section className="gh-ticket-description att-scope" aria-label="Attachments">
           <h4>Attachments</h4>
@@ -169,7 +197,9 @@ export const RecentTicketDetailsPage = ({
             emptyLabel="No files were attached to this ticket."
           />
         </section>
+        </div>
         
+        <aside className="co-ticket-side">
         <section className="gh-detail-actions" aria-label="Ticket actions">
           <h4>Actions</h4>
           <div className="gh-detail-action-group">
@@ -208,21 +238,38 @@ export const RecentTicketDetailsPage = ({
           </div>
 
           <div className="gh-detail-action-buttons">
-            <button
-              type="button"
-              className="gh-btn-outline danger"
-              data-testid={`detail-escalate-ticket-${ticket.id}`}
-              disabled={(escalation?.currentTier ?? 0) >= 3 || ticket.escalated || !comment.trim()}
-              onClick={() => runAction('Escalated', () => onEscalate(ticket.id))}
-            >
-              {ticket.escalated || (escalation?.currentTier ?? 0) >= 3
-                ? 'Already at Tier 3'
-                : 'Escalate to Tier 3'}
-            </button>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                className="gh-btn-outline danger"
+                data-testid={`detail-escalate-ticket-${ticket.id}`}
+                disabled={(escalation?.currentTier ?? 0) >= 3 || ticket.escalated || !comment.trim()}
+                onClick={() =>
+                  runAction('Escalated', () => {
+                    onEscalate(ticket.id);
+                    setShowTierInfoButton(true);
+                  })
+                }
+              >
+                {ticket.escalated || (escalation?.currentTier ?? 0) >= 3
+                  ? 'Already at Tier 3'
+                  : 'Escalate to Tier 3'}
+              </button>
+              {showTierInfoButton && (
+                <button
+                  type="button"
+                  className="gh-btn-outline"
+                  aria-label="View Tier 3 escalation recipients"
+                  onClick={() => setTierInfoOpen(true)}
+                >
+                  i
+                </button>
+              )}
+            </span>
             {canTransfer && (
               <button
                 type="button"
-                className="gh-btn-outline"
+                className={isAdministrator ? 'gh-btn-primary admin-transfer-button' : 'gh-btn-outline'}
                 data-testid={`detail-transfer-ticket-${ticket.id}`}
                 onClick={() => setTransferOpen(true)}
               >
@@ -230,6 +277,16 @@ export const RecentTicketDetailsPage = ({
               </button>
             )}
           </div>
+          <Modal
+            open={tierInfoOpen}
+            onClose={() => setTierInfoOpen(false)}
+            title="TIER 3 – EXECUTIVE"
+          >
+            <ul>
+              <li>Department Head</li>
+              <li>System Administrator</li>
+            </ul>
+          </Modal>
 
           <div className="gh-detail-action-group">
             <label htmlFor={`detail-ticket-priority-${ticket.id}`}>Change priority</label>
@@ -268,6 +325,7 @@ export const RecentTicketDetailsPage = ({
           )}
         </section>
         <TicketMovementList movements={movements} />
+        </aside>
       </article>
       {transferOpen && (
         <TransferTicketDialog

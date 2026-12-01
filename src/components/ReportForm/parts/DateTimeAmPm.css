@@ -1,0 +1,46 @@
+/*
+ * What the date and time picker needs to look right wherever it is used. Its
+ * other styles live in parts.css; these were only loaded with the report form,
+ * so in a dialog on another page the calendar icon sat on top of the date.
+ * Everything here is scoped to the picker, so nothing else on a page changes.
+ */
+
+.dt-ampm .input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  background: var(--surface, #ffffff);
+  border: 1.5px solid var(--line, #d5dcec);
+  border-radius: var(--radius-field, 12px);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dt-ampm .input-wrapper:focus-within {
+  border-color: var(--blue-500, #2c5be0);
+  box-shadow: 0 0 0 4px rgba(44, 91, 224, 0.15);
+}
+
+.dt-ampm .input-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--ink-3, #64748b);
+  pointer-events: none;
+}
+
+.dt-ampm .form-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 14px 12px 42px;
+  border: none;
+  outline: none;
+  border-radius: var(--radius-field, 12px);
+  background: transparent;
+  color: var(--ink, #0f172a);
+  font-family: inherit;
+  font-size: 14.5px;
+  line-height: 1.4;
+}

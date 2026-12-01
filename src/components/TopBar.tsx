@@ -3,6 +3,8 @@ import { BellRing, Menu } from 'lucide-react';
 import { useIdentity } from '../hooks/useIdentity';
 import { withRole } from '../utils/identity';
 import { useSideNav } from './SideNav';
+import { useNavigate } from 'react-router-dom';
+import { UserChip } from './UserChip';
 
 interface TopBarProps {
   title?: string;
@@ -22,23 +24,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenNotifications,
 }) => {
   const { isOpen, toggle } = useSideNav();
+  const navigate = useNavigate();
   const identity = useIdentity();
   const line = subtitle ?? (note ? withRole(identity, note) : identity.line);
 
   return (
     <header className="gh-topbar">
       <div className="gh-topbar-lead">
-        <button
-          type="button"
-          data-testid="menu-btn"
-          className="gh-menu-btn"
-          aria-label={isOpen ? 'Close navigation' : 'Open navigation'}
-          aria-expanded={isOpen}
-          aria-controls="side-nav"
-          onClick={toggle}
-        >
-          <Menu size={22} aria-hidden="true" />
-        </button>
         <div className="gh-topbar-title">
           <h1>{title}</h1>
           <p>{line}</p>
@@ -57,20 +49,23 @@ export const TopBar: React.FC<TopBarProps> = ({
           data-testid="notifications-btn"
           className="gh-bell"
           aria-label="Open notifications"
-          onClick={onOpenNotifications}
+          onClick={onOpenNotifications ?? (() => navigate('/notifications'))}
         >
           <BellRing size={20} aria-hidden="true" />
           <span className="gh-bell-dot" />
         </button>
-        <div className="gh-user">
-          <div className="gh-avatar" aria-hidden="true">
-            {identity.initials}
-          </div>
-          <div className="gh-user-text">
-            <strong>{identity.name}</strong>
-            <small>{identity.role}</small>
-          </div>
-        </div>
+          <UserChip onNavy />
+        <button
+          type="button"
+          data-testid="menu-btn"
+          className="gh-menu-btn"
+          aria-label={isOpen ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={isOpen}
+          aria-controls="side-nav"
+          onClick={toggle}
+        >
+          <Menu size={22} aria-hidden="true" />
+        </button>
       </div>
     </header>
   );

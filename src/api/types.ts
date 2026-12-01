@@ -10,12 +10,38 @@ export interface DepartmentDto {
   short_name: string;
   tagline: string;
   about: string;
+  image?: string | null;
+  image_url?: string | null;
+  /** Whether the department's card is offered in the incident flow. */
+  offers_incidents?: boolean;
+  /** Whether the department's card is offered in the service request flow. */
+  offers_services?: boolean;
+}
+
+export interface DepartmentPayload {
+  name: string;
+  description: string;
+  short_name: string;
+  tagline: string;
+  about: string;
+  offers_incidents?: boolean;
+  offers_services?: boolean;
 }
 
 export interface ServiceCategoryDto {
   id: number;
   name: string;
   description: string;
+  /** The department that owns this service category. */
+  department?: number | null;
+}
+
+/** A row of `GET /api/v1/service-categories/<id>/subcategories/`. */
+export interface ServiceSubcategoryDto {
+  id: number;
+  name: string;
+  /** The service category this subcategory belongs to. */
+  service_category: number;
 }
 
 export interface CategoryDto {
@@ -85,6 +111,12 @@ export interface ServiceDto {
   requirements: string;
   eligibility: string;
   requires_purchase: boolean;
+  /** The service subcategory this service sits under (null when ungrouped). */
+  service_subcategory?: number | null;
+  service_subcategory_name?: string | null;
+  /** The questions the request form asks for this service. */
+  form_fields?: unknown;
+  is_active?: boolean;
 }
 
 /**
@@ -107,12 +139,15 @@ export interface SubcategoryPayload {
   priority: string;
   sla?: string;
   description?: string;
+  is_active?: boolean;
 }
 
 /** `POST`/`PATCH /api/v1/service-categories/`. */
 export interface ServiceCategoryPayload {
   name: string;
   description?: string;
+  /** The department the service category belongs to. */
+  department?: number | null;
 }
 
 /** `POST`/`PATCH /api/v1/services/` — child of a service category. */
@@ -127,6 +162,33 @@ export interface ServicePayload {
   requirements?: string;
   eligibility?: string;
   requires_purchase?: boolean;
+  /** The service subcategory this service sits under. */
+  service_subcategory?: number | null;
+  /** False hides the service from the request form. */
+  is_active?: boolean;
+  /** The questions the request form asks for this service. */
+  form_fields?: unknown[];
+}
+
+/**
+ * A title as the admin sees it, hidden ones included
+ * (`GET /incident-title-options/?include_inactive=true`).
+ */
+export interface IncidentTitleAdminDto {
+  id: number;
+  title: string;
+  subcategory: number;
+  sort_order: number;
+  is_active: boolean;
+}
+
+/** The same for a service (`GET /service-title-options/`). */
+export interface ServiceTitleAdminDto {
+  id: number;
+  title: string;
+  service: number;
+  sort_order: number;
+  is_active: boolean;
 }
 
 export type IncidentStatus =
@@ -236,11 +298,19 @@ export interface IncidentSubmission {
 
 /** Payload used by the reporting form when submitting a service request. */
 export interface ServiceRequestSubmission {
-  service: number;
-  category: number;
+  /** A listed service. Left out when the requester typed their own. */
+  service?: number;
+  /** The service the requester typed when none was listed ("Other"). */
+  service_other?: string;
+  /** The service subcategory the request was chosen under, if any. */
+  service_subcategory?: number;
+  /** The responsible department; the backend needs it for an "Other" service. */
+  department?: number;
+  category?: number;
   campus: number;
   title: string;
-  service_location: string;
+  /** Service requests no longer ask for a location. */
+  service_location?: string;
   required_by?: string;
   description: string;
   attachments?: File[];

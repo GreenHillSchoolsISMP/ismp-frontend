@@ -1,0 +1,193 @@
+/* ==========================================================================
+   Stat tile
+   --------------------------------------------------------------------------
+   One look for the dashboard numbers on every screen. The tile is the Campus
+   Action Queue card: a tone-coloured left edge, a tinted icon square, a big
+   number and a short label, on a soft gradient with a wide radius.
+
+   A tile that filters a list gets .stat-tile--interactive and is the only kind
+   that lifts on hover, shows a pointer and takes a focus ring. A tile that only
+   reports a number renders as an article and stays still.
+   ========================================================================== */
+
+.stat-tile {
+  --tone: #2f6fe4;
+  --tone-soft: #e8eefa;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid rgba(30, 52, 104, 0.08);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff, #fafbff);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px rgba(30, 52, 104, 0.06);
+  color: #101c42;
+  font: inherit;
+  text-align: left;
+  animation: stat-tile-rise 0.5s ease both;
+}
+
+/* The accent edge, drawn inside the tile so it follows the radius. */
+.stat-tile::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--tone);
+}
+
+.stat-tile--blue {
+  --tone: #2f6fe4;
+  --tone-soft: #e8eefa;
+}
+
+.stat-tile--rose {
+  --tone: #e11d48;
+  --tone-soft: #fce8ee;
+}
+
+.stat-tile--amber {
+  --tone: #f0a115;
+  --tone-soft: #fdf0dc;
+}
+
+.stat-tile--green {
+  --tone: #1fa855;
+  --tone-soft: #e6f6ec;
+}
+
+.stat-tile--purple {
+  --tone: #7c3aed;
+  --tone-soft: #efe7fd;
+}
+
+.stat-tile--slate {
+  --tone: #475569;
+  --tone-soft: #eaeef3;
+}
+
+.stat-tile__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stat-tile__label {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.stat-tile__value {
+  margin-top: 8px;
+  color: #101c42;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.stat-tile__subtitle {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.stat-tile__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 14px;
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+
+/* ---- Filters: only a tile that does something when clicked reacts --------- */
+
+.stat-tile--interactive {
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.stat-tile--interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--tone);
+  box-shadow: 0 14px 30px rgba(30, 52, 104, 0.13);
+}
+
+.stat-tile--interactive:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  outline-offset: 2px;
+  border-color: var(--tone);
+}
+
+.stat-tile--interactive.stat-tile--selected,
+.stat-tile--interactive.stat-tile--selected:hover {
+  border-color: var(--tone);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 20%, transparent),
+    0 10px 26px rgba(30, 52, 104, 0.13);
+}
+
+@keyframes stat-tile-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .stat-tile {
+    padding: 14px;
+  }
+
+  .stat-tile__value {
+    font-size: 28px;
+  }
+
+  .stat-tile__subtitle {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  .stat-tile__value {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-tile {
+    animation: none;
+  }
+
+  .stat-tile--interactive {
+    transition: none;
+  }
+
+  .stat-tile--interactive:hover,
+  .stat-tile--interactive.stat-tile--selected:hover {
+    transform: none;
+  }
+}

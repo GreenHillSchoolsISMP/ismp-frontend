@@ -2,23 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
-  BookOpen,
-  ChevronDown,
+  ChevronRight,
   Info,
-  KeyRound,
-  LifeBuoy,
   LogOut,
-  Mail,
-  MessageSquare,
+  Pencil,
   Moon,
   RotateCcw,
-  ShieldCheck,
-  Smartphone,
   Sun,
   Tags,
   Trash2,
   Undo2,
-  UserRound,
 } from 'lucide-react';
 import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';
@@ -34,18 +27,9 @@ import { formatRelative } from '../../utils/format';
 import { isSsoEnabled } from '../../api/sso';
 import './Settings.css';
 
-/** `2026-07-12T09:30:00Z` → `12 Jul 2026, 09:30`. */
-function formatMoment(value: string | null | undefined): string {
-  if (!value) return 'Not recorded yet';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return 'Not recorded yet';
-  return parsed.toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+/** `jane` becomes `@jane`; a username that is already an email address stays as it is. */
+function handle(username: string): string {
+  return username.includes('@') ? username : `@${username}`;
 }
 
 function formatBytes(bytes: number): string {
@@ -77,85 +61,41 @@ const Toggle: React.FC<ToggleProps> = ({ label, checked, onChange }) => (
   </button>
 );
 
-interface SettingsCardProps {
-  id: string;
+type Panel = 'appearance' | 'notifications' | 'bin' | 'about' | 'catalogue';
+
+/**
+ * One card of the settings grid: a tinted icon on the left, the name and one
+ * line about what is inside in the middle, then the live note and the chevron
+ * on the right. The row is centred, so a card without a note is the same
+ * height as one with it.
+ */
+const SettingsTile: React.FC<{
   icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  /** Renders the header as a disclosure button that shows the body when open. */
-  collapsible?: boolean;
-  children: React.ReactNode;
-}
-
-const SettingsCard: React.FC<SettingsCardProps> = ({
-  id,
-  icon,
-  title,
-  subtitle,
-  collapsible = false,
-  children,
-}) => {
-  const [open, setOpen] = useState(false);
-
-  if (collapsible) {
-    const bodyId = `${id}-body`;
-    return (
-      <section
-        className="settings-card settings-card--collapsible"
-        aria-labelledby={id}
-      >
-        <h2 className="settings-card__title" id={id}>
-          <button
-            type="button"
-            className="settings-card__toggle"
-            aria-expanded={open}
-            aria-controls={bodyId}
-            onClick={() => setOpen((prev) => !prev)}
-          >
-            <span className="settings-card__icon" aria-hidden="true">
-              {icon}
-            </span>
-            <span className="settings-card__text">
-              <span className="settings-card__title-text">{title}</span>
-              <span className="settings-card__subtitle">{subtitle}</span>
-            </span>
-            <ChevronDown
-              size={18}
-              aria-hidden="true"
-              className="settings-card__chevron"
-            />
-          </button>
-        </h2>
-        <div className="settings-card__collapse" data-open={open}>
-          <div
-            className="settings-card__body"
-            id={bodyId}
-            style={{ visibility: open ? 'visible' : 'hidden' }}
-          >
-            {children}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section className="settings-card" aria-labelledby={id}>
-      <header className="settings-card__head">
-        <span className="settings-card__icon" aria-hidden="true">
-          {icon}
-        </span>
-        <span className="settings-card__text">
-          <h2 className="settings-card__title" id={id}>
-            {title}
-          </h2>
-          <p className="settings-card__subtitle">{subtitle}</p>
-        </span>
-      </header>
-      <div className="settings-card__body">{children}</div>
-    </section>
-  );
-};
+  label: string;
+  about: string;
+  hint?: string;
+  tone?: 'danger';
+  onClick: () => void;
+}> = ({ icon, label, about, hint, tone, onClick }) => (
+  <button
+    type="button"
+    className={`settings-tile${tone === 'danger' ? ' settings-tile--danger' : ''}`}
+    aria-label={label}
+    onClick={onClick}
+  >
+    <span className="settings-tile__icon" aria-hidden="true">
+      {icon}
+    </span>
+    <span className="settings-tile__text" aria-hidden="true">
+      <span className="settings-tile__label">{label}</span>
+      <span className="settings-tile__about">{about}</span>
+    </span>
+    <span className="settings-tile__foot" aria-hidden="true">
+      {hint && <span className="settings-tile__hint">{hint}</span>}
+      <ChevronRight size={16} className="settings-tile__chevron" />
+    </span>
+  </button>
+);
 
 /* -------------------------------------------------------------------------- */
 /* Page                                                                       */
@@ -167,11 +107,8 @@ export const Settings: React.FC = () => {
   const {
     profile,
     dto,
-    sessions,
     isLoading: isUserLoading,
     refresh: refreshUser,
-    changePassword,
-    revokeSession,
   } = useUser();
   const { settings, updateSettings, resetSettings } = useSettings();
   const { signOut, error: logoutError } = useSignOut();
@@ -181,30 +118,17 @@ export const Settings: React.FC = () => {
   const { appInfo } = useAppInfo();
 
   const [notice, setNotice] = useState('');
-  const [dialog, setDialog] = useState<'password' | 'feedback' | null>(null);
+  // The small panel opened from the list, if any.
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const closePanel = () => setPanel(null);
   // Catalogue maintenance is an administrator-only surface; the backend still
   // enforces its own permissions on the write endpoints.
   const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
   const [logoutStage, setLogoutStage] = useState<'confirm' | null>(null);
 
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-  const [passwordSaving, setPasswordSaving] = useState(false);
-
-  const [feedback, setFeedback] = useState('');
-  const [feedbackSent, setFeedbackSent] = useState(false);
-
   const binSize = useMemo(
     () => formatBytes(JSON.stringify(deletedTickets).length),
     [deletedTickets]
-  );
-
-  /** The device the user is reading this on, straight from the API. */
-  const currentSession = useMemo(
-    () => sessions.find((session) => session.is_current) ?? sessions[0],
-    [sessions]
   );
 
   /**
@@ -218,7 +142,7 @@ export const Settings: React.FC = () => {
     if (profile.email)
       facts.push({ label: 'Email', value: profile.email, kind: 'email' });
     if (profile.username)
-      facts.push({ label: 'Username', value: `@${profile.username}` });
+      facts.push({ label: 'Username', value: handle(profile.username) });
     if (profile.role) facts.push({ label: 'Role', value: profile.role });
     if (profile.department)
       facts.push({ label: 'Department', value: profile.department });
@@ -227,55 +151,28 @@ export const Settings: React.FC = () => {
 
   const showAccountError = !isUserLoading && accountFacts.length === 0;
 
-  const handleSavePassword = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!currentPassword.trim()) {
-      setPasswordError('Enter your current password.');
-      return;
-    }
-    if (newPassword.length < 8) {
-      setPasswordError('Your new password must be at least 8 characters.');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setPasswordError('The two new passwords do not match.');
-      return;
-    }
+  /** The role and place shown under the name: only what the backend has. */
+  const profileChips = [
+    profile.role,
+    profile.department,
+    dto?.campus_name || profile.campus,
+  ].filter((chip): chip is string => Boolean(chip));
 
-    setPasswordError('');
-    setPasswordSaving(true);
-    try {
-      await changePassword({
-        current_password: currentPassword,
-        new_password: newPassword,
-        confirm_password: confirmPassword,
-      });
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setDialog(null);
-      setNotice('Your password was updated.');
-    } catch (error) {
-      const data = (
-        error as { response?: { data?: Record<string, string[]> } }
-      )?.response?.data;
-      const first = data ? Object.values(data)[0] : undefined;
-      setPasswordError(
-        (Array.isArray(first) && first[0]) ||
-          'Could not update your password.'
-      );
-    } finally {
-      setPasswordSaving(false);
-    }
-  };
+  const notificationsOn = [
+    settings.notifyTicketUpdates,
+    settings.notifyReminders,
+    settings.notifyAnnouncements,
+  ].filter(Boolean).length;
 
-  const handleSendFeedback = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!feedback.trim()) return;
-    setFeedback('');
-    setFeedbackSent(true);
-    setDialog(null);
-  };
+  const displayName = profile.fullName || profile.username || 'your account';
+  const initials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || '?';
 
   const handleLogout = async () => {
     await signOut();
@@ -286,16 +183,101 @@ export const Settings: React.FC = () => {
     setNotice('Default settings restored.');
   };
 
+  /* The grid, grouped the way the sidebar groups the app. Roles that see
+     nothing under a heading do not get the heading either. */
+  const settingsGroups: {
+    key: string;
+    heading: string;
+    tiles: React.ReactNode[];
+  }[] = [
+    {
+      key: 'preferences',
+      heading: 'Preferences',
+      tiles: [
+        <SettingsTile
+          key="appearance"
+          icon={<Sun size={20} />}
+          label="Appearance"
+          about="Theme and motion on this device."
+          hint={theme === 'dark' ? 'Dark' : 'Light'}
+          onClick={() => setPanel('appearance')}
+        />,
+        <SettingsTile
+          key="notifications"
+          icon={<Bell size={20} />}
+          label="Notifications"
+          about="Choose what ISMP tells you about."
+          hint={`${notificationsOn} of 3 on`}
+          onClick={() => setPanel('notifications')}
+        />,
+      ],
+    },
+    {
+      key: 'workspace',
+      heading: 'Workspace',
+      tiles: [
+        <SettingsTile
+          key="bin"
+          icon={<Trash2 size={20} />}
+          label="Bin storage"
+          about="Deleted tickets you can still restore."
+          hint={`${deletedTickets.length} deleted`}
+          onClick={() => setPanel('bin')}
+        />,
+        ...(isAdministrator
+          ? [
+              <SettingsTile
+                key="catalogue"
+                icon={<Tags size={20} />}
+                label="Catalogue"
+                about="Categories and services staff choose from."
+                onClick={() => setPanel('catalogue')}
+              />,
+            ]
+          : []),
+        <SettingsTile
+          key="about"
+          icon={<Info size={20} />}
+          label="About the system"
+          about="Version and build details."
+          hint={appInfo.version}
+          onClick={() => setPanel('about')}
+        />,
+      ],
+    },
+    {
+      key: 'account',
+      heading: 'Account',
+      tiles: [
+        <SettingsTile
+          key="restore"
+          icon={<RotateCcw size={20} />}
+          label="Restore default settings"
+          about="Put every setting back the way it was."
+          onClick={handleRestoreDefaults}
+        />,
+        <SettingsTile
+          key="logout"
+          icon={<LogOut size={20} />}
+          label="Log out"
+          about="End your session on this browser."
+          tone="danger"
+          onClick={() => {
+            setLogoutStage('confirm');
+          }}
+        />,
+      ],
+    },
+  ];
+
   return (
     <div className="page-shell settings-page">
-      <AppHeader showBack />
+      <AppHeader />
 
       <header className="settings-hero">
         <h1 className="page-title">Settings</h1>
         <p className="page-subtitle">
-          Signed in as{' '}
-          <strong>@{dto?.username || profile.username}</strong>
-          {dto?.role ? ` · ${dto.role}` : ''}
+          Manage your account, notifications and preferences.
         </p>
       </header>
 
@@ -314,16 +296,76 @@ export const Settings: React.FC = () => {
         </div>
       )}
 
-      <div className="settings-grid">
-        {/* ---------------------------------------------------------- */}
-        {/* Appearance                                                 */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-appearance"
-          icon={<Sun size={18} />}
-          title="Appearance"
-          subtitle="How ISMP looks and moves on this device."
+      <section className="settings-banner" aria-label="Account">
+        <span className="settings-banner__orb settings-banner__orb--one" aria-hidden="true" />
+        <span className="settings-banner__orb settings-banner__orb--two" aria-hidden="true" />
+
+        <div className="settings-banner__avatar" aria-hidden="true">
+          {profile.avatar ? <img src={profile.avatar} alt="" /> : <span>{initials}</span>}
+        </div>
+
+        <div className="settings-banner__who">
+          {isUserLoading && accountFacts.length === 0 ? (
+            <p className="settings-account-status" role="status">
+              Loading your account…
+            </p>
+          ) : showAccountError ? (
+            <div className="settings-account-status" role="alert">
+              <strong>Could not load your account.</strong>
+              <button
+                type="button"
+                className="settings-banner__retry"
+                onClick={() => void refreshUser()}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                Try again
+              </button>
+            </div>
+          ) : (
+            <>
+              <h2 className="settings-banner__name">
+                {profile.fullName || handle(profile.username)}
+              </h2>
+              {profile.email && (
+                <p className="settings-banner__email">
+                  <EmailText email={profile.email} />
+                </p>
+              )}
+              <ul className="settings-banner__chips" aria-label="Your role and place">
+                {profileChips.map((chip) => (
+                  <li key={chip}>{chip}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="settings-banner__edit"
+          onClick={() => navigate('/profile')}
         >
+          <Pencil size={15} aria-hidden="true" />
+          Edit profile
+        </button>
+      </section>
+
+      <div className="settings-groups">
+        {settingsGroups.map((group) =>
+          group.tiles.length === 0 ? null : (
+            <section className="settings-group" key={group.key}>
+              <h2 className="settings-group__label">{group.heading}</h2>
+              <div className="settings-tiles">{group.tiles}</div>
+            </section>
+          )
+        )}
+      </div>
+
+      {/* ------------------------------------------------------------ */}
+      {/* One small panel for each list item                            */}
+      {/* ------------------------------------------------------------ */}
+      <Modal open={panel === 'appearance'} onClose={closePanel} title="Appearance" variant="center">
+        <div className="settings-panel">
           <div
             className="settings-segmented"
             role="radiogroup"
@@ -364,17 +406,11 @@ export const Settings: React.FC = () => {
               onChange={(next) => updateSettings({ reduceMotion: next })}
             />
           </div>
-        </SettingsCard>
+        </div>
+      </Modal>
 
-        {/* ---------------------------------------------------------- */}
-        {/* Notifications                                              */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-notifications"
-          icon={<Bell size={18} />}
-          title="Notifications"
-          subtitle="Choose what lands in your feed and inbox."
-        >
+      <Modal open={panel === 'notifications'} onClose={closePanel} title="Notifications" variant="center">
+        <div className="settings-panel">
           <div className="settings-row">
             <span className="settings-row__text">
               <span className="settings-row__label">Ticket updates</span>
@@ -417,140 +453,27 @@ export const Settings: React.FC = () => {
             />
           </div>
 
-          <button
-            type="button"
-            className="btn btn-ghost settings-inline-action"
-            onClick={() => navigate('/notifications')}
-          >
-            <Bell size={15} aria-hidden="true" />
-            Open notifications
-          </button>
-        </SettingsCard>
-
-        {/* ---------------------------------------------------------- */}
-        {/* Security                                                   */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-security"
-          icon={<ShieldCheck size={18} />}
-          title="Security"
-          subtitle="Password, sign-in alerts and this device."
-        >
           <div className="settings-row">
             <span className="settings-row__text">
-              <span className="settings-row__label">Password</span>
+              <span className="settings-row__label">Notification feed</span>
               <span className="settings-row__desc">
-                Last changed {formatMoment(dto?.password_changed_at)}.
+                See everything ISMP has sent you.
               </span>
             </span>
             <button
               type="button"
               className="btn btn-ghost settings-row__btn"
-              onClick={() => {
-                setPasswordError('');
-                setDialog('password');
-              }}
+              onClick={() => navigate('/notifications')}
             >
-              <KeyRound size={15} aria-hidden="true" />
-              Change
+              <Bell size={15} aria-hidden="true" />
+              Open notifications
             </button>
           </div>
+        </div>
+      </Modal>
 
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">
-                Two-factor authentication
-                <span className="settings-badge">Recommended</span>
-              </span>
-              <span className="settings-row__desc">
-                Ask for a code from your phone at sign-in.
-              </span>
-            </span>
-            <Toggle
-              label="Two-factor authentication"
-              checked={settings.twoFactor}
-              onChange={(next) => updateSettings({ twoFactor: next })}
-            />
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Login alerts</span>
-              <span className="settings-row__desc">
-                Email me when a new device signs in.
-              </span>
-            </span>
-            <Toggle
-              label="Login alerts"
-              checked={settings.loginAlerts}
-              onChange={(next) => updateSettings({ loginAlerts: next })}
-            />
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">This device</span>
-              <span className="settings-row__desc">
-                {currentSession
-                  ? `${currentSession.device} · ${currentSession.network}`
-                  : 'Reading your signed-in devices…'}
-              </span>
-            </span>
-            <span className="settings-badge settings-badge--active">
-              <Smartphone size={13} aria-hidden="true" />
-              Current
-            </span>
-          </div>
-
-          {sessions.length > 1 && (
-            <ul className="settings-device-list">
-              {sessions.map((session) => (
-                <li key={session.id} className="settings-row">
-                  <span className="settings-row__text">
-                    <span className="settings-row__label">
-                      {session.device}
-                    </span>
-                    <span className="settings-row__desc">
-                      {session.network} · active {formatMoment(session.last_active)}
-                    </span>
-                  </span>
-                  {session.is_current ? (
-                    <span className="settings-badge settings-badge--active">
-                      Current
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-ghost settings-row__btn"
-                      onClick={() => {
-                        void revokeSession(session.id).then((ok) => {
-                          setNotice(
-                            ok
-                              ? `Signed out of ${session.device}.`
-                              : 'Could not sign that device out.'
-                          );
-                        });
-                      }}
-                    >
-                      <LogOut size={14} aria-hidden="true" />
-                      Sign out
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </SettingsCard>
-
-        {/* ---------------------------------------------------------- */}
-        {/* Bin storage                                                */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-bin"
-          icon={<Trash2 size={18} />}
-          title="Bin storage"
-          subtitle="Deleted ticket details you can still recover — nothing is ever erased."
-        >
+      <Modal open={panel === 'bin'} onClose={closePanel} title="Bin storage" variant="center">
+        <div className="settings-panel">
           <div className="settings-bin-summary">
             <div>
               <strong>{deletedTickets.length}</strong>
@@ -617,18 +540,11 @@ export const Settings: React.FC = () => {
               </p>
             </>
           )}
-        </SettingsCard>
+        </div>
+      </Modal>
 
-        {/* ---------------------------------------------------------- */}
-        {/* About the system                                           */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-about"
-          icon={<Info size={18} />}
-          title="About the system"
-          subtitle="Version details and legal information."
-          collapsible
-        >
+      <Modal open={panel === 'about'} onClose={closePanel} title="About the system" variant="center">
+        <div className="settings-panel">
           <dl className="settings-facts">
             <div>
               <dt>Application</dt>
@@ -651,85 +567,12 @@ export const Settings: React.FC = () => {
               <dd>{dto?.campus_name || profile.campus}</dd>
             </div>
           </dl>
-        </SettingsCard>
+        </div>
+      </Modal>
 
-        {/* ---------------------------------------------------------- */}
-        {/* Help and feedback                                          */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-help"
-          icon={<LifeBuoy size={18} />}
-          title="Help and feedback"
-          subtitle="Get answers or tell us what to improve."
-        >
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Help centre</span>
-              <span className="settings-row__desc">
-                Answers and guides for every department.
-              </span>
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost settings-row__btn"
-              onClick={() => navigate('/faqs')}
-            >
-              <BookOpen size={15} aria-hidden="true" />
-              Open
-            </button>
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Contact support</span>
-              <span className="settings-row__desc">
-                {appInfo.support_email}
-              </span>
-            </span>
-            <a
-              className="btn btn-ghost settings-row__btn"
-              href={`mailto:${appInfo.support_email}`}
-            >
-              <Mail size={15} aria-hidden="true" />
-              Email
-            </a>
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Send feedback</span>
-              <span className="settings-row__desc">
-                Report a problem or suggest an idea.
-              </span>
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost settings-row__btn"
-              onClick={() => setDialog('feedback')}
-            >
-              <MessageSquare size={15} aria-hidden="true" />
-              Write
-            </button>
-          </div>
-
-          {feedbackSent && (
-            <p className="settings-notice settings-notice--inline" role="status">
-              <CheckIcon />
-              Thanks! Your feedback was sent to the ISMP team.
-            </p>
-          )}
-        </SettingsCard>
-
-        {/* ---------------------------------------------------------- */}
-        {/* Catalogue (administrators only)                            */}
-        {/* ---------------------------------------------------------- */}
-        {isAdministrator && (
-          <SettingsCard
-            id="settings-catalogue"
-            icon={<Tags size={18} />}
-            title="Catalogue"
-            subtitle="Categories and subcategories staff choose from."
-          >
+      {isAdministrator && (
+        <Modal open={panel === 'catalogue'} onClose={closePanel} title="Catalogue" variant="center">
+          <div className="settings-panel">
             <div className="settings-row">
               <span className="settings-row__text">
                 <span className="settings-row__label">
@@ -765,194 +608,9 @@ export const Settings: React.FC = () => {
                 Manage
               </button>
             </div>
-          </SettingsCard>
-        )}
-
-        {/* ---------------------------------------------------------- */}
-        {/* Account                                                    */}
-        {/* ---------------------------------------------------------- */}
-        <SettingsCard
-          id="settings-account"
-          icon={<UserRound size={18} />}
-          title="Account"
-          subtitle="Your account details and session."
-        >
-          {isUserLoading && accountFacts.length === 0 ? (
-            <p className="settings-account-status" role="status">
-              Loading your account…
-            </p>
-          ) : showAccountError ? (
-            <div className="settings-account-status" role="alert">
-              <strong>Could not load your account.</strong>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => void refreshUser()}
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                Try again
-              </button>
-            </div>
-          ) : (
-            <dl className="settings-facts">
-              {accountFacts.map((fact) => (
-                <div key={fact.label}>
-                  <dt>{fact.label}</dt>
-                  <dd>
-                    {fact.kind === 'email' ? (
-                      <EmailText email={fact.value} />
-                    ) : (
-                      fact.value
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">Profile details</span>
-              <span className="settings-row__desc">
-                Photo, phone number and bio.
-              </span>
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost settings-row__btn"
-              onClick={() => navigate('/profile')}
-            >
-              <UserRound size={15} aria-hidden="true" />
-              Profile
-            </button>
           </div>
-
-          <button
-            type="button"
-            className="btn btn-danger settings-inline-action"
-            onClick={() => {
-              setLogoutStage('confirm');
-            }}
-          >
-            <LogOut size={15} aria-hidden="true" />
-            Log out
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-ghost settings-inline-action"
-            onClick={handleRestoreDefaults}
-          >
-            <RotateCcw size={15} aria-hidden="true" />
-            Restore default settings
-          </button>
-        </SettingsCard>
-      </div>
-
-      {/* ------------------------------------------------------------ */}
-      {/* Change password                                               */}
-      {/* ------------------------------------------------------------ */}
-      <Modal
-        open={dialog === 'password'}
-        onClose={() => setDialog(null)}
-        title="Change password"
-        variant="sheet"
-      >
-        <form className="settings-dialog-form" onSubmit={handleSavePassword}>
-          <label className="settings-dialog-field">
-            <span>Current password</span>
-            <input
-              type="password"
-              value={currentPassword}
-              autoComplete="current-password"
-              onChange={(event) => setCurrentPassword(event.target.value)}
-            />
-          </label>
-
-          <label className="settings-dialog-field">
-            <span>New password</span>
-            <input
-              type="password"
-              value={newPassword}
-              autoComplete="new-password"
-              onChange={(event) => setNewPassword(event.target.value)}
-            />
-          </label>
-
-          <label className="settings-dialog-field">
-            <span>Confirm new password</span>
-            <input
-              type="password"
-              value={confirmPassword}
-              autoComplete="new-password"
-              onChange={(event) => setConfirmPassword(event.target.value)}
-            />
-          </label>
-
-          {passwordError && (
-            <p className="settings-dialog-error" role="alert">
-              {passwordError}
-            </p>
-          )}
-
-          <div className="settings-dialog-actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setDialog(null)}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={passwordSaving}
-            >
-              {passwordSaving ? 'Updating…' : 'Update password'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* ------------------------------------------------------------ */}
-      {/* Send feedback                                                 */}
-      {/* ------------------------------------------------------------ */}
-      <Modal
-        open={dialog === 'feedback'}
-        onClose={() => setDialog(null)}
-        title="Send feedback"
-        variant="sheet"
-      >
-        <form className="settings-dialog-form" onSubmit={handleSendFeedback}>
-          <label className="settings-dialog-field">
-            <span>What would you like to tell us?</span>
-            <textarea
-              rows={5}
-              value={feedback}
-              placeholder="Tell us what worked, what did not, or what you would like to see next..."
-              onChange={(event) => setFeedback(event.target.value)}
-            />
-          </label>
-
-          <div className="settings-dialog-actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setDialog(null)}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={!feedback.trim()}
-            >
-              <MessageSquare size={15} aria-hidden="true" />
-              Send feedback
-            </button>
-          </div>
-        </form>
-      </Modal>
+        </Modal>
+      )}
 
       {/* ------------------------------------------------------------ */}
       {/* Log out confirmation                                          */}
@@ -996,28 +654,5 @@ export const Settings: React.FC = () => {
     </div>
   );
 };
-
-/* Small inline check mark used in confirmations. */
-function CheckIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className="settings-check"
-    >
-      <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.15" />
-      <path
-        d="M8 12.5l2.5 2.5L16 9.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 export default Settings;

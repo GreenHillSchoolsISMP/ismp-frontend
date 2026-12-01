@@ -61,27 +61,6 @@
   font-size: 11.5px;
 }
 
-:is(.requests-page, .ticket-detail-page) .type-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border-radius: 7px;
-  font-size: 10.8px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-:is(.requests-page, .ticket-detail-page) .type-badge--incident {
-  background: #fdeeee;
-  color: #b34444;
-}
-
-:is(.requests-page, .ticket-detail-page) .type-badge--service {
-  background: #e9f0fe;
-  color: #2d5fae;
-}
-
 :is(.requests-page, .ticket-detail-page) .status-pill {
   display: inline-flex;
   align-items: center;
@@ -95,7 +74,7 @@
 
 :is(.requests-page, .ticket-detail-page) .status-pill--compact {
   padding: 3px 8px;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 :is(.requests-page, .ticket-detail-page) .status-pill__dot {
@@ -138,6 +117,11 @@
 :is(.requests-page, .ticket-detail-page) .status-pill--closed {
   background: #e8ecf5;
   color: #2c3a5e;
+}
+
+:is(.requests-page, .ticket-detail-page) .status-pill--reopened{
+  background: #8a5200;
+  color:#fff1d6;
 }
 
 @keyframes requests-spin {
@@ -242,7 +226,7 @@
 :is(.requests-page, .ticket-detail-page) .error-state__code {
   margin-top: 5px;
   color: #b18383 !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }

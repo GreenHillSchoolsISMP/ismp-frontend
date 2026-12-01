@@ -57,4 +57,18 @@ describe('RecentTicketDetailsPage resolution', () => {
     expect(screen.queryByTestId('resolution-summary')).not.toBeInTheDocument();
     expect(screen.queryByText(/Awaiting Confirmation/)).not.toBeInTheDocument();
   });
+
+  it('shows a closed ticket as Closed, never as awaiting confirmation', () => {
+    renderPage(ticket({ status: 'Closed', closed: true, resolutionSummary: 'Cleared the jam.' }));
+
+    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.queryByText(/Awaiting Confirmation/)).not.toBeInTheDocument();
+  });
+
+  it('reads a closed flag even when the status still says resolved', () => {
+    renderPage(ticket({ status: 'Resolved', closed: true }));
+
+    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.queryByText(/Awaiting Confirmation/)).not.toBeInTheDocument();
+  });
 });

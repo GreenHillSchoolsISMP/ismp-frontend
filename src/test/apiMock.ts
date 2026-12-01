@@ -18,7 +18,9 @@ import type {
   NotificationDto,
   PopularDepartmentDto,
   ProfileDto,
+  ServiceCategoryDto,
   ServiceDto,
+  ServiceSubcategoryDto,
   SubcategoryDto,
   TicketDto,
   TrackTicketDto,
@@ -458,8 +460,14 @@ export interface ApiMockOptions {
   verifyTrack?: Record<string, unknown>;
   /** `GET /incident-title-options/` rows, keyed by subcategory id. */
   incidentTitleOptions?: Record<string, IncidentTitleOptionDto[]>;
+  /** Replaces the `GET /departments/` payload. */
+  departments?: DepartmentDto[];
   /** Replaces the `GET /services/` payload. */
   services?: ServiceDto[];
+  /** Replaces the `GET /service-categories/` payload. */
+  serviceCategories?: ServiceCategoryDto[];
+  /** `GET /service-categories/<id>/subcategories/` rows, keyed by category id. */
+  serviceSubcategories?: Record<number, ServiceSubcategoryDto[]>;
   /** Replaces the `GET /campuses/` payload. */
   campuses?: CampusDto[];
   /** Fails these exact GET urls with the given HTTP status. */
@@ -496,7 +504,8 @@ export function installApiMock(options: ApiMockOptions = {}) {
   ) => {
     const failure = options.failWith?.[url];
     if (failure) throw httpFailure(failure, `GET ${url} failed with ${failure}`);
-    if (url === "/departments/") return { data: FIXTURES.departments };
+    if (url === "/departments/")
+      return { data: options.departments ?? FIXTURES.departments };
     if (url === "/departments/popular/")
       return { data: FIXTURES.popularDepartments };
     if (url === "/campuses/") return { data: campuses };
@@ -522,7 +531,15 @@ export function installApiMock(options: ApiMockOptions = {}) {
     }
     if (url === "/categories/") return { data: FIXTURES.categories };
     if (url === "/service-categories/")
-      return { data: FIXTURES.serviceCategories };
+      return { data: options.serviceCategories ?? FIXTURES.serviceCategories };
+    // Service subcategories of one service category.
+    if (
+      url.startsWith("/service-categories/") &&
+      url.endsWith("/subcategories/")
+    ) {
+      const id = Number(url.split("/")[2]);
+      return { data: options.serviceSubcategories?.[id] ?? [] };
+    }
 
     // The "My Requests" page reads both history endpoints.
     if (url === "/incidents/history/") return { data: incidentHistory };

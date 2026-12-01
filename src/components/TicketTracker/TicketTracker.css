@@ -50,7 +50,7 @@
   font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0.01em;
-  color: var(--navy-900);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
@@ -132,7 +132,7 @@
 }
 
 .tt-fact-label {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -156,9 +156,9 @@
 
 .tt-tracker {
   --tt-dot: 2.25rem;
-  padding: 0.9rem 0.35rem 1rem;
-  border-radius: var(--radius-field);
-  background: var(--surface-2);
+  padding: 1rem 0.35rem 0.75rem;
+  border-radius: 0;
+  background: transparent;
 }
 
 .tt-track {
@@ -199,21 +199,21 @@
 }
 
 .tt-dot--done {
-  background: var(--blue-500);
-  border-color: var(--blue-500);
+  background: #279f78;
+  border-color: #279f78;
   color: #ffffff;
 }
 
 .tt-dot--current {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: var(--navy-950);
-  box-shadow: 0 0 0 6px rgba(245, 197, 24, 0.25);
+  background: #f0eafd;
+  border: 3px solid #7042dc;
+  color: #7042dc;
+  box-shadow: none;
 }
 
 .tt-dot--todo {
   background: var(--surface);
-  border-color: var(--line);
+  border-color: #d5ddea;
 }
 
 .tt-step-label {
@@ -229,7 +229,7 @@
 
 @media (max-width: 479px) {
   .tt-step-label {
-    font-size: 0.64rem;
+    font-size: 0.72rem;
     letter-spacing: -0.01em;
   }
 
@@ -244,7 +244,7 @@
 
 .tt-step--current .tt-step-label {
   font-weight: 800;
-  color: var(--ink);
+  color: #6137c6;
 }
 
 .tt-step--todo .tt-step-label {
@@ -253,7 +253,7 @@
 
 .tt-step-date {
   min-height: 1em;
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   line-height: 1.2;
   color: var(--ink-3);
 }
@@ -267,18 +267,18 @@
   top: calc(var(--tt-dot) / 2 - 1.5px);
   left: 12.5%;
   right: 12.5%;
-  height: 3px;
+  height: 2px;
   /* The rail stops on the first and last dots: 100% / (2 x steps). */
   overflow: hidden;
   border-radius: var(--radius-pill);
-  background: var(--line);
+  background: #dce4ef;
 }
 
 .tt-rail-fill {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--navy-800), var(--blue-500));
+  background: #a9dcc5;
   transform-origin: left center;
   animation: tt-rail-fill 0.6s ease-out both;
 }
@@ -305,11 +305,11 @@
   }
 
   .tt--staff .tt-step-label {
-    font-size: 0.68rem;
+    font-size: 0.72rem;
   }
 
   .tt--staff .tt-step-date {
-    font-size: 0.6rem;
+    font-size: 0.72rem;
   }
 }
 
@@ -325,7 +325,7 @@
 }
 
 .tt-eyebrow {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -683,7 +683,7 @@
   }
 
   .tt-step-date {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
   }
 
   .tt-cards {
@@ -737,4 +737,26 @@
 
 .tt-title-label {
   margin: 0.55rem 0 0.15rem;
+}
+
+/* Phones: spend the width on the steps, not on padding. */
+@media (max-width: 479px) {
+  .tt {
+    gap: 0.9rem;
+    padding: 0.7rem 0.6rem;
+  }
+
+  .tt-tracker {
+    --tt-dot: 2rem;
+    padding-inline: 0.15rem;
+  }
+
+  .tt-step {
+    gap: 0.2rem;
+  }
+
+  /* The current step's larger label made its column wrap before the others. */
+  .tt-step--current .tt-step-label {
+    font-size: 0.72rem;
+  }
 }

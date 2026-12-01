@@ -71,6 +71,7 @@ function renderDashboard() {
           <Route path="/dashboard/all-incidents" element={<Where />} />
           <Route path="/dashboard/all-requests" element={<Where />} />
           <Route path="/requests/:ticketId" element={<Where />} />
+          <Route path="/officer/tickets/:ticketId" element={<Where />} />
         </Routes>
       </RoleProvider>
     </MemoryRouter>
@@ -147,14 +148,14 @@ describe('Supervisor dashboard tables', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/dashboard/all-incidents');
   });
 
-  it('open a service request and remember the dashboard as the way back', async () => {
+  it('open a service request on the ticket work page and remember the dashboard as the way back', async () => {
     mockServer(() => true);
     renderDashboard();
 
     fireEvent.click(await screen.findByTestId('request-open-REQ-R1'));
 
     expect(screen.getByTestId('where')).toHaveTextContent(
-      '/requests/REQ-R1|/dashboard|REQ-R1'
+      '/officer/tickets/REQ-R1|/dashboard|'
     );
   });
 

@@ -16,7 +16,7 @@ export const ActionBanner: React.FC<ActionBannerProps> = ({ onAssign, onEscalate
       <button className="gh-btn-primary" onClick={onAssign}>
         Assign Technician
       </button>
-      <button className="gh-btn-outline" onClick={onEscalate}>
+      <button className="gh-btn-outline gh-escalate-button" onClick={onEscalate}>
         SLA Escalation Queue
       </button>
       <button className="gh-btn-outline" onClick={onFilter}>

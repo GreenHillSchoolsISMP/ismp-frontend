@@ -210,15 +210,23 @@ describe('Side navigation', () => {
       Teacher: [],
       Student: [],
       Parent: [],
-      'Campus Action Officer': ['Campus queue'],
-      'Department Supervisor': ['Dashboard', 'Escalated to me'],
-      'Department Head': ['Dashboard', 'Escalated to me'],
+      'Campus Action Officer': ['Campus queue', 'Overview', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
+      'Department Supervisor': ['Campus queue', 'Dashboard', 'Escalated to me', 'Overview', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
+      'Department Head': ['Overview', 'Dashboard', 'Escalated to me', 'Team workload', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
       Administrator: [
         'Campus queue',
         'Manage tickets',
         'Escalated to me',
+        'Team workload',
+        'Overview',
+        'Reports & analytics',
+        'Resource register',
+        'Bookings & calendar', 'Issuance & returns', 'Work orders',
         'Dashboard',
         'Audit Log',
+        'SLA timers',
+        'Catalogue',
+        'FAQ editor',
       ],
       'Unrecognized role': [],
     };
@@ -228,7 +236,15 @@ describe('Side navigation', () => {
       'Dashboard',
       'Manage tickets',
       'Escalated to me',
+      'Team workload',
+      'Overview',
+      'Reports & analytics',
+      'Resource register',
+      'Bookings & calendar', 'Issuance & returns', 'Work orders',
       'Audit Log',
+      'SLA timers',
+      'Catalogue',
+      'FAQ editor',
     ];
 
     /** Every guarded entry, so the menu and the route guard cannot drift apart. */
@@ -237,7 +253,17 @@ describe('Side navigation', () => {
       Dashboard: '/admin',
       'Manage tickets': '/dashboard',
       'Escalated to me': '/escalations',
+      'Team workload': '/team-workload',
+      Overview: '/facilities-overview',
+      'Reports & analytics': '/facilities-reports',
+      'Resource register': '/resources',
+      'Bookings & calendar': '/bookings',
+      'Issuance & returns': '/issuance',
+      'Work orders': '/work-orders',
       'Audit Log': '/admin/audit-log',
+      'SLA timers': '/sla-configuration',
+      Catalogue: '/admin/catalogue',
+      'FAQ editor': '/admin/faqs',
     };
 
     test('places the administrator dashboard immediately after Home', () => {
@@ -249,6 +275,25 @@ describe('Side navigation', () => {
       const homeIndex = workspaceLinks.indexOf('Home');
 
       expect(workspaceLinks[homeIndex + 1]).toBe('Dashboard');
+    });
+
+    test.each(['Department Supervisor', 'Department Head', 'Administrator'])(
+      'puts Reports & analytics straight after Notifications for a %s',
+      (role) => {
+        renderNav('/staff/home', role);
+
+        const links = within(drawer())
+          .getAllByRole('link')
+          .map((link) => link.textContent?.trim());
+
+        expect(links[links.indexOf('Notifications') + 1]).toBe('Reports & analytics');
+      }
+    );
+
+    test('does not offer Reports & analytics to an officer', () => {
+      renderNav('/staff/home', 'Campus Action Officer');
+
+      expect(within(drawer()).queryByRole('link', { name: 'Reports & analytics' })).not.toBeInTheDocument();
     });
 
     for (const [role, labels] of Object.entries(extraPages)) {
@@ -280,17 +325,36 @@ describe('Side navigation', () => {
       });
     }
 
-    test('places Audit Log next to Request a service for administrators', () => {
+    test('keeps Raise a request to the two things anyone can raise', () => {
       renderNav('/staff/home', 'Administrator');
 
       const requestGroup = screen.getByText('Raise a request').parentElement;
-      expect(requestGroup).not.toBeNull();
       const links = within(requestGroup!).getAllByRole('link');
       expect(links.map((link) => link.textContent?.trim())).toEqual([
         'Report an incident',
         'Request a service',
-        'Audit Log',
       ]);
+    });
+
+    test('gives administrators their own Administration group', () => {
+      renderNav('/staff/home', 'Administrator');
+
+      const group = screen.getByText('Administration').parentElement;
+      const links = within(group!).getAllByRole('link');
+      expect(links.map((link) => link.textContent?.trim())).toEqual([
+        'Audit Log',
+        'SLA timers',
+        'Catalogue',
+        'FAQ editor',
+      ]);
+    });
+
+    test('shows the Administration group to no one else', () => {
+      for (const role of ['Staff', 'Campus Action Officer', 'Department Supervisor', 'Department Head']) {
+        const { unmount } = renderNav('/staff/home', role);
+        expect(screen.queryByText('Administration')).toBeNull();
+        unmount();
+      }
     });
   });
 });
@@ -315,7 +379,7 @@ describe('phone drawer', () => {
     document.documentElement.style.overflow = '';
   });
 
-  test('opens over a backdrop from the left and locks the page behind', () => {
+  test('opens over a backdrop from the right and locks the page behind', () => {
     renderNav();
 
     expect(rail()).not.toHaveClass('is-open');
@@ -359,12 +423,16 @@ describe('phone drawer', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
-  test('the menu button is the first control of the page header', () => {
+  test('the menu button follows the profile control on the right side of the header', () => {
     renderNav();
 
     const header = document.querySelector('.app-header') as HTMLElement;
-    const firstButton = header.querySelector('button');
-    expect(firstButton).toBe(menuButton());
+    const rightSide = header.querySelector('.app-header__side--right');
+    expect(rightSide).not.toBeNull();
+    expect(rightSide?.querySelector('.app-header__account')).not.toBeNull();
+    expect(rightSide?.querySelector('.app-header__account')?.nextElementSibling).toBe(
+      menuButton()
+    );
   });
 
   test('scrolls its own content on a narrow viewport instead of clipping', () => {
@@ -376,9 +444,9 @@ describe('phone drawer', () => {
     };
 
     const drawer = rule('.side-nav');
-    // Pinned to the left edge, off-screen until opened, and scrollable.
-    expect(drawer).toContain('left: 10px');
-    expect(drawer).toContain('translateX(calc(-100%');
+    // Pinned to the right edge, off-screen until opened, and scrollable.
+    expect(drawer).toContain('right: 10px');
+    expect(drawer).toContain('translateX(calc(100%');
     expect(drawer).toContain('overflow-y: auto');
     expect(drawer).toContain('overscroll-behavior: contain');
     // Its height follows the visible viewport and respects the safe areas.
@@ -394,7 +462,10 @@ describe('phone drawer', () => {
       expect(rule(selector)).toContain('flex: 0 0 auto');
     }
 
-    // Narrow enough for a 320px phone.
-    expect(css).toContain('width: min(280px, 78vw)');
+    // Phone widths retain a visible strip of the page; tablets use a fixed width.
+    expect(css).toContain('width: min(300px, 80vw)');
+    expect(drawer).toContain('width: 320px');
+    expect(rule('.side-nav__close')).toContain('align-self: flex-start');
+    expect(css).toContain('width: 72px');
   });
 });

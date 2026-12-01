@@ -17,6 +17,12 @@ interface StaffReviewModalProps {
   /** Closes the review and goes back to the form, keeping every answer. */
   onEdit: () => void;
   onSubmit: () => void;
+  /** Gives the report up: shown as a Cancel button when provided. */
+  onCancel?: () => void;
+  /** The pop-up's heading. */
+  title?: string;
+  /** What the attached files are called; a request may carry documents too. */
+  attachmentsLabel?: string;
 }
 
 /**
@@ -32,14 +38,18 @@ export function StaffReviewModal({
   submitLabel,
   onEdit,
   onSubmit,
+  onCancel,
+  title = 'Review your report',
+  attachmentsLabel = 'Photos',
 }: StaffReviewModalProps) {
   const photos = attachments.filter((file) => file.type.startsWith('image/'));
+  const documents = attachments.filter((file) => !file.type.startsWith('image/'));
 
   return (
     <Modal
       open={open}
       onClose={onEdit}
-      title="Review your report"
+      title={title}
       labelledById="staff-review-title"
       variant="center"
       footer={
@@ -53,6 +63,16 @@ export function StaffReviewModal({
             <ArrowLeft size={16} aria-hidden="true" />
             Edit
           </button>
+          {onCancel && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={onCancel}
+              disabled={sending}
+            >
+              Cancel
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-primary"
@@ -76,9 +96,9 @@ export function StaffReviewModal({
           </div>
         ))}
         <div className="staff-review-row">
-          <dt>Photos</dt>
+          <dt>{attachmentsLabel}</dt>
           <dd>
-            {photos.length > 0 ? (
+            {photos.length > 0 && (
               <ul className="pr-review-photos" aria-label="Attached photos">
                 {photos.map((file, index) => (
                   <li key={`${file.name}-${index}`} className="pr-review-photo">
@@ -89,9 +109,15 @@ export function StaffReviewModal({
                   </li>
                 ))}
               </ul>
-            ) : (
-              'None'
             )}
+            {documents.length > 0 && (
+              <ul aria-label="Attached documents">
+                {documents.map((file, index) => (
+                  <li key={`${file.name}-${index}`}>{file.name}</li>
+                ))}
+              </ul>
+            )}
+            {photos.length === 0 && documents.length === 0 && 'None'}
           </dd>
         </div>
       </dl>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FileText, Loader2, X } from 'lucide-react';
 import type { TicketAttachment } from '../requestTypes';
@@ -24,6 +24,8 @@ interface Props {
   emptyLabel: string;
   /** Show only the first few files (for the Details tab). */
   limit?: number;
+  /** Told how many files the server listed, so a page can show the real count. */
+  onCount?: (count: number) => void;
 }
 
 function PreviewDialog({
@@ -83,7 +85,9 @@ function PreviewDialog({
   );
 }
 
-export function AttachmentList({ ticketNumber, emptyLabel, limit }: Props) {
+export function AttachmentList({ ticketNumber, emptyLabel, limit, onCount }: Props) {
+  const onCountRef = useRef(onCount);
+  onCountRef.current = onCount;
   const [files, setFiles] = useState<TicketAttachment[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
@@ -95,7 +99,10 @@ export function AttachmentList({ ticketNumber, emptyLabel, limit }: Props) {
     setFiles(null);
     setFailed(false);
     fetchTicketAttachments(ticketNumber, controller.signal)
-      .then(setFiles)
+      .then((list) => {
+        setFiles(list);
+        onCountRef.current?.(list.length);
+      })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
       });
@@ -165,9 +172,13 @@ export function AttachmentList({ ticketNumber, emptyLabel, limit }: Props) {
             <span className="detail-file__icon" aria-hidden="true">
               <FileText size={15} />
             </span>
-            <span className="detail-file__name">{file.name}</span>
-            <span className="detail-file__size">
-              {formatFileSize(file.sizeKb)}
+            <span className="detail-file__meta">
+              <span className="detail-file__name" title={file.name}>
+                {file.name}
+              </span>
+              <span className="detail-file__size">
+                {formatFileSize(file.sizeKb)}
+              </span>
             </span>
             <button
               type="button"

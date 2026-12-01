@@ -707,57 +707,12 @@
 
 /* =========================================================
    METRICS GRID
+   The cards themselves are the shared StatCard component.
    ========================================================= */
 .admin-metrics-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 16px;
-}
-
-.admin-metric-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.01);
-  transition: transform 0.2s;
-}
-
-.admin-metric-card:hover {
-  border-color: #cbd5e1;
-}
-
-.admin-metric-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.admin-metric-title {
-  font-size: 12px;
-  font-weight: 500;
-  color: #64748b;
-}
-
-.admin-metric-arrow {
-  color: #94a3b8;
-  font-size: 16px;
-}
-
-.admin-metric-value-row {
-  display: flex;
-  align-items: baseline;
-}
-
-.admin-metric-value {
-  font-size: 22px;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0;
 }
 
 /* =========================================================
@@ -894,7 +849,7 @@
   height: 22px;
   background: #e2e8f0;
   color: #334155;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1205,87 +1160,6 @@
   background: #ffffff;
 }
 
-/* ---- Metric cards ---- */
-.admin-metric-card {
-  position: relative;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 14px;
-  padding: 18px 18px 18px 22px;
-  overflow: hidden;
-  border: 1px solid rgba(30, 52, 104, 0.08);
-  border-radius: 16px;
-  background: linear-gradient(180deg, #ffffff, #fafbff);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.admin-metric-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 4px;
-  background: var(--tone);
-}
-
-.admin-metric-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--tone);
-  box-shadow: 0 14px 30px rgba(30, 52, 104, 0.12);
-}
-
-.admin-metric-card.tone-green { --tone: #10b981; --tone-soft: #e3f6ee; --tone-ink: #047857; }
-.admin-metric-card.tone-blue { --tone: #2c5be0; --tone-soft: #e6edfd; --tone-ink: #1e3fa8; }
-.admin-metric-card.tone-amber { --tone: #f59e0b; --tone-soft: #fff3d6; --tone-ink: #9a6400; }
-
-.admin-metric-icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--tone-soft);
-  color: var(--tone-ink);
-}
-
-.admin-metric-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.admin-metric-title {
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.admin-metric-value {
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.admin-metric-arrow {
-  align-self: flex-start;
-  color: #94a3b8;
-  font-size: 20px;
-  line-height: 1;
-  transition: transform 0.2s ease, color 0.2s ease;
-}
-
-.admin-metric-card:hover .admin-metric-arrow {
-  transform: translateX(3px);
-  color: var(--tone-ink);
-}
-
 /* ---- Search, buttons and filters ---- */
 .admin-search-box {
   border-color: #d5dcea;
@@ -1502,14 +1376,11 @@
     animation: none;
   }
 
-  .admin-metric-card,
-  .admin-metric-arrow,
   .admin-btn-secondary,
   .admin-btn-dark {
     transition: none;
   }
 
-  .admin-metric-card:hover,
   .admin-btn-secondary:hover:not(:disabled),
   .admin-btn-dark:hover {
     transform: none;
@@ -1533,10 +1404,6 @@
     border-radius: 18px;
   }
 
-  .admin-metric-value {
-    font-size: 24px;
-  }
-
   .admin-topbar-right {
     gap: 12px;
     min-width: 0;
@@ -1557,10 +1424,6 @@
   .admin-overview-actions {
     flex-wrap: wrap;
     width: 100%;
-  }
-
-  .admin-metrics-grid {
-    grid-template-columns: 1fr;
   }
 
   .admin-controls-card {
@@ -1663,110 +1526,21 @@
   transform: translateY(-1px);
 }
 
-.admin-metrics-grid {
-  gap: 16px;
-}
-
-.admin-metric-card {
-  background:
-    radial-gradient(circle at 100% 0, var(--tone-soft), transparent 60%),
-    linear-gradient(180deg, #ffffff, #fafbff);
-  padding: 22px 22px 22px 26px;
-}
-
-.admin-metric-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--tone), var(--tone-ink));
-  color: #ffffff;
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--tone) 35%, transparent);
-}
-
-.admin-metric-value {
-  font-size: 34px;
-  font-variant-numeric: tabular-nums;
-}
-
 .admin-overview-actions .admin-btn-secondary {
   border-radius: 999px;
 }
 
-/* ---- Customer satisfaction card ---- */
-.admin-metric-card.tone-purple { --tone: #7c3aed; --tone-soft: #efe7fd; --tone-ink: #5b21b6; }
-
-.admin-metric-note {
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 600;
+/* ---- Rows that open their ticket ---- */
+.admin-data-table tr[data-row-open] {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
 }
 
-.admin-metrics-grid {
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+.admin-data-table tr[data-row-open]:hover {
+  background: rgba(47, 111, 228, 0.06);
 }
 
-/* ---- Same look as the other dashboards: white cards, a thin edge, a soft icon ---- */
-.admin-main-content .admin-metrics-grid {
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 16px;
-}
-
-.admin-main-content .admin-metric-card {
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px 20px 20px 24px;
-  border: 1px solid var(--border, #e2e8f0);
-  border-radius: 10px;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  animation: none;
-  transform: none;
-}
-
-.admin-main-content .admin-metric-card:hover {
-  transform: none;
-  border-color: var(--border, #e2e8f0);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.admin-main-content .admin-metric-card.tone-green { --tone: #1fa855; --tone-soft: #e6f6ec; }
-.admin-main-content .admin-metric-card.tone-blue  { --tone: #2f6fe4; --tone-soft: #e8eefa; }
-.admin-main-content .admin-metric-card.tone-amber { --tone: #f0a115; --tone-soft: #fdf0dc; }
-.admin-main-content .admin-metric-card.tone-rose  { --tone: #e11d48; --tone-soft: #fce8ee; }
-
-.admin-main-content .admin-metric-body {
-  gap: 0;
-}
-
-.admin-main-content .admin-metric-title {
-  margin: 0;
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
-
-.admin-main-content .admin-metric-value {
-  margin: 8px 0 4px;
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-.admin-main-content .admin-metric-note {
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.admin-main-content .admin-metric-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
-  background: var(--tone-soft);
-  color: var(--tone);
-  box-shadow: none;
+.admin-data-table tr[data-row-open]:focus-visible {
+  outline: 2px solid #2f6fe4;
+  outline-offset: -2px;
 }

@@ -42,6 +42,64 @@ export interface OfficerEscalationDto {
   created_at: string;
 }
 
+/** Where a service request is in its delivery. */
+export type RequestStage = "pending" | "approved" | "provided" | "completed" | "declined";
+
+/** What an officer can do to move a service request along. */
+export type RequestLifecycleAction = "approve" | "decline" | "provide" | "complete";
+
+/** Units a service request has set aside, or has out on loan. */
+export interface OfficerAllocationDto {
+  id: number;
+  resource_id: number;
+  resource: string;
+  code: string;
+  quantity: number;
+  status: "RESERVED" | "ISSUED" | "RETURNED" | "RELEASED";
+  starts_at: string;
+  ends_at: string | null;
+  condition: string;
+  over_capacity: boolean;
+}
+
+/** What a borrowed item can be reserved from, and how much is free for its dates. */
+export interface ResourceOptionsDto {
+  borrowed: boolean;
+  /** A venue booking: the request gave a start and an end and a venue looks like it. */
+  booking?: boolean;
+  /** True when there is stock on the register to choose from. */
+  needs_resource: boolean;
+  quantity: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  suggested_id: number | null;
+  /** May this person approve more than is free? */
+  can_override: boolean;
+  resources: {
+    id: number;
+    code: string;
+    name: string;
+    total: number;
+    under_repair: number;
+    free: number;
+    /** A venue or a team, booked for a time. */
+    is_bookable?: boolean;
+    /** Who holds the time, for a venue that is taken. */
+    clashes?: { ticket_number: string; title: string; starts_at: string; ends_at: string | null }[];
+  }[];
+}
+
+/** The condition a loan came back in. */
+export type ReturnCondition = "good" | "damaged" | "lost";
+
+/** One answer the requester gave on a service's own form. */
+export interface OfficerQueueDetailDto {
+  key: string;
+  label: string;
+  type: string;
+  value: string;
+}
+
 /** One ticket in `GET /technician/queue/`. */
 export interface OfficerQueueItemDto {
   ticket_number: string;
@@ -51,6 +109,10 @@ export interface OfficerQueueItemDto {
   status: string;
   state: OfficerQueueState;
   state_label: string;
+  /** True once the ticket is closed, by the requester or automatically. */
+  closed?: boolean;
+  /** Resolved and waiting for the requester's confirmation. */
+  awaiting_confirmation?: boolean;
   priority: OfficerPriorityCode | null;
   sla: string | null;
   required_by: string | null;
@@ -83,6 +145,19 @@ export interface OfficerQueueItemDto {
   sla_percent_elapsed?: number | null;
   sla_clock?: "running" | "paused" | "stopped" | null;
   sla_paused?: boolean;
+  /**
+   * What the requester answered on the service's own form, in the form's
+   * order. Empty for an incident.
+   */
+  details?: OfficerQueueDetailDto[];
+  /** A service request's delivery stage. Null for an incident. */
+  lifecycle?: RequestStage | null;
+  approved_at?: string | null;
+  provided_at?: string | null;
+  declined_at?: string | null;
+  decline_reason?: string;
+  /** What the request has set aside from the register, if anything. */
+  allocation?: OfficerAllocationDto | null;
 }
 
 export interface OfficerQueueDto {
@@ -153,6 +228,35 @@ export interface OfficerQueueQuery {
   pageSize?: number;
   /** Limit the list to one kind of ticket. */
   kind?: "incident" | "service";
+}
+
+/**
+ * One ticket by its number, inside the signed-in person's own scope, or `null`
+ * when it is not there. Uses `GET /api/v1/technician/tickets/search/`, so a
+ * ticket page can open from a link even when its list was never loaded.
+ */
+export async function fetchTicketByNumber(
+  ticketNumber: string,
+  signal?: AbortSignal
+): Promise<OfficerQueueItemDto | null> {
+  const number = ticketNumber.trim();
+  if (!number) return null;
+  const { data } = await apiClient.get<OfficerQueueDto>(
+    "/technician/tickets/search/",
+    {
+      params: {
+        q: number,
+        kind: number.toUpperCase().startsWith("INC-") ? "incident" : undefined,
+        page_size: 10,
+      },
+      signal,
+    }
+  );
+  return (
+    data.results.find(
+      (row) => row.ticket_number.toLowerCase() === number.toLowerCase()
+    ) ?? null
+  );
 }
 
 const ticketPath = (ticketNumber: string) =>
@@ -313,6 +417,56 @@ export async function fetchQueueSummary(
 ): Promise<OfficerQueueSummaryDto> {
   const { data } = await apiClient.get<OfficerQueueSummaryDto>(
     "/technician/queue/summary/",
+    { signal }
+  );
+  return data;
+}
+
+/**
+ * `POST /api/v1/technician/tickets/<n>/lifecycle/`
+ *
+ * Approves, declines, provides or completes a service request. A decline needs
+ * `reason` and a completion needs `summary`. Answers with the request as the
+ * queue lists it, so the row can be replaced.
+ */
+export async function applyRequestLifecycle(
+  ticketNumber: string,
+  payload: {
+    action: RequestLifecycleAction;
+    reason?: string;
+    summary?: string;
+    /** Approving a borrowed item: where it comes from, and how many. */
+    resource?: number;
+    quantity?: number;
+    /** Approving without setting anything aside in the register. */
+    untracked?: boolean;
+    /** Approving more than is free: why. */
+    override_reason?: string;
+    /** Completing a loan: the condition it came back in. */
+    condition?: ReturnCondition;
+  },
+  signal?: AbortSignal
+): Promise<OfficerQueueItemDto> {
+  const { data } = await apiClient.post<OfficerQueueItemDto>(
+    `${ticketPath(ticketNumber)}/lifecycle/`,
+    payload,
+    { signal }
+  );
+  return data;
+}
+
+/**
+ * `GET /api/v1/technician/tickets/<n>/resource-options/`
+ *
+ * The stock a borrowed item can come from, with how many are free for the
+ * dates asked for. Used by the approval dialog.
+ */
+export async function fetchResourceOptions(
+  ticketNumber: string,
+  signal?: AbortSignal
+): Promise<ResourceOptionsDto> {
+  const { data } = await apiClient.get<ResourceOptionsDto>(
+    `${ticketPath(ticketNumber)}/resource-options/`,
     { signal }
   );
   return data;

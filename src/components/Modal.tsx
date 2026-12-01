@@ -9,6 +9,8 @@ interface ModalProps {
   footer?: React.ReactNode;
   variant?: 'center' | 'sheet';
   labelledById?: string;
+  /** An extra class on the panel, for a dialog that needs its own width. */
+  panelClassName?: string;
 }
 
 const FOCUSABLE =
@@ -22,6 +24,7 @@ export const Modal: React.FC<ModalProps> = ({
   footer,
   variant = 'center',
   labelledById,
+  panelClassName,
 }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
@@ -64,7 +67,13 @@ export const Modal: React.FC<ModalProps> = ({
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = overflow;
-      previouslyFocused.current?.focus?.();
+      // The modal may be dismissed by replacing the whole view (for example,
+      // a confirmation screen). In that case its former trigger is detached;
+      // restoring focus to it sends focus to <body> and overrides the new
+      // screen's focus target.
+      if (previouslyFocused.current?.isConnected) {
+        previouslyFocused.current.focus();
+      }
     };
   }, [open, onClose]);
 
@@ -79,7 +88,7 @@ export const Modal: React.FC<ModalProps> = ({
     >
       <div
         ref={panelRef}
-        className={`modal-panel modal-panel-${variant}`}
+        className={`modal-panel modal-panel-${variant}${panelClassName ? ` ${panelClassName}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

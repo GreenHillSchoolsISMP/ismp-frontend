@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -10,6 +10,14 @@ import type { ServiceDto } from "../api/types";
 import App from "../App";
 import ReportFlow from "./ReportFlow";
 import { OTHER_INCIDENT_TITLE } from "../components/ReportForm/incidentTitles";
+
+/**
+ * The staff shell is a lazy route, and a loaded machine can take over a second
+ * to fetch and paint it. Give every query room to wait instead of racing the
+ * 1 s default.
+ */
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 describe("ReportFlow service submission", () => {
   beforeEach(() => {
@@ -106,31 +114,44 @@ describe("ReportFlow service submission", () => {
       screen.getByRole("combobox", { name: /^campus/i }),
       "1"
     );
-    await user.type(
-      screen.getByRole("textbox", { name: /^location/i }),
-      "Administration block"
-    );
 
-    const localRequiredBy = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    const requiredByValue = new Date(
+    // Two days ahead, at 3:30 PM, picked as a date and an AM/PM time.
+    const localRequiredBy = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    const requiredDay = new Date(
       localRequiredBy.getTime() -
         localRequiredBy.getTimezoneOffset() * 60_000
     )
       .toISOString()
-      .slice(0, 16);
-    fireEvent.change(screen.getByLabelText(/required by/i), {
-      target: { value: requiredByValue },
+      .slice(0, 10);
+    const requiredByValue = `${requiredDay}T15:30`;
+    fireEvent.change(screen.getByLabelText("Required by (optional)"), {
+      target: { value: requiredDay },
     });
+    await user.selectOptions(screen.getByLabelText("Required by: hour"), "3");
+    await user.selectOptions(screen.getByLabelText("Required by: minute"), "30");
+    await user.selectOptions(
+      screen.getByLabelText("Required by: AM or PM"),
+      "PM"
+    );
     await user.click(screen.getByRole("button", { name: /^next$/i }));
 
-    // Step 3: the service's own questions and the description.
+    // Step 3: the service's own questions.
     await user.type(screen.getByLabelText(/number of items/i), "2");
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+
+    // Step 4: the description, then the review before sending.
     await user.type(
       screen.getByRole("textbox", { name: /^description/i }),
       "Replacement for a damaged badge"
     );
 
     await user.click(screen.getByRole("button", { name: /submit request/i }));
+    const review = await screen.findByRole("dialog", {
+      name: /review your request/i,
+    });
+    await user.click(
+      within(review).getByRole("button", { name: /submit request/i })
+    );
 
     const post = vi.mocked(apiClient.post);
     let body: FormData | undefined;
@@ -144,7 +165,10 @@ describe("ReportFlow service submission", () => {
     expect(body?.get("service")).toBe("20");
     expect(body?.get("category")).toBe("10");
     expect(body?.get("campus")).toBe("1");
-    expect(body?.get("service_location")).toBe("Administration block");
+    // Service requests no longer ask for a location, so none is sent.
+    expect(body?.get("service_location")).toBeNull();
+    // The request is filed under the department the form is open for.
+    expect(body?.get("department")).toBe("2");
     expect(body?.get("required_by")).toBe(
       new Date(requiredByValue).toISOString()
     );

@@ -7,6 +7,7 @@ import { useQueueList, type UseQueueListResult } from './useQueueList';
 import { toSupervisorIncident } from './supervisorTickets';
 import { toSupervisorRequest } from './supervisorRequests';
 import { QueueStateCards, type CardKey } from './QueueStateCards';
+import { rowOpen } from '../../utils/rowOpen';
 
 const PAGE_SIZE = 25;
 
@@ -114,8 +115,12 @@ function IncidentsPane({ page, state, onPage, onOpen }: PaneProps) {
           </thead>
           <tbody>
             {(list.items ?? []).map((incident) => (
-              <tr key={incident.id} data-testid={`all-incident-${incident.id}`}>
-                <td className="gh-id">{incident.id}</td>
+              <tr key={incident.id} data-testid={`all-incident-${incident.id}`} {...rowOpen(() => onOpen(incident.id))}>
+                <td className="gh-id">
+                  <button type="button" className="gh-ticket-link" onClick={() => onOpen(incident.id)}>
+                    {incident.id}
+                  </button>
+                </td>
                 <td>{incident.title}</td>
                 <td className="gh-muted">{incident.department}</td>
                 <td>{incident.status}</td>
@@ -172,8 +177,12 @@ function RequestsPane({ page, state, onPage, onOpen }: PaneProps) {
           </thead>
           <tbody>
             {(list.items ?? []).map((request) => (
-              <tr key={request.id} data-testid={`all-request-${request.id}`}>
-                <td className="gh-id">{request.id}</td>
+              <tr key={request.id} data-testid={`all-request-${request.id}`} {...rowOpen(() => onOpen(request.id))}>
+                <td className="gh-id">
+                  <button type="button" className="gh-ticket-link" onClick={() => onOpen(request.id)}>
+                    {request.id}
+                  </button>
+                </td>
                 <td>{request.title}</td>
                 <td className="gh-muted">{request.service}</td>
                 <td className="gh-muted">{request.department}</td>
@@ -226,9 +235,13 @@ export const QueueListPage: React.FC<{ kind: ListKind }> = ({ kind }) => {
   };
 
   const open = (id: string) =>
-    navigate(`/requests/${encodeURIComponent(id)}`, {
-      state: { from: location.pathname, ticket: { id } },
-    });
+    kind === 'service'
+      ? navigate(`/officer/tickets/${encodeURIComponent(id)}`, {
+          state: { from: location.pathname },
+        })
+      : navigate(`/requests/${encodeURIComponent(id)}`, {
+          state: { from: location.pathname, ticket: { id } },
+        });
 
   return (
     <DashboardLayout title="Manage tickets" note="Newest first">

@@ -17,6 +17,7 @@ import {
   scopeIsComplete,
   useEscalations,
 } from './useEscalations';
+import { rowOpen } from '../../utils/rowOpen';
 const FINISHED = new Set(['RESOLVED', 'CLOSED']);
 const ESCALATIONS_PREVIEW_LIMIT = 5;
 const dash = '—';
@@ -206,8 +207,16 @@ export const EscalatedToMe = () => {
               </thead>
               <tbody>
                 {visibleRows.map((row) => (
-                  <tr key={row.key} data-testid={`escalation-row-${row.ticketNumber}`}>
-                    <td className="gh-id">{row.ticketNumber}</td>
+                  <tr key={row.key} data-testid={`escalation-row-${row.ticketNumber}`} {...rowOpen(() => navigate(`/incidents/${encodeURIComponent(row.ticketNumber)}`))}>
+                    <td className="gh-id">
+                      <button
+                        type="button"
+                        className="gh-ticket-link"
+                        onClick={() => navigate(`/incidents/${encodeURIComponent(row.ticketNumber)}`)}
+                      >
+                        {row.ticketNumber}
+                      </button>
+                    </td>
                     <td>{row.title}</td>
                     <td className="gh-muted">{row.campus || dash}</td>
                                    <td className="gh-muted">

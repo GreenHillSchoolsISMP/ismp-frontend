@@ -6,7 +6,9 @@ import { ReportForm } from '../components/ReportForm/ReportForm';
 import type { FormMode } from '../components/ReportForm/ReportForm';
 import type { IncidentFormData } from '../components/ReportForm/types';
 import { useCampuses, useDepartments, useServices } from '../hooks/useCatalogue';
-import { submitIncident, submitServiceRequest } from '../api/ismp';
+import { fetchServices, submitIncident, submitServiceRequest } from '../api/ismp';
+import type { ServiceDto } from '../api/types';
+import { OTHER_SERVICE, OTHER_SUBCATEGORY } from '../components/ReportForm/serviceFields';
 import { useTickets } from '../context/AppDataContext';
 import type { TicketKind } from '../context/AppDataContext';
 import { useUser } from '../context/UserContext';
@@ -68,19 +70,51 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
     }
 
     if (mode === 'service') {
-      const service = services.find((item) => String(item.id) === data.category);
-      if (!service) {
-        throw new Error(
-          'The selected service is unavailable. Please choose a service and try again.'
-        );
+      // The requester may have switched team inside the form, so the request is
+      // filed under the department the form reports, not only the page's own.
+      const requestDepartment = data.department ?? String(department.id);
+      const otherService = data.category === OTHER_SERVICE;
+
+      let service: ServiceDto | undefined;
+      if (!otherService) {
+        service = services.find((item) => String(item.id) === data.category);
+        if (!service) {
+          // Not one of the page's own department's services (the requester
+          // switched team in the form, say): look through every service.
+          const everyService = await fetchServices();
+          service = everyService.find(
+            (item) => String(item.id) === data.category
+          );
+        }
+        if (!service) {
+          throw new Error(
+            'The selected service is unavailable. Please choose a service and try again.'
+          );
+        }
+      } else if (!data.service_other?.trim()) {
+        throw new Error('Enter the service you need and try again.');
       }
 
+      // A listed service is filed exactly as the service itself says: its own
+      // department, category and subcategory. The backend rejects anything
+      // else, so whatever the form holds about the team can never disagree
+      // with the service that was picked. "Other" sends the typed name, and
+      // the backend routes it to the chosen team.
+      const subcategoryId = service
+        ? service.service_subcategory ?? undefined
+        : data.subcategory && data.subcategory !== OTHER_SUBCATEGORY
+          ? Number(data.subcategory)
+          : undefined;
       const ticket = await submitServiceRequest({
-        service: Number(data.category),
-        category: service.category,
+        ...(service
+          ? { service: service.id, category: service.category }
+          : { service_other: data.service_other?.trim() }),
+        department: service ? service.department : Number(requestDepartment),
+        ...(subcategoryId !== undefined
+          ? { service_subcategory: subcategoryId }
+          : {}),
         campus: Number(data.campus),
         title: data.title,
-        service_location: data.location,
         required_by: data.required_by
           ? new Date(data.required_by).toISOString()
           : undefined,
@@ -95,10 +129,13 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       recordTicket({
         id: ticket.ticketNumber,
         kind,
-        categoryId: String(service.category),
-        categoryName: service.category_name,
+        categoryId: service ? String(service.category) : requestDepartment,
+        categoryName:
+          service?.category_name ??
+          departments.find((item) => item.id === requestDepartment)?.name ??
+          department.name,
         title: data.title,
-        subcategory: service.name,
+        subcategory: service?.name ?? data.service_other?.trim() ?? '',
         location: data.location,
         description: data.description,
         campus: campusName(data.campus),
@@ -156,7 +193,7 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
         header (back arrow, logo, reporter avatar), so this bar only carries the
         account menu, exactly like the one on the staff home.
       */}
-      <AppHeader hideBrand hideLeading showAvatar={false} />
+      <AppHeader hideBrand hideLeading showAvatar={false} plain />
 
       <ReportForm
         mode={mode}

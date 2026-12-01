@@ -10,7 +10,18 @@ import type {
   ServiceDetailValue,
   ServiceFormField,
 } from "../serviceFields";
-import { serviceFieldInputType, serviceFieldValue } from "../serviceFields";
+import {
+  OTHER_ANSWER_MAX_LENGTH,
+  OTHER_ANSWER_PREFIX,
+  OTHER_OPTION_VALUE,
+  choiceOptions,
+  isOtherAnswer,
+  otherAnswerText,
+  serviceFieldInputType,
+  serviceFieldValue,
+} from "../serviceFields";
+import { placeholderFor } from "../serviceFieldHints";
+import { DateTimeAmPm } from "./DateTimeAmPm";
 
 interface ServiceFormFieldsProps {
   fields: ServiceFormField[];
@@ -102,6 +113,7 @@ export function ServiceFormFields({
                 }
                 minLength={field.minLength}
                 maxLength={field.maxLength}
+                placeholder={placeholderFor(field)}
                 className={`form-textarea${invalid ? " has-error" : ""}`}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
@@ -117,33 +129,63 @@ export function ServiceFormFields({
               />
             ) : ["select", "dropdown"].includes(field.type) &&
               field.options.length > 0 ? (
-              <select
-                id={id}
-                value={
-                  value === undefined || value === null ? "" : String(value)
-                }
-                onChange={(event) =>
-                  onChange(
-                    field.key,
-                    event.target.value
-                      ? serviceFieldValue(field, event.target.value)
-                      : undefined
-                  )
-                }
-                className={className}
-                aria-invalid={invalid}
-                aria-describedby={describedBy}
-              >
-                <option value="">Select an option</option>
-                {field.options.map((option) => (
-                  <option
-                    key={String(option.value)}
-                    value={String(option.value)}
-                  >
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <>
+                <select
+                  id={id}
+                  value={
+                    isOtherAnswer(value)
+                      ? OTHER_OPTION_VALUE
+                      : value === undefined || value === null
+                        ? ""
+                        : String(value)
+                  }
+                  onChange={(event) => {
+                    const chosen = event.target.value;
+                    if (chosen === OTHER_OPTION_VALUE) {
+                      // "Other" opens a box for the person's own answer.
+                      onChange(field.key, OTHER_ANSWER_PREFIX);
+                    } else {
+                      onChange(
+                        field.key,
+                        chosen ? serviceFieldValue(field, chosen) : undefined
+                      );
+                    }
+                  }}
+                  className={className}
+                  aria-invalid={invalid}
+                  aria-describedby={describedBy}
+                >
+                  <option value="">Select an option</option>
+                  {choiceOptions(field).map((option) => (
+                    <option
+                      key={String(option.value)}
+                      value={String(option.value)}
+                    >
+                      {option.label}
+                    </option>
+                  ))}
+                  <option value={OTHER_OPTION_VALUE}>Other</option>
+                </select>
+                {isOtherAnswer(value) && (
+                  <input
+                    id={`${id}-other`}
+                    type="text"
+                    value={otherAnswerText(value)}
+                    onChange={(event) =>
+                      onChange(
+                        field.key,
+                        OTHER_ANSWER_PREFIX + event.target.value
+                      )
+                    }
+                    maxLength={OTHER_ANSWER_MAX_LENGTH}
+                    placeholder="Type your answer"
+                    aria-label={`${field.label}: type your answer`}
+                    className={className}
+                    aria-invalid={invalid}
+                    aria-describedby={describedBy}
+                  />
+                )}
+              </>
             ) : field.type === "radio" && field.options.length > 0 ? (
               <div role="radiogroup" aria-labelledby={`${id}-label`}>
                 {field.options.map((option) => (
@@ -172,7 +214,7 @@ export function ServiceFormFields({
               ) &&
               field.options.length > 0 ? (
               <div>
-                {field.options.map((option) => {
+                {choiceOptions(field).map((option) => {
                   const selected = Array.isArray(value) ? value : [];
                   const checked = selected.some(
                     (item) => String(item) === String(option.value)
@@ -200,6 +242,53 @@ export function ServiceFormFields({
                     </label>
                   );
                 })}
+                {(() => {
+                  const selected = Array.isArray(value) ? value : [];
+                  const typed = selected.find(isOtherAnswer);
+                  const withoutOther = selected.filter(
+                    (item) => !isOtherAnswer(item)
+                  );
+                  return (
+                    <>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={typed !== undefined}
+                          onChange={() =>
+                            onChange(
+                              field.key,
+                              typed !== undefined
+                                ? withoutOther
+                                : [...withoutOther, OTHER_ANSWER_PREFIX]
+                            )
+                          }
+                          aria-invalid={invalid}
+                          aria-describedby={describedBy}
+                        />
+                        Other
+                      </label>
+                      {typed !== undefined && (
+                        <input
+                          id={`${id}-other`}
+                          type="text"
+                          value={otherAnswerText(typed as string)}
+                          onChange={(event) =>
+                            onChange(field.key, [
+                              ...withoutOther,
+                              OTHER_ANSWER_PREFIX + event.target.value,
+                            ])
+                          }
+                          maxLength={OTHER_ANSWER_MAX_LENGTH}
+                          placeholder="Type your answer"
+                          aria-label={`${field.label}: type your answer`}
+                          className={className}
+                          aria-invalid={invalid}
+                          aria-describedby={describedBy}
+                        />
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             ) : ["file", "image", "attachment"].includes(field.type) ? (
               <>
@@ -252,10 +341,22 @@ export function ServiceFormFields({
                   </button>
                 )}
               </>
+            ) : ["datetime", "datetime-local"].includes(field.type) ? (
+              <DateTimeAmPm
+                id={id}
+                groupLabel={field.label}
+                value={typeof value === "string" ? value : ""}
+                onChange={(next) => onChange(field.key, next || undefined)}
+                invalid={invalid}
+                describedBy={describedBy}
+                required={field.required}
+                clearable={!field.required}
+              />
             ) : (
               <input
                 id={id}
                 type={serviceFieldInputType(field.type)}
+                placeholder={placeholderFor(field)}
                 value={
                   Array.isArray(value)
                     ? value.join(", ")

@@ -1,0 +1,127 @@
+/* The navy header band: the same one the dashboards wear. */
+.page-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 22px 28px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
+  box-shadow: 0 18px 40px rgba(14, 31, 77, 0.22);
+  color: #ffffff;
+}
+
+.page-banner__orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.page-banner__orb--one {
+  top: -110px;
+  right: -50px;
+  width: 280px;
+  height: 280px;
+  background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
+}
+
+.page-banner__orb--two {
+  bottom: -130px;
+  left: 30%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(30, 155, 215, 0.28), transparent 65%);
+}
+
+.page-banner__lead,
+.page-banner__actions {
+  position: relative;
+  z-index: 1;
+}
+
+.page-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-banner__lead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.page-banner__text {
+  min-width: 0;
+}
+
+.page-banner h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.page-banner p {
+  margin: 4px 0 0;
+  max-width: 62ch;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.page-banner .nav-menu-btn {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.page-banner .nav-menu-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* The buttons on the right: frosted, like the search and bell on a dashboard. */
+.page-banner__btn,
+.page-banner .admin-btn-secondary,
+.page-banner .catalogue-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.page-banner__btn:hover,
+.page-banner .admin-btn-secondary:hover,
+.page-banner .catalogue-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+@media (max-width: 720px) {
+  .page-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px 18px;
+  }
+
+  .page-banner__actions {
+    align-self: flex-end;
+  }
+}

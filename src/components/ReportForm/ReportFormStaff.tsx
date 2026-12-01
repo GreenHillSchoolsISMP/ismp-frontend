@@ -16,6 +16,7 @@ import {
   ClipboardList,
   FileText,
   Layers,
+  ListChecks,
   MapPin,
   Tags,
   X,
@@ -28,6 +29,7 @@ import {
   useDepartmentSubcategories,
   useIncidentTitleOptions,
   useServices,
+  useServiceSubcategories,
   useServiceTitleOptions,
 } from "../../hooks/useCatalogue";
 import { toApiError } from "../../api/client";
@@ -41,6 +43,7 @@ import { StaffReviewModal } from "./parts/StaffReviewModal";
 import { ServiceFormFields } from "./parts/ServiceFormFields";
 import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
+import { DateTimeAmPm } from "./parts/DateTimeAmPm";
 import { invalidProps } from "./parts/fieldState";
 import {
   OTHER_INCIDENT_TITLE,
@@ -56,7 +59,11 @@ import {
 } from "./validation";
 import {
   collectServiceFieldErrors,
+  formatServiceAnswer,
   getServiceFormFields,
+  OTHER_SERVICE,
+  OTHER_SUBCATEGORY,
+  paginateServiceFields,
   type ServiceDetailValue,
 } from "./serviceFields";
 
@@ -96,6 +103,7 @@ const INITIAL_DATA: IncidentFormData = {
   title: "",
   category: "",
   subcategory: "",
+  service_other: "",
   campus: "",
   location: "",
   required_by: "",
@@ -125,6 +133,8 @@ interface FormCopy {
   subcategoryLabel: string;
   subcategoryPlaceholder: string;
   submitLabel: string;
+  /** What the description box suggests writing. */
+  descriptionPlaceholder: string;
   successTitle: string;
   successBody: string;
 }
@@ -143,6 +153,8 @@ const COPY: Record<FormMode, FormCopy> = {
     // only needs to describe the category it belongs to.
     subcategoryPlaceholder: "Select the closest subcategory",
     submitLabel: "Submit Incident",
+    descriptionPlaceholder:
+      "Please describe what happened, including relevant details...",
     successTitle: "Incident Submitted Successfully",
     successBody:
       "Your incident has been logged and routed to the right department.",
@@ -155,31 +167,27 @@ const COPY: Record<FormMode, FormCopy> = {
     titlePlaceholder: "Select a service title",
     categoryLabel: "Service",
     categoryPlaceholder: "Select a service",
-    subcategoryLabel: "Details",
-    subcategoryPlaceholder: "Select an option",
+    subcategoryLabel: "Subcategory",
+    subcategoryPlaceholder: "Select a subcategory",
     submitLabel: "Submit Request",
+    descriptionPlaceholder:
+      "Describe what you need, such as quantities, purpose or anything the team should know...",
     successTitle: "Request Received!",
     successBody: "Your request has been received and will be handled shortly.",
   },
 };
 
-const STEPS: Record<FormMode, readonly StepInfo[]> = {
-  incident: [
-    { label: "What happened", icon: ClipboardList },
-    { label: "Where", icon: MapPin },
-    { label: "Details", icon: FileText },
-  ],
-  service: [
-    { label: "Your request", icon: ClipboardList },
-    { label: "Where & when", icon: CalendarClock },
-    { label: "Details", icon: FileText },
-  ],
-};
+/** An incident is always asked in these three steps. */
+const INCIDENT_STEPS: readonly StepInfo[] = [
+  { label: "What happened", icon: ClipboardList },
+  { label: "Where", icon: MapPin },
+  { label: "Details", icon: FileText },
+];
 
 /** The field that takes the caret when a step opens. */
-const FIRST_FIELD: Record<FormMode, Record<FormStep, string>> = {
+const FIRST_FIELD: Record<FormMode, Record<number, string>> = {
   incident: { 1: "subcategory", 2: "campus", 3: "description" },
-  service: { 1: "category", 2: "campus", 3: "description" },
+  service: { 1: "category", 2: "campus" },
 };
 
 function toLocalDateTimeValue(date: Date): string {
@@ -218,6 +226,13 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     mode === "service" ? activeDepartmentId : undefined,
     { allowFallback: false }
   );
+  // Service mode: the department's service subcategories. When there are none,
+  // the subcategory step is skipped and every service is offered at once.
+  const serviceSubcategoriesQuery = useServiceSubcategories(
+    mode === "service" ? activeDepartmentId : undefined
+  );
+  const hasServiceSubcategories =
+    mode === "service" && serviceSubcategoriesQuery.subcategories.length > 0;
   // Incident mode offers one dropdown of every subcategory in the department.
   // The parent category travels on each row and is sent with the submission.
   const subcategoriesQuery = useDepartmentSubcategories(
@@ -249,25 +264,88 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const focusAfterRender = useRef<string | null>(null);
   /** What the live region reads out after a step change. */
   const [stepNotice, setStepNotice] = useState("");
-  const steps = STEPS[mode];
 
   /* ------------------------------------------------------- derived dropdowns */
   // Service mode still needs a "category" select (the list of services);
   // incident mode has no such field any more.
+  /**
+   * The services on offer. With subcategories, only the chosen subcategory's
+   * services are shown (none until one is picked); without, all of them.
+   */
+  const serviceChoices = useMemo(() => {
+    if (mode !== "service") return [];
+    if (!hasServiceSubcategories) return servicesQuery.services;
+    if (!formData.subcategory) return [];
+    return servicesQuery.services.filter(
+      (service) => String(service.service_subcategory ?? "") === formData.subcategory
+    );
+  }, [mode, hasServiceSubcategories, formData.subcategory, servicesQuery.services]);
   const options: Option[] = useMemo(
-    () => (mode === "service" ? servicesQuery.options : []),
-    [mode, servicesQuery.options]
+    () =>
+      serviceChoices.map((service) => ({
+        value: String(service.id),
+        label: service.name,
+      })),
+    [serviceChoices]
   );
-  const selectedService = servicesQuery.services.find(
-    (service) => String(service.id) === formData.category
-  );
+  /** True while "Other" is the chosen service and its name is typed in. */
+  const otherServiceChosen =
+    mode === "service" && formData.category === OTHER_SERVICE;
+  /** "Other" in the subcategory list: the service is typed in instead. */
+  const otherSubcategoryChosen =
+    mode === "service" && formData.subcategory === OTHER_SUBCATEGORY;
+  const selectedService = otherServiceChosen
+    ? undefined
+    : servicesQuery.services.find(
+        (service) => String(service.id) === formData.category
+      );
   const serviceFields = useMemo(
     () => getServiceFormFields(selectedService),
     [selectedService]
   );
+  /**
+   * A service's questions are shown a few at a time, each page its own step,
+   * so no step is long enough to need scrolling.
+   */
+  const questionPages = useMemo(
+    () => (mode === "service" ? paginateServiceFields(serviceFields) : []),
+    [mode, serviceFields]
+  );
+  const steps = useMemo<readonly StepInfo[]>(() => {
+    if (mode === "incident") return INCIDENT_STEPS;
+    return [
+      { label: "Your request", icon: ClipboardList },
+      { label: "Where & when", icon: CalendarClock },
+      ...questionPages.map((_page, index) => ({
+        label: questionPages.length > 1 ? `Details ${index + 1}` : "Details",
+        icon: ListChecks,
+      })),
+      { label: "Description", icon: FileText },
+    ];
+  }, [mode, questionPages]);
+  const lastStep = steps.length;
+  /** The page of service questions this step shows, if it is one. */
+  const questionPageAt = (at: FormStep) =>
+    mode === "service" && at >= 3 && at < lastStep
+      ? questionPages[at - 3]
+      : undefined;
+  /** The validators know three steps; the last step is always their third. */
+  const validationStepOf = (at: FormStep) =>
+    at === lastStep ? 3 : at <= 2 ? at : 0;
+  const stepOfValidation = (at: FormStep) => (at === 3 ? lastStep : at);
+  /** Service mode waits for a subcategory before it lists services. */
+  const waitingForSubcategory =
+    hasServiceSubcategories && !formData.subcategory;
+  /** What the validators need to know beyond the typed answers. */
+  const validationValues = useMemo(
+    () => ({ ...formData, subcategoryRequired: hasServiceSubcategories }),
+    [formData, hasServiceSubcategories]
+  );
 
   const optionsLoading =
-    mode === "service" ? servicesQuery.isLoading : subcategoriesQuery.isLoading;
+    mode === "service"
+      ? servicesQuery.isLoading || serviceSubcategoriesQuery.isLoading
+      : subcategoriesQuery.isLoading;
 
   // Incident titles are supplied by the backend for the selected subcategory.
   const incidentTitles = useIncidentTitleOptions(
@@ -276,8 +354,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   );
   // Service titles follow the selected service, the same way incident titles
   // follow the selected subcategory.
+  // A service the requester typed has no stored titles, so nothing is fetched.
   const serviceTitles = useServiceTitleOptions(
-    mode === "service" ? formData.category : undefined
+    mode === "service" && !otherServiceChosen ? formData.category : undefined
   );
   const titleQuery = mode === "incident" ? incidentTitles : serviceTitles;
   const titleChoices = titleQuery.titles;
@@ -292,10 +371,24 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   // Land the caret in the first field of the step on screen so keyboard users
   // can start immediately; a validation error from another step wins.
   useEffect(() => {
-    const target = focusAfterRender.current ?? FIRST_FIELD[mode][step];
+    const page = questionPageAt(step);
+    const firstField =
+      mode === "service" && step === 1 && hasServiceSubcategories
+        ? "subcategory"
+        : page
+          ? `service-detail-${page[0].key}`
+          : step === lastStep
+            ? "description"
+            : FIRST_FIELD[mode][step];
+    const target = focusAfterRender.current ?? firstField;
     focusAfterRender.current = null;
     focusStaffField(target);
   }, [step]);
+
+  // Changing the service can leave fewer steps than the one on screen.
+  useEffect(() => {
+    if (step > lastStep) setStep(lastStep);
+  }, [step, lastStep]);
 
   // A team the route resolves wins over a pick made earlier.
   useEffect(() => {
@@ -325,13 +418,36 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     if (pickingTitle) setOtherTitleChosen(false);
 
     setFormData((prev) => {
+      if (mode === "service" && name === "subcategory") {
+        const oldServiceFiles = new Set(Object.values(serviceFieldFiles));
+        const changed = value !== prev.subcategory;
+        return {
+          ...prev,
+          subcategory: value,
+          // The services belong to the subcategory, so a new one clears the
+          // service, its typed name, its title and its answers. "Other" has no
+          // listed services, so it goes straight to a typed service.
+          ...(changed
+            ? {
+                category: value === OTHER_SUBCATEGORY ? OTHER_SERVICE : "",
+                service_other: "",
+                title: "",
+                service_details: {},
+                attachments: prev.attachments.filter(
+                  (file) => !oldServiceFiles.has(file)
+                ),
+              }
+            : {}),
+        };
+      }
       if (mode === "service" && name === "category") {
         const oldServiceFiles = new Set(Object.values(serviceFieldFiles));
+        const changed = value !== prev.category;
         return {
           ...prev,
           category: value,
           // The titles belong to the service, so a new service clears it.
-          ...(value !== prev.category ? { title: "" } : {}),
+          ...(changed ? { title: "", service_other: "" } : {}),
           service_details: {},
           attachments: prev.attachments.filter((file) => !oldServiceFiles.has(file)),
         };
@@ -362,6 +478,23 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setErrors((prev) => {
         const next = { ...prev };
         delete next.title;
+        delete next.service_other;
+        return next;
+      });
+    }
+
+    if (mode === "service" && name === "subcategory") {
+      if (value !== formData.subcategory) {
+        setServiceFieldFiles({});
+        setServiceFieldErrors({});
+        setOtherTitleChosen(false);
+      }
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.title;
+        delete next.category;
+        delete next.service_other;
+        delete next.subcategory;
         return next;
       });
     }
@@ -405,6 +538,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       title: "",
       subcategory: "",
       category: "",
+      service_other: "",
       ...(mode === "service" ? { service_details: {} } : {}),
       attachments:
         mode === "service"
@@ -418,6 +552,16 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       title: undefined,
       subcategory: undefined,
     }));
+  };
+
+  /** The required-by date and time is picked with an AM/PM clock. */
+  const handleRequiredByChange = (value: string) => {
+    setFormData((previous) => ({ ...previous, required_by: value }));
+    setErrors((previous) => {
+      const next = { ...previous };
+      delete next.required_by;
+      return next;
+    });
   };
 
   const handleServiceFieldChange = (
@@ -491,40 +635,60 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
   /** "Next": never leaves a step while something on it is still missing. */
   const handleNext = () => {
-    if (step === 3) return;
-    const found = collectStepErrors(step, formData, mode);
+    if (step >= lastStep) return;
+
+    // A page of service questions checks its own questions.
+    const page = questionPageAt(step);
+    if (page) {
+      const pageErrors = collectServiceFieldErrors(
+        page,
+        formData.service_details ?? {}
+      );
+      setServiceFieldErrors(pageErrors);
+      const firstBad = page.find((field) => pageErrors[field.key]);
+      if (firstBad) {
+        focusStaffField(`service-detail-${firstBad.key}`);
+        return;
+      }
+      goToStep(step + 1);
+      return;
+    }
+
+    const checked = validationStepOf(step);
+    const found = collectStepErrors(checked, validationValues, mode);
     setErrors(found);
-    const first = firstErrorInStep(found, step, mode);
+    const first = firstErrorInStep(found, checked, mode);
     if (first) {
       focusStaffField(first);
       return;
     }
-    goToStep((step + 1) as FormStep);
+    goToStep(step + 1);
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
 
-    if (step < 3) {
+    if (step < lastStep) {
       handleNext();
       return;
     }
 
-    // Going back can empty an earlier step, so sending checks all three.
+    // Going back can empty an earlier step, so sending checks every step.
     const found = {
-      ...collectStepErrors(1, formData, mode),
-      ...collectStepErrors(2, formData, mode),
-      ...collectStepErrors(3, formData, mode),
+      ...collectStepErrors(1, validationValues, mode),
+      ...collectStepErrors(2, validationValues, mode),
+      ...collectStepErrors(3, validationValues, mode),
     };
     setErrors(found);
 
-    const incomplete = firstIncompleteStep(formData, mode);
+    const incomplete = firstIncompleteStep(validationValues, mode);
     if (incomplete !== null) {
       const first = firstErrorInStep(found, incomplete, mode);
-      if (incomplete !== step) {
+      const target = stepOfValidation(incomplete);
+      if (target !== step) {
         focusAfterRender.current = first ?? null;
-        goToStep(incomplete);
+        goToStep(target);
       } else if (first) {
         focusStaffField(first);
       }
@@ -543,17 +707,29 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       (field) => fieldErrors[field.key]
     );
     if (firstServiceFieldError) {
-      focusStaffField(`service-detail-${firstServiceFieldError.key}`);
+      // The question may sit on an earlier page: open that page first.
+      const pageIndex = questionPages.findIndex((page) =>
+        page.some((field) => field.key === firstServiceFieldError.key)
+      );
+      const target = pageIndex >= 0 ? 3 + pageIndex : step;
+      const fieldId = `service-detail-${firstServiceFieldError.key}`;
+      if (target !== step) {
+        focusAfterRender.current = fieldId;
+        goToStep(target);
+      } else {
+        focusStaffField(fieldId);
+      }
       return;
     }
 
-    // An incident is read back once more, photos included, before it is sent.
-    if (mode === "incident") {
-      setReviewOpen(true);
-      return;
-    }
+    // Every report and request is read back once more before it is sent.
+    setReviewOpen(true);
+  };
 
-    await sendReport();
+  /** "Cancel" on the review: the report is given up and the form is left. */
+  const handleCancelReview = () => {
+    setReviewOpen(false);
+    onBack?.();
   };
 
   /** Sends the report; the answers have already been checked. */
@@ -562,7 +738,21 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     setSubmitting(true);
     try {
       const submissionData = { ...formData };
-      if (mode === "incident") delete submissionData.service_details;
+      if (mode === "incident") {
+        delete submissionData.service_details;
+        delete submissionData.service_other;
+      } else {
+        // A request is filed under the department the requester chose, which
+        // can differ from the one the page opened with.
+        if (activeDepartmentId) {
+          submissionData.department = String(activeDepartmentId);
+        }
+        submissionData.service_other = otherServiceChosen
+          ? (formData.service_other ?? "").trim()
+          : "";
+        // "Other" is not a real subcategory, so none is sent with the request.
+        if (otherSubcategoryChosen) submissionData.subcategory = "";
+      }
       const result = await onSubmit?.(submissionData);
       setCreatedTicket(typeof result === "string" ? result : null);
       setSuccessOpen(true);
@@ -594,6 +784,15 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         );
         if (Object.keys(detailErrors).length > 0) {
           setServiceFieldErrors(detailErrors);
+          // Show the page that holds the first rejected answer.
+          const firstKey = Object.keys(detailErrors)[0];
+          const pageIndex = questionPages.findIndex((page) =>
+            page.some((field) => field.key === firstKey)
+          );
+          if (pageIndex >= 0 && 3 + pageIndex !== step) {
+            focusAfterRender.current = `service-detail-${firstKey}`;
+            goToStep(3 + pageIndex);
+          }
           setSubmitError(
             "Please correct the service-specific fields and try again."
           );
@@ -618,8 +817,45 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     }
   };
 
+  /** What the review pop-up reads back for a service request. */
+  const serviceReviewRows = [
+    { label: "Category", value: activeDepartment?.name ?? "" },
+    {
+      label: "Subcategory",
+      value: otherSubcategoryChosen
+        ? "Other"
+        : (serviceSubcategoriesQuery.options.find(
+            (option) => option.value === formData.subcategory
+          )?.label ?? ""),
+    },
+    {
+      label: "Service",
+      value: otherServiceChosen
+        ? `Other: ${(formData.service_other ?? "").trim()}`
+        : (selectedService?.name ?? ""),
+    },
+    { label: "Request title", value: formData.title.trim() },
+    {
+      label: "Campus",
+      value:
+        campusOptions.find((option) => option.value === formData.campus)
+          ?.label ?? "Not chosen",
+    },
+    {
+      label: "Required by",
+      value: formData.required_by
+        ? new Date(formData.required_by).toLocaleString()
+        : "",
+    },
+    ...serviceFields.map((field) => ({
+      label: field.label,
+      value: formatServiceAnswer(field, formData.service_details?.[field.key]),
+    })),
+    { label: "Description", value: formData.description.trim() },
+  ].filter((row) => row.value);
+
   /** What the review pop-up reads back for an incident. */
-  const reviewRows = [
+  const incidentReviewRows = [
     {
       label: "Category",
       value: activeDepartment?.name ?? "",
@@ -641,6 +877,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     { label: "Location", value: formData.location.trim() },
     { label: "Description", value: formData.description.trim() },
   ].filter((row) => row.value);
+  const reviewRows =
+    mode === "service" ? serviceReviewRows : incidentReviewRows;
 
   const closeSuccess = () => {
     setSuccessOpen(false);
@@ -668,6 +906,25 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       <label htmlFor="title" className="form-label">
         {copy.titleLabel} <span className="required-asterisk">*</span>
       </label>
+      {/* A service the requester typed has no stored titles: type the title. */}
+      {otherServiceChosen ? (
+        <div className="input-wrapper">
+          <span className="input-icon">
+            <FileText size={18} />
+          </span>
+          <input
+            id="title"
+            name="title"
+            type="text"
+            value={formData.title}
+            onChange={handleChange}
+            placeholder={otherTitlePlaceholder}
+            aria-label={`Your ${titleKind} title`}
+            className={`form-input ${errors.title ? "has-error" : ""}`}
+            {...invalidProps({ errors, field: "title", idPrefix: "staff-e" })}
+          />
+        </div>
+      ) : (
       <SelectField
         id="title"
         name="title"
@@ -698,7 +955,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
           </option>
         )}
       </SelectField>
-      {otherTitleChosen && (
+      )}
+      {!otherServiceChosen && otherTitleChosen && (
         <div className="input-wrapper">
           <span className="input-icon">
             <FileText size={18} />
@@ -831,6 +1089,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
             labelClassName="form-department__label"
             valueClassName="form-department__value"
             current={activeDepartment}
+            flow={mode}
             onPick={handleDepartmentChange}
             listLabel="Report under a different category"
           />
@@ -853,6 +1112,59 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
           <div className="fs-step" key={step}>
             {step === 1 && (
               <>
+              {/*
+                Service subcategory (service mode only). Skipped when the
+                department has none; otherwise one must be chosen before the
+                services under it are listed.
+              */}
+              {mode === "service" && hasServiceSubcategories && (
+                <div className="form-group">
+                  <label htmlFor="subcategory" className="form-label">
+                    {copy.subcategoryLabel}{" "}
+                    <span className="required-asterisk">*</span>
+                  </label>
+                  <SelectField
+                    id="subcategory"
+                    name="subcategory"
+                    icon={<Layers size={16} />}
+                    value={formData.subcategory}
+                    onChange={handleChange}
+                    {...invalidProps({
+                      errors,
+                      field: "subcategory",
+                      idPrefix: "staff-e",
+                    })}
+                  >
+                    <option value="">{copy.subcategoryPlaceholder}</option>
+                    {serviceSubcategoriesQuery.options.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                    {!serviceSubcategoriesQuery.isLoading && (
+                      <option value={OTHER_SUBCATEGORY}>Other</option>
+                    )}
+                  </SelectField>
+                  {errors.subcategory && (
+                    <p className="error-message" id="staff-e-subcategory">
+                      {errors.subcategory}
+                    </p>
+                  )}
+                </div>
+              )}
+              {mode === "service" && serviceSubcategoriesQuery.isError && (
+                <div className="form-load-error" role="alert">
+                  <p>{LOAD_ERROR_MESSAGE}</p>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => serviceSubcategoriesQuery.refetch()}
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
+
               {/* Service (service mode only) */}
               {mode === "service" && (
                 <div className="form-group">
@@ -866,22 +1178,61 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     icon={<Tags size={16} />}
                     value={formData.category}
                     onChange={handleChange}
-                    disabled={optionsLoading}
+                    disabled={
+                      optionsLoading ||
+                      waitingForSubcategory ||
+                      otherSubcategoryChosen
+                    }
                     {...invalidProps({ errors, field: "category", idPrefix: "staff-e" })}
                   >
                     <option value="">
                       {optionsLoading
                         ? "Loading…"
-                        : options.length
-                          ? copy.categoryPlaceholder
-                          : "No services available"}
+                        : waitingForSubcategory
+                          ? "Select a subcategory first"
+                          : options.length
+                            ? copy.categoryPlaceholder
+                            : "No services available"}
                     </option>
                     {options.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
                       </option>
                     ))}
+                    {!waitingForSubcategory && !optionsLoading && (
+                      <option value={OTHER_SERVICE}>Other</option>
+                    )}
                   </SelectField>
+                  {otherServiceChosen && (
+                    <div className="input-wrapper">
+                      <span className="input-icon">
+                        <FileText size={18} />
+                      </span>
+                      <input
+                        id="service_other"
+                        name="service_other"
+                        type="text"
+                        value={formData.service_other ?? ""}
+                        onChange={handleChange}
+                        maxLength={200}
+                        placeholder="Type the service you need"
+                        aria-label="The service you need"
+                        className={`form-input ${
+                          errors.service_other ? "has-error" : ""
+                        }`}
+                        {...invalidProps({
+                          errors,
+                          field: "service_other",
+                          idPrefix: "staff-e",
+                        })}
+                      />
+                    </div>
+                  )}
+                  {errors.service_other && (
+                    <p className="error-message" id="staff-e-service_other">
+                      {errors.service_other}
+                    </p>
+                  )}
                   {servicesQuery.isError && (
                     <div className="form-load-error" role="alert">
                       <p>{LOAD_ERROR_MESSAGE}</p>
@@ -896,6 +1247,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   )}
                   {!servicesQuery.isLoading &&
                     !servicesQuery.isError &&
+                    !waitingForSubcategory &&
                     options.length === 0 && (
                       <p className="error-message" role="status">
                         No services are available for this team right now.
@@ -1030,7 +1382,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 )}
               </div>
 
-              {/* Location */}
+              {/* Location: incidents only */}
+              {mode === "incident" && (
               <div className="form-group">
                 <label htmlFor="location" className="form-label">
                   Location <span className="required-asterisk">*</span>
@@ -1060,33 +1413,25 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   </p>
                 )}
               </div>
+              )}
 
               {mode === "service" && (
                 <div className="form-group">
                   <label htmlFor="required_by" className="form-label">
                     Required by (optional)
                   </label>
-                  <div className="input-wrapper">
-                    <span className="input-icon">
-                      <CalendarClock size={18} />
-                    </span>
-                    <input
-                      id="required_by"
-                      name="required_by"
-                      type="datetime-local"
-                      value={formData.required_by}
-                      min={toLocalDateTimeValue(new Date())}
-                      onChange={handleChange}
-                      className={`form-input ${
-                        errors.required_by ? "has-error" : ""
-                      }`}
-                      {...invalidProps({
-                        errors,
-                        field: "required_by",
-                        idPrefix: "staff-e",
-                      })}
-                    />
-                  </div>
+                  <DateTimeAmPm
+                    id="required_by"
+                    groupLabel="Required by"
+                    value={formData.required_by}
+                    min={toLocalDateTimeValue(new Date())}
+                    onChange={handleRequiredByChange}
+                    invalid={Boolean(errors.required_by)}
+                    describedBy={
+                      errors.required_by ? "staff-e-required_by" : undefined
+                    }
+                    clearable
+                  />
                   {errors.required_by && (
                     <p className="error-message" id="staff-e-required_by">
                       {errors.required_by}
@@ -1098,21 +1443,22 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
               </>
             )}
 
-            {step === 3 && (
-              <>
-              {mode === "service" && (
-                <ServiceFormFields
-                  key={selectedService?.id ?? "no-service"}
-                  fields={serviceFields}
-                  values={formData.service_details ?? {}}
-                  errors={serviceFieldErrors}
-                  attachments={formData.attachments}
-                  filesByField={serviceFieldFiles}
-                  onChange={handleServiceFieldChange}
-                  onFileChange={handleServiceFieldFileChange}
-                />
-              )}
+            {/* A page of the service's own questions (service mode only). */}
+            {questionPageAt(step) && (
+              <ServiceFormFields
+                key={`${selectedService?.id ?? "no-service"}-${step}`}
+                fields={questionPageAt(step) ?? []}
+                values={formData.service_details ?? {}}
+                errors={serviceFieldErrors}
+                attachments={formData.attachments}
+                filesByField={serviceFieldFiles}
+                onChange={handleServiceFieldChange}
+                onFileChange={handleServiceFieldFileChange}
+              />
+            )}
 
+            {step === lastStep && step >= 3 && (
+              <>
               {/* Description */}
               <div className="form-group">
                 <label htmlFor="description" className="form-label">
@@ -1129,7 +1475,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     onChange={handleChange}
                     maxLength={1000}
                     rows={4}
-                    placeholder="Please describe what happened, including relevant details..."
+                    placeholder={copy.descriptionPlaceholder}
                     className={`form-textarea ${
                       errors.description ? "has-error" : ""
                     }`}
@@ -1161,8 +1507,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
           <StepNav
             step={step}
-            last={3}
-            onBack={() => goToStep((step - 1) as FormStep)}
+            last={lastStep}
+            onBack={() => goToStep(step - 1)}
             onNext={handleNext}
             submitLabel={copy.submitLabel}
             submitting={submitting}
@@ -1170,17 +1516,19 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         </form>
       </div>
 
-      {mode === "incident" && (
-        <StaffReviewModal
-          open={reviewOpen}
-          rows={reviewRows}
-          attachments={formData.attachments}
-          sending={submitting}
-          submitLabel={copy.submitLabel}
-          onEdit={() => setReviewOpen(false)}
-          onSubmit={() => void sendReport()}
-        />
-      )}
+      <StaffReviewModal
+        open={reviewOpen}
+        title={mode === "service" ? "Review your request" : "Review your report"}
+        attachmentsLabel={mode === "service" ? "Attachments" : "Photos"}
+        rows={reviewRows}
+        attachments={formData.attachments}
+        sending={submitting}
+        submitLabel={copy.submitLabel}
+        onEdit={() => setReviewOpen(false)}
+        onCancel={handleCancelReview}
+        onSubmit={() => void sendReport()}
+      />
+
 
       <Modal open={successOpen} onClose={closeSuccess} variant="center">
         <div className="form-success">

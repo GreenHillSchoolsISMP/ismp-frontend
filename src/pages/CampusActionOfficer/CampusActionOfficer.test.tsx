@@ -8,6 +8,8 @@ import type {
   OfficerStatusResultDto,
   WorkNoteDto,
 } from '../../api/officer';
+import { apiClient } from '../../api/client';
+import type { TicketDetailsDto } from '../../api/ticketDetails';
 import { UserContext, type UserContextValue } from '../../context/UserContext';
 import { permissionsFor } from '../../utils/permissions';
 import { CampusActionOfficer } from './CampusActionOfficer';
@@ -18,6 +20,8 @@ const acceptTicket = vi.fn();
 const updateOfficerTicketStatus = vi.fn();
 const fetchWorkNotes = vi.fn();
 const createWorkNote = vi.fn();
+const applyRequestLifecycle = vi.fn();
+const fetchResourceOptions = vi.fn();
 
 /**
  * A loaded CI runner can take seconds to answer a request and paint the result,
@@ -40,6 +44,8 @@ vi.mock('../../api/officer', () => ({
   updateOfficerTicketStatus: (...args: unknown[]) => updateOfficerTicketStatus(...args),
   fetchWorkNotes: (...args: unknown[]) => fetchWorkNotes(...args),
   createWorkNote: (...args: unknown[]) => createWorkNote(...args),
+  applyRequestLifecycle: (...args: unknown[]) => applyRequestLifecycle(...args),
+  fetchResourceOptions: (...args: unknown[]) => fetchResourceOptions(...args),
 }));
 
 const ME = 21;
@@ -146,6 +152,36 @@ const note = (overrides: Partial<WorkNoteDto> = {}): WorkNoteDto => ({
   ...overrides,
 });
 
+const ticketDetails = (): TicketDetailsDto => ({
+  ticket_number: 'INC-20261104-0014',
+  kind: 'incident',
+  title: 'Printer on the third floor is offline',
+  status: 'OPEN',
+  description: 'The printer is unavailable before the afternoon lecture.',
+  location: 'Block B, Room 12',
+  raised_by: 'Mary W.',
+  raised_by_email: 'mary@example.test',
+  raised_by_phone: '',
+  source: 'Public form',
+  category: 'Hardware',
+  subcategory: 'Printer',
+  created_at: '2026-11-19T08:00:00Z',
+  accepted_at: null,
+  resolved_at: null,
+  closed_at: null,
+  sla_due_at: '2026-11-25T18:00:00Z',
+  resolution_summary: '',
+  history: [{
+    action: 'PRIORITY_CHANGED',
+    label: 'Priority changed',
+    by: 'Sam',
+    role: 'Department Supervisor',
+    change: 'Medium → High',
+    reason: 'Classes begin soon',
+    at: '2026-11-19T10:00:00Z',
+  }],
+});
+
 const httpError = (status: number, data: unknown) =>
   Object.assign(new Error(`Request failed with status ${status}`), {
     isAxiosError: true,
@@ -155,10 +191,12 @@ const httpError = (status: number, data: unknown) =>
 interface RenderOptions {
   campus?: string;
   department?: string;
+  role?: string;
 }
 
 const renderAt = (path = '/officer', options: RenderOptions = {}) => {
-  const permissions = permissionsFor('Campus Action Officer');
+  const role = options.role ?? 'Campus Action Officer';
+  const permissions = permissionsFor(role);
   const value = {
     profile: {
       fullName: 'Grace Achieng',
@@ -167,7 +205,7 @@ const renderAt = (path = '/officer', options: RenderOptions = {}) => {
       phone: '',
       campus: options.campus ?? 'Main Campus',
       department: options.department ?? 'ICT',
-      role: 'Campus Action Officer',
+      role,
       bio: '',
       avatar: '',
     },
@@ -181,6 +219,11 @@ const renderAt = (path = '/officer', options: RenderOptions = {}) => {
       <UserContext.Provider value={value}>
         <Routes>
           <Route path="/officer" element={<CampusActionOfficer />} />
+          <Route path="/officer/incidents" element={<CampusActionOfficer kind="incident" />} />
+          <Route
+            path="/officer/service-requests"
+            element={<CampusActionOfficer kind="service" />}
+          />
           <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
         </Routes>
       </UserContext.Provider>
@@ -193,18 +236,45 @@ const rowIds = () =>
     .getAllByTestId(/^officer-row-/)
     .map((row) => within(row).getByText(/^INC-/).textContent);
 
+/** The base queue plus a few extra tickets, for one-off cases. */
+const queueWith = (...extra: OfficerQueueItemDto[]): OfficerQueueDto => ({
+  ...QUEUE,
+  count: QUEUE.count + extra.length,
+  results: [...QUEUE.results, ...extra],
+});
+
 beforeEach(() => {
   vi.stubEnv('VITE_SSO_ENABLED', 'true');
+  vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => ({
+    data: url.endsWith('/details/')
+      ? ticketDetails()
+      : url.endsWith('/attachments/')
+        ? { attachments: [] }
+        : {},
+  })) as never);
   fetchOfficerQueue.mockReset().mockResolvedValue(QUEUE);
   claimTicket.mockReset().mockResolvedValue(assignment());
   acceptTicket.mockReset().mockResolvedValue(assignment({ ticket_number: 'INC-20261104-0021' }));
   updateOfficerTicketStatus.mockReset().mockResolvedValue(statusResult());
   fetchWorkNotes.mockReset().mockResolvedValue([]);
   createWorkNote.mockReset();
+  applyRequestLifecycle.mockReset();
+  // By default there is no stock on the register, so approving is one click.
+  fetchResourceOptions.mockReset().mockResolvedValue({
+    borrowed: true,
+    needs_resource: false,
+    quantity: 1,
+    starts_at: null,
+    ends_at: null,
+    suggested_id: null,
+    can_override: false,
+    resources: [],
+  });
 });
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
 
@@ -217,6 +287,131 @@ describe('Campus Action Officer queue', () => {
     expect(screen.getByTestId('officer-row-INC-20261104-0018')).toBeInTheDocument();
     expect(screen.getByTestId('officer-ticket-count')).toHaveTextContent('3 of 3');
     expect(fetchOfficerQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts closed tickets on the COMPLETED card and filters the queue to them', async () => {
+    fetchOfficerQueue.mockResolvedValue({
+      ...QUEUE,
+      count: 4,
+      results: [
+        ...QUEUE.results,
+        ticket({
+          ticket_number: 'INC-20261104-0025',
+          title: 'Lab desktop in Block C will not boot',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          state_label: 'Closed',
+          assigned_to_id: ME,
+          assigned_to_name: 'Grace Achieng',
+          accepted_at: hoursAgo(50),
+          created_at: hoursAgo(72),
+          age_days: 3,
+        }),
+      ],
+    });
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    // A closed ticket counts as completed only, never as resolved.
+    expect(screen.getByTestId('officer-stat-resolved')).toHaveTextContent('0');
+    const completed = screen.getByTestId('officer-stat-completed');
+    expect(completed.tagName).toBe('BUTTON');
+    expect(completed).toHaveTextContent('COMPLETED');
+    expect(completed).toHaveTextContent('1');
+    expect(completed).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(completed);
+
+    expect(completed).toHaveAttribute('aria-pressed', 'true');
+    expect(rowIds()).toEqual(['INC-20261104-0025']);
+    expect(screen.getByTestId('officer-ticket-count')).toHaveTextContent('1 of 1');
+  });
+
+  it('shows a resolved ticket as Resolved plus "Awaiting confirmation"', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueWith(
+        ticket({
+          ticket_number: 'INC-20261104-0031',
+          title: 'Lab desktop in Block C will not boot',
+          status: 'RESOLVED',
+          state: 'RESOLVED',
+          state_label: 'Resolved',
+          assigned_to_id: ME,
+          assigned_to_name: 'Grace Achieng',
+          accepted_at: hoursAgo(30),
+          created_at: hoursAgo(50),
+          age_days: 2,
+        })
+      )
+    );
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    const status = screen.getByTestId('officer-status-INC-20261104-0031');
+    expect(status).toHaveClass('gh-status-stack');
+    expect(status).toHaveAttribute('aria-label', 'Resolved, awaiting confirmation');
+    expect(within(status).getByText('Resolved')).toBeInTheDocument();
+    const waiting = within(status).getByText('Awaiting confirmation');
+    expect(waiting).toHaveClass('gh-status', 'gh-status--awaiting');
+    // The outlined badge swaps the status dot for a clock icon.
+    expect(waiting.querySelector('svg')).not.toBeNull();
+  });
+
+  it('keeps a closed ticket on the single Closed badge', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueWith(
+        ticket({
+          ticket_number: 'INC-20261104-0025',
+          title: 'Lab desktop in Block C will not boot',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          state_label: 'Closed',
+          assigned_to_id: ME,
+          assigned_to_name: 'Grace Achieng',
+          accepted_at: hoursAgo(50),
+          created_at: hoursAgo(72),
+          age_days: 3,
+        })
+      )
+    );
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    const status = screen.getByTestId('officer-status-INC-20261104-0025');
+    expect(status).toHaveTextContent('Closed');
+    expect(status).toHaveClass('gh-status', 'closed');
+    expect(status).not.toHaveClass('gh-status-stack');
+    expect(status).not.toHaveAttribute('aria-label');
+    expect(status.querySelector('.gh-status--awaiting')).toBeNull();
+    expect(screen.queryByText('Awaiting confirmation')).not.toBeInTheDocument();
+  });
+
+  it('trusts the backend closed flag over a stale resolved status', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueWith(
+        ticket({
+          ticket_number: 'INC-20261104-0033',
+          title: 'Projector in the main hall is dead',
+          status: 'RESOLVED',
+          state: 'RESOLVED',
+          state_label: 'Resolved',
+          closed: true,
+          awaiting_confirmation: false,
+          assigned_to_id: ME,
+          assigned_to_name: 'Grace Achieng',
+          accepted_at: hoursAgo(30),
+          created_at: hoursAgo(50),
+          age_days: 2,
+        })
+      )
+    );
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    const status = screen.getByTestId('officer-status-INC-20261104-0033');
+    expect(status).toHaveTextContent('Closed');
+    expect(status).not.toHaveClass('gh-status-stack');
+    expect(screen.queryByText('Awaiting confirmation')).not.toBeInTheDocument();
   });
 
   it('shows the backend resolver, or the suggestion when nobody holds the ticket', async () => {
@@ -338,6 +533,105 @@ describe('Campus Action Officer queue', () => {
 });
 
 describe('Campus Action Officer ticket page', () => {
+it('calls the card Request details for a service request, and Incident details for an incident', async () => {
+    fetchOfficerQueue.mockResolvedValue({
+      count: 1,
+      scope: QUEUE.scope,
+      results: [
+        ticket({
+          ticket_number: 'REQ-20261127-0010',
+          kind: 'service',
+          title: 'Replace a classroom projector',
+          priority: null,
+        }),
+      ],
+    });
+    renderAt('/officer/tickets/REQ-20261127-0010');
+
+    const card = await screen.findByTestId('incident-details-card');
+    expect(within(card).getByRole('heading', { name: 'Request details' })).toBeInTheDocument();
+    expect(within(card).queryByText('Incident details')).not.toBeInTheDocument();
+    expect(within(card).getByText('Request title')).toBeInTheDocument();
+    // A request has no location; an incident does (checked below).
+    expect(within(card).queryByText('Location')).not.toBeInTheDocument();
+    cleanup();
+
+    fetchOfficerQueue.mockResolvedValue(QUEUE);
+    renderAt('/officer/tickets/INC-20261104-0014');
+    const incidentCard = await screen.findByTestId('incident-details-card');
+    expect(within(incidentCard).getByRole('heading', { name: 'Incident details' })).toBeInTheDocument();
+    expect(within(incidentCard).getByText('Incident title')).toBeInTheDocument();
+    expect(within(incidentCard).getByText('Location')).toBeInTheDocument();
+  });
+
+it('puts the details on the left and the status, notes and history on the right', async () => {
+    renderAt('/officer/tickets/INC-20261104-0014');
+
+    const page = await screen.findByTestId('officer-ticket-page');
+    const [main, side] = Array.from(page.children) as HTMLElement[];
+    expect(main).toHaveClass('co-ticket-main');
+    expect(side).toHaveClass('co-ticket-side');
+    expect(within(main).getByTestId('incident-details-card')).toBeInTheDocument();
+    expect(side.children[0]).toHaveAttribute('data-testid', 'ticket-status-card');
+    expect(side.children[1]).toHaveAttribute('data-testid', 'ticket-tabs-card');
+
+    const incident = screen.getByTestId('incident-details-card');
+    expect(within(incident).getByText('INC-20261104-0014')).toBeInTheDocument();
+    expect(within(incident).getByText('Printer on the third floor is offline')).toBeInTheDocument();
+    expect(await within(incident).findByText('No files were attached to this ticket.')).toBeInTheDocument();
+
+    for (const field of ['Reported on', 'Due by', 'Category', 'Location', 'Reported by', 'Routing reason', 'Description']) {
+      expect(within(incident).getByText(field)).toBeInTheDocument();
+    }
+    expect(within(incident).getByRole('link', { name: 'mary@example.test' })).toHaveAttribute(
+      'href',
+      'mailto:mary@example.test'
+    );
+    expect(within(incident).getByText('Public form')).toBeInTheDocument();
+    expect(within(incident).getByText('The printer is unavailable before the afternoon lecture.')).toBeInTheDocument();
+
+    const statusCard = screen.getByTestId('ticket-status-card');
+    expect(within(statusCard).getByRole('heading', { name: 'Current Status', level: 3 })).toBeInTheDocument();
+    expect(within(statusCard).getByText('Nobody is assigned to this ticket yet.')).toBeInTheDocument();
+
+    const notesPanel = screen.getByTestId('work-notes');
+    expect(within(notesPanel).getByRole('heading', { name: 'Internal notes' })).toBeInTheDocument();
+    expect(within(notesPanel).getByText('Internal')).toBeInTheDocument();
+    expect(within(notesPanel).getByText(/Only your team can see these notes/)).toBeInTheDocument();
+    expect(within(notesPanel).getByRole('button', { name: 'Add internal note' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+    const history = screen.getByTestId('ticket-history-card');
+    expect(history).toBeVisible();
+    expect(within(history).getByText('Priority changed')).toBeInTheDocument();
+    expect(within(history).getByText(/Sam/)).toHaveTextContent('Sam (Department Supervisor)');
+    expect(within(history).getByText('“Classes begin soon”')).toBeInTheDocument();
+  });
+
+  it('keeps Escalate and Accept with distinct styles and no cancel action', async () => {
+    renderAt('/officer/tickets/INC-20261104-0021');
+
+    const escalate = await screen.findByTestId('escalate-open-INC-20261104-0021');
+    const accept = screen.getByTestId('accept-INC-20261104-0021');
+    expect(escalate).toHaveClass('co-escalate-button');
+    expect(escalate).toHaveClass('gh-btn-outline');
+    expect(accept).toHaveClass('gh-btn-primary');
+    expect(escalate.className).not.toBe(accept.className);
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('ticket-status-card')).toHaveTextContent(
+      'This ticket is assigned to you and is waiting to be accepted.'
+    );
+  });
+
+  it('hides Accept after the ticket is accepted and leaves the status actions available', async () => {
+    renderAt('/officer/tickets/INC-20261104-0018');
+
+    await screen.findByTestId('officer-ticket-page');
+    expect(screen.queryByTestId('accept-INC-20261104-0018')).not.toBeInTheDocument();
+    expect(screen.getByTestId('status-INC-20261104-0018-resolved')).toBeInTheDocument();
+    expect(screen.getByTestId('escalate-open-INC-20261104-0018')).toBeInTheDocument();
+  });
+
   it('shows the queue suggestion and offers to claim the ticket', async () => {
     renderAt('/officer/tickets/INC-20261104-0014');
 
@@ -484,7 +778,10 @@ describe('Campus Action Officer ticket page', () => {
   });
 
   it('labels work notes internal and stores them on the server', async () => {
-    fetchWorkNotes.mockResolvedValue([note()]);
+    fetchWorkNotes.mockResolvedValue([
+      note({ created_at: hoursAgo(5) }),
+      note({ id: 6, body: 'Checked the paper tray.', created_at: hoursAgo(1) }),
+    ]);
     createWorkNote.mockImplementation((_ticketNumber: string, body: string) =>
       Promise.resolve(note({ id: 8, body }))
     );
@@ -494,6 +791,14 @@ describe('Campus Action Officer ticket page', () => {
     const panel = screen.getByTestId('work-notes');
     expect(within(panel).getByText('Internal')).toBeInTheDocument();
     expect(await within(panel).findByText('Ordered a new fuser unit.')).toBeInTheDocument();
+    expect(
+      Array.from(panel.querySelectorAll('.co-note-list li strong')).map((author) =>
+        author.parentElement?.textContent?.trim()
+      )
+    ).toEqual([
+      expect.stringContaining('Checked the paper tray.'),
+      expect.stringContaining('Ordered a new fuser unit.'),
+    ]);
     expect(fetchWorkNotes).toHaveBeenCalledWith('INC-20261104-0018', expect.anything());
 
     fireEvent.change(screen.getByTestId('work-note-input-INC-20261104-0018'), {
@@ -524,6 +829,23 @@ describe('Campus Action Officer ticket page', () => {
     expect(await within(screen.getByTestId('work-notes')).findByRole('alert')).toHaveTextContent(
       'Not found.'
     );
+  });
+});
+
+describe('An administrator opening the campus queue', () => {
+  it('sees the queue without a campus or department of their own', async () => {
+    renderAt('/officer', { role: 'Administrator', campus: '', department: '' });
+
+    expect(await screen.findAllByTestId(/^officer-row-/)).not.toHaveLength(0);
+    expect(screen.queryByTestId('officer-missing-scope')).not.toBeInTheDocument();
+    expect(fetchOfficerQueue).toHaveBeenCalled();
+  });
+
+  it('still asks a supervisor without a place to be given one', async () => {
+    renderAt('/officer', { role: 'Department Supervisor', campus: '', department: '' });
+
+    expect(await screen.findByTestId('officer-missing-scope')).toBeInTheDocument();
+    expect(fetchOfficerQueue).not.toHaveBeenCalled();
   });
 });
 
@@ -589,5 +911,928 @@ describe('Campus Action Officer without queue access', () => {
 
     await waitFor(() => expect(fetchOfficerQueue).toHaveBeenCalledTimes(2), SETTLE);
     expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
+  });
+});
+
+
+// --- Incidents and service requests are two queues ---------------------------
+
+const request = (overrides: Partial<OfficerQueueItemDto> = {}): OfficerQueueItemDto =>
+  ticket({
+    ticket_number: 'REQ-20261204-0001',
+    kind: 'service',
+    title: 'Classroom chairs',
+    priority: null,
+    category: 'Facilities Management',
+    subcategory: 'Request furniture',
+    location: '',
+    required_by: '2026-12-02T08:00:00Z',
+    reported_by: 'Sarah N.',
+    details: [
+      { key: 'item', label: 'Item', type: 'select', value: 'Chair' },
+      { key: 'quantity', label: 'Quantity', type: 'number', value: '24' },
+      { key: 'room', label: 'Room or office', type: 'text', value: 'Science Block S2' },
+      { key: 'reason', label: 'Reason', type: 'select', value: 'Extra need' },
+    ],
+    ...overrides,
+  });
+
+const MIXED: OfficerQueueDto = {
+  ...QUEUE,
+  count: QUEUE.count + 2,
+  results: [
+    ...QUEUE.results,
+    request(),
+    request({
+      ticket_number: 'REQ-20261204-0002',
+      title: 'Hall projector',
+      subcategory: 'Borrow projector or screen',
+      required_by: null,
+      details: [],
+      assigned_to_id: ME,
+      assigned_to_name: 'Grace Achieng',
+      status: 'IN_PROGRESS',
+      state: 'IN_PROGRESS',
+      state_label: 'In progress',
+      accepted_at: hoursAgo(1),
+      picked_up: true,
+    }),
+  ],
+};
+
+const requestIds = () =>
+  screen.getAllByTestId(/^officer-row-/).map((row) => within(row).getByText(/^REQ-/).textContent);
+
+describe('Incidents and service requests are separate queues', () => {
+  beforeEach(() => {
+    fetchOfficerQueue.mockResolvedValue(MIXED);
+  });
+
+  it('opens on the incidents and keeps requests out of the list', async () => {
+    renderAt('/officer');
+
+    expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-REQ-20261204-0001')).not.toBeInTheDocument();
+    expect(screen.getByTestId('officer-ticket-count')).toHaveTextContent('3 of 3');
+    expect(screen.getByRole('heading', { name: 'Incidents' })).toBeInTheDocument();
+  });
+
+  it('shows both kinds in the switch, each with how many are still open', async () => {
+    renderAt('/officer');
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    expect(within(screen.getByTestId('officer-kind-incident')).getByText('3')).toBeInTheDocument();
+    expect(within(screen.getByTestId('officer-kind-service')).getByText('2')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-kind-incident')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('officer-kind-service')).not.toHaveAttribute('aria-current');
+  });
+
+  it('lists only the requests on the service requests page, with their own columns', async () => {
+    renderAt('/officer/service-requests');
+
+    expect(await screen.findByTestId('officer-row-REQ-20261204-0001')).toBeInTheDocument();
+    expect(requestIds().sort()).toEqual(['REQ-20261204-0001', 'REQ-20261204-0002']);
+    expect(screen.getByRole('heading', { name: 'Service requests' })).toBeInTheDocument();
+
+    // No priority for a request; its answers and its date take that place.
+    expect(screen.queryByRole('button', { name: /sort by priority/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('queue-filter-priority')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /sort by needed by/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Answers' })).toBeInTheDocument();
+  });
+
+  it('shows what the requester answered, the first three, and says how many more', async () => {
+    renderAt('/officer/service-requests');
+    const answers = await screen.findByTestId('officer-answers-REQ-20261204-0001');
+
+    expect(within(answers).getByText('Item')).toBeInTheDocument();
+    expect(within(answers).getByText('Chair')).toBeInTheDocument();
+    expect(within(answers).getByText('Quantity')).toBeInTheDocument();
+    expect(within(answers).getByText('24')).toBeInTheDocument();
+    expect(within(answers).getByText('Science Block S2')).toBeInTheDocument();
+    // The fourth answer is on the request itself.
+    expect(within(answers).queryByText('Extra need')).not.toBeInTheDocument();
+    expect(within(answers).getByText(/\+1 more on the request/)).toBeInTheDocument();
+
+    // A request with no answers says so, and a request with no date says that too.
+    expect(
+      within(screen.getByTestId('officer-answers-REQ-20261204-0002')).getByText('No answers')
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('officer-needed-REQ-20261204-0002')).getByText('No date')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('officer-needed-REQ-20261204-0001')).toHaveTextContent('2026');
+  });
+
+  it('names the service under the request title', async () => {
+    renderAt('/officer/service-requests');
+    const row = await screen.findByTestId('officer-row-REQ-20261204-0001');
+
+    expect(within(row).getByText('Request furniture')).toBeInTheDocument();
+  });
+
+  it('searches a request by what was answered', async () => {
+    renderAt('/officer/service-requests');
+    await screen.findByTestId('officer-row-REQ-20261204-0001');
+
+    fireEvent.change(screen.getByTestId('queue-filter-search'), {
+      target: { value: 'science block' },
+    });
+
+    expect(requestIds()).toEqual(['REQ-20261204-0001']);
+  });
+
+  it('counts the cards from the requests only', async () => {
+    renderAt('/officer/service-requests');
+    await screen.findByTestId('officer-row-REQ-20261204-0001');
+
+    // Two requests: one unassigned, one in progress and mine.
+    expect(within(screen.getByTestId('officer-stat-unassigned')).getByText('1')).toBeInTheDocument();
+    expect(within(screen.getByTestId('officer-stat-in-progress')).getByText('1')).toBeInTheDocument();
+  });
+
+  it('moves between the two with the switch', async () => {
+    renderAt('/officer/incidents');
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    fireEvent.click(screen.getByTestId('officer-kind-service'));
+
+    expect(await screen.findByTestId('officer-row-REQ-20261204-0001')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-INC-20261104-0014')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('officer-kind-incident'));
+    expect(await screen.findByTestId('officer-row-INC-20261104-0014')).toBeInTheDocument();
+  });
+
+  it('starts each side clean, so a filter from one does not hide the other', async () => {
+    renderAt('/officer/incidents');
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+    fireEvent.change(screen.getByTestId('queue-filter-priority'), { target: { value: 'High' } });
+
+    fireEvent.click(screen.getByTestId('officer-kind-service'));
+
+    expect(await screen.findByTestId('officer-row-REQ-20261204-0001')).toBeInTheDocument();
+    expect(screen.getByTestId('officer-ticket-count')).toHaveTextContent('2 of 2');
+  });
+
+  it('goes back to the side the ticket was opened from', async () => {
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('queue-open-REQ-20261204-0001'));
+    fireEvent.click(await screen.findByRole('button', { name: /back/i }));
+
+    expect(await screen.findByTestId('officer-row-REQ-20261204-0001')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-INC-20261104-0014')).not.toBeInTheDocument();
+  });
+
+  it('says so when a side has nothing in it', async () => {
+    fetchOfficerQueue.mockResolvedValue(QUEUE);
+    renderAt('/officer/service-requests');
+
+    expect(
+      await screen.findByText(/there are no service requests in this queue yet/i)
+    ).toBeInTheDocument();
+  });
+});
+
+
+// --- The steps of a service request ------------------------------------------
+
+const BORROWED_DETAILS = [
+  { key: 'item', label: 'Item', type: 'select', value: 'Projector' },
+  { key: 'quantity', label: 'Quantity', type: 'number', value: '1' },
+  { key: 'return_by', label: 'Return by', type: 'datetime-local', value: '2026-12-03T17:00' },
+];
+
+const step = (overrides: Partial<OfficerQueueItemDto> = {}) =>
+  request({
+    ticket_number: 'REQ-20261205-0001',
+    title: 'Projector for the hall',
+    subcategory: 'Borrow projector or screen',
+    details: BORROWED_DETAILS,
+    lifecycle: 'pending',
+    assigned_to_id: ME,
+    assigned_to_name: 'Grace Achieng',
+    accepted_at: hoursAgo(1),
+    picked_up: true,
+    ...overrides,
+  });
+
+const queueOf = (...rows: OfficerQueueItemDto[]): OfficerQueueDto => ({
+  ...QUEUE,
+  count: rows.length,
+  results: rows,
+});
+
+const stage = (id: string) => within(screen.getByTestId(`officer-status-${id}`));
+
+describe('Service request steps', () => {
+  it('shows each request in its stage', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step(),
+        step({ ticket_number: 'REQ-2', lifecycle: 'approved', approved_at: hoursAgo(1) }),
+        step({ ticket_number: 'REQ-3', lifecycle: 'provided', provided_at: hoursAgo(1) }),
+        step({
+          ticket_number: 'REQ-4',
+          lifecycle: 'completed',
+          status: 'RESOLVED',
+          state: 'RESOLVED',
+          state_label: 'Resolved',
+          awaiting_confirmation: true,
+        }),
+        step({
+          ticket_number: 'REQ-5',
+          lifecycle: 'declined',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          state_label: 'Closed',
+          closed: true,
+          decline_reason: 'No projector is free that day.',
+        })
+      )
+    );
+    renderAt('/officer/service-requests');
+    await screen.findByTestId('officer-row-REQ-20261205-0001');
+
+    expect(stage('REQ-20261205-0001').getByText('Pending')).toBeInTheDocument();
+    expect(stage('REQ-2').getByText('Approved')).toBeInTheDocument();
+    expect(stage('REQ-3').getByText('Provided')).toBeInTheDocument();
+    expect(stage('REQ-4').getByText('Completed')).toBeInTheDocument();
+    expect(stage('REQ-4').getByText('Awaiting confirmation')).toBeInTheDocument();
+    expect(stage('REQ-5').getByText('Declined')).toBeInTheDocument();
+    expect(stage('REQ-5').queryByText('Closed')).not.toBeInTheDocument();
+  });
+
+  it('offers the next step for the stage, and nothing once it is finished', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step(),
+        step({ ticket_number: 'REQ-2', lifecycle: 'approved', approved_at: hoursAgo(1) }),
+        step({ ticket_number: 'REQ-3', lifecycle: 'provided', provided_at: hoursAgo(1) }),
+        step({ ticket_number: 'REQ-4', lifecycle: 'completed', status: 'RESOLVED', state: 'RESOLVED' }),
+        step({ ticket_number: 'REQ-5', lifecycle: 'declined', status: 'CLOSED', state: 'CLOSED', closed: true })
+      )
+    );
+    renderAt('/officer/service-requests');
+    await screen.findByTestId('officer-row-REQ-20261205-0001');
+
+    expect(screen.getByTestId('act-approve-REQ-20261205-0001')).toBeEnabled();
+    expect(screen.getByTestId('act-decline-REQ-20261205-0001')).toBeEnabled();
+    expect(screen.queryByTestId('act-provide-REQ-20261205-0001')).not.toBeInTheDocument();
+
+    expect(screen.getByTestId('act-provide-REQ-2')).toHaveTextContent('Mark as provided / issued');
+    expect(screen.getByTestId('act-complete-REQ-2')).toBeInTheDocument();
+    expect(screen.getByTestId('act-decline-REQ-2')).toBeInTheDocument();
+
+    expect(screen.getByTestId('act-complete-REQ-3')).toHaveTextContent('Complete / confirm return');
+    expect(screen.queryByTestId('act-provide-REQ-3')).not.toBeInTheDocument();
+
+    expect(screen.queryByTestId('request-actions-REQ-4')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('request-actions-REQ-5')).not.toBeInTheDocument();
+  });
+
+  it('says Complete, not confirm return, for a request with nothing to bring back', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step({
+          lifecycle: 'provided',
+          provided_at: hoursAgo(1),
+          details: [{ key: 'where', label: 'Where', type: 'text', value: 'Block B' }],
+        })
+      )
+    );
+    renderAt('/officer/service-requests');
+
+    const button = await screen.findByTestId('act-complete-REQ-20261205-0001');
+    expect(button).toHaveTextContent(/^Complete$/);
+  });
+
+  it('keeps the steps off a request that nobody has accepted', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ assigned_to_id: null, assigned_to_name: '', accepted_at: null, picked_up: false }))
+    );
+    renderAt('/officer/service-requests');
+
+    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeDisabled();
+  });
+
+  it('keeps the steps off a request held by someone else', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ assigned_to_id: 99, assigned_to_name: 'Sam O.' }))
+    );
+    renderAt('/officer/service-requests');
+
+    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeDisabled();
+  });
+
+  it('never shows the steps on an incident', async () => {
+    fetchOfficerQueue.mockResolvedValue(QUEUE);
+    renderAt('/officer/incidents');
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    expect(screen.queryByTestId(/^request-actions-/)).not.toBeInTheDocument();
+  });
+
+  it('approves in one click and shows the new stage', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step()));
+    applyRequestLifecycle.mockResolvedValue(
+      step({ lifecycle: 'approved', approved_at: hoursAgo(0), status: 'IN_PROGRESS', state: 'IN_PROGRESS' })
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve' })
+    );
+    expect(await within(screen.getByTestId('officer-status-REQ-20261205-0001')).findByText('Approved')).toBeInTheDocument();
+    expect(screen.getByTestId('act-provide-REQ-20261205-0001')).toBeInTheDocument();
+    expect(screen.queryByTestId('act-approve-REQ-20261205-0001')).not.toBeInTheDocument();
+  });
+
+  it('asks why before declining, then closes the request as declined', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step()));
+    applyRequestLifecycle.mockResolvedValue(
+      step({
+        lifecycle: 'declined',
+        declined_at: hoursAgo(0),
+        decline_reason: 'No projector is free that day.',
+        status: 'CLOSED',
+        state: 'CLOSED',
+        closed: true,
+      })
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-decline-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+    expect(await within(dialog).findByText(/say why it is declined/i)).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText('Reason'), {
+      target: { value: 'No projector is free that day.' },
+    });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
+        action: 'decline',
+        reason: 'No projector is free that day.',
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(stage('REQ-20261205-0001').getByText('Declined')).toBeInTheDocument();
+  });
+
+  it('lists a declined request under Declined, not under Completed', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step({
+          ticket_number: 'REQ-DECL',
+          lifecycle: 'declined',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          closed: true,
+        }),
+        step({
+          ticket_number: 'REQ-DONE',
+          lifecycle: 'completed',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          closed: true,
+        })
+      )
+    );
+    renderAt('/officer/service-requests');
+    await screen.findByTestId('officer-row-REQ-DECL');
+
+    expect(within(screen.getByTestId('officer-stat-completed')).getByText('1')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('queue-view-declined'));
+    expect(screen.getByTestId('officer-row-REQ-DECL')).toBeInTheDocument();
+    expect(screen.queryByTestId('officer-row-REQ-DONE')).not.toBeInTheDocument();
+  });
+
+  it('completes a borrowed request by confirming what came back', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ lifecycle: 'provided', provided_at: hoursAgo(2) }))
+    );
+    applyRequestLifecycle.mockResolvedValue(
+      step({
+        lifecycle: 'completed',
+        status: 'RESOLVED',
+        state: 'RESOLVED',
+        state_label: 'Resolved',
+        awaiting_confirmation: true,
+      })
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-complete-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog', { name: /complete \/ confirm return/i });
+    fireEvent.change(within(dialog).getByLabelText(/what came back/i), {
+      target: { value: 'The projector came back clean and working.' },
+    });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
+        action: 'complete',
+        summary: 'The projector came back clean and working.',
+      })
+    );
+    const status = await within(screen.getByTestId('officer-status-REQ-20261205-0001')).findByText('Completed');
+    expect(status).toBeInTheDocument();
+    expect(stage('REQ-20261205-0001').getByText('Awaiting confirmation')).toBeInTheDocument();
+  });
+
+  it('needs a real summary before it completes', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ lifecycle: 'provided', provided_at: hoursAgo(2) }))
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-complete-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/what came back/i), { target: { value: 'ok' } });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+
+    expect(await within(dialog).findByText(/at least 10 characters/i)).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+  });
+
+  it('shows the reason the backend gives when a step is refused', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step()));
+    applyRequestLifecycle.mockRejectedValue(
+      httpError(409, { detail: 'This request has already been approved.' })
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+
+    expect(await screen.findByText('This request has already been approved.')).toBeInTheDocument();
+  });
+
+  it('puts the steps, the answers and the stage on the request page', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(3) }))
+    );
+    renderAt('/officer/tickets/REQ-20261205-0001');
+
+    const steps = await screen.findByTestId('request-steps');
+    expect(within(steps).getByText(/^Approved/)).toBeInTheDocument();
+    expect(within(steps).getByTestId('act-provide-REQ-20261205-0001')).toBeInTheDocument();
+    expect(within(screen.getByTestId('request-answers')).getByText('Projector')).toBeInTheDocument();
+    expect(screen.getByTestId('stage-approved')).toBeInTheDocument();
+  });
+
+  it('gives the status its own wide tile on a request, so a long status is not cut off', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(3) })));
+    renderAt('/officer/tickets/REQ-20261205-0001');
+
+    const status = await screen.findByTestId('ticket-status');
+
+    expect(status.closest('.co-ticket-status-tile')).not.toBeNull();
+  });
+
+  it('calls the person on a request page the one who requested it, not the one who reported it', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(3) })));
+    renderAt('/officer/tickets/REQ-20261205-0001');
+
+    const card = await screen.findByTestId('incident-details-card');
+    expect(within(card).getByText('Requested by')).toBeInTheDocument();
+    expect(within(card).getByText('Requested on')).toBeInTheDocument();
+    expect(within(card).getByText('Request title')).toBeInTheDocument();
+    expect(within(card).queryByText('Reported by')).not.toBeInTheDocument();
+    expect(within(card).queryByText('Reported on')).not.toBeInTheDocument();
+  });
+
+  it('shows why a request was declined on its page, with no steps left', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step({
+          lifecycle: 'declined',
+          status: 'CLOSED',
+          state: 'CLOSED',
+          closed: true,
+          decline_reason: 'No projector is free that day.',
+        })
+      )
+    );
+    renderAt('/officer/tickets/REQ-20261205-0001');
+
+    expect(await screen.findByTestId('decline-reason')).toHaveTextContent('No projector is free that day.');
+    expect(screen.queryByTestId('request-actions-REQ-20261205-0001')).not.toBeInTheDocument();
+  });
+});
+
+
+// --- Setting units aside from the register -----------------------------------
+
+const STOCK = {
+  borrowed: true,
+  needs_resource: true,
+  quantity: 5,
+  starts_at: '2026-12-03T08:00:00Z',
+  ends_at: '2026-12-03T17:00:00Z',
+  suggested_id: 4,
+  can_override: false,
+  resources: [
+    { id: 4, code: 'AST-004', name: 'Projectors', total: 14, under_repair: 0, free: 14 },
+    { id: 5, code: 'AST-005', name: 'PA systems', total: 5, under_repair: 1, free: 2 },
+  ],
+};
+
+const reserved = {
+  id: 1,
+  resource_id: 4,
+  resource: 'Projectors',
+  code: 'AST-004',
+  quantity: 5,
+  status: 'RESERVED' as const,
+  starts_at: '2026-12-03T08:00:00Z',
+  ends_at: '2026-12-03T17:00:00Z',
+  condition: '',
+  over_capacity: false,
+};
+
+const approveButton = () => screen.findByTestId('act-approve-REQ-20261205-0001');
+
+describe('Approving something borrowed', () => {
+  beforeEach(() => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step({ details: [{ key: 'quantity', label: 'Quantity', type: 'number', value: '5' }, ...BORROWED_DETAILS.slice(2)] })));
+    fetchResourceOptions.mockResolvedValue(STOCK);
+  });
+
+  it('asks which stock it comes from, suggesting the likely one', async () => {
+    renderAt('/officer/service-requests');
+    fireEvent.click(await approveButton());
+
+    const dialog = await screen.findByRole('dialog', { name: /approve this request/i });
+    expect(fetchResourceOptions).toHaveBeenCalledWith('REQ-20261205-0001');
+    expect((within(dialog).getByLabelText(/where it comes from/i) as HTMLSelectElement).value).toBe('4');
+    expect(within(dialog).getByRole('option', { name: /Projectors \(AST-004\) · 14 free/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: /PA systems \(AST-005\) · 2 free/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: 'Not tracked in the register' })).toBeInTheDocument();
+    expect((within(dialog).getByLabelText(/how many to set aside/i) as HTMLInputElement).value).toBe('5');
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('14 of 14 Projectors are free for those dates.');
+  });
+
+  it('reserves the units and shows what was set aside', async () => {
+    applyRequestLifecycle.mockResolvedValue(
+      step({ lifecycle: 'approved', approved_at: hoursAgo(0), status: 'IN_PROGRESS', state: 'IN_PROGRESS', allocation: reserved })
+    );
+    renderAt('/officer/service-requests');
+    fireEvent.click(await approveButton());
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
+        action: 'approve',
+        resource: 4,
+        quantity: 5,
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByTestId('officer-stock-REQ-20261205-0001')).toHaveTextContent('Reserved: 5 × Projectors (AST-004)');
+  });
+
+  it('lets the officer reserve fewer', async () => {
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved', allocation: { ...reserved, quantity: 3 } }));
+    renderAt('/officer/service-requests');
+    fireEvent.click(await approveButton());
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.change(within(dialog).getByLabelText(/how many to set aside/i), { target: { value: '3' } });
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve', resource: 4, quantity: 3 })
+    );
+  });
+
+  it('blocks the approval when not enough is free, and says what to do', async () => {
+    renderAt('/officer/service-requests');
+    fireEvent.click(await approveButton());
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '5' } });
+
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent(
+      'Only 2 of 4 PA systems are free for those dates, and 5 are asked for.'
+    );
+    expect(within(dialog).getByTestId('stock-blocked')).toHaveTextContent(/department head or administrator/i);
+    expect(within(dialog).getByTestId('stock-approve')).toBeDisabled();
+    expect(within(dialog).queryByLabelText(/why approve more than is free/i)).not.toBeInTheDocument();
+  });
+
+  it('lets a department head approve over capacity, with a reason', async () => {
+    fetchResourceOptions.mockResolvedValue({ ...STOCK, can_override: true });
+    applyRequestLifecycle.mockResolvedValue(
+      step({ lifecycle: 'approved', allocation: { ...reserved, resource_id: 5, resource: 'PA systems', code: 'AST-005', over_capacity: true } })
+    );
+    renderAt('/officer/service-requests', { role: 'Department Head' });
+    fireEvent.click(await approveButton());
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '5' } });
+
+    expect(within(dialog).getByTestId('stock-approve')).toHaveTextContent('Approve over capacity');
+    expect(within(dialog).getByTestId('stock-approve')).toBeEnabled();
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+    expect(await within(dialog).findByText('Say why you are approving more than is free.')).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText(/why approve more than is free/i), {
+      target: { value: 'The prize-giving needs them all.' },
+    });
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
+        action: 'approve',
+        resource: 5,
+        quantity: 5,
+        override_reason: 'The prize-giving needs them all.',
+      })
+    );
+    expect(await screen.findByTestId('officer-stock-REQ-20261205-0001')).toHaveTextContent('approved over capacity');
+  });
+
+  it('can approve without tracking it in the register', async () => {
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests');
+    fireEvent.click(await approveButton());
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '__not_tracked__' } });
+    expect(within(dialog).queryByLabelText(/how many to set aside/i)).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve', untracked: true })
+    );
+  });
+
+  it('will not approve until a choice is made', async () => {
+    fetchResourceOptions.mockResolvedValue({ ...STOCK, suggested_id: null });
+    renderAt('/officer/service-requests');
+    fireEvent.click(await approveButton());
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+
+    expect(await within(dialog).findByText(/choose where it comes from/i)).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+  });
+
+  it('shows the reason the server gives when the stock was taken meanwhile', async () => {
+    applyRequestLifecycle.mockRejectedValue(
+      httpError(409, { detail: 'Only 1 of 14 Projectors are free for those dates, and 5 were asked for.' })
+    );
+    renderAt('/officer/service-requests');
+    fireEvent.click(await approveButton());
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+
+    expect(await within(dialog).findByText(/Only 1 of 14 Projectors are free/)).toBeInTheDocument();
+  });
+
+  it('approves in one click when there is no stock on the register', async () => {
+    fetchResourceOptions.mockResolvedValue({ ...STOCK, needs_resource: false, resources: [] });
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await approveButton());
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve' })
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does not look at the register for a request with nothing to return', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ details: [{ key: 'where', label: 'Where', type: 'text', value: 'Block B' }] }))
+    );
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await approveButton());
+
+    await waitFor(() => expect(applyRequestLifecycle).toHaveBeenCalled());
+    expect(fetchResourceOptions).not.toHaveBeenCalled();
+  });
+});
+
+describe('Taking a loan back', () => {
+  const out = () =>
+    step({
+      lifecycle: 'provided',
+      provided_at: hoursAgo(2),
+      allocation: { ...reserved, status: 'ISSUED' },
+    });
+
+  it('asks what condition it came back in, and sends it', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(out()));
+    applyRequestLifecycle.mockResolvedValue(
+      step({
+        lifecycle: 'completed',
+        status: 'RESOLVED',
+        state: 'RESOLVED',
+        awaiting_confirmation: true,
+        allocation: { ...reserved, status: 'RETURNED', condition: 'DAMAGED' },
+      })
+    );
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-complete-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/what came back/i), {
+      target: { value: 'One projector has a cracked lens.' },
+    });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+    expect(await within(dialog).findByText('Say what condition it came back in.')).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText(/condition it came back in/i), { target: { value: 'damaged' } });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
+        action: 'complete',
+        summary: 'One projector has a cracked lens.',
+        condition: 'damaged',
+      })
+    );
+    expect(await screen.findByTestId('officer-stock-REQ-20261205-0001')).toHaveTextContent('Returned');
+    expect(screen.getByTestId('officer-stock-REQ-20261205-0001')).toHaveTextContent('came back damaged');
+  });
+
+  it('offers good, damaged and lost', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(out()));
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-complete-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    const choices = within(within(dialog).getByLabelText(/condition it came back in/i)).getAllByRole('option');
+    expect(choices.map((option) => option.textContent)).toEqual([
+      'Choose…',
+      'Good',
+      'Damaged, needs repair',
+      'Lost, not returned',
+    ]);
+  });
+
+  it('does not ask for a condition when nothing was set aside', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step({ lifecycle: 'provided', provided_at: hoursAgo(1) })));
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-complete-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).queryByLabelText(/condition it came back in/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('Who may take the steps', () => {
+  const held = () =>
+    step({ assigned_to_id: 99, assigned_to_name: 'Sam O.', accepted_at: hoursAgo(1) });
+
+  it('keeps an officer off a request another officer holds', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(held()));
+    renderAt('/officer/service-requests');
+
+    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeDisabled();
+  });
+
+  it.each(['Department Supervisor', 'Administrator'])('lets a %s act on it', async (role) => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(held()));
+    renderAt('/officer/service-requests', { role });
+
+    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeEnabled();
+  });
+
+  it('shows what a request has set aside on its page, with a link to the resource', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(1), allocation: reserved }))
+    );
+    renderAt('/officer/tickets/REQ-20261205-0001');
+
+    const stock = await screen.findByTestId('request-stock');
+    expect(stock).toHaveTextContent('Reserved: 5 × Projectors (AST-004)');
+    expect(within(stock).getByRole('link', { name: 'View resource' })).toHaveAttribute('href', '/resources/4');
+  });
+});
+
+
+// --- Approving a booking of a venue ------------------------------------------
+
+const VENUES = {
+  borrowed: false,
+  booking: true,
+  needs_resource: true,
+  quantity: null,
+  starts_at: '2026-12-03T08:00:00Z',
+  ends_at: '2026-12-03T10:00:00Z',
+  suggested_id: 7,
+  can_override: false,
+  resources: [
+    { id: 7, code: 'AST-007', name: 'Assembly hall', total: 1, under_repair: 0, free: 1, is_bookable: true, clashes: [] },
+    {
+      id: 8,
+      code: 'AST-008',
+      name: 'Conference Room 1',
+      total: 1,
+      under_repair: 0,
+      free: 0,
+      is_bookable: true,
+      clashes: [{ ticket_number: '', title: 'Staff briefing', starts_at: '2026-12-03T07:30:00Z', ends_at: '2026-12-03T09:00:00Z' }],
+    },
+  ],
+};
+
+const venueRequest = () =>
+  step({
+    title: 'Hall for the parents',
+    subcategory: 'Meeting room / venue booking',
+    details: [
+      { key: 'venue_wanted', label: 'Venue wanted', type: 'text', value: 'Hall' },
+      { key: 'start', label: 'Start', type: 'datetime-local', value: '2026-12-03T11:00' },
+      { key: 'end', label: 'End', type: 'datetime-local', value: '2026-12-03T13:00' },
+    ],
+  });
+
+describe('Approving a booking of a venue', () => {
+  beforeEach(() => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(venueRequest()));
+    fetchResourceOptions.mockResolvedValue(VENUES);
+  });
+
+  it('is not treated as a borrowed item, so it still looks at the register', async () => {
+    renderAt('/officer/service-requests');
+
+    // No return time was asked for, but the request has a start, an end and a venue.
+    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeInTheDocument();
+  });
+
+  it('offers the venues, says which is free, and asks no quantity', async () => {
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByText(/asks to book a venue/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: /Assembly hall \(AST-007\) · free/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: /Conference Room 1 \(AST-008\) · booked/ })).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/how many to set aside/i)).not.toBeInTheDocument();
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('Assembly hall is free at those times.');
+  });
+
+  it('books it with no quantity sent', async () => {
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved', allocation: { ...reserved, resource_id: 7, resource: 'Assembly hall', code: 'AST-007', quantity: 1 } }));
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve', resource: 7 })
+    );
+  });
+
+  it('names who holds the time when the venue is taken, and blocks an officer', async () => {
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '8' } });
+
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent(/Conference Room 1 is already booked at those times: Staff briefing/);
+    expect(within(dialog).getByTestId('stock-blocked')).toHaveTextContent(/approve it over the clash, or decline/i);
+    expect(within(dialog).getByTestId('stock-approve')).toBeDisabled();
+  });
+
+  it('lets a head approve over the clash with a reason', async () => {
+    fetchResourceOptions.mockResolvedValue({ ...VENUES, can_override: true });
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests', { role: 'Department Head' });
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '8' } });
+
+    fireEvent.change(within(dialog).getByLabelText(/why approve over the clash/i), { target: { value: 'The Head asked.' } });
+    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
+        action: 'approve',
+        resource: 8,
+        override_reason: 'The Head asked.',
+      })
+    );
   });
 });

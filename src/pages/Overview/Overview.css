@@ -1,0 +1,334 @@
+/* The overview. Cards, pills, buttons and the page frame come from the
+   Issuance and Bookings styles; this adds the two columns, the chart and the lists. */
+
+.ov-page .op-summary {
+  margin-top: 4px;
+}
+
+.ov-actions select {
+  min-width: 170px;
+}
+
+.ov-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ov-column {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ov-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.ov-head h2 {
+  margin: 0 0 2px;
+}
+
+.ov-head select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #d5dcec;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--bk-ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.ov-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ov-more:hover,
+.ov-review:hover {
+  text-decoration: underline;
+}
+
+/* Activity chart */
+
+.ov-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 6px;
+  color: var(--bk-muted);
+  font-size: 12.5px;
+}
+
+.ov-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.ov-dot--received {
+  background: #1d4ed8;
+}
+
+.ov-dot--completed {
+  background: #f4c644;
+}
+
+.ov-chart {
+  margin: 0;
+}
+
+.ov-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ov-chart__grid {
+  stroke: #e2e8f0;
+  stroke-width: 1;
+}
+
+.ov-chart__tick {
+  fill: #64748b;
+  font-size: 11px;
+}
+
+.ov-chart__line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.ov-chart__line--received {
+  stroke: #1d4ed8;
+}
+
+.ov-chart__line--completed {
+  stroke: #f4c644;
+}
+
+.ov-chart__dot {
+  fill: #1d4ed8;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+/* Requests table */
+
+.ov-needed {
+  margin-left: 8px;
+}
+
+.ov-needed--overdue {
+  background: #fde8e8;
+  color: #b91c1c;
+}
+
+.ov-needed--soon {
+  background: #fff4de;
+  color: #9a5b00;
+}
+
+.ov-needed--later,
+.ov-needed--none {
+  background: #eef2f7;
+  color: #475569;
+}
+
+.ov-review {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #1d4ed8;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.op-table a {
+  color: inherit;
+}
+
+/* Request mix */
+
+.ov-mix {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.ov-donut {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+}
+
+.ov-donut span {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: #ffffff;
+  text-align: center;
+}
+
+.ov-donut strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.ov-donut small {
+  color: var(--bk-muted);
+  font-size: 11px;
+}
+
+.ov-legend-list {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.ov-legend-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ov-legend-list i {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.ov-legend-list span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bookings and alerts */
+
+.ov-bookings,
+.ov-alerts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ov-bookings li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.ov-bookings small,
+.ov-alerts small {
+  display: block;
+  color: var(--bk-muted);
+  font-size: 12px;
+}
+
+.ov-date {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #eef4ff;
+  color: #1d4ed8;
+  text-align: center;
+}
+
+.ov-date strong {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.ov-date small {
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ov-alerts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.ov-alerts a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ov-alerts a:hover strong {
+  text-decoration: underline;
+}
+
+.ov-alert-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+
+.ov-alert-dot--red {
+  background: #dc2626;
+}
+
+.ov-alert-dot--amber {
+  background: #b45309;
+}
+
+.ov-alert-dot--purple {
+  background: #6d28d9;
+}
+
+@media (max-width: 1100px) {
+  .ov-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .ov-mix {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

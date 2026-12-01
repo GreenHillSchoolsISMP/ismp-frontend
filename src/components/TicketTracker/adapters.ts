@@ -20,6 +20,7 @@ const STAGE_ALIASES: Record<string, TicketStage> = {
   received: 'Reported',
   submitted: 'Reported',
   open: 'Reported',
+  reopened: 'Reported',
   'in progress': 'In progress',
   inprogress: 'In progress',
   progress: 'In progress',

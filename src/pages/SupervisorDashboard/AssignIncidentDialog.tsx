@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { OfficerQueueQuery } from '../../api/officer';
 import { toApiError } from '../../api/client';
 import {
-  fetchEligibleTechnicians,
+  fetchEligibleTechniciansInfo,
   reassignTicket,
   type EligibleTechnician,
 } from '../../api/supervisorActions';
@@ -41,15 +41,20 @@ const UnassignedRow = ({
   pushToast: AssignIncidentDialogProps['pushToast'];
 }) => {
   const [technicians, setTechnicians] = useState<EligibleTechnician[] | null>(null);
+  const [reopened, setReopened] = useState(false);
+  const [lastHandledBy, setLastHandledBy] = useState('');
   const [loadError, setLoadError] = useState(false);
   const [selected, setSelected] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    fetchEligibleTechnicians(incident.id)
-      .then((list) => {
-        if (!cancelled) setTechnicians(list);
+      fetchEligibleTechniciansInfo(incident.id)
+      .then((info) => {
+        if (cancelled) return;
+        setTechnicians(info.technicians);
+        setReopened(info.reopened);
+        setLastHandledBy(info.lastHandledBy);
       })
       .catch(() => {
         if (!cancelled) setLoadError(true);
@@ -75,7 +80,12 @@ const UnassignedRow = ({
     <li data-testid={`unassigned-incident-${incident.id}`}>
       <div className="gh-assign-incident">
         <strong>{incident.id} · {incident.title}</strong>
-        <span>{incident.department} · {incident.priority} priority</span>
+        <span>
+          {incident.department} · {incident.priority} priority
+          {reopened
+            ? ` · Reopened${lastHandledBy ? `, last handled by ${lastHandledBy}` : ''}`
+            : ''}
+        </span>
       </div>
       <div className="gh-assign-controls">
         <label className="gh-sr-only" htmlFor={`assign-tech-${incident.id}`}>
@@ -113,6 +123,11 @@ const UnassignedRow = ({
           {saving ? 'Assigning…' : 'Assign'}
         </button>
       </div>
+        {reopened && technicians !== null && technicians.length === 0 && (
+        <p className="gh-muted">
+          No other officer is available. You can take it yourself or escalate it to Tier 3.
+        </p>
+      )}
     </li>
   );
 };

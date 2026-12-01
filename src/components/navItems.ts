@@ -1,17 +1,24 @@
 import type { ComponentType } from 'react';
 import {
   AlertTriangle,
+  ArrowLeftRight,
+  BarChart3,
   Bell,
-  CircleArrowUp,
+  BookOpen,
   ClipboardList,
   HelpCircle,
   Home as HomeIcon,
   LayoutDashboard,
+  Boxes,
+  CalendarDays,
   ListChecks,
+  SlidersHorizontal,
   ScrollText,
   Settings,
   ShieldCheck,
+  Tags,
   User,
+  Users,
   Wrench,
 } from 'lucide-react';
 import {
@@ -19,6 +26,10 @@ import {
   DASHBOARD_PAGE_ROLES,
   ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
+  OVERVIEW_PAGE_ROLES,
+  REPORTS_PAGE_ROLES,
+  RESOURCE_PAGE_ROLES,
+  WORKLOAD_PAGE_ROLES,
 } from '../utils/roleAccess';
 
 export interface NavItemConfig {
@@ -46,6 +57,14 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { to: '/profile', label: 'Profile', icon: User, end: false },
 ];
 
+/** What only an administrator manages. Each page is already guarded in `App.tsx`. */
+const ADMINISTRATION_ITEMS: NavItemConfig[] = [
+  { to: '/admin/audit-log', label: 'Audit Log', icon: ScrollText, end: false },
+  { to: '/sla-configuration', label: 'SLA timers', icon: SlidersHorizontal, end: false },
+  { to: '/admin/catalogue', label: 'Catalogue', icon: Tags, end: false },
+  { to: '/admin/faqs', label: 'FAQ editor', icon: BookOpen, end: false },
+];
+
 export interface SideNavGroupConfig {
   label: string;
   items: NavItemConfig[];
@@ -62,6 +81,14 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
     item: { to: '/officer', label: 'Campus queue', icon: ListChecks, end: false },
   },
   {
+    roles: OVERVIEW_PAGE_ROLES,
+    item: { to: '/facilities-overview', label: 'Overview', icon: LayoutDashboard, end: true },
+  },
+  {
+    roles: REPORTS_PAGE_ROLES,
+    item: { to: '/facilities-reports', label: 'Reports & analytics', icon: BarChart3, end: true },
+  },
+  {
     roles: DASHBOARD_PAGE_ROLES,
     item: {
       to: '/dashboard',
@@ -75,13 +102,34 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
     item: {
       to: '/escalations',
       label: 'Escalated to me',
-      icon: CircleArrowUp,
+      icon: AlertTriangle,
       end: false,
     },
   },
   {
+    roles: WORKLOAD_PAGE_ROLES,
+    item: { to: '/team-workload', label: 'Team workload', icon: Users, end: false },
+  },
+  {
+    roles: RESOURCE_PAGE_ROLES,
+    item: { to: '/resources', label: 'Resource register', icon: Boxes, end: false },
+  },
+  {
+    roles: RESOURCE_PAGE_ROLES,
+    item: { to: '/bookings', label: 'Bookings & calendar', icon: CalendarDays, end: false },
+  },
+  {
+    roles: RESOURCE_PAGE_ROLES,
+    item: { to: '/issuance', label: 'Issuance & returns', icon: ArrowLeftRight, end: false },
+  },
+  {
+    roles: RESOURCE_PAGE_ROLES,
+    item: { to: '/work-orders', label: 'Work orders', icon: Wrench, end: false },
+  },
+  {
     roles: ADMIN_PAGE_ROLES,
-    item: { to: '/admin', label: 'Dashboard', icon: ShieldCheck, end: false },
+    // `end` keeps it from lighting up on the admin pages that live under /admin.
+    item: { to: '/admin', label: 'Dashboard', icon: ShieldCheck, end: true },
   },
 ];
 
@@ -105,13 +153,22 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
     role === 'Administrator'
       ? roleWorkspaceItems.find((item) => item.to === '/admin')
       : undefined;
+  const overview =
+    roleWorkspaceItems.find((item) => item.to === '/facilities-overview');
+  const reports =
+    roleWorkspaceItems.find((item) => item.to === '/facilities-reports');
 
   const workspace: NavItemConfig[] = [
     { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
     ...(adminDashboard ? [adminDashboard] : []),
+    ...(overview ? [overview] : []),
     { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
-    ...roleWorkspaceItems.filter((item) => item.to !== '/admin'),
+    ...roleWorkspaceItems.filter(
+      (item) => item.to !== '/admin' && item.to !== '/facilities-overview' && item.to !== '/facilities-reports'
+    ),
     { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
+    // Reports come last: they look back at how the work went, after the day-to-day pages.
+    ...(reports ? [reports] : []),
   ];
 
   return [
@@ -131,18 +188,11 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
           icon: Wrench,
           end: false,
         },
-        ...(ADMIN_PAGE_ROLES.includes(role)
-          ? [
-              {
-                to: '/admin/audit-log',
-                label: 'Audit Log',
-                icon: ScrollText,
-                end: false,
-              },
-            ]
-          : []),
       ],
     },
+    ...(ADMIN_PAGE_ROLES.includes(role)
+      ? [{ label: 'Administration', items: ADMINISTRATION_ITEMS }]
+      : []),
     {
       label: 'Account',
       items: [
@@ -152,4 +202,43 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
       ],
     },
   ];
+}
+
+/**
+ * The bar along the bottom of a phone: the pages each role uses most, five at
+ * most. Everyone keeps Home, Notifications and Profile; the rest is the role's
+ * own workspace, so an officer reaches the queue and an administrator reaches
+ * the dashboard without opening the menu. Everything else stays in the menu.
+ */
+export function bottomNavForRole(role: string): NavItemConfig[] {
+  const home = NAV_ITEMS[0];
+  const myTickets = NAV_ITEMS[1];
+  const notifications = NAV_ITEMS[2];
+  const profile = NAV_ITEMS[3];
+
+  const entry = (to: string, label?: string): NavItemConfig => {
+    const found = WORKSPACE_ITEMS.find(
+      (workspace) => workspace.item.to === to
+    )!.item;
+    return label ? { ...found, label } : found;
+  };
+
+  switch (role) {
+    case 'Campus Action Officer':
+      return [home, entry('/officer', 'Queue'), myTickets, notifications, profile];
+    case 'Department Supervisor':
+      return [home, entry('/dashboard'), entry('/officer', 'Queue'), notifications, profile];
+    case 'Department Head':
+      return [home, entry('/dashboard'), entry('/escalations', 'Escalated'), notifications, profile];
+    case 'Administrator':
+      return [
+        home,
+        entry('/admin'),
+        { ...entry('/dashboard'), label: 'Tickets' },
+        notifications,
+        profile,
+      ];
+    default:
+      return NAV_ITEMS;
+  }
 }

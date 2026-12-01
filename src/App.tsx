@@ -2,30 +2,45 @@
 import Callback from './pages/Callback';
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './api/queryClient';
 import { AppProviders } from './context/AppProviders';
 import PublicReport from './pages/PublicReport/PublicReport';
 import SignInRedirect from './pages/SignInRedirect/SignInRedirect';
 import { SideNavProvider } from './components/SideNav';
+import SignInScreen from './components/SignInScreen/SignInScreen';
 import { RoleLanding } from './components/RoleLanding';
 import { RoleGuard } from './components/RoleGuard';
 import { useUser } from './context/UserContext';
 import { isSsoEnabled } from './api/sso';
 import {
+  loadAdmindashboard,
+  loadCampusActionOfficer,
+  loadHome,
+  loadSupervisorDashboard,
+  useWorkspaceReady,
+} from './routePreload';
+import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from './api/demoLogin';
+import {
   ADMIN_PAGE_ROLES,
   DASHBOARD_PAGE_ROLES,
   ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
+  TICKET_PAGE_ROLES,
+  OVERVIEW_PAGE_ROLES,
+  REPORTS_PAGE_ROLES,
+  RESOURCE_PAGE_ROLES,
+  WORKLOAD_PAGE_ROLES,
 } from './utils/roleAccess';
 
 /*
  * Staff pages are loaded on demand so the first screen only downloads the code
  * it needs. Pages with named exports are re-exposed as defaults for `lazy`.
  */
-const Home = lazy(() => import('./pages/Home/Home'));
+const Home = lazy(loadHome);
 const ReportFlow = lazy(() => import('./pages/ReportFlow'));
+const DemoLogin = lazy(() => import('./pages/DemoLogin/DemoLogin'));
 const RateByLink = lazy(() => import('./pages/ReporterFeedback/RateByLink'));
 const ReporterFeedback = lazy(
   () => import('./pages/ReporterFeedback/ReporterFeedback')
@@ -45,21 +60,13 @@ const FaqsIndex = lazy(() =>
 const FaqDetail = lazy(() =>
   import('./pages/Faqs/Faqs').then((m) => ({ default: m.FaqDetail }))
 );
-const SupervisorDashboard = lazy(() =>
-  import('./pages/SupervisorDashboard').then((m) => ({
-    default: m.SupervisorDashboard,
-  }))
-);
+const SupervisorDashboard = lazy(loadSupervisorDashboard);
 const QueueListPage = lazy(() =>
   import('./pages/SupervisorDashboard/QueueListPage').then((m) => ({
     default: m.QueueListPage,
   }))
 );
-const CampusActionOfficer = lazy(() =>
-  import('./pages/CampusActionOfficer').then((m) => ({
-    default: m.CampusActionOfficer,
-  }))
-);
+const CampusActionOfficer = lazy(loadCampusActionOfficer);
 const EscalatedToMe = lazy(() => import('./pages/EscalatedToMe/EscalatedToMe'));
 const SlaEscalations = lazy(() =>
   import('./pages/SlaEscalations/SlaEscalations').then((m) => ({
@@ -71,11 +78,7 @@ const TicketMovements = lazy(() =>
     default: m.TicketMovements,
   }))
 );
-const Admindashboard = lazy(() =>
-  import('./pages/Admindashboard/Admindashboard').then((m) => ({
-    default: m.Admindashboard,
-  }))
-);
+const Admindashboard = lazy(loadAdmindashboard);
 const ActiveEscalationsPage = lazy(() =>
   import('./pages/Admindashboard/ActiveEscalationsPage').then((m) => ({
     default: m.ActiveEscalationsPage,
@@ -96,6 +99,14 @@ const AdminCatalogue = lazy(() =>
     default: m.AdminCatalogue,
   }))
 );
+const TeamWorkload = lazy(() => import('./pages/TeamWorkload/TeamWorkload'));
+const ResourceRegister = lazy(() => import('./pages/ResourceRegister/ResourceRegister'));
+const ResourceDetail = lazy(() => import('./pages/ResourceRegister/ResourceDetail'));
+const BookingsCalendar = lazy(() => import('./pages/Bookings/BookingsCalendar'));
+const IssuanceReturns = lazy(() => import('./pages/Issuance/IssuanceReturns'));
+const WorkOrders = lazy(() => import('./pages/WorkOrders/WorkOrders'));
+const Overview = lazy(() => import('./pages/Overview/Overview'));
+const Reports = lazy(() => import('./pages/Reports/Reports'));
 const AuditLog = lazy(() =>
   import('./pages/AuditLog/AuditLog').then((m) => ({ default: m.AuditLog }))
 );
@@ -111,7 +122,13 @@ export default function App() {
       <Route
         path="/"
         element={
-          isSsoEnabled() ? <Navigate to="/staff" replace /> : <SignInRedirect />
+          isDemoLoginEnabled() ? (
+            <Navigate to={DEMO_LOGIN_PATH} replace />
+          ) : isSsoEnabled() ? (
+            <Navigate to="/staff" replace />
+          ) : (
+            <SignInRedirect />
+          )
         }
       />
       <Route path="/report" element={<PublicReportRoute />} />
@@ -127,7 +144,27 @@ export default function App() {
       />
 
       {/* Sign in lives in the auth front end, so /login leaves the same way. */}
-      <Route path="/login" element={<SignInRedirect />} />
+      <Route
+        path="/login"
+        element={
+          isDemoLoginEnabled() ? (
+            <Navigate to={DEMO_LOGIN_PATH} replace />
+          ) : (
+            <SignInRedirect />
+          )
+        }
+      />
+      {/* Demo sign-in for the demo accounts; it only exists when the build turns it on. */}
+      {isDemoLoginEnabled() && (
+        <Route
+          path={DEMO_LOGIN_PATH}
+          element={
+            <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
+              <DemoLogin />
+            </Suspense>
+          }
+        />
+      )}
       <Route path="/callback" element={<Callback />} />
 
       <Route path="*" element={<StaffApp />} />
@@ -188,9 +225,41 @@ function StaffApp() {
               }
             />
             <Route
-              path="/officer/tickets/:ticketId"
+              path="/facilities-overview"
+              element={
+                <RoleGuard roles={OVERVIEW_PAGE_ROLES} page="the overview">
+                  <Overview />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/facilities-reports"
+              element={
+                <RoleGuard roles={REPORTS_PAGE_ROLES} page="reports and analytics">
+                  <Reports />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/officer/incidents"
               element={
                 <RoleGuard roles={OFFICER_PAGE_ROLES} page="the campus queue">
+                  <CampusActionOfficer kind="incident" />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/officer/service-requests"
+              element={
+                <RoleGuard roles={OFFICER_PAGE_ROLES} page="the campus queue">
+                  <CampusActionOfficer kind="service" />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/officer/tickets/:ticketId"
+              element={
+                <RoleGuard roles={TICKET_PAGE_ROLES} page="the campus queue">
                   <CampusActionOfficer />
                 </RoleGuard>
               }
@@ -224,6 +293,54 @@ function StaffApp() {
               element={
                 <RoleGuard roles={ADMIN_PAGE_ROLES} page="FAQ management">
                   <AdminFaqManagement />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/resources"
+              element={
+                <RoleGuard roles={RESOURCE_PAGE_ROLES} page="the resource register">
+                  <ResourceRegister />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/bookings"
+              element={
+                <RoleGuard roles={RESOURCE_PAGE_ROLES} page="bookings and the calendar">
+                  <BookingsCalendar />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/issuance"
+              element={
+                <RoleGuard roles={RESOURCE_PAGE_ROLES} page="issuance and returns">
+                  <IssuanceReturns />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/work-orders"
+              element={
+                <RoleGuard roles={RESOURCE_PAGE_ROLES} page="work orders">
+                  <WorkOrders />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/resources/:id"
+              element={
+                <RoleGuard roles={RESOURCE_PAGE_ROLES} page="the resource register">
+                  <ResourceDetail />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/team-workload"
+              element={
+                <RoleGuard roles={WORKLOAD_PAGE_ROLES} page="team workload">
+                  <TeamWorkload />
                 </RoleGuard>
               }
             />
@@ -345,8 +462,23 @@ function StaffHome() {
 }
 
 function StaffAuthGate({ children }: { children: ReactNode }) {
-  const { accessDenied, isAuthChecking, isLoading, isLoggedIn, syncError } =
-    useUser();
+  const {
+    accessDenied,
+    authError,
+    isLoading,
+    isLoggedIn,
+    profile,
+    retrySignIn,
+    syncError,
+  } = useUser();
+  const { pathname } = useLocation();
+  // The code of the page they land on is fetched while the sign-in screen is
+  // still up, so the side menu and the page appear together, not one by one.
+  const workspaceReady = useWorkspaceReady(
+    isLoggedIn && !accessDenied,
+    profile.role,
+    pathname
+  );
   if (!isSsoEnabled()) return <>{children}</>;
   if (accessDenied) {
     return (
@@ -355,14 +487,29 @@ function StaffAuthGate({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  if (isAuthChecking || isLoading) {
-    return <div className="page-loading" role="status">Signing you in…</div>;
-  }
   if (!isLoggedIn) {
+    // One check is under way, or the browser is being handed to auth, or the
+    // check could not be answered. Nothing else is waited for before leaving.
+    if (authError) {
+      return (
+        <SignInScreen
+          variant="error"
+          title="We can't reach ISMP right now."
+          message="Check your connection and try again."
+          onRetry={retrySignIn}
+          showWorkspaceLink
+        />
+      );
+    }
     return (
-      <main role={syncError ? "alert" : "status"} className="page-loading">
-        {syncError || "You have been signed out."}
-      </main>
+      <SignInScreen variant="checking" onRetry={retrySignIn} showWorkspaceLink />
+    );
+  }
+  if (isLoading || !workspaceReady) {
+    return (
+      <div className="page-loading" role="status">
+        Loading your workspace…
+      </div>
     );
   }
   return <>{children}</>;

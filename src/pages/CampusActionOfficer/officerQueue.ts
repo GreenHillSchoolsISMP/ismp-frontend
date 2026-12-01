@@ -1,5 +1,8 @@
 import type {
+  OfficerAllocationDto,
   OfficerAssignmentDto,
+  OfficerQueueDetailDto,
+  RequestStage,
   OfficerQueueItemDto,
   OfficerStatusResultDto,
   OfficerSuggestionDto,
@@ -10,7 +13,7 @@ import type {
 import type { Priority, RecentTicketStatus } from '../../types';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
 import { formatRelative } from '../../utils/format';
-import { officerStatus } from './officerStatus';
+import { officerStatus, ticketAwaitsConfirmation, ticketIsClosed } from './officerStatus';
 
 const PRIORITY_BY_CODE: Record<string, Priority> = {
   P1: 'Critical',
@@ -44,6 +47,8 @@ export interface OfficerQueueRow {
   state: OfficerQueueState;
   stateLabel: string;
   closed: boolean;
+  /** Resolved and not closed yet: the requester still has to answer. */
+  awaitingConfirmation: boolean;
   /** True once an officer is assigned *and* has accepted the ticket. */
   pickedUp: boolean;
   acceptedAt: string | null;
@@ -60,6 +65,16 @@ export interface OfficerQueueRow {
   closureDeadlineAt: string | null;
   ageDays: number;
   escalationTier: number | null;
+  /** A service request's own answers, as the requester filled them in. */
+  details: OfficerQueueDetailDto[];
+  /** A service request's delivery stage. Null for an incident. */
+  lifecycle: RequestStage | null;
+  approvedAt: string | null;
+  providedAt: string | null;
+  declinedAt: string | null;
+  declineReason: string;
+  /** What this request has set aside from the register, if anything. */
+  allocation: OfficerAllocationDto | null;
   /** Only known after this session resolves the ticket; the queue API omits it. */
   resolutionSummary?: string;
 }
@@ -79,7 +94,8 @@ export const toOfficerQueueRow = (item: OfficerQueueItemDto): OfficerQueueRow =>
     backendStatus: item.status,
     state: item.state,
     stateLabel: item.state_label,
-    closed: item.status === 'CLOSED' || item.state === 'CLOSED',
+    closed: ticketIsClosed(item),
+    awaitingConfirmation: ticketAwaitsConfirmation(item),
     pickedUp: item.picked_up,
     acceptedAt: item.accepted_at,
     autoAssigned: item.auto_assigned,
@@ -95,6 +111,13 @@ export const toOfficerQueueRow = (item: OfficerQueueItemDto): OfficerQueueRow =>
     closureDeadlineAt: item.closure_deadline_at ?? null,
     ageDays: item.age_days,
     escalationTier: item.current_escalation_tier,
+    details: item.details ?? [],
+    lifecycle: item.lifecycle ?? null,
+    approvedAt: item.approved_at ?? null,
+    providedAt: item.provided_at ?? null,
+    declinedAt: item.declined_at ?? null,
+    declineReason: item.decline_reason ?? '',
+    allocation: item.allocation ?? null,
   };
 
   if (item.assigned_to_id !== null && item.assigned_to_id !== undefined) {
@@ -152,16 +175,31 @@ export const withAssignment = (
   suggestedForMe: false,
 });
 
+/**
+ * The delivery stage of a request after its status changed by hand, worked out
+ * the way the backend does: from what was recorded on it.
+ */
+const stageAfterStatus = (row: OfficerQueueRow, status: string): RequestStage | null => {
+  if (row.kind !== 'service') return null;
+  if (row.declinedAt) return 'declined';
+  if (status === 'RESOLVED' || status === 'CLOSED') return 'completed';
+  if (row.providedAt) return 'provided';
+  if (row.approvedAt) return 'approved';
+  return 'pending';
+};
+
 /** Applies a status-update answer to the row it changed. */
 export const withStatusResult = (
   row: OfficerQueueRow,
   result: OfficerStatusResultDto,
 ): OfficerQueueRow => ({
   ...row,
+  lifecycle: stageAfterStatus(row, result.status),
   backendStatus: result.status,
   status: officerStatus(result.status, row.state),
   stateLabel: result.status_label,
   closed: result.status === 'CLOSED',
+  awaitingConfirmation: result.status === 'RESOLVED',
   closureDeadlineAt: result.closure_deadline_at ?? row.closureDeadlineAt,
   resolutionSummary: result.resolution_summary ?? row.resolutionSummary,
 });
@@ -180,3 +218,40 @@ export const workNoteFromDto = (note: WorkNoteDto): OfficerWorkNote => ({
   author: note.author_name || 'Team member',
   createdAt: note.created_at,
 });
+
+/** "Reserved: 3 × Projectors (AST-004)": what a request has set aside. */
+export const stockLine = (allocation: OfficerAllocationDto): string => {
+  const what = `${allocation.quantity} × ${allocation.resource} (${allocation.code})`;
+  const state = {
+    RESERVED: 'Reserved',
+    ISSUED: 'Out on loan',
+    RETURNED: 'Returned',
+    RELEASED: 'Released',
+  }[allocation.status];
+  const condition =
+    allocation.status === 'RETURNED' && allocation.condition
+      ? ` · ${{ GOOD: 'came back good', DAMAGED: 'came back damaged', LOST: 'lost' }[allocation.condition] ?? ''}`
+      : '';
+  const over = allocation.over_capacity ? ' · approved over capacity' : '';
+  return `${state}: ${what}${condition}${over}`;
+};
+
+/**
+ * An answer from the request form as a person reads it. A date and time is
+ * stored as 2026-12-03T11:00; it is shown as "3 Dec 2026, 11:00 AM".
+ */
+export function formatAnswer(detail: { type: string; value: string }): string {
+  const value = detail.value;
+  if (!value) return value;
+  if (detail.type === 'datetime-local' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+      return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    }
+  }
+  if (detail.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const date = new Date(`${value}T00:00:00`);
+    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString([], { dateStyle: 'medium' });
+  }
+  return value;
+}

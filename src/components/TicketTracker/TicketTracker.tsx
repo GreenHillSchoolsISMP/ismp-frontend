@@ -134,22 +134,6 @@ function CheckIcon() {
   );
 }
 
-function ClockIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path
-        d="M12 7.5V12l3 2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function PauseIcon() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
@@ -220,7 +204,11 @@ function SendIcon() {
 function currentIcon(status: TicketStage): ReactNode {
   if (status === 'Resolved' || status === 'Closed') return <CheckIcon />;
   if (status === 'On hold') return <PauseIcon />;
-  return <ClockIcon />;
+  return (
+    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+      <circle cx="6" cy="6" r="3.5" fill="currentColor" />
+    </svg>
+  );
 }
 
 interface FactProps {
@@ -575,7 +563,7 @@ export function TicketTracker({
 
             {isStaff && ticket.reportedBy ? (
               <section className="tt-card">
-                <h3 className="tt-card-title">Reported by</h3>
+                <h3 className="tt-card-title">{ticket.kind === 'service' ? 'Requested by' : 'Reported by'}</h3>
                 <div className="tt-person">
                   <PersonAvatar person={ticket.reportedBy} />
                   <div className="tt-person-body">

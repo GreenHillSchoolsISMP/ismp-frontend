@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import type { OfficerQueueQuery } from '../../api/officer';
+import { fetchTicketByNumber, type OfficerQueueQuery } from '../../api/officer';
 import { useQueueList } from './useQueueList';
-import { toSupervisorIncident } from './supervisorTickets';
+import { toSupervisorIncident, toSupervisorTicket } from './supervisorTickets';
 import { toSupervisorRequest } from './supervisorRequests';
 import {RecentRequestsTable} from '../../components/RecentRequestsTable'
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -15,7 +15,7 @@ import { ToastStack } from '../../components/ToastStack';
 import { IncidentDetailsPage } from './IncidentDetailsPage';
 import { RecentTicketDetailsPage } from './RecentTicketDetailsPage';
 import { useToasts } from '../../hooks/useToasts';
-import { useCan } from '../../context/UserContext';
+import { useCan, useUser } from '../../context/UserContext';
 import { addTicketMovement, useTicketMovements } from '../../utils/ticketMovements';
 import { useQueueSummary } from './useQueueSummary';
 import { AssignIncidentDialog } from './AssignIncidentDialog';
@@ -51,9 +51,11 @@ const RECENT_REQUESTS_QUERY: OfficerQueueQuery = {
 
 export const SupervisorDashboard: React.FC = () => {
   const can = useCan();
+  const { profile } = useUser();
   const canTransfer = can('ticket:transfer');
   const canAssign = can('ticket:assign');
   const canReassign = can('ticket:reassign');
+  const canReassignEscalated = can('ticket:reassign-escalated');
   const canChangePriority = can('ticket:change-priority');
   const canEscalate = can('ticket:escalate');
   const canAddNotes = can('ticket:work-notes');
@@ -89,6 +91,45 @@ export const SupervisorDashboard: React.FC = () => {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const viewing = incidents.find((i) => i.id === incidentId) ?? null;
   const viewingTicket = currentTickets.find((ticket) => ticket.id === ticketId) ?? null;
+
+  // A ticket opened from a link, an email or a search was never in the lists
+  // loaded here, so it is fetched by its number, inside the person's own scope.
+  const [lookup, setLookup] = useState<'idle' | 'loading' | 'missing'>('idle');
+  const wantedNumber = incidentId ?? ticketId;
+  const alreadyHave = incidentId ? Boolean(viewing) : Boolean(viewingTicket);
+  const activeStillLoading = incidentId ? activeLoad.loading : false;
+  useEffect(() => {
+    if (!wantedNumber || alreadyHave || activeStillLoading) {
+      setLookup('idle');
+      return;
+    }
+    const controller = new AbortController();
+    setLookup('loading');
+    fetchTicketByNumber(wantedNumber, controller.signal)
+      .then((row) => {
+        if (controller.signal.aborted) return;
+        if (!row) {
+          setLookup('missing');
+          return;
+        }
+        if (incidentId) {
+          const incident = toSupervisorIncident(row);
+          setIncidents((prev) =>
+            prev.some((item) => item.id === incident.id) ? prev : [...prev, incident]
+          );
+        } else {
+          const ticket = toSupervisorTicket(row);
+          setTickets((prev) =>
+            prev.some((item) => item.id === ticket.id) ? prev : [...prev, ticket]
+          );
+        }
+        setLookup('idle');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLookup('missing');
+      });
+    return () => controller.abort();
+  }, [wantedNumber, alreadyHave, activeStillLoading, incidentId]);
   
     // Names the server just gave us (after an assign/reassign) come first, so the
   // table can show someone who held none of the loaded tickets before.
@@ -103,9 +144,9 @@ export const SupervisorDashboard: React.FC = () => {
   };
 
   const openRequest = (id: string) =>
-  navigate(`/requests/${encodeURIComponent(id)}`, {
-    state: { from: location.pathname, ticket: { id } },
-  });
+    navigate(`/officer/tickets/${encodeURIComponent(id)}`, {
+      state: { from: location.pathname },
+    });
 
   const recordSupervisorAction = (
     ticketId: string,
@@ -365,9 +406,12 @@ export const SupervisorDashboard: React.FC = () => {
         canTransfer={canTransfer}
         canAssign={canAssign}
         canReassign={canReassign}
+        canReassignEscalated={canReassignEscalated}
         canChangePriority={canChangePriority}
         canEscalate={canEscalate}
         canAddNotes={canAddNotes}
+        isAdministrator={profile.role === 'Administrator'}
+        loading={lookup === 'loading' || (activeLoad.loading && !viewing)}
       />
     );
   }
@@ -391,6 +435,8 @@ export const SupervisorDashboard: React.FC = () => {
         onTransfer={handleTicketTransfer}
         movements={ticketMovements.filter((entry) => entry.ticketId === ticketId)}
         canTransfer={canTransfer}
+        isAdministrator={profile.role === 'Administrator'}
+        loading={lookup === 'loading'}
       />
     );
   }
@@ -399,7 +445,7 @@ export const SupervisorDashboard: React.FC = () => {
     <DashboardLayout
       title="Manage incidents"
       onSearch={(v: string) => v && pushToast(`Searching: ${v}`, 'info')}
-      onOpenNotifications={() => pushToast('3 new escalations', 'warning')}
+      
     >
           <div className="sd-page" />
           <div className="gh-section-head">

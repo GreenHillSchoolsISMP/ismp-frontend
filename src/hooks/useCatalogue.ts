@@ -14,7 +14,9 @@ import {
   fetchPopularDepartments,
   fetchPopularFaqs,
   fetchServiceCategories,
+  fetchServiceSubcategories,
   fetchServiceTitleOptions,
+  resolveApiUrl,
   fetchServices,
   fetchSubcategories,
 } from "../api/ismp";
@@ -28,6 +30,7 @@ import type {
   IncidentTitleOptionDto,
   ServiceCategoryDto,
   ServiceDto,
+  ServiceSubcategoryDto,
   ServiceTitleOptionDto,
   SubcategoryDto,
 } from "../api/types";
@@ -69,6 +72,8 @@ export const queryKeys = {
     ["services", departmentId ?? "all"] as const,
   serviceCategories: (search?: string) =>
     ["service-categories", search ?? "all"] as const,
+  serviceSubcategories: (departmentId?: string | number) =>
+    ["service-subcategories", departmentId ?? "none"] as const,
   departmentFaqs: ["department-faqs"] as const,
   popularFaqs: ["popular-faqs"] as const,
   popularDepartments: ["popular-departments"] as const,
@@ -205,12 +210,17 @@ export function useDepartments(
           // Prefer the content the backend owns; the visual lookup only
           // fills in for an unseeded server or a brand-new department.
           shortName: department.short_name?.trim() || visual.shortName,
-          image: visual.image,
+          image:
+            resolveApiUrl(department.image_url) ||
+            department.image ||
+            visual.image,
           tagline: department.tagline?.trim() || visual.tagline,
           about: department.about?.trim() || visual.about,
           faqs: faqsForDepartment(department.name, faqsData),
           icon: visual.icon,
           allowAnonymous: allowsAnonymous(department),
+          offersIncidents: department.offers_incidents !== false,
+          offersServices: department.offers_services !== false,
         };
       }),
     [departmentData, faqsData]
@@ -405,6 +415,54 @@ export function useServices(
       void query.refetch();
     },
     enabled: departmentId !== undefined,
+  };
+}
+
+/**
+ * The service subcategories of a department, for the service request form.
+ *
+ * A department owns one or more service categories (`department` on
+ * `GET /service-categories/`); each one lists its subcategories at
+ * `GET /service-categories/<id>/subcategories/`. The rows of every matching
+ * category are joined in one list. An empty list means the department has no
+ * subcategories, and the form then skips that step. There is no bundled
+ * fallback: the ids go back to the API, so they must be ones the server knows.
+ */
+export function useServiceSubcategories(departmentId?: string | number) {
+  const enabled = departmentId !== undefined && departmentId !== "";
+
+  const query = useQuery({
+    queryKey: queryKeys.serviceSubcategories(departmentId),
+    queryFn: async (): Promise<ServiceSubcategoryDto[]> => {
+      const categories = await fetchServiceCategories();
+      const owned = categories.filter(
+        (category) => String(category.department ?? "") === String(departmentId)
+      );
+      const lists = await Promise.all(
+        owned.map((category) => fetchServiceSubcategories(category.id))
+      );
+      return lists.flat();
+    },
+    enabled,
+  });
+
+  const subcategories = useMemo<ServiceSubcategoryDto[]>(
+    () => query.data ?? [],
+    [query.data]
+  );
+
+  return {
+    subcategories,
+    options: useMemo<Option[]>(
+      () => subcategories.map((s) => ({ value: String(s.id), label: s.name })),
+      [subcategories]
+    ),
+    isLoading: enabled && query.isLoading,
+    isError: query.isError,
+    refetch: () => {
+      void query.refetch();
+    },
+    enabled,
   };
 }
 

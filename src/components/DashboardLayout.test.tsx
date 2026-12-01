@@ -59,7 +59,10 @@ describe('DashboardLayout', () => {
     renderLayout();
 
     const button = screen.getByTestId('menu-btn');
+    const header = screen.getByRole('banner');
     expect(button).toHaveAttribute('aria-controls', 'side-nav');
+    expect(header.querySelector('.gh-topbar-actions')?.lastElementChild).toBe(button);
+    expect(header.querySelector('.gh-topbar-lead')).not.toContainElement(button);
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveAttribute('aria-label', 'Open navigation');
 

@@ -1,4 +1,5 @@
 import type { IncidentFormErrors } from "./types";
+import { OTHER_SERVICE } from "./serviceFields";
 
 /** The two kinds of report the staff form can file. */
 export type FormMode = "incident" | "service";
@@ -39,9 +40,12 @@ export const FIELD_ERRORS: Record<
   service: {
     title: "Request title is required",
     category: "Please select a service",
-    subcategory: "Please select an option",
+    subcategory: "Please select a subcategory",
   },
 };
+
+/** Shown when "Other" is chosen as the service but nothing is typed. */
+export const SERVICE_OTHER_REQUIRED = "Enter the service you need";
 
 /** Whatever a form has typed so far; both variants fit this shape. */
 export interface ReportValues {
@@ -52,6 +56,13 @@ export interface ReportValues {
   location: string;
   description: string;
   required_by?: string;
+  /** Service mode: the service typed in when "Other" is chosen. */
+  service_other?: string;
+  /**
+   * Service mode: true when the chosen department has service subcategories,
+   * so one must be picked before a service. Absent means no subcategory step.
+   */
+  subcategoryRequired?: boolean;
 }
 
 /**
@@ -72,14 +83,16 @@ export function isRequiredFieldComplete(
     case "description":
       return data.description.trim().length >= MIN_DESCRIPTION_LENGTH;
     case "location":
-      return data.location.trim().length > 0;
+      // Only incidents ask where; a service request has no location.
+      return mode === "service" || data.location.trim().length > 0;
     case "campus":
       return data.campus.length > 0;
     // Incident mode requires a subcategory alongside its selected title
     // category; service mode uses the selected service instead.
     case "subcategory":
       return mode === "service"
-        ? (data.category ?? "").length > 0
+        ? (data.category ?? "").length > 0 &&
+            (!data.subcategoryRequired || data.subcategory.length > 0)
         : data.subcategory.length > 0;
   }
 }
@@ -121,14 +134,25 @@ export function collectErrors(
       found.title = SHORT_TITLE;
     // Incident mode has no separate category field: picking a subcategory is
     // what establishes both the subcategory and its parent category.
-    if (mode === "service" && !data.category) found.category = messages.category;
+    if (mode === "service") {
+      // A department with subcategories asks for one before the service.
+      if (data.subcategoryRequired && !data.subcategory)
+        found.subcategory = messages.subcategory;
+      if (!data.category) found.category = messages.category;
+      else if (
+        data.category === OTHER_SERVICE &&
+        !(data.service_other ?? "").trim()
+      )
+        found.service_other = SERVICE_OTHER_REQUIRED;
+    }
     if (mode === "incident" && !data.subcategory)
       found.subcategory = messages.subcategory;
     if (!data.campus) found.campus = "Please select a campus";
     return found;
   }
 
-  if (!data.location.trim()) found.location = "Location is required";
+  if (mode === "incident" && !data.location.trim())
+    found.location = "Location is required";
   if (!data.description.trim()) found.description = "Description is required";
   else if (!isRequiredFieldComplete("description", data, mode))
     found.description = SHORT_DESCRIPTION;
@@ -154,14 +178,17 @@ export function firstErrorOn(
   const partOne: (keyof IncidentFormErrors)[] =
     mode === "incident"
       ? ["subcategory", "campus", "title"]
-      : ["title", "category", "campus"];
+      : ["subcategory", "category", "service_other", "title", "campus"];
   const order: (keyof IncidentFormErrors)[] =
     which === 1 ? partOne : ["required_by", "location", "description"];
   return order.find((field) => found[field]);
 }
 
-/** The three steps both forms are asked in. */
-export type FormStep = 1 | 2 | 3;
+/**
+ * A step of the form, counted from 1. The incident form and the public form
+ * have three; a service request has more when its service asks many questions.
+ */
+export type FormStep = number;
 
 /**
  * The fields each step asks for, in reading order. An incident reads what
@@ -174,8 +201,8 @@ export const STEP_FIELDS: Record<
 > = {
   incident: [["subcategory", "title"], ["campus", "location"], ["description"]],
   service: [
-    ["title", "category"],
-    ["campus", "location", "required_by"],
+    ["subcategory", "category", "service_other", "title"],
+    ["campus", "required_by"],
     ["description"],
   ],
 };
@@ -188,7 +215,8 @@ export function collectStepErrors(
 ): IncidentFormErrors {
   const all = { ...collectErrors(1, data, mode), ...collectErrors(2, data, mode) };
   const found: IncidentFormErrors = {};
-  for (const field of STEP_FIELDS[mode][step - 1]) {
+  // A step with no fixed fields (a page of service questions) has no errors here.
+  for (const field of STEP_FIELDS[mode][step - 1] ?? []) {
     if (all[field]) found[field] = all[field];
   }
   return found;
@@ -211,5 +239,5 @@ export function firstErrorInStep(
   step: FormStep,
   mode: FormMode = "incident"
 ): keyof IncidentFormErrors | undefined {
-  return STEP_FIELDS[mode][step - 1].find((field) => found[field]);
+  return (STEP_FIELDS[mode][step - 1] ?? []).find((field) => found[field]);
 }

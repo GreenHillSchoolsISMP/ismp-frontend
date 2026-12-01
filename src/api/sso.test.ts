@@ -244,16 +244,25 @@ describe("ISMP SSO session", () => {
     vi.stubEnv("VITE_SSO_ENABLED", "true");
     vi.stubEnv("VITE_ISMP_CLIENT_ID", "ismp-client");
     const original = window.location;
-    const assign = vi.fn();
+    const replace = vi.fn();
     Object.defineProperty(window, "location", {
-      value: { ...original, pathname: "/tickets/42", search: "?tab=open", hash: "", assign },
+      value: {
+        ...original,
+        pathname: "/tickets/42",
+        search: "?tab=open",
+        hash: "",
+        replace,
+        assign: vi.fn(),
+      },
       configurable: true,
       writable: true,
     });
     try {
       const sso = await import("./sso");
       await sso.startSignIn({ quiet: true });
-      expect(assign).toHaveBeenCalledTimes(1);
+      // Replace, so Back does not land on the screen that only handed over.
+      expect(replace).toHaveBeenCalledTimes(1);
+      expect(replace.mock.calls[0][0]).toContain("/o/authorize/");
       expect(consumeReturnPath()).toBe("/tickets/42?tab=open");
       // Read once: a later sign-in starts from the staff home again.
       expect(consumeReturnPath()).toBe("/staff");
@@ -271,7 +280,14 @@ describe("ISMP SSO session", () => {
     vi.stubEnv("VITE_ISMP_CLIENT_ID", "ismp-client");
     const original = window.location;
     Object.defineProperty(window, "location", {
-      value: { ...original, pathname: "/callback", search: "", hash: "", assign: vi.fn() },
+      value: {
+        ...original,
+        pathname: "/callback",
+        search: "",
+        hash: "",
+        replace: vi.fn(),
+        assign: vi.fn(),
+      },
       configurable: true,
       writable: true,
     });

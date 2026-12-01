@@ -9,15 +9,22 @@ export interface FeedbackDto {
   created_at: string;
 }
 
+/** Who ended the ticket: the requester who confirmed it, or the 48-hour job. */
+export type ClosedBy = "requester" | "auto";
+
 /** What the rating page needs to know about one ticket. */
 export interface TicketFeedbackDto {
   ticket_number: string;
   title: string;
   kind: "incident" | "service";
   status: string;
+  /** Set once the ticket is closed, so the page can say how it ended. */
+  closed_by: ClosedBy | null;
   department: string;
   /** True while the ticket is resolved or closed and nobody has rated it. */
   can_rate: boolean;
+  /** True once the ticket was reopened and resolved again: the rating may be updated. */
+  can_change_rating?: boolean;
   feedback: FeedbackDto | null;
 }
 
@@ -58,7 +65,7 @@ export async function fetchTicketFeedback(
   return data;
 }
 
-/** `POST /api/v1/tickets/<number>/feedback/` (only the requester, once). */
+/** `POST /api/v1/tickets/<number>/feedback/` (only the requester; once, or again after a reopen). */
 export async function submitTicketFeedback(
   ticketNumber: string,
   input: FeedbackInput
@@ -91,6 +98,40 @@ export async function submitFeedbackByLink(
     input
   );
   return data;
+}
+
+/** What the reporter decides once they have rated a resolved ticket. */
+export interface ResolutionActions {
+  /** Satisfied: close the ticket. */
+  confirm: () => Promise<void>;
+  /** Not satisfied: reopen it, with the reason the team will read. */
+  reopen: (reason: string) => Promise<void>;
+}
+
+/** Close or reopen from the signed-in ticket page. */
+export function ticketResolution(ticketNumber: string): ResolutionActions {
+  const base = `/tickets/${encodeURIComponent(ticketNumber)}`;
+  return {
+    confirm: async () => {
+      await apiClient.post(`${base}/confirm/`, {});
+    },
+    reopen: async (reason) => {
+      await apiClient.post(`${base}/reopen/`, { reason });
+    },
+  };
+}
+
+/** Close or reopen from the rating link in the email, no sign in needed. */
+export function linkResolution(token: string): ResolutionActions {
+  const base = linkPath(token);
+  return {
+    confirm: async () => {
+      await apiClient.post(`${base}confirm/`, {});
+    },
+    reopen: async (reason) => {
+      await apiClient.post(`${base}reopen/`, { reason });
+    },
+  };
 }
 
 /** `GET /api/v1/reports/feedback/` (Administrator or Department Head). */

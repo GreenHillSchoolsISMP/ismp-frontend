@@ -16,6 +16,7 @@ import {
 import type { TicketMovement } from '../../utils/ticketMovements';
 import type { Incident, Priority, Toast, TransferRequest } from '../../types';
 import type { TicketCommunication } from '../../utils/ticketCommunications';
+import { TicketDetailsSection } from '../../components/TicketDetailsSection';
 
 interface IncidentDetailsPageProps {
   incident: Incident | null;
@@ -40,10 +41,15 @@ interface IncidentDetailsPageProps {
   canAssign?: boolean;
   /** Move a ticket from one officer to another. */
   canReassign?: boolean;
+  /** Move an escalated ticket to any officer (the administrator). */
+  canReassignEscalated?: boolean;
   canChangePriority?: boolean;
   canEscalate?: boolean;
   canAddNotes?: boolean;
+  isAdministrator?: boolean;
   movements?: TicketMovement[];
+  /** True while the incident is being fetched, so the page does not say it is missing. */
+  loading?: boolean;
 }
 
 export const IncidentDetailsPage = ({
@@ -62,10 +68,13 @@ export const IncidentDetailsPage = ({
   canTransfer = true,
   canAssign = false,
   canReassign = false,
+  canReassignEscalated = false,
   canChangePriority = false,
   canEscalate = false,
   canAddNotes = false,
+  isAdministrator = false,
   movements = [],
+  loading = false,
 }: IncidentDetailsPageProps) => {
   const [transferOpen, setTransferOpen] = useState(false);
   const [reasonError, setReasonError] = useState('');
@@ -83,7 +92,10 @@ export const IncidentDetailsPage = ({
   const incidentId = incident?.id;
   const assigneeId = incident?.assigneeId;
   // A ticket nobody holds is "assigned"; one somebody holds is "reassigned".
-  const mayChangeAssignee = assigneeId ? canReassign : canAssign;
+  const mayChangeAssignee = assigneeId
+    ? canReassign || (canReassignEscalated && Boolean(incident?.escalated))
+    : canAssign;
+  const showPlace = canReassignEscalated && Boolean(incident?.escalated);
 
   useEffect(() => {
     if (!incidentId || !mayChangeAssignee) return;
@@ -118,6 +130,16 @@ export const IncidentDetailsPage = ({
       active = false;
     };
   }, [incidentId]);
+
+  if (!incident && loading) {
+    return (
+      <DashboardLayout title="Incident details">
+        <p className="gh-empty" role="status">
+          Loading the incident…
+        </p>
+      </DashboardLayout>
+    );
+  }
 
   if (!incident) {
     return (
@@ -199,17 +221,19 @@ export const IncidentDetailsPage = ({
         </button>
       </div>
 
-      <article className="gh-card gh-incident-detail-page" data-testid="incident-page">
-        <div className="gh-modal-head">
-          <div>
-            <span className="gh-modal-eyebrow">Incident</span>
-            <h3>{incident.id}</h3>
-          </div>
+      <article className="gh-card gh-incident-detail-page co-dashboard-ticket-detail" data-testid="incident-page">
+        <div className="co-ticket-main">
+        <div className="co-ticket-heading">
+          <span className="gh-modal-eyebrow co-ticket-tag">Ticket</span>
+          <h3 className="co-ticket-number">{incident.id}</h3>
         </div>
 
-        <p className="gh-modal-title">{incident.title}</p>
+        <p className="co-ticket-title">
+          <span className="co-ticket-title-label">Incident title</span>
+          <span className="co-ticket-title-text">{incident.title}</span>
+        </p>
 
-        <dl className="gh-modal-grid">
+        <dl className="co-ticket-summary-grid">
           <div>
             <dt>Department</dt>
             <dd>{incident.department}</dd>
@@ -246,6 +270,10 @@ export const IncidentDetailsPage = ({
 
         <TransferNotice movements={movements} />
 
+        <TicketDetailsSection ticketNumber={incident.id} />
+        </div>
+
+        <aside className="co-ticket-side">
         <section className="gh-detail-actions" aria-label="Incident actions">
           <h4>Actions</h4>
           <div className="gh-detail-action-group">
@@ -272,7 +300,7 @@ export const IncidentDetailsPage = ({
               (incident.sla === 'At Risk' || incident.sla === 'Breached') && (
                 <button
                   type="button"
-                  className="gh-btn-outline danger"
+                  className="gh-btn-outline danger gh-escalate-button"
                   data-testid={`detail-escalate-${incident.id}`}
                   disabled={busy}
                   onClick={() => runServerAction((reason) => onEscalate(incident.id, reason))}
@@ -293,7 +321,7 @@ export const IncidentDetailsPage = ({
             {canTransfer && (
               <button
                 type="button"
-                className="gh-btn-outline"
+                className={isAdministrator ? 'gh-btn-primary admin-transfer-button' : 'gh-btn-outline'}
                 data-testid={`detail-transfer-${incident.id}`}
                 onClick={() => setTransferOpen(true)}
               >
@@ -318,7 +346,11 @@ export const IncidentDetailsPage = ({
                   <option value="">Select an officer</option>
                   {choices.map((item) => (
                     <option key={item.technician_id} value={String(item.technician_id)}>
-                      {item.name} ({item.active_ticket_count} active)
+                      {item.name}
+                      {showPlace && item.campus && item.department
+                        ? ` · ${item.campus} / ${item.department}`
+                        : ''}{' '}
+                      ({item.active_ticket_count} active)
                     </option>
                   ))}
                 </select>
@@ -441,6 +473,7 @@ export const IncidentDetailsPage = ({
           </section>
         )}
         <TicketMovementList movements={movements} />
+        </aside>
       </article>
       {transferOpen && (
         <TransferTicketDialog

@@ -12,7 +12,7 @@ import type { Priority, RecentTicket, RecentTicketStatus, Technician } from '../
 import { FilterToolbar } from './FilterToolbar';
 
 const PRIORITIES: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
-const STATUSES: RecentTicketStatus[] = ['Pending', 'In Progress', 'Resolved'];
+const STATUSES: RecentTicketStatus[] = ['Pending', 'Reopened', 'In Progress', 'Resolved', 'Closed'];
 
 /** Nobody to pick as an assignee until the real technicians are known. */
 const NO_TECHNICIANS: Technician[] = [];

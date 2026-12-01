@@ -697,7 +697,7 @@
 }
 
 .pr-dept-label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -817,6 +817,7 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   margin-top: 3px;
   color: var(--ink-2);
@@ -1008,7 +1009,7 @@
 
 @media (max-width: 900px) {
   .pr-stage {
-    padding: 16px;
+    padding: 8px;
   }
 
   .pr-btn-gold,
@@ -1692,7 +1693,9 @@
    ---------------------------------------------------------------- */
 
 /* "Navy" is data-theme="dark", which brand.css already defines with the same
-   navy, blue and gold palette, so every screen keeps its tokens. */
+   navy, blue and gold palette, so every screen keeps its tokens. Anything the
+   browser paints itself (the open dropdown list, for one) has to be told a
+   colour too - see the `select option` rule in brand.css. */
 
 /* Large text scales the whole page, so labels, hints and buttons grow together
    rather than only the paragraphs. */
@@ -1718,7 +1721,7 @@
 
 .pr-modal-about {
   width: min(520px, 100%);
-  font-family: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .pr-modal-about h2 {
@@ -1972,5 +1975,317 @@
 
   .pr-panel-foot {
     padding: 16px 20px 22px;
+  }
+}
+
+
+/* ==========================================================================
+   The public report form uses the same spacing as the signed-in one: one
+   padded card, the back button on its own row, the title under it, a thin
+   rule above the steps, roomy gaps between questions, and no grey bands.
+   ========================================================================== */
+
+.pr-panel.pr-panel-form {
+  max-width: 720px;
+  border-radius: var(--radius-panel);
+}
+
+.pr-panel-form .pr-panel-head {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 28px 22px 0;
+  border-bottom: 0;
+}
+
+.pr-panel-form .pr-panel-head .pr-back-small {
+  align-self: flex-start;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 22px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+}
+
+.pr-panel-form .pr-panel-head h1 {
+  margin: 0 0 6px;
+  font-size: clamp(23px, 2.4vw, 29px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.pr-panel-form .pr-panel-head p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+/* The progress bar: no grey band, a thin rule above it. */
+.pr-panel-form > .fs {
+  margin: 20px 22px 0;
+  padding: 22px 4px 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  background: transparent;
+}
+
+.pr-panel-form .pr-panel-body {
+  padding: 14px 22px 0;
+}
+
+.pr-panel-form .pr-grid2 {
+  row-gap: 26px;
+}
+
+.pr-panel-form .pr-field {
+  gap: 10px;
+}
+
+.pr-panel-form .pr-field label {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* Required questions get the same red star the signed-in form shows. */
+.pr-panel-form .pr-field label[data-required='true']::after {
+  content: ' *';
+  color: var(--danger);
+}
+
+.pr-panel-form .pr-input,
+.pr-panel-form .select-field {
+  min-height: 52px;
+}
+
+/* The next button sits in the card, with no tinted bar behind it. */
+.pr-panel-form .pr-panel-foot {
+  margin-top: 14px;
+  padding: 14px 22px 32px;
+  border-top: 0;
+  background: transparent;
+}
+
+@media (min-width: 768px) {
+  .pr-panel-form .pr-panel-head {
+    padding: 36px 44px 0;
+  }
+
+  .pr-panel-form > .fs {
+    margin-inline: 44px;
+  }
+
+  .pr-panel-form .pr-panel-body {
+    padding-inline: 44px;
+  }
+
+  .pr-panel-form .pr-panel-foot {
+    padding: 14px 44px 44px;
+  }
+}
+
+/* The icon of a tall box sits at its top left corner, like the signed-in form. */
+.pr-panel-form .pr-inp-top .pr-ico {
+  top: 18px;
+  transform: none;
+}
+
+.pr-panel-form .pr-inp-top .pr-input {
+  min-height: 112px;
+  resize: vertical;
+}
+
+/* The review pop-up: title and buttons stay put, only the answers scroll. */
+.pr-modal.pr-modal-review {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88vh, 760px);
+  overflow: hidden;
+}
+
+.pr-modal-review > h2,
+.pr-modal-review > .pr-sub,
+.pr-modal-review > .pr-notice {
+  flex: none;
+}
+
+.pr-modal-review > .pr-stack {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+}
+
+.pr-modal-review > .pr-stack::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pr-modal-review > .pr-stack::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  border-radius: 999px;
+}
+
+.pr-modal-review > .pr-acts {
+  flex: none;
+  margin-top: 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+/* Smaller photo tiles, so most reports fit without scrolling at all. */
+.pr-modal-review .pr-review-photo {
+  width: 72px;
+}
+
+.pr-modal-review .photo-thumb--large {
+  width: 56px;
+  height: 56px;
+}
+
+/* Track screen on phones: give the steps the width instead of the padding. */
+@media (max-width: 600px) {
+  .pr-panel-body:has(> .tt) {
+    padding: 14px 10px 18px;
+  }
+
+  .pr-panel-head:has(#pr-ticket-heading) {
+    padding: 18px 14px 12px;
+  }
+}
+
+.pr-modal.pr-modal-contact {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  max-height: min(90vh, 760px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.pr-modal.pr-modal-contact::before {
+  display: none;
+}
+
+.pr-contact-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.pr-contact-band {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 28px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
+  color: #ffffff;
+}
+
+.pr-contact-orb {
+  position: absolute;
+  top: -90px;
+  right: -40px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
+  pointer-events: none;
+}
+
+.pr-contact-logo {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.pr-contact-brand {
+  position: relative;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.pr-contact-brand-sub {
+  position: relative;
+  margin: 2px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pr-contact-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 28px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+}
+
+.pr-contact-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pr-contact-body::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  border-radius: 999px;
+}
+
+.pr-modal-contact h2 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.pr-modal-contact .pr-sub {
+  margin-bottom: 18px;
+}
+
+.pr-modal-contact .pr-field label {
+  font-weight: 700;
+}
+
+.pr-modal-contact .pr-input {
+  border-radius: 14px;
+}
+
+.pr-modal-contact .pr-acts {
+  flex: none;
+  margin-top: 0;
+  padding: 16px 28px 22px;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.pr-modal-contact .pr-btn {
+  border-radius: 14px;
+}
+
+.pr-modal-contact .pr-btn-navy {
+  background: linear-gradient(135deg, #1e3468, #2647c8);
+  box-shadow: 0 10px 24px rgba(38, 71, 200, 0.28);
+  color: #ffffff;
+}
+
+@media (max-width: 540px) {
+  .pr-contact-band {
+    padding: 16px 20px;
+  }
+
+  .pr-contact-body {
+    padding: 20px 20px 8px;
+  }
+
+  .pr-modal-contact .pr-acts {
+    padding: 14px 20px 18px;
   }
 }

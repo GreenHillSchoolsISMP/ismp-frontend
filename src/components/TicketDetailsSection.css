@@ -1,0 +1,161 @@
+.td-details {
+  display: grid;
+  gap: 16px;
+  margin: 18px 0;
+}
+
+.td-card {
+  padding: 16px 18px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.td-card h4 {
+  margin: 0 0 10px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.td-card--good {
+  border-left: 4px solid #1fa855;
+}
+
+.td-description {
+  margin: 0;
+  color: #28364f;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+/* Plain labels and values, as on the officer's ticket page: three columns, a long one across. */
+.td-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border, #e2e8f0);
+}
+
+.td-field {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.td-field--wide {
+  grid-column: 1 / -1;
+}
+
+.td-field dt {
+  color: #000000;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.td-field dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  min-width: 0;
+  margin: 0;
+  color: #28364f;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.td-field dd.td-description {
+  display: block;
+}
+
+.td-field a {
+  color: #2f6fe4;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.td-field a:hover {
+  text-decoration: underline;
+}
+
+.td-chip {
+  display: inline-flex;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef2fb;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.td-history {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.td-history li {
+  display: flex;
+  gap: 12px;
+}
+
+.td-history p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.td-dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e8eefa;
+  color: #2f6fe4;
+}
+
+.td-change {
+  color: #475569;
+}
+
+.td-meta {
+  color: #64748b;
+  font-size: 12.5px !important;
+}
+
+.td-reason {
+  margin-top: 2px !important;
+  color: #475569;
+  font-style: italic;
+}
+
+.td-note {
+  margin: 0;
+  color: #64748b;
+  font-size: 13.5px;
+}
+
+.td-note--error {
+  color: #b42318;
+}
+
+@media (max-width: 720px) {
+  .td-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
