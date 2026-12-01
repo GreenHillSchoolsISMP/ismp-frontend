@@ -103,6 +103,7 @@ const ResourceDetail = lazy(() => import('./pages/ResourceRegister/ResourceDetai
 const BookingsCalendar = lazy(() => import('./pages/Bookings/BookingsCalendar'));
 const IssuanceReturns = lazy(() => import('./pages/Issuance/IssuanceReturns'));
 const WorkOrders = lazy(() => import('./pages/WorkOrders/WorkOrders'));
+const FacilitiesOverview = lazy(() => import('./pages/FacilitiesOverview/FacilitiesOverview'));
 const AuditLog = lazy(() =>
   import('./pages/AuditLog/AuditLog').then((m) => ({ default: m.AuditLog }))
 );
@@ -217,6 +218,14 @@ function StaffApp() {
               element={
                 <RoleGuard roles={OFFICER_PAGE_ROLES} page="the campus queue">
                   <CampusActionOfficer />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/facilities-overview"
+              element={
+                <RoleGuard roles={OFFICER_PAGE_ROLES} page="the facilities overview">
+                  <FacilitiesOverview />
                 </RoleGuard>
               }
             />

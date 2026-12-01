@@ -78,6 +78,10 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
     item: { to: '/officer', label: 'Campus queue', icon: ListChecks, end: false },
   },
   {
+    roles: OFFICER_PAGE_ROLES,
+    item: { to: '/facilities-overview', label: 'Overview', icon: LayoutDashboard, end: true },
+  },
+  {
     roles: DASHBOARD_PAGE_ROLES,
     item: {
       to: '/dashboard',
@@ -142,12 +146,17 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
     role === 'Administrator'
       ? roleWorkspaceItems.find((item) => item.to === '/admin')
       : undefined;
+  const overview =
+    roleWorkspaceItems.find((item) => item.to === '/facilities-overview');
 
   const workspace: NavItemConfig[] = [
     { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
     ...(adminDashboard ? [adminDashboard] : []),
+    ...(overview ? [overview] : []),
     { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
-    ...roleWorkspaceItems.filter((item) => item.to !== '/admin'),
+    ...roleWorkspaceItems.filter(
+      (item) => item.to !== '/admin' && item.to !== '/facilities-overview'
+    ),
     { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
   ];
 
