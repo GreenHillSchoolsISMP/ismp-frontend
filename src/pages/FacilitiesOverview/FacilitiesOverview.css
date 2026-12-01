@@ -158,36 +158,36 @@
 .fac-overview:not(.fac-reports) .fac-breadcrumb { font-size: 12px; }
 .fac-overview:not(.fac-reports) .fac-topbar__tools select,
 .fac-overview:not(.fac-reports) .fac-search { font-size: 12px; }
-.fac-overview:not(.fac-reports) .fac-eyebrow { font-size: 10px; }
+.fac-overview:not(.fac-reports) .fac-eyebrow { font-size: 11px; }
 .fac-overview:not(.fac-reports) .fac-heading h1 { font-size: 24px; }
 .fac-overview:not(.fac-reports) .fac-heading p:not(.fac-eyebrow) { font-size: 12px; }
 .fac-overview:not(.fac-reports) .fac-button { font-size: 12px; }
-.fac-overview:not(.fac-reports) .fac-metric > div > span { font-size: 10px; }
+.fac-overview:not(.fac-reports) .fac-metric > div > span { font-size: 12px; }
 .fac-overview:not(.fac-reports) .fac-metric strong { font-size: 24px; }
-.fac-overview:not(.fac-reports) .fac-metric small { font-size: 10px; }
-.fac-overview:not(.fac-reports) .fac-card__header h2 { font-size: 13px; }
+.fac-overview:not(.fac-reports) .fac-metric small { font-size: 12px; }
+.fac-overview:not(.fac-reports) .fac-card__header h2 { font-size: 15px; }
 .fac-overview:not(.fac-reports) .fac-card__header p,
-.fac-overview:not(.fac-reports) .fac-card__header a { font-size: 10px; }
-.fac-overview:not(.fac-reports) .fac-card__header select { font-size: 10px; }
-.fac-overview:not(.fac-reports) .fac-chart-legend { font-size: 10px; }
+.fac-overview:not(.fac-reports) .fac-card__header a { font-size: 12px; }
+.fac-overview:not(.fac-reports) .fac-card__header select { font-size: 12px; }
+.fac-overview:not(.fac-reports) .fac-chart-legend { font-size: 11px; }
 .fac-overview:not(.fac-reports) .fac-chart__y,
-.fac-overview:not(.fac-reports) .fac-chart__x { font-size: 9px; }
-.fac-overview:not(.fac-reports) .fac-table th { font-size: 9px; }
-.fac-overview:not(.fac-reports) .fac-table td { font-size: 10px; }
-.fac-overview:not(.fac-reports) .fac-table td small { font-size: 9px; }
+.fac-overview:not(.fac-reports) .fac-chart__x { font-size: 10px; }
+.fac-overview:not(.fac-reports) .fac-table th { font-size: 10px; }
+.fac-overview:not(.fac-reports) .fac-table td { font-size: 12px; }
+.fac-overview:not(.fac-reports) .fac-table td small { font-size: 11px; }
 .fac-overview:not(.fac-reports) .fac-ticket-link,
-.fac-overview:not(.fac-reports) .fac-review { font-size: 10px; }
-.fac-overview:not(.fac-reports) .fac-pill { font-size: 9px; }
-.fac-overview:not(.fac-reports) .fac-empty { font-size: 11px !important; }
+.fac-overview:not(.fac-reports) .fac-review { font-size: 12px; }
+.fac-overview:not(.fac-reports) .fac-pill { font-size: 10px; }
+.fac-overview:not(.fac-reports) .fac-empty { font-size: 12px !important; }
 .fac-overview:not(.fac-reports) .fac-donut strong { font-size: 17px; }
-.fac-overview:not(.fac-reports) .fac-donut small { font-size: 9px; }
+.fac-overview:not(.fac-reports) .fac-donut small { font-size: 10px; }
 .fac-overview:not(.fac-reports) .fac-mix li,
-.fac-overview:not(.fac-reports) .fac-mix li strong { font-size: 9px; }
+.fac-overview:not(.fac-reports) .fac-mix li strong { font-size: 11px; }
 .fac-overview:not(.fac-reports) .fac-date strong { font-size: 12px; }
-.fac-overview:not(.fac-reports) .fac-date small { font-size: 8px; }
+.fac-overview:not(.fac-reports) .fac-date small { font-size: 9px; }
 .fac-overview:not(.fac-reports) .fac-bookings li > span:last-child strong,
-.fac-overview:not(.fac-reports) .fac-alerts li strong { font-size: 10px; }
+.fac-overview:not(.fac-reports) .fac-alerts li strong { font-size: 12px; }
 .fac-overview:not(.fac-reports) .fac-bookings li > span:last-child small,
-.fac-overview:not(.fac-reports) .fac-alerts li small { font-size: 9px; }
-.fac-overview:not(.fac-reports) .fac-alerts .fac-card__header > span { font-size: 9px; }
-.fac-overview:not(.fac-reports) .fac-footer { font-size: 8px; }
+.fac-overview:not(.fac-reports) .fac-alerts li small { font-size: 11px; }
+.fac-overview:not(.fac-reports) .fac-alerts .fac-card__header > span { font-size: 10px; }
+.fac-overview:not(.fac-reports) .fac-footer { font-size: 9px; }
