@@ -1078,16 +1078,17 @@
 .gh-dashboard:has(.co-page) .co-ticket-summary-grid dt,
 .gh-dashboard:has(.co-page) .co-ticket-fields dt {
   color: #000000;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.055em;
+  text-transform: uppercase;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-summary-grid dd,
 .gh-dashboard:has(.co-page) .co-ticket-fields dd {
   color: #28364f;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.45;
 }
 
@@ -1098,13 +1099,16 @@
 
 .gh-dashboard:has(.co-page) .co-ticket-title-label {
   color: #000000;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-title-text {
-  color: #000000;
-  font-weight: 650;
+  color: #28364f;
+  font-size: 12.5px;
+  font-weight: 400;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-description dd {
@@ -1436,7 +1440,6 @@
 }
 
 /* Keep all service request label-value pairs typographically consistent. */
-.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-title-label,
 .gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dt,
 .gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dt,
 .co-ticket-page--service .co-asked dt {

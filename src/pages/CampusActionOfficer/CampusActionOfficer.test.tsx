@@ -1386,6 +1386,18 @@ describe('Service request steps', () => {
     expect(screen.getByTestId('stage-approved')).toBeInTheDocument();
   });
 
+  it('calls the person on a request page the one who requested it, not the one who reported it', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(3) })));
+    renderAt('/officer/tickets/REQ-20261205-0001');
+
+    const card = await screen.findByTestId('incident-details-card');
+    expect(within(card).getByText('Requested by')).toBeInTheDocument();
+    expect(within(card).getByText('Requested on')).toBeInTheDocument();
+    expect(within(card).getByText('Request title')).toBeInTheDocument();
+    expect(within(card).queryByText('Reported by')).not.toBeInTheDocument();
+    expect(within(card).queryByText('Reported on')).not.toBeInTheDocument();
+  });
+
   it('shows why a request was declined on its page, with no steps left', async () => {
     fetchOfficerQueue.mockResolvedValue(
       queueOf(

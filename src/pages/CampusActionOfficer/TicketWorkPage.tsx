@@ -277,7 +277,7 @@ export const TicketWorkPage = ({
                 <dt>Description</dt>
                 <dd>{description || 'No description was given.'}</dd>
               </div>
-              <div><dt>Reported on</dt><dd>{formatDate(details?.created_at || ticket.createdAt)}</dd></div>
+              <div><dt>{ticket.kind === 'service' ? 'Requested on' : 'Reported on'}</dt><dd>{formatDate(details?.created_at || ticket.createdAt)}</dd></div>
               <div><dt>Due by</dt><dd>{formatDate(dueBy)}</dd></div>
               {details?.accepted_at && <div><dt>Picked up</dt><dd>{formatDate(details.accepted_at)}</dd></div>}
               {details?.resolved_at && <div><dt>Resolved</dt><dd>{formatDate(details.resolved_at)}</dd></div>}
@@ -287,7 +287,7 @@ export const TicketWorkPage = ({
                 <div><dt>Location</dt><dd>{details?.location || ticket.location || 'Not recorded'}</dd></div>
               )}
               <div className="co-ticket-reporter">
-                <dt>Reported by</dt>
+                <dt>{ticket.kind === 'service' ? 'Requested by' : 'Reported by'}</dt>
                 <dd>
                   <span>{reportedBy}</span>
                   {reportedByEmail && (

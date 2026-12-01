@@ -563,7 +563,7 @@ export function TicketTracker({
 
             {isStaff && ticket.reportedBy ? (
               <section className="tt-card">
-                <h3 className="tt-card-title">Reported by</h3>
+                <h3 className="tt-card-title">{ticket.kind === 'service' ? 'Requested by' : 'Reported by'}</h3>
                 <div className="tt-person">
                   <PersonAvatar person={ticket.reportedBy} />
                   <div className="tt-person-body">
