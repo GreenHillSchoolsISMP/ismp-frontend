@@ -1383,9 +1383,12 @@
   font-size: 10px;
 }
 
-.co-ticket-page--service .co-asked h4,
+.co-ticket-page--service .co-asked h4 {
+  font-size: 12px;
+}
+
 .co-ticket-page--service .co-steps h4 {
-  font-size: 10px;
+  font-size: 14px;
 }
 
 .co-ticket-page--service .co-asked dd {
@@ -1437,7 +1440,7 @@
 .gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dt,
 .gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dt,
 .co-ticket-page--service .co-asked dt {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.055em;
   text-transform: uppercase;
