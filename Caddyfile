@@ -1,3 +1,9 @@
+{
+  servers {
+    protocols h1 h2
+  }
+}
+
 {$SITE_ADDRESS} {
   encode gzip
 
@@ -8,4 +14,8 @@
   handle {
     reverse_proxy ismp-frontend:80
   }
+}
+
+https://165.232.50.141.sslip.io {
+  redir https://ismp.greenhillacademy.ac.ug{uri} permanent
 }
