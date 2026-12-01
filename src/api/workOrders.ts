@@ -70,6 +70,31 @@ export interface NewWorkOrder {
   ticket_number?: string;
 }
 
+export interface WorkOrderEvent {
+  id: number;
+  kind: string;
+  label: string;
+  note: string;
+  actor: string;
+  created_at: string;
+}
+
+export interface WorkOrderDetail extends WorkOrder {
+  /** Newest first. */
+  history: WorkOrderEvent[];
+}
+
+/** What can change until the work is completed. */
+export interface WorkOrderEdit {
+  title?: string;
+  description?: string;
+  location?: string;
+  priority?: WorkOrderPriority;
+  due_date?: string | null;
+  assigned_to?: number | null;
+  assignee_name?: string;
+}
+
 export interface Assignee {
   id: number;
   name: string;
@@ -89,6 +114,16 @@ export async function fetchWorkOrders(filters: WorkOrderFilters, signal?: AbortS
 
 export async function createWorkOrder(payload: NewWorkOrder): Promise<WorkOrder> {
   const { data } = await apiClient.post<WorkOrder>("/work-orders/", payload);
+  return data;
+}
+
+export async function fetchWorkOrder(id: number, signal?: AbortSignal): Promise<WorkOrderDetail> {
+  const { data } = await apiClient.get<WorkOrderDetail>(`/work-orders/${id}/`, { signal });
+  return data;
+}
+
+export async function updateWorkOrder(id: number, payload: WorkOrderEdit): Promise<WorkOrder> {
+  const { data } = await apiClient.patch<WorkOrder>(`/work-orders/${id}/`, payload);
   return data;
 }
 

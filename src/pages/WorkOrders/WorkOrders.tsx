@@ -14,12 +14,14 @@ import {
   createWorkOrder,
   fetchWorkOrders,
   startWorkOrder,
+  updateWorkOrder,
   type WorkOrder,
   type WorkOrderPriority,
   type WorkOrderStatus,
 } from '../../api/workOrders';
 import { downloadText } from '../TeamWorkload/workloadFormat';
 import { CompleteWorkDialog, NewWorkOrderDialog, StartWorkDialog } from './WorkOrderDialogs';
+import { EditWorkOrderDialog, WorkOrderDetailDialog } from './WorkOrderDetailDialogs';
 import { buildWorkOrdersCsv, formatDue } from './workOrderFormat';
 import '../Bookings/Bookings.css';
 import '../Issuance/Issuance.css';
@@ -47,6 +49,8 @@ export const WorkOrders: React.FC = () => {
   const [creating, setCreating] = useState(false);
   const [starting, setStarting] = useState<WorkOrder | null>(null);
   const [finishing, setFinishing] = useState<WorkOrder | null>(null);
+  const [viewing, setViewing] = useState<WorkOrder | null>(null);
+  const [editing, setEditing] = useState<WorkOrder | null>(null);
   const [notice, setNotice] = useState('');
 
   const filters = useMemo(() => ({ search, campus, priority, mine }), [search, campus, priority, mine]);
@@ -73,7 +77,10 @@ export const WorkOrders: React.FC = () => {
     .filter((option) => wholeSchool || role === 'Department Head' || String(option.value) === String(ownCampus))
     .map((option) => ({ value: String(option.value), label: option.label }));
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['work-orders'] });
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['work-orders'] });
+    await queryClient.invalidateQueries({ queryKey: ['work-order'] });
+  };
 
   const exportBoard = () => {
     downloadText(`work-orders-${new Date().toISOString().slice(0, 10)}.csv`, buildWorkOrdersCsv(orders));
@@ -85,7 +92,11 @@ export const WorkOrders: React.FC = () => {
         <span>{order.code}</span>
         <span className={`op-pill op-pill--${order.priority}`}>{order.priority_label}</span>
       </div>
-      <h3>{order.title}</h3>
+      <h3>
+        <button type="button" className="op-linkish" onClick={() => setViewing(order)} data-testid={`open-${order.id}`}>
+          {order.title}
+        </button>
+      </h3>
       <p>
         {[order.location, order.campus].filter(Boolean).join(' · ')}
         {order.ticket_number ? ` · ${order.ticket_number}` : ''}
@@ -228,6 +239,28 @@ export const WorkOrders: React.FC = () => {
             await refresh();
             setStarting(null);
             setNotice(`${made.code} has started${made.assignee ? ` with ${made.assignee}` : ''}.`);
+          }}
+        />
+      )}
+      {viewing && (
+        <WorkOrderDetailDialog
+          order={viewing}
+          onClose={() => setViewing(null)}
+          onEdit={(order) => {
+            setViewing(null);
+            setEditing(order);
+          }}
+        />
+      )}
+      {editing && (
+        <EditWorkOrderDialog
+          order={editing}
+          onClose={() => setEditing(null)}
+          onSave={async (payload) => {
+            const made = await updateWorkOrder(editing.id, payload);
+            await refresh();
+            setEditing(null);
+            setNotice(`${made.code} was updated.`);
           }}
         />
       )}

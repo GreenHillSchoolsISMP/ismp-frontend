@@ -27,7 +27,7 @@ function message(error: unknown, fields: string[]): string {
   return apiError.message;
 }
 
-const OTHER = 'other';
+export const OTHER = 'other';
 
 interface PickerProps {
   department: number;
@@ -39,7 +39,7 @@ interface PickerProps {
 }
 
 /** Choose who does the work: someone from the department, or a name typed in. */
-function AssigneePicker({ department, campus, person, name, onPerson, onName }: PickerProps) {
+export function AssigneePicker({ department, campus, person, name, onPerson, onName }: PickerProps) {
   const people = useQuery({
     queryKey: ['work-order-assignees', department, campus],
     queryFn: ({ signal }) => fetchAssignees(department, campus, signal),

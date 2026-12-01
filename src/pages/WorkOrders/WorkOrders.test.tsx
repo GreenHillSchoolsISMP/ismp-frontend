@@ -58,9 +58,18 @@ function install() {
         },
       };
     }
+    const detail = /^\/work-orders\/(\d+)\/$/.exec(url);
+    if (detail) {
+      if (failHistory) throw Object.assign(new Error('boom'), { isAxiosError: true, response: { status: 500, data: {} } });
+      const found = current.results.find((item) => item.id === Number(detail[1]))!;
+      return { data: { ...found, history } };
+    }
     return base(url, config as never);
   }) as never);
 }
+
+let failHistory = false;
+let history: unknown[] = [];
 
 function renderPage(role = 'Campus Action Officer') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -94,6 +103,11 @@ const boardCalls = () =>
     .map(([, config]) => (config as { params?: Record<string, string> }).params ?? {});
 
 beforeEach(() => {
+  failHistory = false;
+  history = [
+    { id: 2, kind: 'STARTED', label: 'Work started', note: 'Started by Peter Kato.', actor: 'Peter Kato', created_at: '2026-12-02T09:00:00Z' },
+    { id: 1, kind: 'CREATED', label: 'Created', note: '', actor: 'Olive Officer', created_at: '2026-12-01T08:00:00Z' },
+  ];
   current = {
     summary: { open: 2, in_progress: 1, completed: 1, urgent: 1, overdue: 1 },
     scope: { role: 'Campus Action Officer', can_create: true },
@@ -288,5 +302,116 @@ describe('Work orders — the board', () => {
     expect(lines).toHaveLength(5);
     expect(lines[1]).toContain('WO-0001');
     expect(lines[4]).toContain('Two coats applied.');
+  });
+});
+
+describe('Work orders — details, history and editing', () => {
+  it('opens a work order from its title, with what has happened to it', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByTestId('open-3'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByText(/WO-0003 · Service the projector/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Peter Kato', { selector: 'dd' })).toBeInTheDocument();
+    const entries = await within(dialog).findAllByRole('listitem');
+    expect(entries[0]).toHaveTextContent('Work started');
+    expect(entries[0]).toHaveTextContent('Started by Peter Kato.');
+    expect(entries[1]).toHaveTextContent('Created');
+  });
+
+  it('says when the history cannot be loaded, and still shows the work order', async () => {
+    const user = userEvent.setup();
+    failHistory = true;
+    renderPage();
+    await user.click(await screen.findByTestId('open-3'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(await within(dialog).findByText(/couldn.t load the history/i)).toBeInTheDocument();
+    expect(within(dialog).getByText('Peter Kato', { selector: 'dd' })).toBeInTheDocument();
+  });
+
+  it('offers Edit on unfinished work and not on finished work', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByTestId('open-4'));
+    const finished = await screen.findByRole('dialog');
+    expect(within(finished).queryByTestId('edit-order')).not.toBeInTheDocument();
+    await user.click(within(finished).getAllByRole('button', { name: 'Close' }).at(-1)!);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByTestId('open-2'));
+    expect(within(await screen.findByRole('dialog')).getByTestId('edit-order')).toBeInTheDocument();
+  });
+
+  it('edits the details and sends only what the form holds', async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: order(2, 'Repair washroom drainage') } as never);
+    renderPage();
+    await user.click(await screen.findByTestId('open-2'));
+    await user.click(await screen.findByTestId('edit-order'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByLabelText('Title')).toHaveValue('Repair washroom drainage');
+    await user.clear(within(dialog).getByLabelText('Location (optional)'));
+    await user.type(within(dialog).getByLabelText('Location (optional)'), 'Boys dormitory');
+    await user.selectOptions(within(dialog).getByLabelText('Priority'), 'URGENT');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][0]).toBe('/work-orders/2/');
+    expect(patch.mock.calls[0][1]).toMatchObject({
+      title: 'Repair washroom drainage',
+      location: 'Boys dormitory',
+      priority: 'URGENT',
+      due_date: '2026-12-20',
+      assigned_to: null,
+      assignee_name: '',
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent('WO-0002 was updated.');
+  });
+
+  it('keeps the current assignee unless another is chosen, and clears the date when emptied', async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: order(3, 'x') } as never);
+    renderPage();
+    await user.click(await screen.findByTestId('open-3'));
+    await user.click(await screen.findByTestId('edit-order'));
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: 'James Mugisha' })).toBeInTheDocument());
+
+    expect(within(dialog).getByLabelText('Assign to')).toHaveValue('12');
+    await user.clear(within(dialog).getByLabelText('Due date (optional)'));
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toMatchObject({ assigned_to: 12, due_date: null });
+  });
+
+  it('needs a title and a name for someone typed in, and shows what the server refuses', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'patch').mockRejectedValue(
+      Object.assign(new Error('no'), {
+        isAxiosError: true,
+        response: { status: 400, data: { due_date: ['Choose a due date from today on.'] } },
+      })
+    );
+    renderPage();
+    await user.click(await screen.findByTestId('open-2'));
+    await user.click(await screen.findByTestId('edit-order'));
+    const dialog = await screen.findByRole('dialog');
+
+    await user.clear(within(dialog).getByLabelText('Title'));
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Say what the work is.');
+
+    await user.type(within(dialog).getByLabelText('Title'), 'Repair drains');
+    await user.selectOptions(within(dialog).getByLabelText('Assign to'), 'other');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Type the name of who will do it.');
+
+    await user.type(within(dialog).getByLabelText('Their name'), 'Contractor Joe');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(await within(dialog).findByText('Choose a due date from today on.')).toBeInTheDocument();
   });
 });
