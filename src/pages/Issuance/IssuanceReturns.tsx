@@ -19,6 +19,13 @@ import { STATUS_LABELS, STATUS_OPTIONS, buildIssuanceCsv, formatWhen } from './i
 import '../Bookings/Bookings.css';
 import './Issuance.css';
 
+/** How a return reads in the confirmation message. */
+const RETURN_PHRASE: Record<'good' | 'damaged' | 'lost', string> = {
+  good: 'back in good condition',
+  damaged: 'back damaged',
+  lost: 'recorded as lost',
+};
+
 /**
  * Issuance and returns: what is out on loan, to whom, and when it is due back.
  * A line from an approved request is handed over and taken back with that
@@ -76,7 +83,7 @@ export const IssuanceReturns: React.FC = () => {
     try {
       await applyRequestLifecycle(row.ticket_number, { action: 'provide' });
       await refresh();
-      setNotice(`${row.resource} was handed over for ${row.ticket_number}.`);
+      setNotice(`Handed over ${row.quantity} × ${row.resource} for ${row.ticket_number}.`);
     } catch (cause) {
       setProblem(toApiError(cause).message);
     } finally {
@@ -96,7 +103,7 @@ export const IssuanceReturns: React.FC = () => {
     }
     await refresh();
     setReturning(null);
-    setNotice(`${row.resource} was booked back in (${condition}).`);
+    setNotice(`Return confirmed for ${row.issue_code}: ${row.quantity} × ${row.resource} ${RETURN_PHRASE[condition]}.`);
   };
 
   const exportRegister = () => {
@@ -272,7 +279,7 @@ export const IssuanceReturns: React.FC = () => {
             const made = await recordIssue(payload);
             await refresh();
             setRecording(false);
-            setNotice(`${made.quantity} × ${made.resource} was issued to ${made.holder}.`);
+            setNotice(`Issued ${made.quantity} × ${made.resource} to ${made.holder}.`);
           }}
         />
       )}

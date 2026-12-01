@@ -324,7 +324,7 @@ export const ResourceRegister: React.FC = () => {
             const created = await createResource(payload);
             await queryClient.invalidateQueries({ queryKey: ['resources'] });
             setAdding(false);
-            setNotice(`${created.name} was added as ${created.code}.`);
+            setNotice(`Added ${created.code}: ${created.name}.`);
           }}
         />
       )}

@@ -389,7 +389,7 @@ describe('Resource register — adding a resource', () => {
       storage_location: 'Games store',
       is_bookable: false,
     });
-    expect(await screen.findByRole('status')).toHaveTextContent('Tents was added as AST-009.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Added AST-009: Tents.');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
@@ -539,7 +539,7 @@ describe('Resource register — one resource', () => {
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith('/resources/1/adjust/', { kind: 'add', quantity: 20, reason: 'Bought 20 chairs' })
     );
-    expect(await screen.findByRole('status')).toHaveTextContent(/the count was changed/i);
+    expect(await screen.findByRole('status')).toHaveTextContent('Count updated. The reason is saved in the history.');
   });
 
   it('shows the reason the server gives when a count cannot change', async () => {
