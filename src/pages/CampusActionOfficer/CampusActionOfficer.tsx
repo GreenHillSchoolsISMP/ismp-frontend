@@ -24,22 +24,26 @@ import { useCan, useUser } from '../../context/UserContext';
 import { isSsoEnabled } from '../../api/sso';
 import {
   acceptTicket,
+  applyRequestLifecycle,
   claimTicket,
   updateOfficerTicketStatus,
+  type RequestLifecycleAction,
   type TicketKind,
 } from '../../api/officer';
 import { toApiError } from '../../api/client';
 import type { Priority, RecentTicketStatus } from '../../types';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
 import type { OfficerQueueRow } from './officerQueue';
-import { officerRouting, withAssignment, withStatusResult } from './officerQueue';
+import { officerRouting, toOfficerQueueRow, withAssignment, withStatusResult } from './officerQueue';
+import { RequestActions } from './RequestActions';
+import { RequestStageBadge } from './RequestStageBadge';
 import { backendStatusFor, statusClass, statusLabel, type OfficerStatus } from './officerStatus';
 import { TicketWorkPage } from './TicketWorkPage';
 import { useOfficerQueue } from './useOfficerQueue';
 import { useTicketNotes } from './useTicketNotes';
 import { rowOpen } from '../../utils/rowOpen';
 
-type QueueView = 'all' | 'unassigned' | 'mine' | 'resolved' | 'closed';
+type QueueView = 'all' | 'unassigned' | 'mine' | 'resolved' | 'closed' | 'declined';
 
 const VIEWS: { key: QueueView; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -47,6 +51,7 @@ const VIEWS: { key: QueueView; label: string }[] = [
   { key: 'mine', label: 'My Tickets' },
   { key: 'resolved', label: 'Resolved' },
   { key: 'closed', label: 'Completed' },
+  { key: 'declined', label: 'Declined' },
 ];
 
 /** A closed ticket is done: the requester confirmed it or it auto-closed. */
@@ -55,7 +60,9 @@ const MATCHES: Record<QueueView, (ticket: OfficerQueueRow, mine: boolean) => boo
   unassigned: (ticket) => !ticket.assigneeId,
   mine: (ticket, mine) => mine && !ticket.closed && ticket.status !== 'Resolved',
   resolved: (ticket) => ticket.awaitingConfirmation,
-  closed: (ticket) => ticket.closed,
+  // A declined request is closed too, but it was not completed.
+  closed: (ticket) => ticket.closed && ticket.lifecycle !== 'declined',
+  declined: (ticket) => ticket.lifecycle === 'declined',
 };
 
 /**
@@ -260,6 +267,39 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
     }
   };
 
+  /**
+   * Approve, decline, provide or complete a service request. Resolves with a
+   * message to show beside the form, or null on success.
+   */
+  const stepRequest = async (
+    ticket: OfficerQueueRow,
+    action: RequestLifecycleAction,
+    text: string
+  ): Promise<string | null> => {
+    setBusyTicketId(ticket.id);
+    try {
+      const answer = await applyRequestLifecycle(ticket.id, {
+        action,
+        ...(action === 'decline' ? { reason: text } : {}),
+        ...(action === 'complete' ? { summary: text } : {}),
+      });
+      const row = toOfficerQueueRow(answer);
+      queue.applyRow(action === 'complete' ? { ...row, resolutionSummary: text } : row);
+      const done = {
+        approve: 'approved',
+        decline: 'declined',
+        provide: 'marked as provided',
+        complete: 'completed',
+      }[action];
+      pushToast(`${ticket.id} ${done}`, 'success');
+      return null;
+    } catch (error) {
+      return failureMessage(error, ['reason', 'summary']);
+    } finally {
+      setBusyTicketId(undefined);
+    }
+  };
+
   const addNote = async (_ticket: OfficerQueueRow, body: string): Promise<boolean> => {
     const saved = await ticketNotes.add(body);
     pushToast(
@@ -365,6 +405,8 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
         onAssignToMe={claim}
         onAccept={accept}
         onUpdate={updateStatus}
+        onStep={stepRequest}
+        stepping={busyTicketId === ticketId}
         onAddNote={addNote}
       />
     );
@@ -730,8 +772,21 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
                       </td>
                     )}
                     <td>
-                      {/* Resolved but not confirmed: the state and what happens next, stacked. */}
-                      {ticket.awaitingConfirmation ? (
+                      {/* A request shows its delivery stage; an incident shows its status. */}
+                      {ticket.kind === 'service' && ticket.lifecycle ? (
+                        <span
+                          className="gh-status-stack"
+                          data-testid={`officer-status-${ticket.id}`}
+                        >
+                          <RequestStageBadge stage={ticket.lifecycle} />
+                          {ticket.awaitingConfirmation && (
+                            <span className="gh-status resolved gh-status--awaiting">
+                              <Clock size={12} aria-hidden="true" />
+                              Awaiting confirmation
+                            </span>
+                          )}
+                        </span>
+                      ) : ticket.awaitingConfirmation ? (
                         <span
                           className="gh-status-stack"
                           role="group"
@@ -781,6 +836,20 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
                         >
                           <Hand size={13} aria-hidden="true" /> {busy ? 'Accepting...' : 'Accept'}
                         </button>
+                      )}
+                      {isService && (
+                        <RequestActions
+                          ticket={ticket}
+                          compact
+                          busy={busy}
+                          enabled={
+                            can('ticket:update-status') &&
+                            Boolean(ticket.assigneeId) &&
+                            Boolean(ticket.acceptedAt) &&
+                            (isMine(ticket) || can('ticket:reassign'))
+                          }
+                          onAct={(action, text) => stepRequest(ticket, action, text)}
+                        />
                       )}
                       <button
                         type="button"

@@ -42,6 +42,12 @@ export interface OfficerEscalationDto {
   created_at: string;
 }
 
+/** Where a service request is in its delivery. */
+export type RequestStage = "pending" | "approved" | "provided" | "completed" | "declined";
+
+/** What an officer can do to move a service request along. */
+export type RequestLifecycleAction = "approve" | "decline" | "provide" | "complete";
+
 /** One answer the requester gave on a service's own form. */
 export interface OfficerQueueDetailDto {
   key: string;
@@ -100,6 +106,12 @@ export interface OfficerQueueItemDto {
    * order. Empty for an incident.
    */
   details?: OfficerQueueDetailDto[];
+  /** A service request's delivery stage. Null for an incident. */
+  lifecycle?: RequestStage | null;
+  approved_at?: string | null;
+  provided_at?: string | null;
+  declined_at?: string | null;
+  decline_reason?: string;
 }
 
 export interface OfficerQueueDto {
@@ -359,6 +371,26 @@ export async function fetchQueueSummary(
 ): Promise<OfficerQueueSummaryDto> {
   const { data } = await apiClient.get<OfficerQueueSummaryDto>(
     "/technician/queue/summary/",
+    { signal }
+  );
+  return data;
+}
+
+/**
+ * `POST /api/v1/technician/tickets/<n>/lifecycle/`
+ *
+ * Approves, declines, provides or completes a service request. A decline needs
+ * `reason` and a completion needs `summary`. Answers with the request as the
+ * queue lists it, so the row can be replaced.
+ */
+export async function applyRequestLifecycle(
+  ticketNumber: string,
+  payload: { action: RequestLifecycleAction; reason?: string; summary?: string },
+  signal?: AbortSignal
+): Promise<OfficerQueueItemDto> {
+  const { data } = await apiClient.post<OfficerQueueItemDto>(
+    `${ticketPath(ticketNumber)}/lifecycle/`,
+    payload,
     { signal }
   );
   return data;

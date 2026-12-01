@@ -1,6 +1,7 @@
 import type {
   OfficerAssignmentDto,
   OfficerQueueDetailDto,
+  RequestStage,
   OfficerQueueItemDto,
   OfficerStatusResultDto,
   OfficerSuggestionDto,
@@ -65,6 +66,12 @@ export interface OfficerQueueRow {
   escalationTier: number | null;
   /** A service request's own answers, as the requester filled them in. */
   details: OfficerQueueDetailDto[];
+  /** A service request's delivery stage. Null for an incident. */
+  lifecycle: RequestStage | null;
+  approvedAt: string | null;
+  providedAt: string | null;
+  declinedAt: string | null;
+  declineReason: string;
   /** Only known after this session resolves the ticket; the queue API omits it. */
   resolutionSummary?: string;
 }
@@ -102,6 +109,11 @@ export const toOfficerQueueRow = (item: OfficerQueueItemDto): OfficerQueueRow =>
     ageDays: item.age_days,
     escalationTier: item.current_escalation_tier,
     details: item.details ?? [],
+    lifecycle: item.lifecycle ?? null,
+    approvedAt: item.approved_at ?? null,
+    providedAt: item.provided_at ?? null,
+    declinedAt: item.declined_at ?? null,
+    declineReason: item.decline_reason ?? '',
   };
 
   if (item.assigned_to_id !== null && item.assigned_to_id !== undefined) {
@@ -159,12 +171,26 @@ export const withAssignment = (
   suggestedForMe: false,
 });
 
+/**
+ * The delivery stage of a request after its status changed by hand, worked out
+ * the way the backend does: from what was recorded on it.
+ */
+const stageAfterStatus = (row: OfficerQueueRow, status: string): RequestStage | null => {
+  if (row.kind !== 'service') return null;
+  if (row.declinedAt) return 'declined';
+  if (status === 'RESOLVED' || status === 'CLOSED') return 'completed';
+  if (row.providedAt) return 'provided';
+  if (row.approvedAt) return 'approved';
+  return 'pending';
+};
+
 /** Applies a status-update answer to the row it changed. */
 export const withStatusResult = (
   row: OfficerQueueRow,
   result: OfficerStatusResultDto,
 ): OfficerQueueRow => ({
   ...row,
+  lifecycle: stageAfterStatus(row, result.status),
   backendStatus: result.status,
   status: officerStatus(result.status, row.state),
   stateLabel: result.status_label,

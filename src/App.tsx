@@ -28,6 +28,7 @@ import {
   ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
   TICKET_PAGE_ROLES,
+  RESOURCE_PAGE_ROLES,
   WORKLOAD_PAGE_ROLES,
 } from './utils/roleAccess';
 
@@ -97,6 +98,8 @@ const AdminCatalogue = lazy(() =>
   }))
 );
 const TeamWorkload = lazy(() => import('./pages/TeamWorkload/TeamWorkload'));
+const ResourceRegister = lazy(() => import('./pages/ResourceRegister/ResourceRegister'));
+const ResourceDetail = lazy(() => import('./pages/ResourceRegister/ResourceDetail'));
 const AuditLog = lazy(() =>
   import('./pages/AuditLog/AuditLog').then((m) => ({ default: m.AuditLog }))
 );
@@ -267,6 +270,22 @@ function StaffApp() {
               element={
                 <RoleGuard roles={ADMIN_PAGE_ROLES} page="FAQ management">
                   <AdminFaqManagement />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/resources"
+              element={
+                <RoleGuard roles={RESOURCE_PAGE_ROLES} page="the resource register">
+                  <ResourceRegister />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/resources/:id"
+              element={
+                <RoleGuard roles={RESOURCE_PAGE_ROLES} page="the resource register">
+                  <ResourceDetail />
                 </RoleGuard>
               }
             />
