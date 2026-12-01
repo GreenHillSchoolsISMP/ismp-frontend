@@ -1041,8 +1041,10 @@
   }
 }
 
-/* A long status badge gets two columns and wraps instead of spilling over. */
-.gh-dashboard:has(.co-page) .co-ticket-summary-grid > div:nth-child(2) {
+/* A long status badge, such as "Resolved – Awaiting Confirmation", gets two columns and wraps
+   instead of spilling over. It is found by name: on a request the stage comes before it, so it
+   is not always the second tile. */
+.gh-dashboard:has(.co-page) .co-ticket-summary-grid > .co-ticket-status-tile {
   grid-column: span 2;
 }
 

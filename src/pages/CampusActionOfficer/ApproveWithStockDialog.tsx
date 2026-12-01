@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import type { ResourceOptionsDto } from '../../api/officer';
@@ -80,7 +81,8 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
 
   const blocked = Boolean(short && !options.can_override);
 
-  return (
+  // Opened above the whole page, not inside the card that holds the button.
+  return createPortal(
     <Modal
       open
       onClose={onClose}
@@ -199,6 +201,7 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
           {error}
         </p>
       )}
-    </Modal>
+    </Modal>,
+    document.body
   );
 }

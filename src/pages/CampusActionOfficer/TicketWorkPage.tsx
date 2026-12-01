@@ -251,7 +251,7 @@ export const TicketWorkPage = ({
                   </dd>
                 </div>
               )}
-              <div>
+              <div className="co-ticket-status-tile">
                 <dt>Current status</dt>
                 <dd>
                   <span className={statusClass(ticket.status)} data-testid="ticket-status">
