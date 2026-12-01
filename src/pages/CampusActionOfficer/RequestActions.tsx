@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Check, CheckCircle2, PackageCheck, X } from 'lucide-react';
 import { Modal } from '../../components/Modal';
-import type { RequestLifecycleAction } from '../../api/officer';
+import { fetchResourceOptions, type RequestLifecycleAction, type ResourceOptionsDto, type ReturnCondition } from '../../api/officer';
+import { toApiError } from '../../api/client';
+import { ApproveWithStockDialog, type StockChoice } from './ApproveWithStockDialog';
 import type { OfficerQueueRow } from './officerQueue';
 import { MIN_RESOLUTION_SUMMARY } from './officerStatus';
 
@@ -20,14 +22,33 @@ interface RequestActionsProps {
    * Sends a step. `text` is the reason for a decline or the summary for a
    * completion. Resolves with a message to show, or null when it worked.
    */
-  onAct: (action: RequestLifecycleAction, text: string) => Promise<string | null>;
+  onAct: (
+    action: RequestLifecycleAction,
+    text: string,
+    extra?: StockChoice & { condition?: ReturnCondition }
+  ) => Promise<string | null>;
 }
 
 /** A request for something that comes back: it has a "return by" answer. */
 export const isBorrowed = (ticket: OfficerQueueRow): boolean =>
   ticket.details.some((detail) => detail.key === 'return_by');
 
+/**
+ * A request that might be a booking of a venue: it gave a start and an end.
+ * The server decides whether a venue on the register matches it.
+ */
+export const hasWindow = (ticket: OfficerQueueRow): boolean => {
+  const keys = new Set(ticket.details.map((detail) => detail.key));
+  return (keys.has('start') && keys.has('end')) || (keys.has('from') && keys.has('until'));
+};
+
 type Asking = 'decline' | 'complete' | null;
+
+const CONDITIONS: { value: ReturnCondition; label: string }[] = [
+  { value: 'good', label: 'Good' },
+  { value: 'damaged', label: 'Damaged, needs repair' },
+  { value: 'lost', label: 'Lost, not returned' },
+];
 
 /**
  * The next steps of a service request, as buttons: Approve or Decline, then
@@ -38,6 +59,9 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
   const [asking, setAsking] = useState<Asking>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
+  const [condition, setCondition] = useState<ReturnCondition | ''>('');
+  const [options, setOptions] = useState<ResourceOptionsDto | null>(null);
+  const [checking, setChecking] = useState(false);
 
   const stage = ticket.lifecycle;
   if (ticket.kind !== 'service' || !stage || stage === 'completed' || stage === 'declined') {
@@ -49,14 +73,23 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
   const completeLabel = borrowed ? 'Complete / confirm return' : 'Complete';
   const provideLabel = borrowed ? 'Mark as provided / issued' : 'Mark as provided';
 
+  /** Units are out on loan for this request: the return needs a condition. */
+  const holdsUnits =
+    ticket.allocation?.status === 'RESERVED' || ticket.allocation?.status === 'ISSUED';
+
   const close = () => {
     setAsking(null);
     setText('');
     setError('');
+    setCondition('');
   };
 
-  const send = async (action: RequestLifecycleAction, note = '') => {
-    const message = await onAct(action, note);
+  const send = async (
+    action: RequestLifecycleAction,
+    note = '',
+    extra?: StockChoice & { condition?: ReturnCondition }
+  ) => {
+    const message = await onAct(action, note, extra);
     if (message) {
       setError(message);
       return false;
@@ -71,6 +104,10 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
       setError(`Say why it is declined (at least ${MIN_DECLINE_REASON} characters).`);
       return;
     }
+    if (asking === 'complete' && holdsUnits && !condition) {
+      setError('Say what condition it came back in.');
+      return;
+    }
     if (asking === 'complete' && value.length < MIN_RESOLUTION_SUMMARY) {
       setError(
         borrowed
@@ -79,7 +116,33 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
       );
       return;
     }
-    await send(asking === 'decline' ? 'decline' : 'complete', value);
+    await send(
+      asking === 'decline' ? 'decline' : 'complete',
+      value,
+      asking === 'complete' && holdsUnits && condition ? { condition } : undefined
+    );
+  };
+
+  /**
+   * Approving something borrowed asks which stock it comes from; anything else
+   * is approved in one click. With no stock on the register there is nothing
+   * to choose, so that is one click too.
+   */
+  const startApprove = async () => {
+    if (!isBorrowed(ticket) && !hasWindow(ticket)) {
+      await send('approve');
+      return;
+    }
+    setChecking(true);
+    try {
+      const found = await fetchResourceOptions(ticket.id);
+      if (found.needs_resource) setOptions(found);
+      else await send('approve');
+    } catch (cause) {
+      setError(toApiError(cause).message);
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
@@ -89,10 +152,10 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
           <button
             type="button"
             className={`${size} co-act--approve`}
-            disabled={!enabled || busy}
+            disabled={!enabled || busy || checking}
             data-testid={`act-approve-${ticket.id}`}
             aria-label={`Approve request ${ticket.id}`}
-            onClick={() => send('approve')}
+            onClick={startApprove}
           >
             <Check size={14} aria-hidden="true" /> Approve
           </button>
@@ -186,6 +249,26 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
               ? `${ticket.id} is back. Say what came back and its condition. The requester then confirms it.`
               : `${ticket.id} is done. Say what was done. The requester then confirms it.`}
         </p>
+        {asking === 'complete' && holdsUnits && (
+          <label className="co-act-dialog__field" htmlFor={`act-condition-${ticket.id}`}>
+            Condition it came back in
+            <select
+              id={`act-condition-${ticket.id}`}
+              value={condition}
+              onChange={(event) => {
+                setCondition(event.currentTarget.value as ReturnCondition | '');
+                setError('');
+              }}
+            >
+              <option value="">Choose…</option>
+              {CONDITIONS.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="co-act-dialog__field" htmlFor={`act-note-${ticket.id}`}>
           {asking === 'decline' ? 'Reason' : borrowed ? 'What came back, and its condition' : 'What was done'}
           <textarea
@@ -207,6 +290,20 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
           </p>
         )}
       </Modal>
+
+      {options && (
+        <ApproveWithStockDialog
+          ticket={ticket}
+          options={options}
+          busy={busy}
+          onClose={() => setOptions(null)}
+          onApprove={async (choice) => {
+            const message = await onAct('approve', '', choice);
+            if (!message) setOptions(null);
+            return message;
+          }}
+        />
+      )}
 
       {error && asking === null && (
         <p className="co-error" role="alert">

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { fetchAssignees } from '../../api/workOrders';
 import type { FormEvent } from 'react';
 import { Check } from 'lucide-react';
 import { Modal } from '../../components/Modal';
@@ -26,6 +28,40 @@ export function problemText(error: unknown, fields: string[] = []): string {
 interface Option {
   value: string;
   label: string;
+}
+
+interface CustodianProps {
+  department: number;
+  campus: number;
+  value: string;
+  /** Kept in the list even if they no longer appear in it. */
+  current?: { id: number; name: string } | null;
+  onChange: (value: string) => void;
+}
+
+/** Who looks after a resource: anyone who works in its department and campus. */
+function CustodianSelect({ department, campus, value, current, onChange }: CustodianProps) {
+  const people = useQuery({
+    queryKey: ['work-order-assignees', department, campus],
+    queryFn: ({ signal }) => fetchAssignees(department, campus, signal),
+    enabled: department > 0 && campus > 0,
+  });
+  const list = people.data ?? [];
+  const missing = current && !list.some((person) => person.id === current.id);
+  return (
+    <label className="rr-field">
+      <span>Custodian (optional)</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">Nobody yet</option>
+        {missing && <option value={current.id}>{current.name}</option>}
+        {list.map((person) => (
+          <option key={person.id} value={person.id}>
+            {person.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
 interface DialogShellProps {
@@ -101,6 +137,7 @@ export function AddResourceDialog({
   const [quantity, setQuantity] = useState('1');
   const [bookable, setBookable] = useState(false);
   const [location, setLocation] = useState('');
+  const [custodian, setCustodian] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -123,9 +160,10 @@ export function AddResourceDialog({
         total_quantity: units,
         storage_location: location.trim(),
         notes: notes.trim(),
+        ...(custodian ? { custodian: Number(custodian) } : {}),
       });
     } catch (cause) {
-      setError(problemText(cause, ['name', 'department', 'campus', 'total_quantity', 'resource_type']));
+      setError(problemText(cause, ['name', 'department', 'campus', 'total_quantity', 'resource_type', 'custodian']));
       setBusy(false);
     }
   };
@@ -184,6 +222,12 @@ export function AddResourceDialog({
           <span>Where it is kept</span>
           <input type="text" value={location} onChange={(event) => setLocation(event.target.value)} maxLength={150} />
         </label>
+        <CustodianSelect
+          department={Number(department) || 0}
+          campus={Number(campus) || 0}
+          value={custodian}
+          onChange={setCustodian}
+        />
       </div>
       <label className="rr-check">
         <input type="checkbox" checked={bookable} onChange={(event) => setBookable(event.target.checked)} />
@@ -211,11 +255,27 @@ export function EditResourceDialog({ resource, onClose, onSave }: EditProps) {
   const [bookable, setBookable] = useState(resource.is_bookable);
   const [location, setLocation] = useState(resource.storage_location);
   const [notes, setNotes] = useState(resource.notes);
+  const [custodian, setCustodian] = useState(resource.custodian_id ? String(resource.custodian_id) : '');
+  const [before, setBefore] = useState(resource.buffer_before_minutes === null ? '' : String(resource.buffer_before_minutes));
+  const [after, setAfter] = useState(resource.buffer_after_minutes === null ? '' : String(resource.buffer_after_minutes));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  /** Only a head or administrator may change setup time: they are the ones who may retire. */
+  const mayChangeSetup = resource.can_retire;
+
   const save = async () => {
     if (!name.trim()) return setError('Enter a name for this resource.');
+    const minutes = (text: string): number | null | 'bad' => {
+      if (text.trim() === '') return null;
+      const value = Number(text);
+      return Number.isInteger(value) && value >= 0 && value <= 240 ? value : 'bad';
+    };
+    const setupBefore = minutes(before);
+    const setupAfter = minutes(after);
+    if (mayChangeSetup && bookable && (setupBefore === 'bad' || setupAfter === 'bad')) {
+      return setError('Use a whole number of minutes from 0 to 240, or leave it empty.');
+    }
     setBusy(true);
     setError('');
     try {
@@ -225,9 +285,16 @@ export function EditResourceDialog({ resource, onClose, onSave }: EditProps) {
         is_bookable: bookable,
         storage_location: location.trim(),
         notes: notes.trim(),
+        custodian: custodian ? Number(custodian) : null,
+        ...(mayChangeSetup && bookable
+          ? {
+              buffer_before_minutes: setupBefore === 'bad' ? null : setupBefore,
+              buffer_after_minutes: setupAfter === 'bad' ? null : setupAfter,
+            }
+          : {}),
       });
     } catch (cause) {
-      setError(problemText(cause, ['name', 'resource_type']));
+      setError(problemText(cause, ['name', 'resource_type', 'custodian']));
       setBusy(false);
     }
   };
@@ -252,15 +319,48 @@ export function EditResourceDialog({ resource, onClose, onSave }: EditProps) {
             ))}
           </select>
         </label>
-        <label className="rr-field rr-field--full">
+        <label className="rr-field">
           <span>Where it is kept</span>
           <input type="text" value={location} onChange={(event) => setLocation(event.target.value)} maxLength={150} />
         </label>
+        <CustodianSelect
+          department={resource.department_id}
+          campus={resource.campus_id}
+          value={custodian}
+          current={resource.custodian_id ? { id: resource.custodian_id, name: resource.custodian } : null}
+          onChange={setCustodian}
+        />
       </div>
       <label className="rr-check">
         <input type="checkbox" checked={bookable} onChange={(event) => setBookable(event.target.checked)} />
         <span>Booked for a time (a venue or a team) instead of borrowed by the piece</span>
       </label>
+      {bookable && mayChangeSetup && (
+        <div className="rr-form__grid">
+          <label className="rr-field">
+            <span>Setup before (minutes)</span>
+            <input
+              type="number"
+              min={0}
+              max={240}
+              value={before}
+              placeholder={`Department rule (${resource.effective_buffer_before})`}
+              onChange={(event) => setBefore(event.target.value)}
+            />
+          </label>
+          <label className="rr-field">
+            <span>Setup after (minutes)</span>
+            <input
+              type="number"
+              min={0}
+              max={240}
+              value={after}
+              placeholder={`Department rule (${resource.effective_buffer_after})`}
+              onChange={(event) => setAfter(event.target.value)}
+            />
+          </label>
+        </div>
+      )}
       <label className="rr-field">
         <span>Notes (optional)</span>
         <textarea rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />

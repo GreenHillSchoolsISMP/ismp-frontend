@@ -29,6 +29,10 @@ const row = (id: number, name: string, extra: Partial<ResourceRow> = {}): Resour
   custodian: '',
   storage_location: 'Main store',
   notes: '',
+  buffer_before_minutes: null,
+  buffer_after_minutes: null,
+  effective_buffer_before: 0,
+  effective_buffer_after: 0,
   total: 420,
   under_repair: 0,
   allocated: 286,
@@ -111,6 +115,16 @@ function install() {
       }
       return { data: JSON.parse(JSON.stringify(detail)) };
     }
+    if (url === '/work-orders/assignees/') {
+      return {
+        data: {
+          results: [
+            { id: 11, name: 'James Mugisha', role: 'Campus Action Officer' },
+            { id: 12, name: 'Peter Kato', role: 'Campus Action Officer' },
+          ],
+        },
+      };
+    }
     return base(url, config as never);
   }) as never);
 }
@@ -148,6 +162,44 @@ beforeEach(() => {
   current = list([CHAIRS, PROJECTORS, HALL]);
   detail = {
     ...CHAIRS,
+    allocations: [
+      {
+        id: 7,
+        ticket_number: 'REQ-20261205-0001',
+        title: 'Chairs for a lesson',
+        requested_by: 'Sarah N.',
+        quantity: 24,
+        status: 'ISSUED',
+        status_label: 'Issued',
+        starts_at: '2026-12-02T08:00:00Z',
+        ends_at: '2026-12-02T17:00:00Z',
+        issued_at: '2026-12-02T08:05:00Z',
+        returned_at: null,
+        condition: '',
+        condition_label: '',
+        over_capacity: true,
+        override_reason: 'Prize-giving needs them all.',
+        override_by: 'Hana Head',
+      },
+      {
+        id: 6,
+        ticket_number: 'REQ-20261130-0004',
+        title: 'Chairs for a meeting',
+        requested_by: 'Peter O.',
+        quantity: 10,
+        status: 'RETURNED',
+        status_label: 'Returned',
+        starts_at: '2026-11-30T08:00:00Z',
+        ends_at: '2026-11-30T12:00:00Z',
+        issued_at: null,
+        returned_at: '2026-11-30T12:30:00Z',
+        condition: 'DAMAGED',
+        condition_label: 'Damaged, needs repair',
+        over_capacity: false,
+        override_reason: '',
+        override_by: '',
+      },
+    ],
     history: [
       {
         id: 2,
@@ -523,6 +575,43 @@ describe('Resource register — one resource', () => {
     expect(patch.mock.calls[0][1]).not.toHaveProperty('total_quantity');
   });
 
+  it('sets and clears who looks after it', async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: row(1, 'Classroom chairs') } as never);
+    renderAt('/resources/1');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    const custodian = within(dialog).getByLabelText(/custodian/i);
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: 'James Mugisha' })).toBeInTheDocument());
+    await user.selectOptions(custodian, '11');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toMatchObject({ custodian: 11 });
+  });
+
+  it('sends no custodian when a new resource has none, and one when chosen', async () => {
+    const user = userEvent.setup();
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: row(9, 'Tents', { code: 'AST-009' }) } as never);
+    renderAt('/resources', 'Administrator');
+    await user.click(await screen.findByRole('button', { name: /add resource/i }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Name'), 'Tents');
+    const department = within(dialog).getByLabelText('Department') as HTMLSelectElement;
+    await waitFor(() => expect(department.options.length).toBeGreaterThan(1));
+    await user.selectOptions(department, department.options[1].value);
+    const campus = within(dialog).getByLabelText('Campus') as HTMLSelectElement;
+    await waitFor(() => expect(campus.options.length).toBeGreaterThan(1));
+    await user.selectOptions(campus, campus.options[1].value);
+
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: 'Peter Kato' })).toBeInTheDocument());
+    await user.selectOptions(within(dialog).getByLabelText(/custodian/i), '12');
+    await user.click(within(dialog).getByRole('button', { name: /^add resource$/i }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post.mock.calls[0][1]).toMatchObject({ custodian: 12 });
+  });
+
   it('needs a reason to retire, then says it is retired', async () => {
     const user = userEvent.setup();
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: row(1, 'Classroom chairs', { is_active: false }) } as never);
@@ -561,5 +650,118 @@ describe('Resource register — one resource', () => {
     renderAt('/resources/99');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/isn.t in your register/i);
+  });
+});
+
+describe('Resource register — loans and reservations', () => {
+  it('lists what is out and what came back, with a link to each request', async () => {
+    renderAt('/resources/1');
+
+    const out = within(await screen.findByTestId('loan-7'));
+    expect(out.getByRole('link', { name: 'REQ-20261205-0001' })).toHaveAttribute(
+      'href',
+      '/officer/tickets/REQ-20261205-0001'
+    );
+    expect(out.getByText('Chairs for a lesson')).toBeInTheDocument();
+    expect(out.getByText('24')).toBeInTheDocument();
+    expect(out.getByText('Issued')).toBeInTheDocument();
+
+    const back = within(screen.getByTestId('loan-6'));
+    expect(back.getByText('Returned')).toBeInTheDocument();
+    expect(back.getByText(/Came back: Damaged, needs repair/)).toBeInTheDocument();
+  });
+
+  it('says who approved a loan over capacity, and why', async () => {
+    renderAt('/resources/1');
+
+    expect(await screen.findByText(/Approved over capacity by Hana Head: Prize-giving needs them all\./)).toBeInTheDocument();
+  });
+
+  it('says so when nothing has been lent', async () => {
+    detail = { ...detail, allocations: [] };
+    renderAt('/resources/1');
+
+    expect(await screen.findByText('Nothing has been reserved or lent out yet.')).toBeInTheDocument();
+  });
+});
+
+describe('Resource register — setup time of a venue', () => {
+  const HALL_ROW = row(7, 'Assembly hall', {
+    resource_type: 'VENUE',
+    type_label: 'Venue',
+    is_bookable: true,
+    total: 1,
+    effective_buffer_before: 30,
+    effective_buffer_after: 30,
+  });
+
+  it('shows the setup time kept clear, and says when it is the department rule', async () => {
+    detail = { ...detail, ...HALL_ROW, history: detail.history, allocations: [] };
+    renderAt('/resources/7');
+
+    expect(await screen.findByTestId('setup-time')).toHaveTextContent('30 min before, 30 min after (department rule)');
+  });
+
+  it('shows the own setup time of a venue when it has one', async () => {
+    detail = {
+      ...detail,
+      ...HALL_ROW,
+      buffer_before_minutes: 0,
+      buffer_after_minutes: 60,
+      effective_buffer_before: 0,
+      effective_buffer_after: 60,
+      history: detail.history,
+      allocations: [],
+    };
+    renderAt('/resources/7');
+
+    expect(await screen.findByTestId('setup-time')).toHaveTextContent(/^0 min before, 60 min after$/);
+  });
+
+  it('shows nothing about setup time for stock lent by the piece', async () => {
+    renderAt('/resources/1');
+    await screen.findByRole('heading', { name: 'Classroom chairs' });
+
+    expect(screen.queryByTestId('setup-time')).not.toBeInTheDocument();
+  });
+
+  it('lets a head set the own setup time of a venue, or clear it', async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: HALL_ROW } as never);
+    detail = { ...detail, ...HALL_ROW, history: detail.history, allocations: [] };
+    renderAt('/resources/7');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    await user.type(within(dialog).getByLabelText('Setup before (minutes)'), '15');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toMatchObject({ buffer_before_minutes: 15, buffer_after_minutes: null });
+  });
+
+  it('keeps the setup time off the form for someone who may not change it', async () => {
+    const user = userEvent.setup();
+    detail = { ...detail, ...HALL_ROW, can_retire: false, history: detail.history, allocations: [] };
+    renderAt('/resources/7', 'Department Supervisor');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).queryByLabelText('Setup before (minutes)')).not.toBeInTheDocument();
+  });
+
+  it('refuses a setup time that is not a whole number of minutes', async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: HALL_ROW } as never);
+    detail = { ...detail, ...HALL_ROW, history: detail.history, allocations: [] };
+    renderAt('/resources/7');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    await user.type(within(dialog).getByLabelText('Setup after (minutes)'), '500');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    expect(await within(dialog).findByText(/from 0 to 240/i)).toBeInTheDocument();
+    expect(patch).not.toHaveBeenCalled();
   });
 });

@@ -1,8 +1,10 @@
 import { TicketKindBadge } from '../../components/TicketKindBadge/TicketKindBadge';
-import type { RequestLifecycleAction } from '../../api/officer';
+import type { RequestLifecycleAction, ReturnCondition } from '../../api/officer';
+import type { StockChoice } from './ApproveWithStockDialog';
 import { RequestActions } from './RequestActions';
 import { RequestStageBadge } from './RequestStageBadge';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { fetchTicketDetails, type TicketDetailsDto } from '../../api/ticketDetails';
 import { toApiError } from '../../api/client';
@@ -11,11 +13,12 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
 import type { Toast } from '../../types';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
-import type { OfficerQueueRow, OfficerWorkNote } from './officerQueue';
+import { stockLine, type OfficerQueueRow, type OfficerWorkNote } from './officerQueue';
 import { statusClass, statusLabel, type OfficerStatus } from './officerStatus';
 import { StatusControls } from './StatusControls';
 import { WorkNotesPanel } from './WorkNotesPanel';
 import { AttachmentList } from '../Requests/components/AttachmentList';
+import { TicketWorkOrders } from '../WorkOrders/TicketWorkOrders';
 
 interface TicketWorkPageProps {
   ticket: OfficerQueueRow | null;
@@ -44,10 +47,13 @@ interface TicketWorkPageProps {
   onStep?: (
     ticket: OfficerQueueRow,
     action: RequestLifecycleAction,
-    text: string
+    text: string,
+    extra?: StockChoice & { condition?: ReturnCondition }
   ) => Promise<string | null>;
   /** True while a step is being sent. */
   stepping?: boolean;
+  /** May this person take the next step of the request? */
+  canStep?: boolean;
 }
 
 type SideTab = 'notes' | 'history';
@@ -126,6 +132,7 @@ export const TicketWorkPage = ({
   onAddNote,
   onStep,
   stepping = false,
+  canStep = false,
 }: TicketWorkPageProps) => {
   const [details, setDetails] = useState<TicketDetailsDto | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
@@ -380,17 +387,21 @@ export const TicketWorkPage = ({
                   </li>
                   <li className={ticket.lifecycle === 'completed' ? 'is-done' : ''}>Completed</li>
                 </ol>
+                {ticket.allocation && (
+                  <p
+                    className={`co-steps__stock${ticket.allocation.over_capacity ? ' is-over' : ''}`}
+                    data-testid="request-stock"
+                  >
+                    {stockLine(ticket.allocation)}{' '}
+                    <Link to={`/resources/${ticket.allocation.resource_id}`}>View resource</Link>
+                  </p>
+                )}
                 <RequestActions
                   key={`${ticket.id}-${ticket.lifecycle}`}
                   ticket={ticket}
                   busy={stepping}
-                  enabled={
-                    canUpdateStatus &&
-                    Boolean(ticket.assigneeId) &&
-                    Boolean(ticket.acceptedAt) &&
-                    (heldByMe || supervisorView)
-                  }
-                  onAct={(action, text) => onStep(ticket, action, text)}
+                  enabled={canStep}
+                  onAct={(action, text, extra) => onStep(ticket, action, text, extra)}
                 />
                 {(ticket.lifecycle === 'pending' || ticket.lifecycle === 'approved') &&
                   !ticket.acceptedAt && (
@@ -400,6 +411,10 @@ export const TicketWorkPage = ({
                   )}
               </section>
             )}
+            <TicketWorkOrders
+              key={ticket.id}
+              ticket={{ id: ticket.id, title: ticket.title, location: ticket.location, department: ticket.department, departmentId: ticket.departmentId, campus: ticket.campus, campusId: ticket.campusId }}
+            />
             {canEscalate && (
               <div className="co-ticket-status-escalate">
                 <EscalateControl

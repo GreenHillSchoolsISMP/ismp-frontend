@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Check, Pencil, SlidersHorizontal } from 'lucide-react';
 import { PageBanner } from '../../components/PageBanner';
@@ -155,6 +155,17 @@ export const ResourceDetail: React.FC = () => {
             <dt>How it is used</dt>
             <dd>{detail.is_bookable ? 'Booked for a time' : 'Borrowed by the piece'}</dd>
           </div>
+          {detail.is_bookable && (
+            <div>
+              <dt>Setup time kept clear</dt>
+              <dd data-testid="setup-time">
+                {detail.effective_buffer_before} min before, {detail.effective_buffer_after} min after
+                {detail.buffer_before_minutes === null && detail.buffer_after_minutes === null
+                  ? ' (department rule)'
+                  : ''}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Kept at</dt>
             <dd>{detail.storage_location || 'Not recorded'}</dd>
@@ -168,6 +179,53 @@ export const ResourceDetail: React.FC = () => {
             <dd>{detail.notes || 'None'}</dd>
           </div>
         </dl>
+      </section>
+
+      <section className="rr-panel" aria-label="Loans and reservations">
+        <h2>Loans and reservations</h2>
+        {detail.allocations.length === 0 ? (
+          <p className="rr-muted">Nothing has been reserved or lent out yet.</p>
+        ) : (
+          <div className="rr-table-wrap">
+            <table className="rr-table">
+              <thead>
+                <tr>
+                  <th scope="col">Request</th>
+                  <th scope="col" className="is-num">Units</th>
+                  <th scope="col">State</th>
+                  <th scope="col">From</th>
+                  <th scope="col">Until</th>
+                  <th scope="col">Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detail.allocations.map((loan) => (
+                  <tr key={loan.id} data-testid={`loan-${loan.id}`}>
+                    <th scope="row">
+                      <Link to={`/officer/tickets/${encodeURIComponent(loan.ticket_number)}`}>{loan.ticket_number}</Link>
+                      <small className="rr-sub">{loan.title}</small>
+                    </th>
+                    <td className="is-num">{loan.quantity}</td>
+                    <td>
+                      <span className={`rr-loan rr-loan--${loan.status.toLowerCase()}`}>{loan.status_label}</span>
+                    </td>
+                    <td>{formatWhen(loan.starts_at)}</td>
+                    <td>{loan.ends_at ? formatWhen(loan.ends_at) : 'Open-ended'}</td>
+                    <td>
+                      {loan.condition_label && <span>Came back: {loan.condition_label}. </span>}
+                      {loan.over_capacity && (
+                        <span className="rr-over">
+                          Approved over capacity by {loan.override_by || 'a manager'}: {loan.override_reason}
+                        </span>
+                      )}
+                      {!loan.condition_label && !loan.over_capacity && '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section className="rr-panel" aria-label="History">

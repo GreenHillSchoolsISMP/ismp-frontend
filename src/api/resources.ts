@@ -66,6 +66,11 @@ export interface ResourceRow {
   custodian: string;
   storage_location: string;
   notes: string;
+  /** This venue's own setup time; null means the department's rule. */
+  buffer_before_minutes: number | null;
+  buffer_after_minutes: number | null;
+  effective_buffer_before: number;
+  effective_buffer_after: number;
   total: number;
   under_repair: number;
   /** Units out on loan. */
@@ -99,8 +104,29 @@ export interface ResourceHistoryEntry {
   created_at: string;
 }
 
+/** Units a request has set aside from a resource, or has out on loan. */
+export interface ResourceLoan {
+  id: number;
+  ticket_number: string;
+  title: string;
+  requested_by: string;
+  quantity: number;
+  status: "RESERVED" | "ISSUED" | "RETURNED" | "RELEASED";
+  status_label: string;
+  starts_at: string;
+  ends_at: string | null;
+  issued_at: string | null;
+  returned_at: string | null;
+  condition: string;
+  condition_label: string;
+  over_capacity: boolean;
+  override_reason: string;
+  override_by: string;
+}
+
 export interface ResourceDetail extends ResourceRow {
   history: ResourceHistoryEntry[];
+  allocations: ResourceLoan[];
 }
 
 export interface ResourceListDto {
@@ -132,11 +158,17 @@ export interface NewResource {
   total_quantity: number;
   storage_location: string;
   notes: string;
+  /** Who looks after it; optional. */
+  custodian?: number | null;
 }
 
 export type ResourceEdit = Partial<
-  Pick<NewResource, "name" | "resource_type" | "is_bookable" | "storage_location" | "notes">
->;
+  Pick<NewResource, "name" | "resource_type" | "is_bookable" | "storage_location" | "notes" | "custodian">
+> & {
+  /** Setup time around a booking. null clears it, so the department's rule applies. */
+  buffer_before_minutes?: number | null;
+  buffer_after_minutes?: number | null;
+};
 
 /** `GET /api/v1/resources/` */
 export async function fetchResources(

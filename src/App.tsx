@@ -100,6 +100,9 @@ const AdminCatalogue = lazy(() =>
 const TeamWorkload = lazy(() => import('./pages/TeamWorkload/TeamWorkload'));
 const ResourceRegister = lazy(() => import('./pages/ResourceRegister/ResourceRegister'));
 const ResourceDetail = lazy(() => import('./pages/ResourceRegister/ResourceDetail'));
+const BookingsCalendar = lazy(() => import('./pages/Bookings/BookingsCalendar'));
+const IssuanceReturns = lazy(() => import('./pages/Issuance/IssuanceReturns'));
+const WorkOrders = lazy(() => import('./pages/WorkOrders/WorkOrders'));
 const AuditLog = lazy(() =>
   import('./pages/AuditLog/AuditLog').then((m) => ({ default: m.AuditLog }))
 );
@@ -278,6 +281,30 @@ function StaffApp() {
               element={
                 <RoleGuard roles={RESOURCE_PAGE_ROLES} page="the resource register">
                   <ResourceRegister />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/bookings"
+              element={
+                <RoleGuard roles={RESOURCE_PAGE_ROLES} page="bookings and the calendar">
+                  <BookingsCalendar />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/issuance"
+              element={
+                <RoleGuard roles={RESOURCE_PAGE_ROLES} page="issuance and returns">
+                  <IssuanceReturns />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/work-orders"
+              element={
+                <RoleGuard roles={RESOURCE_PAGE_ROLES} page="work orders">
+                  <WorkOrders />
                 </RoleGuard>
               }
             />
