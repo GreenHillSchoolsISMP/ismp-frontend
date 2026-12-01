@@ -18,7 +18,10 @@ import type {
   ServiceDto,
   ServiceSubcategoryDto,
 } from "../../api/types";
-import { OTHER_SERVICE } from "./serviceFields";
+import {
+  OTHER_SERVICE,
+  OTHER_SUBCATEGORY,
+} from "./serviceFields";
 
 /**
  * The service request catalogue flow: department (the form's category chip),
@@ -197,6 +200,7 @@ describe("Service request catalogue — subcategory step", () => {
         "Select a subcategory",
         "Devices & Hardware",
         "Software & Access",
+        "Other",
       ])
     );
     // No subcategory yet: the service list waits.
@@ -252,7 +256,7 @@ describe("Service request catalogue — subcategory step", () => {
     const user = userEvent.setup();
     renderService();
     await waitFor(() =>
-      expect(optionTexts(subcategorySelect())).toHaveLength(3)
+      expect(optionTexts(subcategorySelect())).toHaveLength(4)
     );
 
     await user.click(nextButton());
@@ -642,5 +646,181 @@ describe("Service request form — review before sending", () => {
 
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("Service request catalogue — Other subcategory", () => {
+  it("goes straight to a typed service and a typed title", async () => {
+    install();
+    const user = userEvent.setup();
+    renderService();
+
+    await pickSubcategory(user, OTHER_SUBCATEGORY);
+
+    // There are no listed services, so the service is typed in.
+    expect(serviceSelect()).toBeDisabled();
+    expect((serviceSelect() as HTMLSelectElement).value).toBe(OTHER_SERVICE);
+    expect(
+      screen.getByRole("textbox", { name: /the service you need/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: /^service title/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: /^your service title/i })
+    ).toBeInTheDocument();
+  });
+
+  it("sends the typed service with no subcategory", async () => {
+    install();
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue("SRV-3");
+    renderService(onSubmit);
+
+    await pickSubcategory(user, OTHER_SUBCATEGORY);
+    await user.type(
+      screen.getByRole("textbox", { name: /the service you need/i }),
+      "Sign language interpreter"
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /^your service title/i }),
+      "Interpreter for the assembly"
+    );
+    await finishRequest(user);
+    await user.type(
+      screen.getByRole("textbox", { name: /^description/i }),
+      "A guest speaker who is deaf is visiting on Friday"
+    );
+    await user.click(screen.getByRole("button", { name: /submit request/i }));
+
+    // The review says the subcategory is Other.
+    const review = await screen.findByRole("dialog", { name: /review your request/i });
+    expect(within(review).getByText("Subcategory")).toBeInTheDocument();
+    expect(within(review).getByText("Other")).toBeInTheDocument();
+    await user.click(within(review).getByRole("button", { name: /submit request/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    const sent = onSubmit.mock.calls[0][0] as IncidentFormData;
+    expect(sent.category).toBe(OTHER_SERVICE);
+    expect(sent.service_other).toBe("Sign language interpreter");
+    expect(sent.subcategory).toBe("");
+    expect(sent.department).toBe("1");
+  });
+
+  it("returns to the listed services when a real subcategory is chosen again", async () => {
+    install();
+    const user = userEvent.setup();
+    renderService();
+
+    await pickSubcategory(user, OTHER_SUBCATEGORY);
+    await pickSubcategory(user, "501");
+
+    expect(serviceSelect()).toBeEnabled();
+    expect(optionTexts(serviceSelect())).toContain("New staff hardware provisioning");
+    expect(
+      screen.queryByRole("textbox", { name: /the service you need/i })
+    ).not.toBeInTheDocument();
+  });
+});
+
+const QUESTION_SERVICE = service(204, "Waste and recycling", 501, [
+  {
+    key: "waste_type",
+    label: "Type of waste",
+    type: "select",
+    required: true,
+    options: ["General", "Garden", "Other"],
+  },
+  {
+    key: "items",
+    label: "Items",
+    type: "multiselect",
+    required: true,
+    options: ["Paper", "Plastic"],
+  },
+]);
+
+async function reachQuestions(user: ReturnType<typeof userEvent.setup>) {
+  await pickSubcategory(user, "501");
+  await pickService(user, "204");
+  await pickFirstTitle(user);
+  await finishRequest(user);
+}
+
+describe("Service request catalogue — Other in a question", () => {
+  const withQuestions = () =>
+    install({ services: [...SERVICES, QUESTION_SERVICE] });
+
+  it("adds one Other to a dropdown, even when the catalogue listed its own", async () => {
+    withQuestions();
+    const user = userEvent.setup();
+    renderService();
+    await reachQuestions(user);
+
+    const select = await screen.findByLabelText(/type of waste/i);
+    expect(optionTexts(select)).toEqual([
+      "Select an option",
+      "General",
+      "Garden",
+      "Other",
+    ]);
+  });
+
+  it("opens a box for the person's own answer and requires it", async () => {
+    withQuestions();
+    const user = userEvent.setup();
+    renderService();
+    await reachQuestions(user);
+
+    const select = await screen.findByLabelText(/type of waste/i);
+    expect(screen.queryByLabelText(/type of waste: type your answer/i)).not.toBeInTheDocument();
+    await user.selectOptions(select, "Other");
+    const typed = screen.getByLabelText(/type of waste: type your answer/i);
+
+    // The multi-choice is answered, so only the empty Other blocks the step.
+    await user.click(screen.getByRole("checkbox", { name: "Paper" }));
+    await user.click(nextButton());
+    expect(
+      await screen.findByText(/type your answer for "other" in type of waste/i)
+    ).toBeInTheDocument();
+
+    await user.type(typed, "Old chalkboards");
+    await user.click(nextButton());
+    expect(
+      await screen.findByRole("textbox", { name: /^description/i })
+    ).toBeInTheDocument();
+  });
+
+  it("sends the typed answers as Other: text, for a dropdown and a tick-list", async () => {
+    withQuestions();
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue("SRV-4");
+    renderService(onSubmit);
+    await reachQuestions(user);
+
+    await user.selectOptions(await screen.findByLabelText(/type of waste/i), "Other");
+    await user.type(
+      screen.getByLabelText(/type of waste: type your answer/i),
+      "Old chalkboards"
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Plastic" }));
+    await user.click(screen.getByRole("checkbox", { name: "Other" }));
+    await user.type(screen.getByLabelText(/items: type your answer/i), "Cardboard");
+    await user.click(nextButton());
+
+    await user.type(
+      screen.getByRole("textbox", { name: /^description/i }),
+      "Clearing out the old store room"
+    );
+    await user.click(screen.getByRole("button", { name: /submit request/i }));
+    await confirmReview(user);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    const sent = onSubmit.mock.calls[0][0] as IncidentFormData;
+    expect(sent.service_details).toEqual({
+      waste_type: "Other: Old chalkboards",
+      items: ["Plastic", "Other: Cardboard"],
+    });
   });
 });

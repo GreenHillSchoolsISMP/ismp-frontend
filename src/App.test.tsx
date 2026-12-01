@@ -96,6 +96,30 @@ describe('App routes', () => {
     expect(redirectTo).not.toHaveBeenCalled();
   });
 
+  it('holds the page with the branded screen, then reports an outage', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+
+    renderAt('/staff');
+
+    // The same screen, not a bare line of text in the corner.
+    expect(screen.queryByText(/^Signing you in…$/)).not.toBeInTheDocument();
+
+    const alert = await screen.findByRole(
+      'alert',
+      {},
+      { timeout: 10_000 }
+    );
+    expect(alert).toHaveTextContent("We can't reach ISMP right now.");
+    expect(
+      screen.getByRole('button', { name: 'Try again' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Back to GreenHill workspace' })
+    ).toHaveAttribute('href', `${LOGIN_URL}/workspaces`);
+  });
+
   it('sends the root path to the configured sign in page', () => {
     vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
     renderAt('/');
