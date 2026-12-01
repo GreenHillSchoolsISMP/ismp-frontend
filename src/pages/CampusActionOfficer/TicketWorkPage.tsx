@@ -18,6 +18,7 @@ import { statusClass, statusLabel, type OfficerStatus } from './officerStatus';
 import { StatusControls } from './StatusControls';
 import { WorkNotesPanel } from './WorkNotesPanel';
 import { AttachmentList } from '../Requests/components/AttachmentList';
+import { TicketWorkOrders } from '../WorkOrders/TicketWorkOrders';
 
 interface TicketWorkPageProps {
   ticket: OfficerQueueRow | null;
@@ -410,6 +411,10 @@ export const TicketWorkPage = ({
                   )}
               </section>
             )}
+            <TicketWorkOrders
+              key={ticket.id}
+              ticket={{ id: ticket.id, title: ticket.title, location: ticket.location, department: ticket.department, departmentId: ticket.departmentId, campus: ticket.campus, campusId: ticket.campusId }}
+            />
             {canEscalate && (
               <div className="co-ticket-status-escalate">
                 <EscalateControl

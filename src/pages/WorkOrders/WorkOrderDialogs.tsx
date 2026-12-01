@@ -27,7 +27,7 @@ function message(error: unknown, fields: string[]): string {
   return apiError.message;
 }
 
-const OTHER = 'other';
+export const OTHER = 'other';
 
 interface PickerProps {
   department: number;
@@ -39,7 +39,7 @@ interface PickerProps {
 }
 
 /** Choose who does the work: someone from the department, or a name typed in. */
-function AssigneePicker({ department, campus, person, name, onPerson, onName }: PickerProps) {
+export function AssigneePicker({ department, campus, person, name, onPerson, onName }: PickerProps) {
   const people = useQuery({
     queryKey: ['work-order-assignees', department, campus],
     queryFn: ({ signal }) => fetchAssignees(department, campus, signal),
@@ -83,6 +83,8 @@ interface NewProps {
   campuses: { value: string; label: string }[];
   defaultDepartment?: string;
   defaultCampus?: string;
+  /** Raised from a ticket: what to start the form with, and which ticket it is for. */
+  from?: { title: string; location: string; ticket_number: string };
   onClose: () => void;
   onSave: (payload: NewWorkOrder) => Promise<void>;
 }
@@ -92,17 +94,18 @@ export function NewWorkOrderDialog({
   campuses,
   defaultDepartment = '',
   defaultCampus = '',
+  from,
   onClose,
   onSave,
 }: NewProps) {
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(from?.title ?? '');
   const [description, setDescription] = useState('');
   const [department, setDepartment] = useState(defaultDepartment || (departments.length === 1 ? departments[0].value : ''));
   const [campus, setCampus] = useState(defaultCampus);
-  const [location, setLocation] = useState('');
+  const [location, setLocation] = useState(from?.location ?? '');
   const [priority, setPriority] = useState<WorkOrderPriority>('NORMAL');
   const [due, setDue] = useState('');
-  const [ticket, setTicket] = useState('');
+  const [ticket, setTicket] = useState(from?.ticket_number ?? '');
   const [person, setPerson] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -230,7 +233,14 @@ export function NewWorkOrderDialog({
         />
         <label className="bk-field">
           <span>Linked ticket (optional)</span>
-          <input type="text" value={ticket} maxLength={50} placeholder="INC-… or REQ-…" onChange={(event) => setTicket(event.target.value)} />
+          <input
+            type="text"
+            value={ticket}
+            maxLength={50}
+            placeholder="INC-… or REQ-…"
+            readOnly={Boolean(from)}
+            onChange={(event) => setTicket(event.target.value)}
+          />
         </label>
         {error && (
           <p className="bk-error" role="alert">

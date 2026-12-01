@@ -273,3 +273,50 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Work order details. */
+
+.op-linkish {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.op-linkish:hover {
+  text-decoration: underline;
+}
+
+.op-linkish:focus-visible {
+  outline: 3px solid #f5c518;
+  outline-offset: 2px;
+}
+
+.op-subhead {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+
+.op-history {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-history li {
+  padding-left: 12px;
+  border-left: 3px solid #d5dcec;
+  font-size: 14px;
+}
+
+.op-history small {
+  display: block;
+  color: var(--bk-muted);
+  font-size: 12px;
+}

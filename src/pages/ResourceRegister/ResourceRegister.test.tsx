@@ -115,6 +115,16 @@ function install() {
       }
       return { data: JSON.parse(JSON.stringify(detail)) };
     }
+    if (url === '/work-orders/assignees/') {
+      return {
+        data: {
+          results: [
+            { id: 11, name: 'James Mugisha', role: 'Campus Action Officer' },
+            { id: 12, name: 'Peter Kato', role: 'Campus Action Officer' },
+          ],
+        },
+      };
+    }
     return base(url, config as never);
   }) as never);
 }
@@ -563,6 +573,43 @@ describe('Resource register — one resource', () => {
     expect(patch.mock.calls[0][0]).toBe('/resources/1/');
     expect(patch.mock.calls[0][1]).toMatchObject({ storage_location: 'Store 2', name: 'Classroom chairs' });
     expect(patch.mock.calls[0][1]).not.toHaveProperty('total_quantity');
+  });
+
+  it('sets and clears who looks after it', async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: row(1, 'Classroom chairs') } as never);
+    renderAt('/resources/1');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    const custodian = within(dialog).getByLabelText(/custodian/i);
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: 'James Mugisha' })).toBeInTheDocument());
+    await user.selectOptions(custodian, '11');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toMatchObject({ custodian: 11 });
+  });
+
+  it('sends no custodian when a new resource has none, and one when chosen', async () => {
+    const user = userEvent.setup();
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: row(9, 'Tents', { code: 'AST-009' }) } as never);
+    renderAt('/resources', 'Administrator');
+    await user.click(await screen.findByRole('button', { name: /add resource/i }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Name'), 'Tents');
+    const department = within(dialog).getByLabelText('Department') as HTMLSelectElement;
+    await waitFor(() => expect(department.options.length).toBeGreaterThan(1));
+    await user.selectOptions(department, department.options[1].value);
+    const campus = within(dialog).getByLabelText('Campus') as HTMLSelectElement;
+    await waitFor(() => expect(campus.options.length).toBeGreaterThan(1));
+    await user.selectOptions(campus, campus.options[1].value);
+
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: 'Peter Kato' })).toBeInTheDocument());
+    await user.selectOptions(within(dialog).getByLabelText(/custodian/i), '12');
+    await user.click(within(dialog).getByRole('button', { name: /^add resource$/i }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post.mock.calls[0][1]).toMatchObject({ custodian: 12 });
   });
 
   it('needs a reason to retire, then says it is retired', async () => {

@@ -158,10 +158,12 @@ export interface NewResource {
   total_quantity: number;
   storage_location: string;
   notes: string;
+  /** Who looks after it; optional. */
+  custodian?: number | null;
 }
 
 export type ResourceEdit = Partial<
-  Pick<NewResource, "name" | "resource_type" | "is_bookable" | "storage_location" | "notes">
+  Pick<NewResource, "name" | "resource_type" | "is_bookable" | "storage_location" | "notes" | "custodian">
 > & {
   /** Setup time around a booking. null clears it, so the department's rule applies. */
   buffer_before_minutes?: number | null;
