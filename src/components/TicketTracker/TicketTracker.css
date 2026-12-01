@@ -211,13 +211,6 @@
   box-shadow: none;
 }
 
-.tt-current-inner {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-
 .tt-dot--todo {
   background: var(--surface);
   border-color: #d5ddea;

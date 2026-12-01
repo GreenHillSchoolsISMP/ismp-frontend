@@ -204,7 +204,11 @@ function SendIcon() {
 function currentIcon(status: TicketStage): ReactNode {
   if (status === 'Resolved' || status === 'Closed') return <CheckIcon />;
   if (status === 'On hold') return <PauseIcon />;
-  return <span className="tt-current-inner" />;
+  return (
+    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+      <circle cx="6" cy="6" r="3.5" fill="currentColor" />
+    </svg>
+  );
 }
 
 interface FactProps {
