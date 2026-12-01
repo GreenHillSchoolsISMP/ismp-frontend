@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, CheckCircle2, PackageCheck, X } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { fetchResourceOptions, type RequestLifecycleAction, type ResourceOptionsDto, type ReturnCondition } from '../../api/officer';
@@ -220,6 +221,7 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
         </button>
       )}
 
+      {createPortal(
       <Modal
         open={asking !== null}
         onClose={close}
@@ -289,7 +291,9 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
             {error}
           </p>
         )}
-      </Modal>
+      </Modal>,
+      document.body
+      )}
 
       {options && (
         <ApproveWithStockDialog
