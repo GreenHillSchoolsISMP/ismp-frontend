@@ -13,7 +13,7 @@ import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
 import type { Toast } from '../../types';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
-import { stockLine, type OfficerQueueRow, type OfficerWorkNote } from './officerQueue';
+import { formatAnswer, stockLine, type OfficerQueueRow, type OfficerWorkNote } from './officerQueue';
 import { statusClass, statusLabel, type OfficerStatus } from './officerStatus';
 import { StatusControls } from './StatusControls';
 import { WorkNotesPanel } from './WorkNotesPanel';
@@ -316,7 +316,7 @@ export const TicketWorkPage = ({
                   {ticket.details.map((detail) => (
                     <div key={detail.key}>
                       <dt>{detail.label}</dt>
-                      <dd>{detail.value}</dd>
+                      <dd>{formatAnswer(detail)}</dd>
                     </div>
                   ))}
                 </dl>

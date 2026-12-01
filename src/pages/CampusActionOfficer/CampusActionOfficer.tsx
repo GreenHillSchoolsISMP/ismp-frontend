@@ -35,7 +35,7 @@ import { toApiError } from '../../api/client';
 import type { Priority, RecentTicketStatus } from '../../types';
 import type { TicketRoutingSummary } from '../../utils/ticketRouting';
 import type { OfficerQueueRow } from './officerQueue';
-import { officerRouting, stockLine, toOfficerQueueRow, withAssignment, withStatusResult } from './officerQueue';
+import { formatAnswer, officerRouting, stockLine, toOfficerQueueRow, withAssignment, withStatusResult } from './officerQueue';
 import { RequestActions } from './RequestActions';
 import { RequestStageBadge } from './RequestStageBadge';
 import type { StockChoice } from './ApproveWithStockDialog';
@@ -765,7 +765,7 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
                               {ticket.details.slice(0, DETAILS_IN_LIST).map((detail) => (
                                 <div key={detail.key}>
                                   <dt>{detail.label}</dt>
-                                  <dd>{detail.value}</dd>
+                                  <dd>{formatAnswer(detail)}</dd>
                                 </div>
                               ))}
                               {ticket.details.length > DETAILS_IN_LIST && (
