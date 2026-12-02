@@ -108,7 +108,7 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
     >
       <p className="co-act-dialog__lead">
         {options.booking
-          ? `${ticket.id} asks to book a venue (${window}).`
+          ? `${ticket.id} asks for a booking (${window}).`
           : `${ticket.id} asks for ${options.quantity ?? 'some'} ${options.quantity === 1 ? 'unit' : 'units'} (${window}).`}
       </p>
 
@@ -165,6 +165,20 @@ export function ApproveWithStockDialog({ ticket, options, busy, onClose, onAppro
                   ? `Only ${resource.free} of ${usable} ${resource.name} are free for those dates, and ${units} are asked for.`
                   : `${resource.free} of ${usable} ${resource.name} are free for those dates.`}
             </p>
+          )}
+          {venue && resource?.waiting && resource.waiting.length > 0 && (
+            <div className="co-stock-waiting" data-testid="stock-waiting">
+              <p>Also waiting for {resource.name} around those times:</p>
+              <ul>
+                {resource.waiting.map((other) => (
+                  <li key={other.ticket_number}>
+                    <strong>{other.ticket_number}</strong> · {other.title || 'a request'}
+                    {other.starts_at && ` (${shortRange(other.starts_at, other.ends_at)})`}
+                  </li>
+                ))}
+              </ul>
+              <p>Whoever is approved first gets it. Decline the others and say why, so they can choose another time.</p>
+            </div>
           )}
           {short && options.can_override && (
             <label className="co-act-dialog__field" htmlFor="stock-override">

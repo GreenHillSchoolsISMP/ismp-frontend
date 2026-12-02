@@ -57,6 +57,40 @@ describe('fetchRequestDetail from a notification', () => {
   });
 });
 
+describe('a declined service request', () => {
+  it('carries the reason the officer gave, so the requester can read why', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        ticketNumber: 'REQ-20261111-0005',
+        title: 'Bus for a trip',
+        status: 'CLOSED',
+        declined_at: '2026-12-02T10:00:00Z',
+        decline_reason: 'The bus is booked for an exam trip that day.',
+      },
+    } as never);
+
+    const ticket = await fetchRequestDetail({ id: 'REQ-20261111-0005' });
+
+    expect(ticket.declineReason).toBe('The bus is booked for an exam trip that day.');
+  });
+
+  it('has no reason for a request that was not declined', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        ticketNumber: 'REQ-20261111-0006',
+        title: 'Laptop repair',
+        status: 'CLOSED',
+        declined_at: null,
+        decline_reason: '',
+      },
+    } as never);
+
+    const ticket = await fetchRequestDetail({ id: 'REQ-20261111-0006' });
+
+    expect(ticket.declineReason).toBeUndefined();
+  });
+});
+
 describe('fetchRequests counts', () => {
   const incident = (n: number) => ({
     ticket_number: `INC-20261119-${String(n).padStart(4, '0')}`,
