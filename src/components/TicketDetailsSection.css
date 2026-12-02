@@ -4,6 +4,12 @@
   margin: 18px 0;
 }
 
+.td-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
 .td-card {
   padding: 16px 18px;
   border: 1px solid var(--border, #e2e8f0);
@@ -32,72 +38,51 @@
   white-space: pre-wrap;
 }
 
-/* Plain labels and values, as on the officer's ticket page: three columns, a long one across. */
-.td-fields {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px 20px;
-  margin: 0;
-  padding-top: 18px;
-  border-top: 1px solid var(--border, #e2e8f0);
-}
-
-.td-field {
-  display: grid;
-  align-content: start;
-  gap: 5px;
-  min-width: 0;
-}
-
-.td-field--wide {
-  grid-column: 1 / -1;
-}
-
-.td-field dt {
-  color: #1f2b46;
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.td-field dd {
+.td-person,
+.td-contact {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 5px 10px;
-  min-width: 0;
-  margin: 0;
-  color: #3b4763;
+  gap: 8px;
+  margin: 0 0 6px;
   font-size: 14px;
-  font-weight: 400;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 
-.td-field dd.td-description {
-  display: block;
-}
-
-.td-field a {
+.td-contact a {
   color: #2f6fe4;
   text-decoration: none;
   word-break: break-all;
 }
 
-.td-field a:hover {
-  text-decoration: underline;
-}
-
 .td-chip {
-  display: inline-flex;
-  width: fit-content;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: #eef2fb;
   color: #475569;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
+}
+
+.td-dates {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.td-dates div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.td-dates dt {
+  color: #64748b;
+}
+
+.td-dates dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
 }
 
 .td-history {
@@ -155,7 +140,7 @@
 }
 
 @media (max-width: 720px) {
-  .td-fields {
-    grid-template-columns: minmax(0, 1fr);
+  .td-two {
+    grid-template-columns: 1fr;
   }
 }

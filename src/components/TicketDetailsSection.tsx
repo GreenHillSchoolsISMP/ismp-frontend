@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock3 } from 'lucide-react';
+import { Clock3, Mail, Phone, User } from 'lucide-react';
 import { fetchTicketDetails, type TicketDetailsDto } from '../api/ticketDetails';
 import { toApiError } from '../api/client';
 import './TicketDetailsSection.css';
@@ -11,17 +11,21 @@ interface Props {
   ticketNumber: string;
   /** Hide the description when the page already shows its own. */
   withoutDescription?: boolean;
+  /** Leave out the envelope icon beside the requester's email. */
+  hideEmailIcon?: boolean;
 }
 
 /**
- * What a ticket page shows beyond the summary: the description, the key dates,
- * the category and place, who raised it and how to reach them, how it was
- * resolved and everything that was done to it. It is laid out as plain labels
- * and values, the same way the officer's ticket page is, and says "requested"
- * for a service request and "reported" for an incident. It loads from the
- * server, so it works for any ticket the person may open.
+ * What a ticket page shows beyond the summary: the description, who raised it
+ * and how to reach them, the key dates, how it was resolved and everything
+ * that was done to it. It loads from the server, so it works for any ticket
+ * the person may open, however they got to the page.
  */
-export function TicketDetailsSection({ ticketNumber, withoutDescription = false }: Props) {
+export function TicketDetailsSection({
+  ticketNumber,
+  withoutDescription = false,
+  hideEmailIcon = false,
+}: Props) {
   const [details, setDetails] = useState<TicketDetailsDto | null>(null);
   const [error, setError] = useState('');
 
@@ -53,54 +57,59 @@ export function TicketDetailsSection({ ticketNumber, withoutDescription = false 
     );
   }
 
-  const isRequest = details.kind === 'service';
   const dates: [string, string | null][] = [
-    [isRequest ? 'Requested on' : 'Reported on', when(details.created_at)],
-    ['Due by', when(details.sla_due_at)],
+    ['Reported', when(details.created_at)],
     ['Picked up', when(details.accepted_at)],
+    ['Due by', when(details.sla_due_at)],
     ['Resolved', when(details.resolved_at)],
     ['Closed', when(details.closed_at)],
   ];
 
   return (
     <div className="td-details">
-      <dl className="td-fields">
-        {!withoutDescription && (
-          <div className="td-field td-field--wide">
-            <dt>Description</dt>
-            <dd className="td-description">{details.description || 'No description was given.'}</dd>
-          </div>
-        )}
-        {dates
-          .filter(([, value]) => value)
-          .map(([label, value]) => (
-            <div className="td-field" key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        {details.category && (
-          <div className="td-field">
-            <dt>Category</dt>
-            <dd>{details.category}</dd>
-          </div>
-        )}
-        {!isRequest && (
-          <div className="td-field">
-            <dt>Location</dt>
-            <dd>{details.location || 'Not recorded'}</dd>
-          </div>
-        )}
-        <div className="td-field td-field--wide td-reporter">
-          <dt>{isRequest ? 'Requested by' : 'Reported by'}</dt>
-          <dd>
-            <span>{details.raised_by}</span>
-            {details.raised_by_email && <a href={`mailto:${details.raised_by_email}`}>{details.raised_by_email}</a>}
-            {details.raised_by_phone && <a href={`tel:${details.raised_by_phone}`}>{details.raised_by_phone}</a>}
-            {details.source.toLowerCase() === 'public form' && <span className="td-chip">Public form</span>}
-          </dd>
-        </div>
-      </dl>
+      {!withoutDescription && (
+        <section className="td-card" aria-label="Description">
+          <h4>Description</h4>
+          <p className="td-description">{details.description || 'No description was given.'}</p>
+        </section>
+      )}
+
+      <div className="td-two">
+        <section className="td-card" aria-label="Raised by">
+          <h4>Raised by</h4>
+          <p className="td-person">
+            <User size={15} aria-hidden="true" />
+            <strong>{details.raised_by}</strong>
+            <span className="td-chip">{details.source}</span>
+          </p>
+          {details.raised_by_email && (
+            <p className="td-contact">
+              {!hideEmailIcon && <Mail size={14} aria-hidden="true" />}
+              <a href={`mailto:${details.raised_by_email}`}>{details.raised_by_email}</a>
+            </p>
+          )}
+          {details.raised_by_phone && (
+            <p className="td-contact">
+              <Phone size={14} aria-hidden="true" />
+              <a href={`tel:${details.raised_by_phone}`}>{details.raised_by_phone}</a>
+            </p>
+          )}
+        </section>
+
+        <section className="td-card" aria-label="Key dates">
+          <h4>Key dates</h4>
+          <dl className="td-dates">
+            {dates
+              .filter(([, value]) => value)
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+          </dl>
+        </section>
+      </div>
 
       {details.resolution_summary && (
         <section className="td-card td-card--good" aria-label="How it was resolved">

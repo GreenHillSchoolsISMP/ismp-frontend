@@ -223,15 +223,14 @@ export const IncidentDetailsPage = ({
 
       <article className="gh-card gh-incident-detail-page co-dashboard-ticket-detail" data-testid="incident-page">
         <div className="co-ticket-main">
-        <div className="co-ticket-heading">
-          <span className="gh-modal-eyebrow co-ticket-tag">Ticket</span>
-          <h3 className="co-ticket-number">{incident.id}</h3>
+        <div className="gh-modal-head">
+          <div>
+            <span className="gh-modal-eyebrow">Incident</span>
+            <h3>{incident.id}</h3>
+          </div>
         </div>
 
-        <p className="co-ticket-title">
-          <span className="co-ticket-title-label">Incident title</span>
-          <span className="co-ticket-title-text">{incident.title}</span>
-        </p>
+        <p className="gh-modal-title">{incident.title}</p>
 
         <dl className="co-ticket-summary-grid">
           <div>
