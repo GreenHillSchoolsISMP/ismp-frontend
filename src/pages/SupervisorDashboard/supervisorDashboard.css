@@ -912,6 +912,43 @@
   gap: 8px;
 }
 
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-actions,
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-action-group,
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-action-buttons {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-actions h4,
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-action-group h5,
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-action-group label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-action-buttons > button {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-action-buttons > span {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-actions .gh-select,
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-actions .gh-action-comment {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.co-dashboard-ticket-detail .co-ticket-side .gh-detail-actions .gh-select {
+  width: 100%;
+}
+
 /* The supervisor and administrator detail pages share the Campus Action
    Officer's two-column ticket layout while retaining their own actions. */
 .co-dashboard-ticket-detail {
