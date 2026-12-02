@@ -14,6 +14,8 @@ services:
         sync: false
       - key: VITE_AUTH_LOGIN_URL
         sync: false
+      - key: VITE_AUTH_WORKSPACE_URL
+        sync: false
       - key: VITE_ISMP_CLIENT_ID
         sync: false
       - key: VITE_ISMP_POST_LOGOUT_URL

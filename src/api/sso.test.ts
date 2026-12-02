@@ -6,6 +6,7 @@ import {
   endSession,
   fetchSession,
   finishSignIn,
+  forgetSignInState,
   isSsoEnabled,
   NO_ACCESS_MESSAGE,
   signInFailure,
@@ -33,6 +34,8 @@ function clearCsrfCookie() {
 
 describe("ISMP SSO session", () => {
   afterEach(() => {
+    // Also drops the session handed over from the previous test.
+    forgetSignInState();
     sessionStorage.clear();
     clearCsrfCookie();
     vi.unstubAllEnvs();
@@ -89,6 +92,31 @@ describe("ISMP SSO session", () => {
     expect(sessionStorage.getItem("ismp.pkce_state")).toBeNull();
     expect(sessionStorage.getItem("ismp.pkce_prompt")).toBeNull();
     expect(sessionStorage.getItem("ismp.access_token")).toBeNull();
+  });
+
+  it("hands the confirmed session to the app that mounts next", async () => {
+    sessionStorage.setItem("ismp.pkce_state", "state-123");
+    sessionStorage.setItem("ismp.pkce_verifier", "verifier-123");
+    const exchange = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ signed_in: true }))
+      .mockResolvedValueOnce(jsonResponse({ signed_in: true, user: SESSION_USER }));
+    vi.stubGlobal("fetch", exchange);
+    await finishSignIn("one-time-code", "state-123");
+
+    // The app asks the same question moments later: answered from the check
+    // just made instead of another round trip.
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse({ signed_in: false }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchSession()).resolves.toEqual({
+      state: "signed-in",
+      user: SESSION_USER,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Handed over once only: the next check asks the backend again.
+    await expect(fetchSession()).resolves.toEqual({ state: "signed-out" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("rejects a code that comes back with a state it did not send", async () => {
@@ -161,23 +189,65 @@ describe("ISMP SSO session", () => {
     expect(interactive.searchParams.has("prompt")).toBe(false);
   });
 
-  it("asks again with the sign-in page once, and never retries twice", async () => {
+  it("sends a browser that is not signed in to the workspace, once", () => {
+    vi.stubEnv("VITE_AUTH_WORKSPACE_URL", "https://auth.example.test/workspaces");
+    // The silent request that just came back empty-handed recorded this.
     sessionStorage.setItem("ismp.pkce_prompt", "none");
-    await expect(Promise.resolve(signInFailure("login_required"))).resolves.toEqual({
-      kind: "retry",
+
+    expect(signInFailure("login_required")).toEqual({
+      kind: "workspace",
+      url: "https://auth.example.test/workspaces",
     });
 
-    // The interactive redirect that follows is recorded as such, so a second
-    // "login_required" is reported instead of bouncing back for ever.
-    sessionStorage.setItem("ismp.pkce_prompt", "default");
-    const failure = signInFailure("login_required");
-    expect(failure).toEqual({
+    // Remembered: a server that keeps answering "login_required" shows the
+    // error screen instead of bouncing the browser between the two apps.
+    expect(signInFailure("login_required")).toEqual({
       kind: "failed",
       message: "Sign-in was not completed. Please try again.",
     });
   });
 
+  it.each([
+    "login_required",
+    "consent_required",
+    "interaction_required",
+    "access_denied",
+  ])("sends %s to the workspace when the silent request found nobody", (error) => {
+    vi.stubEnv("VITE_AUTH_WORKSPACE_URL", "https://auth.example.test/workspaces");
+    sessionStorage.setItem("ismp.pkce_prompt", "none");
+
+    expect(signInFailure(error)).toEqual({
+      kind: "workspace",
+      url: "https://auth.example.test/workspaces",
+    });
+  });
+
+  it("builds the workspace from the auth front end when none is configured", () => {
+    vi.stubEnv("VITE_AUTH_WORKSPACE_URL", "");
+    vi.stubEnv("VITE_AUTH_LOGIN_URL", "https://auth.example.test/");
+    sessionStorage.setItem("ismp.pkce_prompt", "none");
+
+    expect(signInFailure("login_required")).toEqual({
+      kind: "workspace",
+      url: "https://auth.example.test/workspaces",
+    });
+  });
+
+  it("explains a missing workspace address instead of guessing one", () => {
+    vi.stubEnv("VITE_AUTH_WORKSPACE_URL", "");
+    vi.stubEnv("VITE_AUTH_LOGIN_URL", "");
+    sessionStorage.setItem("ismp.pkce_prompt", "none");
+
+    const failure = signInFailure("login_required");
+    expect(failure.kind).toBe("failed");
+    expect(failure).toMatchObject({
+      message: expect.stringMatching(/not set up/),
+    });
+  });
+
   it("shows the no-access page auth describes, with its own wording", () => {
+    // A visible attempt, which is the only way past the workspace hand-off.
+    sessionStorage.setItem("ismp.pkce_prompt", "default");
     expect(signInFailure("access_denied", "Ask the registrar.")).toEqual({
       kind: "no-access",
       message: "Ask the registrar.",
