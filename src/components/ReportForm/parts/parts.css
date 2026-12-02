@@ -655,3 +655,36 @@ button.photo-thumb:focus-visible {
   outline: 3px solid #f5c518;
   outline-offset: 2px;
 }
+
+/* The item asked for is booked, or other requests are waiting for it. */
+.booking-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.booking-notice p {
+  margin: 0;
+}
+
+.booking-notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.booking-notice--taken {
+  border: 1px solid #f3b6b6;
+  background: #fef3f2;
+  color: #9a1c1c;
+}
+
+.booking-notice--waiting {
+  border: 1px solid #f1dc9a;
+  background: #fff8de;
+  color: #6b5400;
+}

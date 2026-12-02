@@ -1815,11 +1815,45 @@ describe('Approving a booking of a venue', () => {
     fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
     const dialog = await screen.findByRole('dialog');
 
-    expect(within(dialog).getByText(/asks to book a venue/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/asks for a booking/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('option', { name: /Assembly hall \(AST-007\) · free/ })).toBeInTheDocument();
     expect(within(dialog).getByRole('option', { name: /Conference Room 1 \(AST-008\) · booked/ })).toBeInTheDocument();
     expect(within(dialog).queryByLabelText(/how many to set aside/i)).not.toBeInTheDocument();
     expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('Assembly hall is free at those times.');
+  });
+
+  it('lists the other requests waiting for the venue, so the officer can see the demand', async () => {
+    fetchResourceOptions.mockResolvedValue({
+      ...VENUES,
+      resources: VENUES.resources.map((item) =>
+        item.id === 7
+          ? {
+              ...item,
+              waiting: [
+                { ticket_number: 'REQ-OTHER-2', title: 'Away match', starts_at: '2026-12-03T08:00:00Z', ends_at: '2026-12-03T12:00:00Z' },
+              ],
+            }
+          : item
+      ),
+    });
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    const waiting = within(dialog).getByTestId('stock-waiting');
+
+    expect(waiting).toHaveTextContent('Also waiting for Assembly hall');
+    expect(waiting).toHaveTextContent('REQ-OTHER-2');
+    expect(waiting).toHaveTextContent('Away match');
+    expect(waiting).toHaveTextContent(/approved first gets it/i);
+  });
+
+  it('shows no waiting list when nobody else is waiting', async () => {
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).queryByTestId('stock-waiting')).not.toBeInTheDocument();
   });
 
   it('books it with no quantity sent', async () => {

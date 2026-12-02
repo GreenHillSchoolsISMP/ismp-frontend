@@ -41,6 +41,8 @@ import { StepNav } from "./parts/StepNav";
 import { AttachmentUpload } from "./parts/AttachmentUpload";
 import { StaffReviewModal } from "./parts/StaffReviewModal";
 import { ServiceFormFields } from "./parts/ServiceFormFields";
+import { BookingAvailabilityNotice } from "./parts/BookingAvailabilityNotice";
+import { useBookingAvailability } from "../../hooks/useBookingAvailability";
 import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
 import { DateTimeAmPm } from "./parts/DateTimeAmPm";
@@ -303,6 +305,15 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     () => getServiceFormFields(selectedService),
     [selectedService]
   );
+  /** Is the item and time the request asks for already booked? */
+  const { availability } = useBookingAvailability({
+    enabled: mode === "service" && !otherServiceChosen,
+    service: selectedService?.id ?? null,
+    campus: formData.campus,
+    title: formData.title,
+    details: formData.service_details ?? {},
+  });
+  const bookingTaken = availability.checked && availability.status === "taken";
   /**
    * A service's questions are shown a few at a time, each page its own step,
    * so no step is long enough to need scrolling.
@@ -650,6 +661,8 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         focusStaffField(`service-detail-${firstBad.key}`);
         return;
       }
+      // Something already booked cannot be asked for: the notice says what is free instead.
+      if (bookingTaken) return;
       goToStep(step + 1);
       return;
     }
@@ -719,6 +732,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       } else {
         focusStaffField(fieldId);
       }
+      return;
+    }
+
+    // Something already booked cannot be asked for: go back to where it is chosen.
+    if (bookingTaken) {
+      if (step !== 3) goToStep(3);
       return;
     }
 
@@ -1444,6 +1463,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
             )}
 
             {/* A page of the service's own questions (service mode only). */}
+            {questionPageAt(step) && <BookingAvailabilityNotice availability={availability} />}
             {questionPageAt(step) && (
               <ServiceFormFields
                 key={`${selectedService?.id ?? "no-service"}-${step}`}
@@ -1459,6 +1479,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
             {step === lastStep && step >= 3 && (
               <>
+              <BookingAvailabilityNotice availability={availability} />
               {/* Description */}
               <div className="form-group">
                 <label htmlFor="description" className="form-label">

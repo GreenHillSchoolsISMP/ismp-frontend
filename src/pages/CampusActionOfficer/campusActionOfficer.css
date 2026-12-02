@@ -1559,3 +1559,24 @@
   background: #fff4de;
   color: #9a5b00;
 }
+
+/* Other requests waiting for the same item, shown to whoever is about to approve. */
+.co-stock-waiting {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid #f1dc9a;
+  border-radius: 10px;
+  background: #fff8de;
+  color: #6b5400;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.co-stock-waiting p {
+  margin: 0;
+}
+
+.co-stock-waiting ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}

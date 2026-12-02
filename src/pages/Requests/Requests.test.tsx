@@ -461,3 +461,46 @@ describe('Requests data mapping', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('A declined service request, opened by the person who made it', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  function renderService(serviceDetail: unknown) {
+    installApiMock({ serviceDetail });
+    return render(
+      <MemoryRouter initialEntries={['/requests/SRV-TEST-1']}>
+        <AppProviders>
+          <Routes>
+            <Route path="/requests/:ticketId" element={<RequestDetail />} />
+          </Routes>
+        </AppProviders>
+      </MemoryRouter>
+    );
+  }
+
+  test('says why it was declined', async () => {
+    renderService({
+      ...FIXTURES.serviceDetail,
+      status: 'CLOSED',
+      declined_at: new Date().toISOString(),
+      decline_reason: 'The bus is booked for an exam trip that day.',
+    });
+
+    const box = await screen.findByTestId('decline-reason');
+
+    expect(box).toHaveTextContent('Why it was declined');
+    expect(box).toHaveTextContent('The bus is booked for an exam trip that day.');
+  });
+
+  test('shows no such box for a request that was not declined', async () => {
+    renderService({ ...FIXTURES.serviceDetail, status: 'CLOSED' });
+
+    await screen.findByRole('heading', { level: 1 });
+
+    expect(screen.queryByTestId('decline-reason')).not.toBeInTheDocument();
+  });
+});
