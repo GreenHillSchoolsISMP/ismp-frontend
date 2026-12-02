@@ -38,7 +38,7 @@ import type { OfficerQueueRow } from './officerQueue';
 import { formatAnswer, officerRouting, stockLine, toOfficerQueueRow, withAssignment, withStatusResult } from './officerQueue';
 import { RequestActions } from './RequestActions';
 import { RequestStageBadge } from './RequestStageBadge';
-import type { StockChoice } from './ApproveWithStockDialog';
+import type { ApprovalOffer } from './ReviewWizard';
 import { backendStatusFor, statusClass, statusLabel, type OfficerStatus } from './officerStatus';
 import { TicketWorkPage } from './TicketWorkPage';
 import { useOfficerQueue } from './useOfficerQueue';
@@ -277,13 +277,13 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
     ticket: OfficerQueueRow,
     action: RequestLifecycleAction,
     text: string,
-    extra?: StockChoice & { condition?: ReturnCondition }
+    extra?: ApprovalOffer & { condition?: ReturnCondition }
   ): Promise<string | null> => {
     setBusyTicketId(ticket.id);
     try {
       const answer = await applyRequestLifecycle(ticket.id, {
         action,
-        ...(action === 'decline' ? { reason: text } : {}),
+        ...(action === 'decline' || action === 'forward_procurement' ? { reason: text } : {}),
         ...(action === 'complete' ? { summary: text } : {}),
         ...(extra ?? {}),
       });
@@ -294,6 +294,7 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
         decline: 'declined',
         provide: 'marked as provided',
         complete: 'completed',
+        forward_procurement: 'sent to procurement and closed',
       }[action];
       pushToast(`${ticket.id} ${done}`, 'success');
       return null;

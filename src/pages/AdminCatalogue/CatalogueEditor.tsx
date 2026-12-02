@@ -70,6 +70,7 @@ interface Draft {
   requirements: string;
   eligibility: string;
   requiresPurchase: boolean;
+  fulfilmentKind: 'task' | 'stock' | 'booking';
 }
 
 const EMPTY: Draft = {
@@ -83,6 +84,7 @@ const EMPTY: Draft = {
   requirements: '',
   eligibility: '',
   requiresPurchase: false,
+  fulfilmentKind: 'task',
 };
 
 function draftFor(target: EditorTarget | null): Draft {
@@ -104,6 +106,7 @@ function draftFor(target: EditorTarget | null): Draft {
     requirements: row.requirements ?? '',
     eligibility: row.eligibility ?? '',
     requiresPurchase: Boolean(row.requires_purchase),
+    fulfilmentKind: row.fulfilment_kind ?? 'task',
   };
 }
 
@@ -227,6 +230,7 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
             requirements: draft.requirements.trim(),
             eligibility: draft.eligibility.trim(),
             requires_purchase: draft.requiresPurchase,
+            fulfilment_kind: draft.fulfilmentKind,
             form_fields: formFieldsFromQuestions(questions),
           };
           if (target.row) await updateService(target.row.id, payload);
@@ -411,6 +415,17 @@ export const CatalogueEditor: React.FC<CatalogueEditorProps> = ({
                     value={draft.eligibility}
                     onChange={(event) => set('eligibility', event.target.value)}
                   />
+                </label>
+                <label className="catalogue-form__field">
+                  <span>What the officer checks before approving</span>
+                  <select
+                    value={draft.fulfilmentKind}
+                    onChange={(event) => set('fulfilmentKind', event.target.value as Draft['fulfilmentKind'])}
+                  >
+                    <option value="task">Do something for me: their own calendar and workload</option>
+                    <option value="stock">Borrow or issue from stock: quantity asked against available</option>
+                    <option value="booking">Book an item, vehicle or venue: its calendar</option>
+                  </select>
                 </label>
                 <label className="catalogue-form__checkbox">
                   <input

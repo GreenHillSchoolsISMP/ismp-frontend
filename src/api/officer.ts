@@ -46,7 +46,12 @@ export interface OfficerEscalationDto {
 export type RequestStage = "pending" | "approved" | "provided" | "completed" | "declined";
 
 /** What an officer can do to move a service request along. */
-export type RequestLifecycleAction = "approve" | "decline" | "provide" | "complete";
+export type RequestLifecycleAction =
+  | "approve"
+  | "decline"
+  | "provide"
+  | "complete"
+  | "forward_procurement";
 
 /** Units a service request has set aside, or has out on loan. */
 export interface OfficerAllocationDto {
@@ -89,6 +94,43 @@ export interface ResourceOptionsDto {
     /** Other requests still waiting for this item at these times. */
     waiting?: { ticket_number: string; title: string; starts_at: string | null; ends_at: string | null }[];
   }[];
+}
+
+/** What an officer has to look at before saying yes to a service request. */
+export type FulfilmentKind = "task" | "stock" | "booking";
+
+/** A piece of work already booked on the officer's calendar. */
+export interface ScheduleSlotDto {
+  ticket_number: string;
+  title: string;
+  starts_at: string;
+  ends_at: string | null;
+}
+
+/**
+ * `GET /api/v1/technician/tickets/<n>/review/`: everything the Review, Confirm
+ * and Approve screens show.
+ */
+export interface RequestReviewDto {
+  kind: FulfilmentKind;
+  asked: {
+    quantity: number | null;
+    starts_at: string | null;
+    ends_at: string | null;
+    needed_by: string | null;
+  };
+  /** The stock or venues to choose from. Null for a task. */
+  options: ResourceOptionsDto | null;
+  /** Who the requester will be told to contact. */
+  provider: { name: string; email: string; phone: string; role: string; department: string };
+  /** The officer's workload and the work already booked for them. */
+  schedule: {
+    open: number;
+    waiting_review: number;
+    slots: ScheduleSlotDto[];
+    clashes: ScheduleSlotDto[];
+  };
+  procurement_url: string;
 }
 
 /** The condition a loan came back in. */
@@ -446,6 +488,14 @@ export async function applyRequestLifecycle(
     override_reason?: string;
     /** Completing a loan: the condition it came back in. */
     condition?: ReturnCondition;
+    /** Approving a booking: other times than the ones asked for. */
+    starts_at?: string;
+    ends_at?: string;
+    /** Approving a task: when the officer will do it. */
+    scheduled_start?: string;
+    scheduled_end?: string;
+    /** A note the requester reads in the approval email. */
+    message?: string;
   },
   signal?: AbortSignal
 ): Promise<OfficerQueueItemDto> {
@@ -469,6 +519,24 @@ export async function fetchResourceOptions(
 ): Promise<ResourceOptionsDto> {
   const { data } = await apiClient.get<ResourceOptionsDto>(
     `${ticketPath(ticketNumber)}/resource-options/`,
+    { signal }
+  );
+  return data;
+}
+
+/**
+ * `GET /api/v1/technician/tickets/<n>/review/`
+ *
+ * What the officer compares before approving: what was asked against what is
+ * available (stock), the calendar of the item or venue (booking), or the
+ * officer's own calendar and workload (task).
+ */
+export async function fetchRequestReview(
+  ticketNumber: string,
+  signal?: AbortSignal
+): Promise<RequestReviewDto> {
+  const { data } = await apiClient.get<RequestReviewDto>(
+    `${ticketPath(ticketNumber)}/review/`,
     { signal }
   );
   return data;

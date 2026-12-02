@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, CheckCircle2, PackageCheck, X } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, PackageCheck, ShoppingCart, X } from 'lucide-react';
 import { Modal } from '../../components/Modal';
-import { fetchResourceOptions, type RequestLifecycleAction, type ResourceOptionsDto, type ReturnCondition } from '../../api/officer';
+import { fetchRequestReview, type RequestLifecycleAction, type RequestReviewDto, type ReturnCondition } from '../../api/officer';
 import { toApiError } from '../../api/client';
-import { ApproveWithStockDialog, type StockChoice } from './ApproveWithStockDialog';
+import { ReviewWizard, type ApprovalOffer } from './ReviewWizard';
 import type { OfficerQueueRow } from './officerQueue';
 import { MIN_RESOLUTION_SUMMARY } from './officerStatus';
 
@@ -26,7 +26,7 @@ interface RequestActionsProps {
   onAct: (
     action: RequestLifecycleAction,
     text: string,
-    extra?: StockChoice & { condition?: ReturnCondition }
+    extra?: ApprovalOffer & { condition?: ReturnCondition }
   ) => Promise<string | null>;
 }
 
@@ -47,7 +47,7 @@ export const hasWindow = (ticket: OfficerQueueRow): boolean => {
   );
 };
 
-type Asking = 'decline' | 'complete' | null;
+type Asking = 'decline' | 'complete' | 'forward' | null;
 
 const CONDITIONS: { value: ReturnCondition; label: string }[] = [
   { value: 'good', label: 'Good' },
@@ -65,7 +65,7 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [condition, setCondition] = useState<ReturnCondition | ''>('');
-  const [options, setOptions] = useState<ResourceOptionsDto | null>(null);
+  const [review, setReview] = useState<RequestReviewDto | null>(null);
   const [checking, setChecking] = useState(false);
 
   const stage = ticket.lifecycle;
@@ -92,7 +92,7 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
   const send = async (
     action: RequestLifecycleAction,
     note = '',
-    extra?: StockChoice & { condition?: ReturnCondition }
+    extra?: ApprovalOffer & { condition?: ReturnCondition }
   ) => {
     const message = await onAct(action, note, extra);
     if (message) {
@@ -107,6 +107,10 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
     const value = text.trim();
     if (asking === 'decline' && value.length < MIN_DECLINE_REASON) {
       setError(`Say why it is declined (at least ${MIN_DECLINE_REASON} characters).`);
+      return;
+    }
+    if (asking === 'forward') {
+      await send('forward_procurement', value);
       return;
     }
     if (asking === 'complete' && holdsUnits && !condition) {
@@ -129,20 +133,14 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
   };
 
   /**
-   * Approving something borrowed asks which stock it comes from; anything else
-   * is approved in one click. With no stock on the register there is nothing
-   * to choose, so that is one click too.
+   * Review opens the three screens (Review, Confirm, Approve). What there is
+   * to compare depends on the request: a quantity in stock, the calendar of an
+   * item or venue, or the officer's own calendar.
    */
-  const startApprove = async () => {
-    if (!isBorrowed(ticket) && !hasWindow(ticket)) {
-      await send('approve');
-      return;
-    }
+  const startReview = async () => {
     setChecking(true);
     try {
-      const found = await fetchResourceOptions(ticket.id);
-      if (found.needs_resource) setOptions(found);
-      else await send('approve');
+      setReview(await fetchRequestReview(ticket.id));
     } catch (cause) {
       setError(toApiError(cause).message);
     } finally {
@@ -158,11 +156,21 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
             type="button"
             className={`${size} co-act--approve`}
             disabled={!enabled || busy || checking}
-            data-testid={`act-approve-${ticket.id}`}
-            aria-label={`Approve request ${ticket.id}`}
-            onClick={startApprove}
+            data-testid={`act-review-${ticket.id}`}
+            aria-label={`Review request ${ticket.id}`}
+            onClick={startReview}
           >
-            <Check size={14} aria-hidden="true" /> Approve
+            <ClipboardCheck size={14} aria-hidden="true" /> {checking ? 'Opening…' : 'Review'}
+          </button>
+          <button
+            type="button"
+            className={`${size} co-act--forward`}
+            disabled={!enabled || busy}
+            data-testid={`act-forward-${ticket.id}`}
+            aria-label={`Forward request ${ticket.id} to procurement`}
+            onClick={() => setAsking('forward')}
+          >
+            <ShoppingCart size={14} aria-hidden="true" /> Forward to Procurement
           </button>
           <button
             type="button"
@@ -229,7 +237,7 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
       <Modal
         open={asking !== null}
         onClose={close}
-        title={asking === 'decline' ? 'Decline this request' : completeLabel}
+        title={asking === 'decline' ? 'Decline this request' : asking === 'forward' ? 'Forward to procurement' : completeLabel}
         panelClassName="co-act-dialog"
         footer={
           <div className="co-act-dialog__footer">
@@ -238,12 +246,26 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
             </button>
             <button
               type="button"
-              className={asking === 'decline' ? 'co-act co-act--decline' : 'co-act co-act--complete co-act--primary'}
+              className={
+                asking === 'decline'
+                  ? 'co-act co-act--decline'
+                  : asking === 'forward'
+                    ? 'co-act co-act--complete co-act--primary'
+                    : 'co-act co-act--complete co-act--primary'
+              }
               onClick={confirm}
               disabled={busy}
               data-testid="act-dialog-confirm"
             >
-              {busy ? 'Saving…' : asking === 'decline' ? 'Decline request' : borrowed ? 'Confirm return' : 'Complete request'}
+              {busy
+                ? 'Saving…'
+                : asking === 'decline'
+                  ? 'Decline request'
+                  : asking === 'forward'
+                    ? 'Forward and close'
+                    : borrowed
+                      ? 'Confirm return'
+                      : 'Complete request'}
             </button>
           </div>
         }
@@ -251,7 +273,9 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
         <p className="co-act-dialog__lead">
           {asking === 'decline'
             ? `${ticket.id} will be closed and the requester will be told why.`
-            : borrowed
+            : asking === 'forward'
+              ? `${ticket.id} needs something to be bought. The requester is emailed the link to the procurement system, and this request is resolved and closed.`
+              : borrowed
               ? `${ticket.id} is back. Say what came back and its condition. The requester then confirms it.`
               : `${ticket.id} is done. Say what was done. The requester then confirms it.`}
         </p>
@@ -276,7 +300,13 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
           </label>
         )}
         <label className="co-act-dialog__field" htmlFor={`act-note-${ticket.id}`}>
-          {asking === 'decline' ? 'Reason' : borrowed ? 'What came back, and its condition' : 'What was done'}
+          {asking === 'decline'
+            ? 'Reason'
+            : asking === 'forward'
+              ? 'Note for the record (optional)'
+              : borrowed
+                ? 'What came back, and its condition'
+                : 'What was done'}
           <textarea
             id={`act-note-${ticket.id}`}
             rows={4}
@@ -299,15 +329,15 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
       document.body
       )}
 
-      {options && (
-        <ApproveWithStockDialog
+      {review && (
+        <ReviewWizard
           ticket={ticket}
-          options={options}
+          review={review}
           busy={busy}
-          onClose={() => setOptions(null)}
-          onApprove={async (choice) => {
-            const message = await onAct('approve', '', choice);
-            if (!message) setOptions(null);
+          onClose={() => setReview(null)}
+          onApprove={async (offer) => {
+            const message = await onAct('approve', '', offer);
+            if (!message) setReview(null);
             return message;
           }}
         />
