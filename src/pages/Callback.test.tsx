@@ -43,6 +43,7 @@ const USER = {
   name: 'Ada Lovelace',
   role: 'Administrator',
   is_staff: true,
+  systems: ['ISMP', 'PMS'],
 };
 
 const LOGOUT_URL =
@@ -271,6 +272,36 @@ describe('Callback', () => {
     expect(
       screen.queryByText('Sign-in was not completed. Please try again.')
     ).not.toBeInTheDocument();
+  });
+
+  it('asks auth again, with its sign-in page showing, after the staff entry', async () => {
+    vi.mocked(startSignIn).mockResolvedValue();
+    // Left behind by the quiet ask that started at /signin.
+    sessionStorage.setItem('ismp.pkce_prompt', 'staff');
+    arriveWith('?error=login_required');
+
+    renderCallback();
+
+    // No arguments: this is the visible request, the page staff came for.
+    await waitFor(() => expect(startSignIn).toHaveBeenCalledWith());
+    // The workspace is not where a member of staff signing in should end up.
+    expect(redirectTo).not.toHaveBeenCalled();
+  });
+
+  it('shows the error screen instead of asking auth for ever from the staff entry', async () => {
+    vi.mocked(startSignIn).mockResolvedValue();
+    sessionStorage.setItem('ismp.pkce_prompt', 'staff');
+    // The one visible attempt has already been used by this tab.
+    sessionStorage.setItem('ismp.staff_visible_attempt', '1');
+    arriveWith('?error=login_required');
+
+    renderCallback();
+
+    expect(
+      await screen.findByText('Sign-in was not completed. Please try again.')
+    ).toBeInTheDocument();
+    expect(startSignIn).not.toHaveBeenCalled();
+    expect(redirectTo).not.toHaveBeenCalled();
   });
 
   it('shows the error screen rather than bouncing back to the workspace', async () => {

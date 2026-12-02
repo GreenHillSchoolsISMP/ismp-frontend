@@ -140,8 +140,10 @@
   position: relative;
   z-index: 3;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
+  row-gap: 10px;
   /* Lines up with the page below it, which uses the same side padding. */
   padding: clamp(18px, 2.4vw, 28px) clamp(20px, 3.2vw, 44px) 0;
 }
@@ -317,6 +319,74 @@
 
 .pr-btn-ghost:hover {
   background: rgba(255, 255, 255, 0.14);
+}
+
+/* The way in for staff, in the page's own gold: visible without competing with
+   reporting. Repeated beside the main actions as `.pr-staff-link`. */
+.pr-btn-staff {
+  min-height: 44px;
+  padding: 9px 18px;
+  background: rgba(245, 197, 24, 0.12);
+  border: 1.5px solid rgba(245, 197, 24, 0.65);
+  color: var(--gold);
+  font-size: 14px;
+}
+
+.pr-btn-staff:hover {
+  background: rgba(245, 197, 24, 0.22);
+}
+
+.pr-btn-staff:focus-visible,
+.pr-staff-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* The top bar has no justify-content: this is what holds the button right. */
+.pr-topbar-staff {
+  margin-left: auto;
+}
+
+.pr-staff-error {
+  position: relative;
+  z-index: 3;
+  margin: 12px clamp(20px, 3.2vw, 44px) 0;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pr-staff-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  margin-top: 16px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--gold);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pr-staff-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 420px) {
+  .pr-btn-staff {
+    min-height: 40px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+
+  .pr-topbar {
+    gap: 10px;
+  }
 }
 
 .pr-chips {

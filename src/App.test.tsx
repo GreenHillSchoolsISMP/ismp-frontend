@@ -204,6 +204,87 @@ describe('App routes', () => {
     );
   });
 
+  /* Signed out, the root path is the public page: no sign-in is started for a
+   * visitor who only asked for the page. */
+  it('shows the public page at the root path to a visitor who is not signed in', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ signed_in: false }),
+        } as Response)
+      )
+    );
+
+    renderAt('/');
+
+    expect(
+      await screen.findByRole('heading', { name: /Report an incident/ })
+    ).toBeInTheDocument();
+    // Nothing was sent to auth: no authorize page, no workspace, no redirect.
+    expect(redirectTo).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Taking you to sign in/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Signing you in/i)).not.toBeInTheDocument();
+    // The staff entry is offered, not taken.
+    expect(
+      screen.getAllByRole('button', { name: /Are you staff\? Sign in/ }).length
+    ).toBeGreaterThan(0);
+    expect(document.querySelector('.app-container')).toBeNull();
+  });
+
+  it('hands a staff page reached without a session to the public page', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ signed_in: false }),
+        } as Response)
+      )
+    );
+
+    renderAt('/tickets');
+
+    // Replaced, not pushed: Back cannot come back to the staff page.
+    expect(
+      await screen.findByRole('heading', { name: /Report an incident/ })
+    ).toBeInTheDocument();
+    expect(redirectTo).not.toHaveBeenCalled();
+    expect(document.querySelector('.app-container')).toBeNull();
+  });
+
+  /* Same for the admin settings, which a pasted link reaches directly. */
+  it('hands a pasted admin link reached without a session to the public page', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ signed_in: false }),
+        } as Response)
+      )
+    );
+
+    renderAt('/admin');
+
+    expect(
+      await screen.findByRole('heading', { name: /Report an incident/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: /Admin Dashboard/i })
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps the public report page at /report', () => {
     vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
     renderAt('/report');

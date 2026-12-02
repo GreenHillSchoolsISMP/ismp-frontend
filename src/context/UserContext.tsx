@@ -12,8 +12,7 @@ import {
   ISMP_SYSTEM_NAME,
   fetchAuthStatus,
 } from '../api/auth';
-import { fetchSession, isSsoEnabled, startSignIn } from '../api/sso';
-import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from '../api/demoLogin';
+import { fetchSession, isSsoEnabled } from '../api/sso';
 import { isRequestCancelled } from '../api/client';
 import {
   changePassword as changePasswordRequest,
@@ -120,6 +119,12 @@ export interface UserContextValue {
   revokeSession: (id: number) => Promise<boolean>;
   changePassword: (payload: PasswordChange) => Promise<PasswordChangeResult>;
   initials: string;
+  /**
+   * The systems auth says this account may open, by auth's own names. Empty
+   * when the deployment does not report them, and the app switcher then offers
+   * the workspace only.
+   */
+  systems: string[];
   /** What the signed-in user may do, derived from their session role. */
   permissions: Permission[];
   can: (permission: Permission) => boolean;
@@ -213,6 +218,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
+  /** The systems the session reports, for the header's app switcher. */
+  const [systems, setSystems] = useState<string[]>([]);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   /** A flag only, so the next visit can draw the app frame at once. */
   const [returningUser, setReturningUser] = useState<boolean>(hasSignedInBefore);
@@ -339,6 +346,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
           failedChecks.current = 0;
           authIdentity.current = identityFromAuth(session.user);
           setProfile((prev) => ({ ...prev, ...authIdentity.current }));
+          setSystems(session.user.systems);
           setIsLoggedIn(true);
           setAccessDenied(false);
           setIsAuthChecking(false);
@@ -351,21 +359,13 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         }
 
         if (session.state === 'signed-out') {
-          // The demo sign-in has its own form; there is no auth page to ask.
-          if (isDemoLoginEnabled()) {
-            window.location.replace(DEMO_LOGIN_PATH);
-            return;
-          }
-          // Ask auth quietly: someone still signed in there is let in without a
-          // sign-in page, and auth answers so itself when nobody is.
-          try {
-            await startSignIn({ quiet: true });
-          } catch (error) {
-            if (!isMounted.current) return;
-            setAuthError((error as Error).message);
-            setSyncError((error as Error).message);
-            setIsAuthChecking(false);
-          }
+          // Nobody is signed in here, and this app never goes looking for a
+          // session at auth by itself: "/" is the public page, and only the
+          // staff entry (/signin) asks auth. A staff page reached without a
+          // session is handed to "/" by `StaffAuthGate`.
+          setSystems([]);
+          setIsLoggedIn(false);
+          setIsAuthChecking(false);
           return;
         }
 
@@ -418,6 +418,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 
       authIdentity.current = identityFromAuth(status.user);
       setProfile((prev) => ({ ...prev, ...authIdentity.current }));
+      setSystems(status.user.authorized_systems ?? []);
       setIsLoggedIn(true);
       setIsAuthChecking(false);
       rememberSignedIn();
@@ -433,6 +434,22 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     refreshAuthRef.current = refreshAuth;
   }, [refreshAuth]);
+
+  /**
+   * A page restored from the browser's back-forward cache is not mounted again,
+   * so the session it drew is not checked again either. Someone who signed out
+   * in between would be looking at their own ticket list from the cache, so the
+   * session is asked once more and `StaffAuthGate` hands a browser without one
+   * to "/" (the public page).
+   */
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      void refreshAuthRef.current();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   /** What every "Try again" does: a clean attempt, with a new budget. */
   const retrySignIn = useCallback(async () => {
@@ -537,6 +554,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const signOut = useCallback(() => {
     setIsLoggedIn(false);
+    setSystems([]);
     forgetSignedIn();
     setReturningUser(false);
   }, []);
@@ -575,6 +593,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       revokeSession,
       changePassword,
       initials: dto?.initials || getInitials(profile.fullName),
+      systems,
     }),
     [
       permissions,
@@ -602,6 +621,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       retrySignIn,
       revokeSession,
       changePassword,
+      systems,
     ]
   );
 

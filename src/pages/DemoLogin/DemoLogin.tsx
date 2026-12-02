@@ -59,8 +59,9 @@ export default function DemoLogin() {
     setError('');
     try {
       const user = await demoSignIn(email.trim().toLowerCase(), password);
-      // A full load, so the whole app starts fresh as the new person.
-      window.location.assign(homeForRole(user.role));
+      // A full load, so the whole app starts fresh as the new person. Replaced,
+      // not pushed: Back must not return to the sign-in form.
+      window.location.replace(homeForRole(user.role));
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'Sign-in failed. Please try again.'
