@@ -1766,6 +1766,37 @@ const venueRequest = () =>
     ],
   });
 
+describe('Approving a bus booking', () => {
+  it('asks which bus, because Departure and Return are its start and end', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step({
+          title: 'Class field trip',
+          subcategory: 'School bus booking for field trip or sport fixture',
+          details: [
+            { key: 'which_bus', label: 'Which bus', type: 'select', value: 'Large bus' },
+            { key: 'departure', label: 'Departure', type: 'datetime-local', value: '2026-12-04T06:00' },
+            { key: 'return', label: 'Return', type: 'datetime-local', value: '2026-12-04T22:00' },
+          ],
+        })
+      )
+    );
+    fetchResourceOptions.mockResolvedValue({
+      ...VENUES,
+      suggested_id: 7,
+      resources: [{ id: 7, code: 'AST-006', name: 'Large Bus', total: 1, under_repair: 0, free: 1, is_bookable: true, clashes: [] }],
+    });
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(fetchResourceOptions).toHaveBeenCalledWith('REQ-20261205-0001');
+    expect(within(dialog).getByRole('option', { name: /Large Bus \(AST-006\) · free/ })).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+  });
+});
+
 describe('Approving a booking of a venue', () => {
   beforeEach(() => {
     fetchOfficerQueue.mockResolvedValue(queueOf(venueRequest()));
