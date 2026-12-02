@@ -40,7 +40,11 @@ export const isBorrowed = (ticket: OfficerQueueRow): boolean =>
  */
 export const hasWindow = (ticket: OfficerQueueRow): boolean => {
   const keys = new Set(ticket.details.map((detail) => detail.key));
-  return (keys.has('start') && keys.has('end')) || (keys.has('from') && keys.has('until'));
+  return (
+    (keys.has('start') && keys.has('end')) ||
+    (keys.has('from') && keys.has('until')) ||
+    (keys.has('departure') && keys.has('return'))
+  );
 };
 
 type Asking = 'decline' | 'complete' | null;
