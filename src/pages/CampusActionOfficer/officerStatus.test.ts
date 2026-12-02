@@ -12,6 +12,12 @@ describe('statusLabel', () => {
     expect(statusLabel('Resolved')).toBe('Resolved – Awaiting Confirmation');
   });
 
+  it('calls a resolved service request completed, and leaves an incident as resolved', () => {
+    expect(statusLabel('Resolved', false, 'service')).toBe('Completed – Awaiting Confirmation');
+    expect(statusLabel('Resolved', false, 'incident')).toBe('Resolved – Awaiting Confirmation');
+    expect(statusLabel('Resolved', true, 'service')).toBe('Closed');
+  });
+
   it('leaves the other statuses as they are', () => {
     expect(statusLabel('Pending')).toBe('Pending');
     expect(statusLabel('In Progress')).toBe('In Progress');
