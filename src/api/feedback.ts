@@ -13,7 +13,7 @@ export interface FeedbackDto {
  * Who ended the ticket: the requester who confirmed it, the 48-hour job, or
  * the officer who took a borrowed item back.
  */
-export type ClosedBy = "requester" | "auto" | "return";
+export type ClosedBy = "requester" | "auto" | "return" | "procurement";
 
 /** What the rating page needs to know about one ticket. */
 export interface TicketFeedbackDto {

@@ -122,7 +122,7 @@ export function FeedbackDone({
 
 /** The message the API also uses, so both sides say the same thing. */
 export const closedMessage = (number: string, closedBy: ClosedBy | null) =>
-  closedBy === 'auto' || closedBy === 'return'
+  closedBy === 'auto' || closedBy === 'return' || closedBy === 'procurement'
     ? `Ticket ${number} has been closed.`
     : `Ticket ${number} has been confirmed and closed.`;
 
