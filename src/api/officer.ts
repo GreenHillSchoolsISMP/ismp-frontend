@@ -86,6 +86,8 @@ export interface ResourceOptionsDto {
     is_bookable?: boolean;
     /** Who holds the time, for a venue that is taken. */
     clashes?: { ticket_number: string; title: string; starts_at: string; ends_at: string | null }[];
+    /** Other requests still waiting for this item at these times. */
+    waiting?: { ticket_number: string; title: string; starts_at: string | null; ends_at: string | null }[];
   }[];
 }
 

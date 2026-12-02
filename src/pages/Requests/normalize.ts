@@ -65,6 +65,8 @@ export interface RawServiceRequest {
   resolution?: string | null;
   business_justification?: string | null;
   service_details?: Record<string, unknown> | null;
+  declined_at?: string | null;
+  decline_reason?: string | null;
   timeline?: RawTimelineEntry[];
 }
 
@@ -253,6 +255,7 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
       'No description was provided with this request.',
     approval: approvalFrom(approvalState),
     resolution: raw.resolution ?? undefined,
+    declineReason: raw.declined_at ? raw.decline_reason?.trim() || undefined : undefined,
     // The history payload lists a count only, so no file rows are invented.
     attachments: [],
     attachmentCount: raw.attachment_count ?? 0,
