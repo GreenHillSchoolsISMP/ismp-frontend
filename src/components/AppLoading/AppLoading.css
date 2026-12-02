@@ -1,0 +1,146 @@
+/* ==========================================================================
+   What the app shows while it is still finding out who is signed in
+   --------------------------------------------------------------------------
+   Two states, neither of them branded:
+
+   .app-blank      a plain page in the app background. No logo, no words, no
+                   spinner. Used while the session is checked and while the
+                   browser goes to auth and comes back.
+   .app-skeleton   the frame the person is about to get (rail, header band,
+                   page blocks) drawn in grey, for a browser that signed in
+                   before, so the app opens on its final shape.
+
+   Both fill the window and paint the app background, so the transition into
+   the real page changes nothing but the blocks themselves.
+   ========================================================================== */
+
+.app-blank {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-app, #f8f9fa);
+}
+
+.app-skeleton {
+  display: flex;
+  gap: var(--gutter, 20px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 10px;
+  background: var(--bg-app, #f8f9fa);
+}
+
+/* ---- The rail, in the same place and width as the real one ------------- */
+
+.app-skeleton__rail {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  flex: 0 0 auto;
+  width: var(--side-nav-width, 236px);
+  padding: 20px 18px;
+  border-radius: 24px;
+  background: var(--surface, #ffffff);
+  box-shadow: var(--shadow-1, 0 2px 8px rgba(16, 24, 40, 0.06));
+}
+
+@media (min-width: 1024px) {
+  .app-skeleton__rail {
+    display: flex;
+  }
+}
+
+/* ---- The page: header band, a card, a row of tiles --------------------- */
+
+.app-skeleton__page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--gap, 20px);
+  min-width: 0;
+  padding: var(--gutter, 20px) var(--gutter, 20px) var(--gutter, 20px) 0;
+}
+
+.app-skeleton__row {
+  display: flex;
+  gap: var(--gap, 20px);
+}
+
+/* ---- The grey blocks ---------------------------------------------------- */
+
+.app-skeleton__block,
+.app-skeleton__line {
+  display: block;
+  background: var(--surface-alt, #eef2f6);
+  animation: app-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.app-skeleton__mark {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+}
+
+.app-skeleton__line {
+  height: 12px;
+  border-radius: 999px;
+}
+
+/* Ragged ends read as a list of links rather than as a bar chart. */
+.app-skeleton__line:nth-child(3),
+.app-skeleton__line:nth-child(5) {
+  width: 78%;
+}
+
+.app-skeleton__line:nth-child(4) {
+  width: 88%;
+}
+
+.app-skeleton__line:last-child {
+  width: 62%;
+}
+
+.app-skeleton__band {
+  height: 76px;
+  border-radius: var(--card-radius, 20px);
+}
+
+.app-skeleton__card {
+  height: 190px;
+  border-radius: var(--card-radius, 20px);
+}
+
+.app-skeleton__tile {
+  flex: 1 1 0;
+  height: 120px;
+  border-radius: var(--card-radius, 20px);
+}
+
+@keyframes app-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* A still frame says the same thing without moving. */
+@media (prefers-reduced-motion: reduce) {
+  .app-skeleton__block,
+  .app-skeleton__line {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-skeleton__row {
+    flex-direction: column;
+  }
+
+  .app-skeleton__tile {
+    flex: 0 0 auto;
+  }
+}

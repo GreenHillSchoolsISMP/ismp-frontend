@@ -30,6 +30,11 @@ import type {
   UserSessionDto,
 } from '../api/types';
 import { permissionsFor, type Permission } from '../utils/permissions';
+import {
+  forgetSignedIn,
+  hasSignedInBefore,
+  rememberSignedIn,
+} from '../utils/returningUser';
 
 export interface UserProfile {
   fullName: string;
@@ -86,6 +91,12 @@ export interface UserContextValue {
   syncError: string | null;
   /** Whether central auth says a user is currently signed in. */
   isLoggedIn: boolean;
+  /**
+   * Whether this browser signed in before. Set only after auth confirmed a
+   * session, and cleared when one ends, so a first visit never draws a frame it
+   * has no reason to promise and the frame is never filled in from the flag.
+   */
+  returningUser: boolean;
   /** True until auth has answered "who is signed in?". */
   isAuthChecking: boolean;
   accessDenied: boolean;
@@ -203,6 +214,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
+  /** A flag only, so the next visit can draw the app frame at once. */
+  const [returningUser, setReturningUser] = useState<boolean>(hasSignedInBefore);
   const [accessDenied, setAccessDenied] = useState(false);
   /** Set when the sign-in service could not confirm who is using the app. */
   const [authError, setAuthError] = useState<string | null>(null);
@@ -283,6 +296,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         // clear, only the notice to show, and the session stays intact.
         setAccessDenied(true);
         setIsLoggedIn(false);
+        // The session is over as far as this app is concerned: the next visit
+        // starts from the blank page rather than a frame it cannot fill.
+        forgetSignedIn();
+        setReturningUser(false);
         setSyncError("You don't have access to ISMP. Contact your administrator.");
         return;
       }
@@ -325,6 +342,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
           setIsLoggedIn(true);
           setAccessDenied(false);
           setIsAuthChecking(false);
+          // The session is real, so the next visit may draw the frame at once.
+          rememberSignedIn();
+          setReturningUser(true);
           // Read again now that the identity is known.
           void refresh();
           return;
@@ -400,6 +420,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       setProfile((prev) => ({ ...prev, ...authIdentity.current }));
       setIsLoggedIn(true);
       setIsAuthChecking(false);
+      rememberSignedIn();
+      setReturningUser(true);
       // Read again now that the identity is known: the first read may have been
       // answered before auth replied.
       void refresh();
@@ -509,10 +531,14 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const signIn = useCallback(() => {
     setIsLoggedIn(true);
+    rememberSignedIn();
+    setReturningUser(true);
   }, []);
 
   const signOut = useCallback(() => {
     setIsLoggedIn(false);
+    forgetSignedIn();
+    setReturningUser(false);
   }, []);
 
   const permissions = useMemo(() => permissionsFor(profile.role), [profile.role]);
@@ -533,6 +559,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       syncError,
       isLoggedIn,
       isAuthChecking,
+      returningUser,
       accessDenied,
       authError,
       profileMismatch,
@@ -560,6 +587,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       syncError,
       isLoggedIn,
       isAuthChecking,
+      returningUser,
       accessDenied,
       authError,
       profileMismatch,

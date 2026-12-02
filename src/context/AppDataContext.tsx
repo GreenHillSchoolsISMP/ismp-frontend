@@ -17,6 +17,7 @@ import {
   setTicketBinState,
 } from '../api/ismp';
 import type { BinTicketDto, NotificationDto } from '../api/types';
+import { useOptionalUser } from './UserContext';
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
@@ -335,10 +336,18 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
+  /**
+   * These three reads belong to a person, so they wait until there is one:
+   * opening the app asks only who is signed in. The three go out together, and
+   * the once-per-visit guard keeps them from being repeated per screen.
+   */
+  const user = useOptionalUser();
+  const signedIn = user ? user.isLoggedIn : true;
+
   useEffect(() => {
-    if (loadedFromBackend.current) return;
+    if (!signedIn || loadedFromBackend.current) return;
     void refresh();
-  }, [refresh]);
+  }, [refresh, signedIn]);
 
   const addNotification = useCallback(
     (notification: Omit<AppNotification, 'id' | 'createdAt' | 'read'>) => {
