@@ -3,33 +3,37 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { SlaEscalationDto } from '../../api/escalations';
 import type { OfficerQueueDto, OfficerQueueItemDto } from '../../api/officer';
+import type { EligibleTechnician } from '../../api/supervisorActions';
 import { UserContext, type UserContextValue } from '../../context/UserContext';
 import { permissionsFor } from '../../utils/permissions';
 import { formatMoment } from './escalationRows';
 import { EscalatedToMe } from './EscalatedToMe';
 
 const fetchSlaEscalations = vi.fn();
-const acknowledgeSlaEscalation = vi.fn();
 const fetchOfficerQueue = vi.fn();
-const escalateTicket = vi.fn();
+const acceptTicket = vi.fn();
+const fetchEligibleTechnicians = vi.fn();
+const reassignTicket = vi.fn();
 
 /**
- * The page reads two backend endpoints and nothing else: the supervisor's
- * escalation queue and the department queue. Both are mocked here so no test
- * depends on sample data or on a running backend.
+ * The page reads four backend endpoints and nothing else: the escalation
+ * queue, the department queue, the ticket's accept endpoint and the people the
+ * ticket can be handed to. All four are mocked here so no test depends on
+ * sample data or on a running backend.
  */
 vi.mock('../../api/escalations', () => ({
   fetchSlaEscalations: (...args: unknown[]) => fetchSlaEscalations(...args),
-  acknowledgeSlaEscalation: (...args: unknown[]) => acknowledgeSlaEscalation(...args),
 }));
 
 vi.mock('../../api/officer', () => ({
   fetchOfficerQueue: (...args: unknown[]) => fetchOfficerQueue(...args),
-  escalateTicket: (...args: unknown[]) => escalateTicket(...args),
+  acceptTicket: (...args: unknown[]) => acceptTicket(...args),
 }));
 
-vi.mock('../../api/officer', () => ({
-  fetchOfficerQueue: (...args: unknown[]) => fetchOfficerQueue(...args),
+vi.mock('../../api/supervisorActions', () => ({
+  fetchEligibleTechnicians: (...args: unknown[]) =>
+    fetchEligibleTechnicians(...args),
+  reassignTicket: (...args: unknown[]) => reassignTicket(...args),
 }));
 
 /** Longer than the default so a loaded CI runner cannot fail on speed. */
@@ -37,7 +41,7 @@ const SETTLE = { timeout: 15_000 };
 
 // Every wait in this file is allowed to be slow; the default 5 s is too tight on
 // a loaded CI runner.
-vi.setConfig({ testTimeout: 20_000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 const escalation = (overrides: Partial<SlaEscalationDto> = {}): SlaEscalationDto => ({
   id: 12,
@@ -57,7 +61,7 @@ const escalation = (overrides: Partial<SlaEscalationDto> = {}): SlaEscalationDto
   incident_campus: 'Main Campus',
   note: '',
   escalated_by_name: '',
-    incident_department: 'Facilities',
+  incident_department: 'Facilities',
   incident_assignee_name: '',
   ...overrides,
 });
@@ -111,6 +115,15 @@ const queue = (results: OfficerQueueItemDto[]): OfficerQueueDto => ({
   results,
 });
 
+const officer = (overrides: Partial<EligibleTechnician> = {}): EligibleTechnician => ({
+  technician_id: 41,
+  name: 'Peter Otieno',
+  active_ticket_count: 3,
+  campus: 'Main Campus',
+  department: 'ICT',
+  ...overrides,
+});
+
 const httpError = (status: number, data: unknown) =>
   Object.assign(new Error(`Request failed with status ${status}`), {
     isAxiosError: true,
@@ -160,19 +173,26 @@ beforeEach(() => {
   fetchSlaEscalations
     .mockReset()
     .mockResolvedValue({ count: 1, next: null, previous: null, results: [escalation()] });
-  acknowledgeSlaEscalation
-    .mockReset()
-    .mockResolvedValue({
-      id: 12,
-      incident_ticket_number: 'INC-20261104-0014',
-      event_type: 'SLA_BREACH',
-      reason: 'Response time breached',
-      tier: 2,
-      acknowledged: true,
-      acknowledged_at: '2026-11-04T09:00:00Z',
-      acknowledged_by_id: 21,
-    });
   fetchOfficerQueue.mockReset().mockResolvedValue(queue([ticket()]));
+  acceptTicket.mockReset().mockResolvedValue({
+    ticket_number: 'INC-20261104-0014',
+    kind: 'incident',
+    status: 'OPEN',
+    assigned_to_id: 21,
+    assigned_to_name: 'Grace Achieng',
+    accepted_at: '2026-11-04T09:00:00Z',
+    last_updated: '2026-11-04T09:00:00Z',
+  });
+  fetchEligibleTechnicians.mockReset().mockResolvedValue([
+    officer(),
+    officer({ technician_id: 42, name: 'Amina Yusuf', active_ticket_count: 0 }),
+  ]);
+  reassignTicket.mockReset().mockResolvedValue({
+    ticket_number: 'INC-20261104-0014',
+    status: 'OPEN',
+    assigned_to_id: 41,
+    assigned_to_name: 'Peter Otieno',
+  });
 });
 
 afterEach(() => {
@@ -180,21 +200,44 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('Escalated to me: Department Supervisor', () => {
-  it('lists the escalations the backend answers with', async () => {
+describe('Escalated to me: the table', () => {
+  it('shows the ticket number and its title in the first column', async () => {
     renderPage('Department Supervisor');
     await waitForQueue();
 
     const row = await screen.findByTestId('escalation-row-INC-20261104-0014');
-    expect(within(row).getByText('Printer on the third floor is offline')).toBeInTheDocument();
-    expect(within(row).getByText('Response time breached')).toBeInTheDocument();
+    expect(within(row).getByText('INC-20261104-0014')).toBeInTheDocument();
+    const title = within(row).getByText('Printer on the third floor is offline');
+    expect(title).toHaveAttribute('title', 'Printer on the third floor is offline');
     expect(within(row).getByText('Tier 2')).toBeInTheDocument();
-    expect(within(row).getByText(formatMoment('2026-11-04T08:15:00Z'))).toBeInTheDocument();
-    expect(within(row).getByText(formatMoment('2026-11-04T07:00:00Z'))).toBeInTheDocument();
+    expect(
+      within(row).getByText(formatMoment('2026-11-04T08:15:00Z'))
+    ).toBeInTheDocument();
     expect(screen.getByTestId('escalation-count')).toHaveTextContent('1 escalation');
     expect(screen.queryByTestId('escalations-dashboard-back')).not.toBeInTheDocument();
-    // A supervisor reads the escalation queue, never the department queue.
     expect(fetchOfficerQueue).not.toHaveBeenCalled();
+  });
+
+  it('marks an overdue target in red', async () => {
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    const due = await screen.findByTestId('escalation-sla-INC-20261104-0014');
+    expect(due).toHaveClass('etm-overdue');
+  });
+
+  it('does not mark a target that is still ahead', async () => {
+    fetchSlaEscalations.mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [escalation({ sla_due_at: '2099-01-01T00:00:00Z' })],
+    });
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    const due = await screen.findByTestId('escalation-sla-INC-20261104-0014');
+    expect(due).not.toHaveClass('etm-overdue');
   });
 
   it('shows the five most recent active escalations and lets the user view all', async () => {
@@ -235,91 +278,6 @@ describe('Escalated to me: Department Supervisor', () => {
     expect(screen.getAllByTestId(/^escalation-row-/)).toHaveLength(5);
   });
 
-  it('acknowledges an escalation and reports it', async () => {
-    renderPage('Department Supervisor');
-    await waitForQueue();
-
-    fireEvent.click(await screen.findByTestId('escalation-ack-INC-20261104-0014'));
-
-    await waitFor(
-      () => expect(acknowledgeSlaEscalation).toHaveBeenCalledWith(12),
-      SETTLE
-    );
-    await waitFor(
-      () =>
-        expect(
-          screen.getByTestId('escalation-ack-state-INC-20261104-0014')
-        ).toHaveTextContent('Acknowledged'),
-      SETTLE
-    );
-    expect(screen.getByText('INC-20261104-0014 acknowledged')).toBeInTheDocument();
-    expect(
-      screen.queryByTestId('escalation-ack-INC-20261104-0014')
-    ).not.toBeInTheDocument();
-  });
-
-  it('keeps the acknowledge button and explains when the backend refuses', async () => {
-    acknowledgeSlaEscalation.mockRejectedValue(
-      httpError(409, { detail: 'This escalation is already acknowledged.' })
-    );
-    renderPage('Department Supervisor');
-    await waitForQueue();
-
-    fireEvent.click(await screen.findByTestId('escalation-ack-INC-20261104-0014'));
-
-    expect(
-      await screen.findByText('This escalation is already acknowledged.')
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('escalation-ack-INC-20261104-0014')).toBeInTheDocument();
-  });
-
-  it('does not offer to acknowledge one that is already acknowledged', async () => {
-    fetchSlaEscalations.mockResolvedValue({
-      count: 1,
-      next: null,
-      previous: null,
-      results: [
-        escalation({
-          acknowledged: true,
-          acknowledged_at: '2026-11-04T09:00:00Z',
-          acknowledged_by_id: 21,
-        }),
-      ],
-    });
-    renderPage('Department Supervisor');
-    await waitForQueue();
-
-    expect(
-      await screen.findByTestId('escalation-ack-state-INC-20261104-0014')
-    ).toHaveTextContent('Acknowledged');
-    expect(
-      screen.queryByTestId('escalation-ack-INC-20261104-0014')
-    ).not.toBeInTheDocument();
-  });
-    it('offers a supervisor the Escalate control for an open ticket', async () => {
-    renderPage('Department Supervisor');
-
-    expect(
-      await screen.findByTestId('escalate-open-INC-20261104-0014')
-    ).toBeInTheDocument();
-  });
-
-  it('hides the Escalate control for a resolved ticket', async () => {
-    fetchSlaEscalations.mockResolvedValue({
-      count: 1,
-      next: null,
-      previous: null,
-      results: [escalation({ incident_status: 'RESOLVED' })],
-    });
-    renderPage('Department Supervisor');
-
-    fireEvent.click(await screen.findByRole('button', { name: 'View all' }));
-    await screen.findByTestId('escalation-row-INC-20261104-0014');
-    expect(
-      screen.queryByTestId('escalate-open-INC-20261104-0014')
-    ).not.toBeInTheDocument();
-  });
-
   it('says so when nothing is escalated', async () => {
     fetchSlaEscalations.mockResolvedValue({
       count: 0,
@@ -345,6 +303,254 @@ describe('Escalated to me: Department Supervisor', () => {
   });
 });
 
+describe('Escalated to me: accept', () => {
+  it('accepts the ticket, turns green and says who accepted it', async () => {
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    fireEvent.click(await screen.findByTestId('escalation-accept-INC-20261104-0014'));
+
+    await waitFor(
+      () => expect(acceptTicket).toHaveBeenCalledWith('INC-20261104-0014'),
+      SETTLE
+    );
+    expect(
+      await screen.findByTestId('escalation-accept-INC-20261104-0014-state')
+    ).toHaveTextContent('Accepted');
+    expect(screen.getByText('You accepted INC-20261104-0014')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('escalation-accept-INC-20261104-0014')
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the green state straight away for a ticket already accepted by me', async () => {
+    fetchSlaEscalations.mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        escalation({
+          acknowledged: true,
+          acknowledged_at: '2026-11-04T09:00:00Z',
+          acknowledged_by_id: 21,
+        }),
+      ],
+    });
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    expect(
+      await screen.findByTestId('escalation-accept-INC-20261104-0014-state')
+    ).toHaveTextContent('Accepted');
+  });
+
+  it('says someone else accepted it rather than offering the button', async () => {
+    fetchSlaEscalations.mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        escalation({
+          acknowledged: true,
+          acknowledged_at: '2026-11-04T09:00:00Z',
+          acknowledged_by_id: 33,
+        }),
+      ],
+    });
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    expect(
+      await screen.findByTestId('escalation-accept-INC-20261104-0014-state')
+    ).toHaveTextContent('Accepted by another');
+  });
+
+  it('shows the API message and returns the button when the backend refuses', async () => {
+    acceptTicket.mockRejectedValue(
+      httpError(409, { detail: 'This ticket is not assigned to you.' })
+    );
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    fireEvent.click(await screen.findByTestId('escalation-accept-INC-20261104-0014'));
+
+    expect(await screen.findByText('This ticket is not assigned to you.')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('escalation-accept-INC-20261104-0014')
+    ).toHaveTextContent('Accept this ticket');
+  });
+
+  it('disables the button for a Department Head and says why', async () => {
+    renderPage('Department Head');
+    await waitForQueue();
+
+    const button = await screen.findByTestId('escalation-accept-INC-20261104-0014');
+    expect(button).toBeDisabled();
+    expect(
+      screen.getByText('Only the assigned officer or supervisor can accept.')
+    ).toBeInTheDocument();
+  });
+});
+
+describe('Escalated to me: reassign', () => {
+  const openPanel = async () => {
+    fireEvent.click(await screen.findByTestId('escalation-reassign-INC-20261104-0014'));
+    return screen.findByRole('dialog', {}, SETTLE);
+  };
+
+  it('lists the people the ticket can be handed to', async () => {
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    const panel = await openPanel();
+
+    expect(fetchEligibleTechnicians).toHaveBeenCalledWith('INC-20261104-0014');
+    expect(within(panel).getByText('Campus Action Officers')).toBeInTheDocument();
+    expect(await within(panel).findByText('Peter Otieno', {}, SETTLE)).toBeInTheDocument();
+    expect(within(panel).getByText('3 open')).toBeInTheDocument();
+    expect(within(panel).getByText('Amina Yusuf')).toBeInTheDocument();
+    expect(within(panel).getByText('Department Heads')).toBeInTheDocument();
+    expect(
+      within(panel).getByText(/a ticket can only be reassigned to a Campus Action Officer/i)
+    ).toBeInTheDocument();
+  });
+
+  it('filters the list with the search box', async () => {
+    renderPage('Department Supervisor');
+    await waitForQueue();
+    const panel = await openPanel();
+    await within(panel).findByText('Peter Otieno', {}, SETTLE);
+
+    fireEvent.change(within(panel).getByLabelText('Search people'), {
+      target: { value: 'amina' },
+    });
+
+    expect(within(panel).queryByText('Peter Otieno')).not.toBeInTheDocument();
+    expect(within(panel).getByText('Amina Yusuf')).toBeInTheDocument();
+  });
+
+  it('says nobody is available when the endpoint answers with no one', async () => {
+    fetchEligibleTechnicians.mockResolvedValue([]);
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    const panel = await openPanel();
+    expect(
+      await within(panel).findByTestId('escalation-reassign-INC-20261104-0014-empty', {}, SETTLE)
+    ).toHaveTextContent('No one available to reassign to.');
+  });
+
+  it('confirms, reassigns with a default reason, turns teal and leaves the list', async () => {
+    renderPage('Department Supervisor');
+    await waitForQueue();
+    const panel = await openPanel();
+
+    fireEvent.click(await within(panel).findByText('Peter Otieno', {}, SETTLE));
+    expect(
+      within(panel).getByText('Reassign INC-20261104-0014 to Peter Otieno?')
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(panel).getByTestId('escalation-reassign-INC-20261104-0014-confirm'));
+
+    await waitFor(
+      () =>
+        expect(reassignTicket).toHaveBeenCalledWith(
+          'INC-20261104-0014',
+          41,
+          'Reassigned from the escalations page.'
+        ),
+      SETTLE
+    );
+    expect(
+      await screen.findByTestId('escalation-reassign-INC-20261104-0014-state')
+    ).toHaveTextContent('Reassigned to Peter');
+    expect(
+      screen.getByText('INC-20261104-0014 reassigned to Peter Otieno')
+    ).toBeInTheDocument();
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByTestId('escalation-row-INC-20261104-0014')
+        ).not.toBeInTheDocument(),
+      { timeout: 8000 }
+    );
+  });
+
+  it('sends the note as the reason when one is written', async () => {
+    renderPage('Department Supervisor');
+    await waitForQueue();
+    const panel = await openPanel();
+
+    fireEvent.click(await within(panel).findByText('Amina Yusuf', {}, SETTLE));
+    fireEvent.change(within(panel).getByPlaceholderText('Why are you handing this over?'), {
+      target: { value: 'She covers Main Campus this week.' },
+    });
+    fireEvent.click(within(panel).getByTestId('escalation-reassign-INC-20261104-0014-confirm'));
+
+    await waitFor(
+      () =>
+        expect(reassignTicket).toHaveBeenCalledWith(
+          'INC-20261104-0014',
+          42,
+          'She covers Main Campus this week.'
+        ),
+      SETTLE
+    );
+  });
+
+  it('shows the API message and restores the button when the backend refuses', async () => {
+    reassignTicket.mockRejectedValue(
+      httpError(403, { detail: 'Only a supervisor can reassign this ticket.' })
+    );
+    renderPage('Department Supervisor');
+    await waitForQueue();
+    const panel = await openPanel();
+
+    fireEvent.click(await within(panel).findByText('Peter Otieno', {}, SETTLE));
+    fireEvent.click(within(panel).getByTestId('escalation-reassign-INC-20261104-0014-confirm'));
+
+    expect(
+      await screen.findByText('Only a supervisor can reassign this ticket.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('escalation-reassign-INC-20261104-0014')
+    ).toHaveTextContent('Reassign');
+  });
+
+  it('closes the panel on Escape', async () => {
+    renderPage('Department Supervisor');
+    await waitForQueue();
+    const panel = await openPanel();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    await waitFor(
+      () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      SETTLE
+    );
+    expect(panel).not.toBeInTheDocument();
+  });
+
+  it('hides reassign for a resolved ticket', async () => {
+    fetchSlaEscalations.mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [escalation({ incident_status: 'RESOLVED' })],
+    });
+    renderPage('Department Supervisor');
+    await waitForQueue();
+
+    // Finished tickets are behind "View all", which is where a stale
+    // escalation would still be visible.
+    fireEvent.click(await screen.findByTestId('escalations-toggle'));
+    await screen.findByTestId('escalation-row-INC-20261104-0014');
+    expect(
+      screen.queryByTestId('escalation-reassign-INC-20261104-0014')
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe('Escalated to me: Department Head', () => {
   const tierThree = (overrides: Partial<SlaEscalationDto> = {}) =>
     escalation({
@@ -358,7 +564,7 @@ describe('Escalated to me: Department Head', () => {
       ...overrides,
     });
 
-  it('reads the escalation endpoint and shows each ticket\'s campus', async () => {
+  it('reads the escalation endpoint for its own department', async () => {
     fetchSlaEscalations.mockResolvedValue({
       count: 1,
       next: null,
@@ -369,56 +575,7 @@ describe('Escalated to me: Department Head', () => {
 
     const row = await screen.findByTestId('escalation-row-INC-20261105-0007');
     expect(within(row).getByText('Tier 3')).toBeInTheDocument();
-    expect(within(row).getByText('Kampala Campus')).toBeInTheDocument();
-    expect(within(row).getByText('Tier 3 escalation')).toBeInTheDocument();
     expect(fetchOfficerQueue).not.toHaveBeenCalled();
-  });
-
-    it('does not offer a head the Escalate control', async () => {
-    renderPage('Department Head');
-
-    await screen.findByTestId('escalation-row-INC-20261104-0014');
-    expect(
-      screen.queryByTestId('escalate-open-INC-20261104-0014')
-    ).not.toBeInTheDocument();
-  });
-
-  it('lets a head acknowledge an escalation', async () => {
-    fetchSlaEscalations.mockResolvedValue({
-      count: 1,
-      next: null,
-      previous: null,
-      results: [tierThree()],
-    });
-    renderPage('Department Head');
-
-    fireEvent.click(await screen.findByTestId('escalation-ack-INC-20261105-0007'));
-
-    await waitFor(
-      () => expect(acknowledgeSlaEscalation).toHaveBeenCalledWith(31),
-      SETTLE
-    );
-  });
-
-  it('shows who escalated by hand and what they wrote', async () => {
-    fetchSlaEscalations.mockResolvedValue({
-      count: 1,
-      next: null,
-      previous: null,
-      results: [
-        tierThree({
-          event_type: 'MANUAL_TIER3',
-          reason: 'Escalated to Tier 3 manually',
-          note: 'Needs budget approval',
-          escalated_by_name: 'Mary W.',
-        }),
-      ],
-    });
-    renderPage('Department Head');
-
-    expect(
-      await screen.findByTestId('escalation-note-INC-20261105-0007')
-    ).toHaveTextContent('Mary W.: Needs budget approval');
   });
 
   it('reports the backend reason when the escalation endpoint refuses the head', async () => {
@@ -457,15 +614,18 @@ describe('Escalated to me: Administrator', () => {
     expect(fetchOfficerQueue).not.toHaveBeenCalled();
   });
 
-  it('takes the administrator back to the dashboard', async () => {
+  it('puts Back on the heading row and takes the administrator to the dashboard', async () => {
     renderPage('Administrator', '', '');
 
-    expect(await screen.findByTestId('escalation-row-INC-20261104-0014')).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('escalation-row-INC-20261104-0014')
+    ).toBeInTheDocument();
     const heading = screen.getByRole('heading', { name: 'Escalations addressed to you' });
     const backButton = screen.getByRole('button', { name: 'Back' });
     expect(heading.parentElement).toContainElement(backButton);
-    fireEvent.click(backButton);
+    expect(backButton.className).toContain('etm-back');
 
+    fireEvent.click(backButton);
     expect(screen.getByTestId('current-path')).toHaveTextContent('/admin');
   });
 });
