@@ -339,6 +339,14 @@ function StaffApp() {
               }
             />
             <Route
+              path="/team-workload/officers"
+              element={
+                <RoleGuard roles={WORKLOAD_PAGE_ROLES} page="team workload">
+                  <TeamWorkload />
+                </RoleGuard>
+              }
+            />
+            <Route
               path="/team-workload"
               element={
                 <RoleGuard roles={WORKLOAD_PAGE_ROLES} page="team workload">

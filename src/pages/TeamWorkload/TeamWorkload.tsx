@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   AlarmClock,
@@ -53,6 +53,8 @@ const VIEWS: { value: KindView; label: string }[] = [
   { value: 'service_requests', label: 'Service requests only' },
 ];
 
+const OFFICER_PREVIEW_LIMIT = 5;
+
 const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'name', label: 'Officer', numeric: false },
   { key: 'open', label: 'Open', numeric: true },
@@ -94,6 +96,8 @@ function Figure({ counts, view, tone }: { counts: KindCounts; view: KindView; to
  */
 export const TeamWorkload: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAllOfficersPage = location.pathname === '/team-workload/officers';
   const user = useOptionalUser();
   const backPath = dashboardPathForRole(user?.profile.role ?? '');
 
@@ -154,6 +158,7 @@ export const TeamWorkload: React.FC = () => {
       : officers;
     return sortOfficers(kept, sort.key, sort.direction, view);
   }, [data, sort, view, cardColumn]);
+  const visibleRows = isAllOfficersPage ? rows : rows.slice(0, OFFICER_PREVIEW_LIMIT);
   const busiest = useMemo(
     () => Math.max(0, ...(data?.officers ?? []).map((officer) => officer.open.total)),
     [data]
@@ -178,7 +183,7 @@ export const TeamWorkload: React.FC = () => {
 
   const exportCsv = () => {
     const stamp = new Date().toISOString().slice(0, 10);
-    downloadText(`team-workload-${stamp}.csv`, buildCsv(rows, PERIOD_LABELS[period]));
+    downloadText(`team-workload-${stamp}.csv`, buildCsv(visibleRows, PERIOD_LABELS[period]));
   };
 
   const summary = data?.summary;
@@ -202,15 +207,20 @@ export const TeamWorkload: React.FC = () => {
   return (
     <main className="admin-main-content admin-sla-page tw-page">
       <PageBanner
-        title="Team workload"
+        title={isAllOfficersPage ? "All officers' workload" : 'Team workload'}
         subtitle={
-          headDepartment
-            ? `The officers of ${headDepartment}, on every campus, and what is on their desks.`
-            : 'Every campus action officer, on every campus and department, and what is on their desks.'
+          isAllOfficersPage
+            ? 'All officers in your scope and their current and completed workload.'
+            : headDepartment
+              ? `The officers of ${headDepartment}, on every campus, and what is on their desks.`
+              : 'Every campus action officer, on every campus and department, and what is on their desks.'
         }
       />
 
-      <PageBackButton onClick={() => navigate(backPath)} />
+      <PageBackButton
+        label={isAllOfficersPage ? 'Back to team workload' : 'Back'}
+        onClick={() => navigate(isAllOfficersPage ? '/team-workload' : backPath)}
+      />
 
       {summary && (
         <section className="tw-cards" aria-label="Summary">
@@ -360,7 +370,7 @@ export const TeamWorkload: React.FC = () => {
             <RefreshCw size={15} aria-hidden="true" className={query.isFetching ? 'is-spinning' : ''} />
             Refresh
           </button>
-          <button type="button" className="tw-btn" onClick={exportCsv} disabled={rows.length === 0}>
+          <button type="button" className="tw-btn" onClick={exportCsv} disabled={visibleRows.length === 0}>
             <Download size={15} aria-hidden="true" />
             Export CSV
           </button>
@@ -402,113 +412,131 @@ export const TeamWorkload: React.FC = () => {
           {rows.length === 0 ? (
             <p className="tw-muted">No officers match these filters.</p>
           ) : (
-            <div className="tw-table-wrap">
-              <table className="tw-table" aria-label="Officers and their tickets">
-                <thead>
-                  <tr>
-                    {COLUMNS.map((column) => {
-                      const active = sort.key === column.key;
-                      return (
-                        <th
-                          key={column.key}
-                          scope="col"
-                          className={column.numeric ? 'is-numeric' : ''}
-                          aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-                        >
-                          <button
-                            type="button"
-                            className="tw-sort"
-                            aria-label={`Sort by ${column.label}`}
-                            onClick={() => changeSort(column.key)}
+            <>
+              <div className="tw-officer-list-head">
+                <p className="tw-muted">
+                  {isAllOfficersPage
+                    ? `Showing all ${rows.length} ${rows.length === 1 ? 'officer' : 'officers'}`
+                    : `Showing ${visibleRows.length} of ${rows.length} ${rows.length === 1 ? 'officer' : 'officers'}`}
+                </p>
+                {!isAllOfficersPage && rows.length > OFFICER_PREVIEW_LIMIT && (
+                  <button
+                    type="button"
+                    className="tw-btn"
+                    onClick={() => navigate('/team-workload/officers')}
+                  >
+                    View all officers
+                  </button>
+                )}
+              </div>
+              <div className="tw-table-wrap">
+                <table className="tw-table" aria-label="Officers and their tickets">
+                  <thead>
+                    <tr>
+                      {COLUMNS.map((column) => {
+                        const active = sort.key === column.key;
+                        return (
+                          <th
+                            key={column.key}
+                            scope="col"
+                            className={column.numeric ? 'is-numeric' : ''}
+                            aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
                           >
-                            {column.label}
-                            {active ? (
-                              sort.direction === 'asc' ? (
-                                <ArrowUp size={13} aria-hidden="true" />
+                            <button
+                              type="button"
+                              className="tw-sort"
+                              aria-label={`Sort by ${column.label}`}
+                              onClick={() => changeSort(column.key)}
+                            >
+                              {column.label}
+                              {active ? (
+                                sort.direction === 'asc' ? (
+                                  <ArrowUp size={13} aria-hidden="true" />
+                                ) : (
+                                  <ArrowDown size={13} aria-hidden="true" />
+                                )
                               ) : (
-                                <ArrowDown size={13} aria-hidden="true" />
-                              )
-                            ) : (
-                              <ChevronsUpDown size={13} aria-hidden="true" />
+                                <ChevronsUpDown size={13} aria-hidden="true" />
+                              )}
+                            </button>
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRows.map((officer) => {
+                      const open = officer.open.total;
+                      const level = loadLevel(open, officer.ticket_cap);
+                      const width =
+                        officer.ticket_cap !== null
+                          ? Math.min(100, (open / officer.ticket_cap) * 100)
+                          : busiest > 0
+                            ? (open / busiest) * 100
+                            : 0;
+                      return (
+                        <tr key={officer.id}>
+                          <th scope="row" className="tw-officer">
+                            <button
+                              type="button"
+                              className="tw-officer__name"
+                              aria-label={`View the tickets of ${officer.name}`}
+                              onClick={() => setSelected(officer)}
+                            >
+                              {officer.name}
+                            </button>
+                            <span className="tw-officer__where">
+                              {[officer.campus, officer.department].filter(Boolean).join(' · ') || 'No campus set'}
+                            </span>
+                            <span className="tw-officer__badges">
+                              <span className={`tw-tag ${officer.is_available ? 'tw-tag--ok' : 'tw-tag--muted'}`}>
+                                {officer.is_available ? 'Available' : 'Unavailable'}
+                              </span>
+                              {officer.at_cap && <span className="tw-tag tw-tag--warn">At their limit</span>}
+                            </span>
+                          </th>
+                          <td className="is-numeric">
+                            <Figure counts={officer.open} view={view} />
+                            <span
+                              className={`tw-bar is-${level}`}
+                              role="img"
+                              aria-label={
+                                officer.ticket_cap !== null
+                                  ? `${open} of ${officer.ticket_cap} tickets`
+                                  : `${open} open tickets`
+                              }
+                            >
+                              <i style={{ width: `${width}%` }} />
+                            </span>
+                            {officer.ticket_cap !== null && (
+                              <small className="tw-cap">Limit {officer.ticket_cap}</small>
                             )}
-                          </button>
-                        </th>
+                          </td>
+                          <td className="is-numeric">
+                            <Figure counts={officer.awaiting_acceptance} view={view} tone="warn" />
+                          </td>
+                          <td className="is-numeric">
+                            <Figure counts={officer.overdue} view={view} tone="danger" />
+                          </td>
+                          <td className="is-numeric">
+                            <Figure counts={officer.completed} view={view} />
+                          </td>
+                          <td className="is-numeric">
+                            <strong className="tw-figure__n">
+                              {formatHours(
+                                view === 'all'
+                                  ? officer.avg_resolution_hours.overall
+                                  : officer.avg_resolution_hours[view]
+                              )}
+                            </strong>
+                          </td>
+                        </tr>
                       );
                     })}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((officer) => {
-                    const open = officer.open.total;
-                    const level = loadLevel(open, officer.ticket_cap);
-                    const width =
-                      officer.ticket_cap !== null
-                        ? Math.min(100, (open / officer.ticket_cap) * 100)
-                        : busiest > 0
-                          ? (open / busiest) * 100
-                          : 0;
-                    return (
-                      <tr key={officer.id}>
-                        <th scope="row" className="tw-officer">
-                          <button
-                            type="button"
-                            className="tw-officer__name"
-                            aria-label={`View the tickets of ${officer.name}`}
-                            onClick={() => setSelected(officer)}
-                          >
-                            {officer.name}
-                          </button>
-                          <span className="tw-officer__where">
-                            {[officer.campus, officer.department].filter(Boolean).join(' · ') || 'No campus set'}
-                          </span>
-                          <span className="tw-officer__badges">
-                            <span className={`tw-tag ${officer.is_available ? 'tw-tag--ok' : 'tw-tag--muted'}`}>
-                              {officer.is_available ? 'Available' : 'Unavailable'}
-                            </span>
-                            {officer.at_cap && <span className="tw-tag tw-tag--warn">At their limit</span>}
-                          </span>
-                        </th>
-                        <td className="is-numeric">
-                          <Figure counts={officer.open} view={view} />
-                          <span
-                            className={`tw-bar is-${level}`}
-                            role="img"
-                            aria-label={
-                              officer.ticket_cap !== null
-                                ? `${open} of ${officer.ticket_cap} tickets`
-                                : `${open} open tickets`
-                            }
-                          >
-                            <i style={{ width: `${width}%` }} />
-                          </span>
-                          {officer.ticket_cap !== null && (
-                            <small className="tw-cap">Limit {officer.ticket_cap}</small>
-                          )}
-                        </td>
-                        <td className="is-numeric">
-                          <Figure counts={officer.awaiting_acceptance} view={view} tone="warn" />
-                        </td>
-                        <td className="is-numeric">
-                          <Figure counts={officer.overdue} view={view} tone="danger" />
-                        </td>
-                        <td className="is-numeric">
-                          <Figure counts={officer.completed} view={view} />
-                        </td>
-                        <td className="is-numeric">
-                          <strong className="tw-figure__n">
-                            {formatHours(
-                              view === 'all'
-                                ? officer.avg_resolution_hours.overall
-                                : officer.avg_resolution_hours[view]
-                            )}
-                          </strong>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
           {card && (
             <MetricTicketsList
