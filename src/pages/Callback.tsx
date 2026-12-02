@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppBlank } from "../components/AppLoading/AppLoading";
 import AuthErrorScreen from "../components/AuthErrorScreen/AuthErrorScreen";
+import { warmLanding } from "../routePreload";
 import {
   consumeReturnPath,
   endSession,
@@ -47,11 +48,11 @@ export default function Callback() {
 
     if (authError) {
       const failure = signInFailure(authError, description);
-      if (failure.kind === "retry") {
-        // Nobody was signed in at auth: ask again, this time with the sign-in
-        // page. `signInFailure` answers "retry" only after a quiet attempt, so
-        // this cannot bounce between the two applications.
-        void startSignIn().catch((e: Error) => setError(e.message));
+      if (failure.kind === "workspace") {
+        // Nobody is signed in at auth. Signing in happens in the workspace, so
+        // the browser leaves for it: no authorize page is ever shown from here,
+        // and `signInFailure` answers this only once per tab.
+        window.location.replace(failure.url);
         return;
       }
       if (failure.kind === "no-access") {
@@ -68,9 +69,13 @@ export default function Callback() {
     }
 
     finishSignIn(code, state)
-      .then((user) =>
-        navigate(consumeReturnPath(user.role), { replace: true })
-      )
+      .then((user) => {
+        const path = consumeReturnPath(user.role);
+        // Both are known here, so the page's code starts downloading now rather
+        // than after the router mounts it.
+        warmLanding(path, user.role);
+        navigate(path, { replace: true });
+      })
       .catch((e: Error) => setError(e.message));
   }, [navigate]);
 

@@ -46,6 +46,20 @@ export function landingLoader(path: string, role: string): Loader | undefined {
   return LANDING_PAGES[target];
 }
 
+/**
+ * Starts downloading the page this person is about to land on.
+ *
+ * `/callback` knows the role the moment the session is confirmed, which is a
+ * render before the router mounts that page, so its code travels while the app
+ * is still setting itself up instead of after the side menu has appeared.
+ */
+export function warmLanding(path: string, role: string): void {
+  const loader = landingLoader(path, role);
+  if (!loader) return;
+  // A failed download is not an error here: the router tries again.
+  void loader().catch(() => undefined);
+}
+
 /** The longest anyone waits for a page's code before the app opens anyway. */
 export const MAX_PRELOAD_WAIT_MS = 4000;
 

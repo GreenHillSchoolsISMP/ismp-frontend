@@ -1,8 +1,9 @@
 // import React from 'react';
-import { cleanup, configure, render, screen } from '@testing-library/react';
+import { cleanup, configure, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
+import { apiClient } from './api/client';
 import { installApiMock } from './test/apiMock';
 import { AUTH_LOGIN_MISSING_MESSAGE } from './utils/authLogin';
 
@@ -95,7 +96,12 @@ describe('App routes', () => {
     ).toBeInTheDocument();
     // The staff shell's own screen, not the redirect page.
     expect(document.querySelector('.signin-redirect')).toBeNull();
+    expect(screen.queryByText(/Signing you in/i)).not.toBeInTheDocument();
     expect(redirectTo).not.toHaveBeenCalled();
+    // Nothing was held back for a second: the home asks for its own data at once.
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith('/departments/')
+    );
   });
 
   it('shows a plain page while the session is checked, then reports an outage', async () => {
