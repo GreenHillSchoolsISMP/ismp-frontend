@@ -98,6 +98,8 @@ export interface Ticket {
   approval?: TicketApproval;
   /** Set when the request was completed, cancelled or rejected with a reason. */
   resolution?: string;
+  /** Why the request was declined, when it was. */
+  declineReason?: string;
   actionRequired?: ActionRequired;
   /**
    * Files actually returned by the backend. The API exposes a count only, so

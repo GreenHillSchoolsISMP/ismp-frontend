@@ -4,8 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Callback from './Callback';
+import { warmLanding } from '../routePreload';
 import {
   NO_ACCESS_MESSAGE,
+  NO_WORKSPACE_MESSAGE,
   endSession,
   finishSignIn,
   startSignIn,
@@ -25,6 +27,16 @@ vi.mock('../api/sso', async () => {
   };
 });
 
+// Starting the role home's code early is a side effect worth watching; loading
+// the real chunks in jsdom would only slow the test down.
+vi.mock('../routePreload', async () => {
+  const actual =
+    await vi.importActual<typeof import('../routePreload')>(
+      '../routePreload'
+    );
+  return { ...actual, warmLanding: vi.fn() };
+});
+
 const USER = {
   id: 1,
   email: 'ada@greenhill.edu',
@@ -41,13 +53,33 @@ let restoreLocation: () => void = () => {};
 
 /*
  * jsdom cannot navigate and its location object cannot be patched in place, so
- * the whole object is swapped for a stand-in while the sign-out button runs.
- * The original is restored after every test.
+ * the whole object is swapped for a stand-in for every test. The address is read
+ * through the original object, so whatever the test put in the address bar is
+ * still what the page sees. The original is restored after every test.
  */
 const spyOnRedirect = () => {
   const original = window.location;
   Object.defineProperty(window, 'location', {
-    value: { ...original, replace: redirectTo, assign: vi.fn() },
+    value: {
+      ...original,
+      get search() {
+        return original.search;
+      },
+      get pathname() {
+        return original.pathname;
+      },
+      get href() {
+        return original.href;
+      },
+      get hash() {
+        return original.hash;
+      },
+      get origin() {
+        return original.origin;
+      },
+      replace: redirectTo,
+      assign: vi.fn(),
+    },
     configurable: true,
     writable: true,
   });
@@ -89,12 +121,16 @@ describe('Callback', () => {
     arriveWith('');
     sessionStorage.clear();
     redirectTo.mockReset();
+    // Every call that would leave the page is a stand-in, so a redirect the
+    // tests do not expect still cannot move them.
+    spyOnRedirect();
   });
 
   afterEach(() => {
     restoreLocation();
     sessionStorage.clear();
     cleanup();
+    vi.unstubAllEnvs();
     vi.clearAllMocks();
   });
 
@@ -187,6 +223,8 @@ describe('Callback', () => {
   });
 
   it('shows the no access page when auth refuses the account', async () => {
+    // A visible request: the workspace hand-off only applies to the silent one.
+    sessionStorage.setItem('ismp.pkce_prompt', 'default');
     arriveWith('?error=access_denied');
 
     renderCallback();
@@ -195,15 +233,16 @@ describe('Callback', () => {
     // Signing in again would only produce the same refusal.
     expect(startSignIn).not.toHaveBeenCalled();
     expect(finishSignIn).not.toHaveBeenCalled();
+    expect(redirectTo).not.toHaveBeenCalled();
   });
 
   it('signs out before letting someone use another account', async () => {
     vi.mocked(endSession).mockResolvedValue(LOGOUT_URL);
+    sessionStorage.setItem('ismp.pkce_prompt', 'default');
     arriveWith('?error=access_denied');
 
     renderCallback();
     await screen.findByText(NO_ACCESS_MESSAGE);
-    spyOnRedirect();
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Sign in with a different account' })
@@ -213,20 +252,32 @@ describe('Callback', () => {
     expect(endSession).toHaveBeenCalledTimes(1);
   });
 
-  it('asks again with a sign-in page when nobody was signed in', async () => {
-    vi.mocked(startSignIn).mockResolvedValue(undefined);
+  it('sends a browser that is not signed in to the workspace', async () => {
+    vi.stubEnv('VITE_AUTH_WORKSPACE_URL', 'https://auth.example.test/workspaces');
+    // Left behind by the silent request this answer belongs to.
+    sessionStorage.setItem('ismp.pkce_prompt', 'none');
     arriveWith('?error=login_required');
 
     renderCallback();
 
-    await waitFor(() => expect(startSignIn).toHaveBeenCalledTimes(1));
-    expect(startSignIn).toHaveBeenCalledWith();
+    await waitFor(() =>
+      expect(redirectTo).toHaveBeenCalledWith(
+        'https://auth.example.test/workspaces'
+      )
+    );
+    // No sign-in page of our own, and no error screen: the workspace is where
+    // signing in and picking a system both happen.
+    expect(startSignIn).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText('Sign-in was not completed. Please try again.')
+    ).not.toBeInTheDocument();
   });
 
-  it('stops instead of looping once the sign-in page led nowhere', async () => {
-    // `startSignIn` records which kind of request is in flight; this is what a
-    // sign-in page that came back without a code leaves behind.
-    sessionStorage.setItem('ismp.pkce_prompt', 'default');
+  it('shows the error screen rather than bouncing back to the workspace', async () => {
+    vi.stubEnv('VITE_AUTH_WORKSPACE_URL', 'https://auth.example.test/workspaces');
+    sessionStorage.setItem('ismp.pkce_prompt', 'none');
+    // The hand-off already happened once for this tab.
+    sessionStorage.setItem('ismp.workspace_forward', '1');
     arriveWith('?error=login_required');
 
     renderCallback();
@@ -234,6 +285,28 @@ describe('Callback', () => {
     expect(
       await screen.findByText('Sign-in was not completed. Please try again.')
     ).toBeInTheDocument();
-    expect(startSignIn).not.toHaveBeenCalled();
+    expect(redirectTo).not.toHaveBeenCalled();
+  });
+
+  it('explains a missing workspace address instead of bouncing', async () => {
+    vi.stubEnv('VITE_AUTH_WORKSPACE_URL', '');
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', '');
+    sessionStorage.setItem('ismp.pkce_prompt', 'none');
+    arriveWith('?error=login_required');
+
+    renderCallback();
+
+    expect(await screen.findByText(NO_WORKSPACE_MESSAGE)).toBeInTheDocument();
+    expect(redirectTo).not.toHaveBeenCalled();
+  });
+
+  it('starts the role home before it navigates, so the page has no gap to fill', async () => {
+    vi.mocked(finishSignIn).mockResolvedValue({ ...USER, role: 'Staff' });
+    arriveWith('?code=one-time&state=st-1');
+
+    renderCallback();
+
+    expect(await screen.findByText('staff home')).toBeInTheDocument();
+    expect(warmLanding).toHaveBeenCalledWith('/staff', 'Staff');
   });
 });

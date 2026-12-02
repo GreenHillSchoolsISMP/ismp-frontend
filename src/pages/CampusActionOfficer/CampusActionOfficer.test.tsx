@@ -1766,6 +1766,37 @@ const venueRequest = () =>
     ],
   });
 
+describe('Approving a bus booking', () => {
+  it('asks which bus, because Departure and Return are its start and end', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(
+        step({
+          title: 'Class field trip',
+          subcategory: 'School bus booking for field trip or sport fixture',
+          details: [
+            { key: 'which_bus', label: 'Which bus', type: 'select', value: 'Large bus' },
+            { key: 'departure', label: 'Departure', type: 'datetime-local', value: '2026-12-04T06:00' },
+            { key: 'return', label: 'Return', type: 'datetime-local', value: '2026-12-04T22:00' },
+          ],
+        })
+      )
+    );
+    fetchResourceOptions.mockResolvedValue({
+      ...VENUES,
+      suggested_id: 7,
+      resources: [{ id: 7, code: 'AST-006', name: 'Large Bus', total: 1, under_repair: 0, free: 1, is_bookable: true, clashes: [] }],
+    });
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(fetchResourceOptions).toHaveBeenCalledWith('REQ-20261205-0001');
+    expect(within(dialog).getByRole('option', { name: /Large Bus \(AST-006\) · free/ })).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+  });
+});
+
 describe('Approving a booking of a venue', () => {
   beforeEach(() => {
     fetchOfficerQueue.mockResolvedValue(queueOf(venueRequest()));
@@ -1784,11 +1815,45 @@ describe('Approving a booking of a venue', () => {
     fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
     const dialog = await screen.findByRole('dialog');
 
-    expect(within(dialog).getByText(/asks to book a venue/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/asks for a booking/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('option', { name: /Assembly hall \(AST-007\) · free/ })).toBeInTheDocument();
     expect(within(dialog).getByRole('option', { name: /Conference Room 1 \(AST-008\) · booked/ })).toBeInTheDocument();
     expect(within(dialog).queryByLabelText(/how many to set aside/i)).not.toBeInTheDocument();
     expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('Assembly hall is free at those times.');
+  });
+
+  it('lists the other requests waiting for the venue, so the officer can see the demand', async () => {
+    fetchResourceOptions.mockResolvedValue({
+      ...VENUES,
+      resources: VENUES.resources.map((item) =>
+        item.id === 7
+          ? {
+              ...item,
+              waiting: [
+                { ticket_number: 'REQ-OTHER-2', title: 'Away match', starts_at: '2026-12-03T08:00:00Z', ends_at: '2026-12-03T12:00:00Z' },
+              ],
+            }
+          : item
+      ),
+    });
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    const waiting = within(dialog).getByTestId('stock-waiting');
+
+    expect(waiting).toHaveTextContent('Also waiting for Assembly hall');
+    expect(waiting).toHaveTextContent('REQ-OTHER-2');
+    expect(waiting).toHaveTextContent('Away match');
+    expect(waiting).toHaveTextContent(/approved first gets it/i);
+  });
+
+  it('shows no waiting list when nobody else is waiting', async () => {
+    renderAt('/officer/service-requests');
+    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).queryByTestId('stock-waiting')).not.toBeInTheDocument();
   });
 
   it('books it with no quantity sent', async () => {

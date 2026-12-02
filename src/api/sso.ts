@@ -8,12 +8,16 @@
  * that is in flight.
  */
 
+import { authWorkspaceUrl } from "./workspace";
+
 const VERIFIER_KEY = "ismp.pkce_verifier";
 const STATE_KEY = "ismp.pkce_state";
 /** Which kind of request produced the redirect, so /callback can answer once. */
 const PROMPT_KEY = "ismp.pkce_prompt";
 /** The page the redirect interrupted, so /callback can open it again. */
 const RETURN_KEY = "ismp.pkce_return_to";
+/** Set when the browser was forwarded to the workspace, so it happens once. */
+const WORKSPACE_KEY = "ismp.workspace_forward";
 
 /** The signed-in role's home page, with Staff as the safe fallback. */
 export function dashboardPathForRole(role: string): string {
@@ -49,6 +53,10 @@ const SCOPE = "openid profile email incident";
 export const NO_ACCESS_MESSAGE =
   "You don't have access to ISMP. Contact your administrator.";
 
+/** Shown when this deployment has no workspace address to forward anyone to. */
+export const NO_WORKSPACE_MESSAGE =
+  "Sign-in is not set up on this server. Contact your administrator.";
+
 /** Who is signed in, as the ISMP backend reports it. Never carries a token. */
 export interface SsoUser {
   id: number;
@@ -79,8 +87,11 @@ export interface SignInOptions {
 export type SignInFailure =
   /** The account may not open ISMP: show the "no access" page. */
   | { kind: "no-access"; message: string }
-  /** Nobody was signed in at auth: ask again, this time with a sign-in page. */
-  | { kind: "retry" }
+  /**
+   * Nobody was signed in at auth: signing in happens in the workspace, so the
+   * browser is forwarded to it instead of to an authorize page.
+   */
+  | { kind: "workspace"; url: string }
   | { kind: "failed"; message: string };
 
 let signInStarted = false;
@@ -262,13 +273,36 @@ export async function finishSignIn(
   // The backend answers with a cookie, not a token, so read the session back:
   // a server without session support then fails here instead of looping.
   const session = await fetchSession();
-  if (session.state === "signed-in") return session.user;
+  if (session.state === "signed-in") {
+    // The app that mounts a moment from now asks the very same question, so
+    // answer it from here: that round trip used to sit between the sign-in and
+    // the first screen.
+    pendingSession = { user: session.user, at: Date.now() };
+    return session.user;
+  }
   if (session.state === "signed-out") {
     throw new Error(
       "Sign-in is not configured correctly on the server. Contact your administrator."
     );
   }
   throw new Error("Sign-in could not be confirmed. Please try again.");
+}
+
+/**
+ * The session `/callback` has just confirmed, kept for the one check that
+ * follows it in the same page: the app mounts a tick later and asks who is
+ * signed in again, which cost a whole round trip before the first screen could
+ * draw. Signed-in answers only, used once, and forgotten after a few seconds.
+ */
+let pendingSession: { user: SsoUser; at: number } | null = null;
+const PENDING_SESSION_MS = 5000;
+
+/** The remembered answer, once, while it is still fresh; null otherwise. */
+function takePendingSession(): SsoSession | null {
+  const pending = pendingSession;
+  pendingSession = null;
+  if (!pending || Date.now() - pending.at > PENDING_SESSION_MS) return null;
+  return { state: "signed-in", user: pending.user };
 }
 
 /**
@@ -281,6 +315,9 @@ export async function finishSignIn(
 export async function fetchSession(
   signal?: AbortSignal
 ): Promise<SsoSession> {
+  const pending = takePendingSession();
+  if (pending) return pending;
+
   try {
     const response = await fetch(`${API_BASE_URL}/auth/session/`, {
       // Same origin in every deployment (Caddy proxies /api/*), and the cookie
@@ -298,7 +335,10 @@ export async function fetchSession(
     if (data.signed_in !== true) return { state: "signed-out" };
 
     const user = readUser(data.user);
-    return user ? { state: "signed-in", user } : { state: "signed-out" };
+    if (!user) return { state: "signed-out" };
+    // Signed in, so an earlier forward to the workspace has done its job.
+    forgetWorkspaceForward();
+    return { state: "signed-in", user };
   } catch (error) {
     const aborted =
       signal?.aborted ||
@@ -320,22 +360,46 @@ function readUser(payload: unknown): SsoUser | null {
   };
 }
 
+/** The answers that mean "nobody is signed in at auth". */
+const NO_SESSION_ERRORS = [
+  "login_required",
+  "consent_required",
+  "interaction_required",
+  "access_denied",
+];
+
 /**
  * Reads an OAuth error auth sent to `/callback` and says what to do about it.
  *
- * `prompt=none` is what makes a quiet first check possible, and the reason the
- * answer has to be read here: `login_required` means nobody is signed in at
- * auth, so the next attempt may show a sign-in page -- once. A second one is
- * reported instead of retried, which is what stops a broken deployment from
- * bouncing between the two applications for ever.
+ * A quiet request (`prompt=none`) is what makes the card click instant for
+ * someone already signed in at auth. When that same quiet request comes back
+ * empty-handed there is no auth session to borrow, and signing in belongs to
+ * the workspace, so the browser is forwarded there rather than to an authorize
+ * page nobody asked for.
+ *
+ * The forward happens once per tab: a second empty-handed answer is reported on
+ * screen instead, which is what stops a deployment that keeps answering
+ * `login_required` from bouncing between the two applications for ever.
  */
 export function signInFailure(error: string, description = ""): SignInFailure {
   const message = description.trim();
+
+  if (quietAttempt() && NO_SESSION_ERRORS.includes(error)) {
+    const url = authWorkspaceUrl();
+    if (!url) return { kind: "failed", message: NO_WORKSPACE_MESSAGE };
+    if (workspaceForward()) {
+      return {
+        kind: "failed",
+        message: message || "Sign-in was not completed. Please try again.",
+      };
+    }
+    rememberWorkspaceForward();
+    return { kind: "workspace", url };
+  }
+
+  // A refusal that arrived outside the quiet path is about the account itself.
   if (error === "access_denied") {
     return { kind: "no-access", message: message || NO_ACCESS_MESSAGE };
-  }
-  if (error === "login_required" && !attemptedWithSignInPage()) {
-    return { kind: "retry" };
   }
   return {
     kind: "failed",
@@ -343,9 +407,33 @@ export function signInFailure(error: string, description = ""): SignInFailure {
   };
 }
 
-/** True when the redirect in flight already showed a sign-in page. */
-function attemptedWithSignInPage(): boolean {
-  return sessionStorage.getItem(PROMPT_KEY) === "default";
+/** True when the redirect in flight was a quiet one (`prompt=none`). */
+function quietAttempt(): boolean {
+  return sessionStorage.getItem(PROMPT_KEY) === "none";
+}
+
+/**
+ * True when this tab has already been forwarded to the workspace for the same
+ * reason, so a second forward would only repeat it.
+ */
+function workspaceForward(): boolean {
+  return sessionStorage.getItem(WORKSPACE_KEY) === "1";
+}
+
+function rememberWorkspaceForward(): void {
+  try {
+    sessionStorage.setItem(WORKSPACE_KEY, "1");
+  } catch {
+    // Blocked storage cannot remember, and a forward is still the right answer.
+  }
+}
+
+function forgetWorkspaceForward(): void {
+  try {
+    sessionStorage.removeItem(WORKSPACE_KEY);
+  } catch {
+    // Blocked storage has nothing to forget.
+  }
 }
 
 /* ---------- sign out here, then everywhere ---------- */
@@ -356,7 +444,14 @@ function attemptedWithSignInPage(): boolean {
  * clean and is never sent back to the previous person's page.
  */
 export function forgetSignInState(): void {
-  for (const key of [VERIFIER_KEY, STATE_KEY, PROMPT_KEY, RETURN_KEY]) {
+  pendingSession = null;
+  for (const key of [
+    VERIFIER_KEY,
+    STATE_KEY,
+    PROMPT_KEY,
+    RETURN_KEY,
+    WORKSPACE_KEY,
+  ]) {
     try {
       sessionStorage.removeItem(key);
     } catch {

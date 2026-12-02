@@ -530,6 +530,16 @@ export function RequestDetail() {
                 </div>
               )}
 
+              {record.declineReason && (
+                <div className="detail-resolution" role="note" data-testid="decline-reason">
+                  <Ban size={17} aria-hidden="true" />
+                  <div>
+                    <strong>Why it was declined</strong>
+                    <p>{record.declineReason}</p>
+                  </div>
+                </div>
+              )}
+
               {isRejected && record.resolution && (
                 <div className="detail-resolution" role="note">
                   <Ban size={17} aria-hidden="true" />

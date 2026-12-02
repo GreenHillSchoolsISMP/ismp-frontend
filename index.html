@@ -3,8 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f4f7fb" />
+    <meta name="theme-color" content="#f8f9fa" />
     <title>Greenhill ISMP</title>
+    <style>
+      /* Until React mounts there is nothing to show, so the page is painted in
+         the app background colour and nothing else: no logo, wordmark or
+         spinner is ever the first thing seen. Keep in step with --bg-app in
+         src/index.css. */
+      html,
+      body,
+      #root {
+        min-height: 100%;
+        margin: 0;
+        background-color: #f8f9fa;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
