@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, CircleArrowUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import './escalatedToMe.css';
@@ -8,61 +8,121 @@ import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
 import { useUser } from '../../context/UserContext';
 import { isSsoEnabled } from '../../api/sso';
-import { acknowledgeSlaEscalation } from '../../api/escalations';
+import { acceptTicket } from '../../api/officer';
 import { toApiError } from '../../api/client';
-import { EscalateControl } from '../../components/EscalateControl';
 import { formatMoment, type EscalationRow } from './escalationRows';
+import { AcceptTicketButton, type AcceptState } from './AcceptTicketButton';
+import { ReassignControl } from './ReassignControl';
 import {
   escalationSourceForRole,
   scopeIsComplete,
   useEscalations,
 } from './useEscalations';
 import { rowOpen } from '../../utils/rowOpen';
+
 const FINISHED = new Set(['RESOLVED', 'CLOSED']);
 const ESCALATIONS_PREVIEW_LIMIT = 5;
 const dash = '—';
+/** How long the teal "Reassigned to …" chip stays before the row leaves. */
+const LEAVE_DELAY_MS = 3000;
 
+/** Roles the accept endpoint serves; a Department Head has no way in. */
+const ACCEPT_ROLES = new Set([
+  'Campus Action Officer',
+  'Department Supervisor',
+  'Administrator',
+]);
+
+const HEAD_ACCEPT_NOTE = 'Only the assigned officer or supervisor can accept.';
+
+const isOverdue = (row: EscalationRow) => {
+  if (!row.dueAt || FINISHED.has(row.status.toUpperCase())) return false;
+  const due = new Date(row.dueAt).getTime();
+  return !Number.isNaN(due) && due < Date.now();
+};
 
 /**
  * The escalations addressed to the signed-in staff member, from the
  * escalation endpoint for every role: a Department Supervisor sees their
  * campus and department, a Department Head sees Tier 3 escalations for their
- * department on every campus, and an Administrator sees all of them. All three
- * may acknowledge. Nothing is sample data: every row comes from the backend,
- * and an empty answer says so.
+ * department on every campus, and an Administrator sees all of them. A ticket
+ * can be accepted (which assigns it to the signed-in person) or handed to
+ * another Campus Action Officer. Nothing is sample data: every row comes from
+ * the backend, and an empty answer says so.
  */
-
 export const EscalatedToMe = () => {
-  const { profile } = useUser();
+  const { profile, dto } = useUser();
   const { toasts, pushToast } = useToasts();
   const navigate = useNavigate();
   const [pending, setPending] = useState<string | null>(null);
+  const [acceptedHere, setAcceptedHere] = useState<Record<string, boolean>>({});
   const [showAllEscalations, setShowAllEscalations] = useState(false);
+  const leaveTimers = useRef<number[]>([]);
 
   const role = profile.role;
+  const myId = typeof dto?.id === 'number' ? dto.id : null;
   const ssoEnabled = isSsoEnabled();
   const source = escalationSourceForRole(role);
   const scopeIsSet = scopeIsComplete(role, profile.campus, profile.department);
   const escalations = useEscalations(ssoEnabled && scopeIsSet, source);
+  const { markAccepted, dropRow } = escalations;
 
-  const acknowledge = useCallback(
+  const mayAccept = ACCEPT_ROLES.has(role);
+
+  // A row that leaves after a reassign holds a timer; clear them on unmount.
+  useEffect(
+    () => () => {
+      leaveTimers.current.forEach((timer) => window.clearTimeout(timer));
+    },
+    []
+  );
+
+  const acceptStateFor = useCallback(
+    (row: EscalationRow): AcceptState => {
+      if (pending === row.key) return 'saving';
+      if (!mayAccept) return 'unavailable';
+      if (acceptedHere[row.key]) return 'accepted';
+      if (source === 'queue') return row.acceptedAt ? 'accepted' : 'idle';
+      if (!row.acknowledged) return 'idle';
+      if (
+        row.acknowledgedById !== null &&
+        myId !== null &&
+        row.acknowledgedById !== myId
+      ) {
+        return 'accepted-elsewhere';
+      }
+      return 'accepted';
+    },
+    [acceptedHere, mayAccept, myId, pending, source]
+  );
+
+  const accept = useCallback(
     async (row: EscalationRow) => {
-      if (row.escalationId === null) return;
       setPending(row.key);
       try {
-        await acknowledgeSlaEscalation(row.escalationId);
-        escalations.markAcknowledged(row.key);
-        pushToast(`${row.ticketNumber} acknowledged`);
+        const answer = await acceptTicket(row.ticketNumber);
+        setAcceptedHere((current) => ({ ...current, [row.key]: true }));
+        markAccepted(row.key, answer.assigned_to_id ?? myId);
+        pushToast(`You accepted ${row.ticketNumber}`);
       } catch (error) {
         pushToast(
-          toApiError(error).message || 'Could not acknowledge this escalation',
+          toApiError(error).message || 'Could not accept this ticket.',
           'error'
         );
       } finally {
         setPending(null);
       }
     },
-    [escalations, pushToast]
+    [markAccepted, myId, pushToast]
+  );
+
+  const reassigned = useCallback(
+    (row: EscalationRow, name: string) => {
+      pushToast(`${row.ticketNumber} reassigned to ${name}`);
+      const timer = window.setTimeout(() => dropRow(row.key), LEAVE_DELAY_MS);
+      leaveTimers.current.push(timer);
+    },
+    [dropRow, pushToast]
   );
 
   const notices = (() => {
@@ -118,8 +178,7 @@ export const EscalatedToMe = () => {
 
   const shell = (body: ReactNode) => (
     <DashboardLayout title="Escalated to me">
-      <div className="etm-page" />
-      {body}
+      <div className="etm-page">{body}</div>
       <ToastStack toasts={toasts} />
     </DashboardLayout>
   );
@@ -144,28 +203,30 @@ export const EscalatedToMe = () => {
 
   return shell(
     <>
-      <div className="gh-section-head">
-        <div className="etm-page-heading">
-          <h2>Escalations addressed to you</h2>
-          {profile.role === 'Administrator' && (
+      <div className="etm-head">
+        <div className="etm-head-main">
+          {role === 'Administrator' && (
             <button
               type="button"
-              className="gh-btn-outline"
+              className="etm-back"
               data-testid="escalations-dashboard-back"
               onClick={() => navigate('/admin')}
             >
-              <ArrowLeft size={14} aria-hidden="true" /> Back
+              <ArrowLeft size={18} aria-hidden="true" />
+              Back
             </button>
           )}
+          <h2>Escalations addressed to you</h2>
         </div>
-        <div className="etm-escalation-actions">
-          <span className="gh-muted" data-testid="escalation-count">
+        <div className="etm-head-side">
+          <span className="etm-count" data-testid="escalation-count">
             {rows.length} {rows.length === 1 ? 'escalation' : 'escalations'}
           </span>
-          {(rows.length > ESCALATIONS_PREVIEW_LIMIT || activeRows.length < rows.length) && (
+          {(rows.length > ESCALATIONS_PREVIEW_LIMIT ||
+            activeRows.length < rows.length) && (
             <button
               type="button"
-              className="gh-btn-outline"
+              className="etm-btn etm-btn--ghost"
               data-testid="escalations-toggle"
               aria-expanded={showAllEscalations}
               aria-controls="escalations-table"
@@ -186,85 +247,105 @@ export const EscalatedToMe = () => {
           </p>
         </div>
       ) : (
-        <div className="gh-card">
-          <div className="gh-table-wrap">
-            <table className="gh-table" id="escalations-table">
+        <div className="gh-card etm-card">
+          <div className="etm-table-wrap">
+            <table className="gh-table etm-table" id="escalations-table">
               <caption className="gh-sr-only">
                 Tickets escalated to you, newest first
               </caption>
+              <colgroup>
+                <col className="etm-col-ticket" />
+                <col className="etm-col-tier" />
+                <col className="etm-col-when" />
+                <col className="etm-col-when" />
+                <col className="etm-col-status" />
+                <col className="etm-col-actions" />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Ticket</th>
-                  <th scope="col">Incident</th>
-                  <th scope="col">Campus</th>
-                  <th scope="col">Why</th>
                   <th scope="col">Tier</th>
                   <th scope="col">Escalated</th>
                   <th scope="col">SLA due</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Action</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {visibleRows.map((row) => (
-                  <tr key={row.key} data-testid={`escalation-row-${row.ticketNumber}`} {...rowOpen(() => navigate(`/incidents/${encodeURIComponent(row.ticketNumber)}`))}>
-                    <td className="gh-id">
-                      <button
-                        type="button"
-                        className="gh-ticket-link"
-                        onClick={() => navigate(`/incidents/${encodeURIComponent(row.ticketNumber)}`)}
-                      >
-                        {row.ticketNumber}
-                      </button>
-                    </td>
-                    <td>{row.title}</td>
-                    <td className="gh-muted">{row.campus || dash}</td>
-                                   <td className="gh-muted">
-                      <div>{row.reason}</div>
-                      {row.note ? (
-                        <div data-testid={`escalation-note-${row.ticketNumber}`}>
-                          {row.escalatedBy ? `${row.escalatedBy}: ` : ''}
-                          {row.note}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td>
-                      <span className="gh-badge" data-testid={`escalation-tier-${row.ticketNumber}`}>
-                        {row.tier === null ? dash : `Tier ${row.tier}`}
-                      </span>
-                    </td>
-                    <td className="gh-muted">{formatMoment(row.raisedAt)}</td>
-                    <td className="gh-muted">{formatMoment(row.dueAt)}</td>
-                    <td>
-                      <span className="gh-status">{row.status}</span>
-                    </td>
-                    <td>
-                      {row.escalationId !== null && !row.acknowledged ? (
+                {visibleRows.map((row) => {
+                  const ticketPath = `/incidents/${encodeURIComponent(row.ticketNumber)}`;
+                  const overdue = isOverdue(row);
+                  return (
+                    <tr
+                      key={row.key}
+                      className="etm-row"
+                      data-testid={`escalation-row-${row.ticketNumber}`}
+                      {...rowOpen(() => navigate(ticketPath))}
+                    >
+                      <td className="etm-cell-ticket" data-label="Ticket">
                         <button
                           type="button"
-                          className="gh-btn-outline"
-                          data-testid={`escalation-ack-${row.ticketNumber}`}
-                          disabled={pending === row.key}
-                          onClick={() => void acknowledge(row)}
+                          className="gh-ticket-link etm-ticket-link"
+                          onClick={() => navigate(ticketPath)}
                         >
-                          {pending === row.key ? 'Saving...' : 'Acknowledge'}
+                          {row.ticketNumber}
                         </button>
-                      ) : (
-                        <span
-                          className="gh-muted"
-                          data-testid={`escalation-ack-state-${row.ticketNumber}`}
-                        >
-                          {row.acknowledged ? 'Acknowledged' : dash}
+                        <span className="etm-title" title={row.title}>
+                          {row.title}
                         </span>
-                      )}
-                      {!FINISHED.has(row.status.toUpperCase()) && (
-                        <div>
-                          <EscalateControl key={row.key} ticketNumber={row.ticketNumber} />
+                      </td>
+                      <td data-label="Tier">
+                        <span
+                          className="gh-badge"
+                          data-testid={`escalation-tier-${row.ticketNumber}`}
+                        >
+                          {row.tier === null ? dash : `Tier ${row.tier}`}
+                        </span>
+                      </td>
+                      <td className="gh-muted" data-label="Escalated">
+                        {formatMoment(row.raisedAt)}
+                      </td>
+                      <td
+                        className={overdue ? 'etm-overdue' : 'gh-muted'}
+                        data-label="SLA due"
+                        data-testid={`escalation-sla-${row.ticketNumber}`}
+                        title={
+                          overdue
+                            ? 'Past its response or resolution target'
+                            : undefined
+                        }
+                      >
+                        {formatMoment(row.dueAt)}
+                      </td>
+                      <td data-label="Status">
+                        <span className="gh-status">{row.status}</span>
+                      </td>
+                      <td className="etm-cell-actions" data-label="Actions">
+                        <div className="etm-actions">
+                          <AcceptTicketButton
+                            state={acceptStateFor(row)}
+                            testId={`escalation-accept-${row.ticketNumber}`}
+                            unavailableReason={
+                              mayAccept ? undefined : HEAD_ACCEPT_NOTE
+                            }
+                            onAccept={() => void accept(row)}
+                          />
+                          {!FINISHED.has(row.status.toUpperCase()) ? (
+                            <ReassignControl
+                              key={row.key}
+                              ticketNumber={row.ticketNumber}
+                              testId={`escalation-reassign-${row.ticketNumber}`}
+                              onReassigned={(person) =>
+                                reassigned(row, person.name)
+                              }
+                              onError={(message) => pushToast(message, 'error')}
+                            />
+                          ) : null}
                         </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -272,8 +353,8 @@ export const EscalatedToMe = () => {
       )}
 
       <p className="gh-muted etm-hint">
-        <CircleArrowUp size={14} aria-hidden="true" /> An escalation is raised automatically when a
-        ticket passes its response or resolution target.
+        <CircleArrowUp size={14} aria-hidden="true" /> An escalation is raised
+        automatically when a ticket passes its response or resolution target.
       </p>
     </>
   );

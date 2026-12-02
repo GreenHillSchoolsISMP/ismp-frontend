@@ -4,10 +4,12 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { fetchProfileSettings, updateProfileSettings } from '../api/ismp';
 import type { ProfileDto, SettingsUpdate } from '../api/types';
+import { useOptionalUser } from './UserContext';
 
 const STORAGE_KEY = 'ismp.settings';
 
@@ -139,9 +141,21 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
+  /**
+   * Who is signed in decides whether there is anything to read: before the
+   * session is confirmed this asks for nothing, so opening the app makes no
+   * request but the session check itself. Once the session is real the
+   * preferences are read once and kept for the rest of the visit.
+   */
+  const user = useOptionalUser();
+  const signedIn = user ? user.isLoggedIn : true;
+  const loaded = useRef(false);
+
   useEffect(() => {
+    if (!signedIn || loaded.current) return;
+    loaded.current = true;
     void refresh();
-  }, [refresh]);
+  }, [refresh, signedIn]);
 
   const saveSettings = useCallback(async (patch: Partial<AppSettings>) => {
     setIsSaving(true);

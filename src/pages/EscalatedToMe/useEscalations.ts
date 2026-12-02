@@ -49,8 +49,13 @@ export interface UseEscalationsResult {
   reloading: boolean;
   failure: EscalationFailure | null;
   reload: () => void;
-  /** Records the backend's answer after a successful acknowledge. */
-  markAcknowledged: (key: string) => void;
+  /** Records the backend's answer after the ticket was accepted. */
+  markAccepted: (key: string, assigneeId?: number | null) => void;
+  /**
+   * Takes a row off the list. Reassigning hands the ticket to someone else, so
+   * it no longer belongs in "escalations addressed to me".
+   */
+  dropRow: (key: string) => void;
 }
 
 /**
@@ -115,11 +120,24 @@ export const useEscalations = (
     return () => controller.abort();
   }, [attempt, enabled, source]);
 
-  const markAcknowledged = useCallback((key: string) => {
+  const markAccepted = useCallback((key: string, assigneeId?: number | null) => {
     setRows((current) =>
-      current.map((row) => (row.key === key ? { ...row, acknowledged: true } : row))
+      current.map((row) =>
+        row.key === key
+          ? {
+              ...row,
+              acknowledged: true,
+              acknowledgedById:
+                typeof assigneeId === 'number' ? assigneeId : row.acknowledgedById,
+            }
+          : row
+      )
     );
   }, []);
 
-  return { rows, loading, reloading, failure, reload, markAcknowledged };
+  const dropRow = useCallback((key: string) => {
+    setRows((current) => current.filter((row) => row.key !== key));
+  }, []);
+
+  return { rows, loading, reloading, failure, reload, markAccepted, dropRow };
 };

@@ -198,6 +198,14 @@
   gap: 4px;
 }
 
+.tw-officer-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .tw-behind {
   display: flex;
   flex-direction: column;

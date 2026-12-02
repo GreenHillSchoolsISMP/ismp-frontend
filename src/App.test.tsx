@@ -48,6 +48,7 @@ const spyOnRedirect = () => {
 
 describe('App routes', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     installApiMock();
     redirectTo.mockReset();
     spyOnRedirect();
@@ -59,6 +60,7 @@ describe('App routes', () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    window.localStorage.clear();
   });
 
   it('keeps the root path on this app while the session flow is on', async () => {
@@ -96,15 +98,18 @@ describe('App routes', () => {
     expect(redirectTo).not.toHaveBeenCalled();
   });
 
-  it('holds the page with the branded screen, then reports an outage', async () => {
+  it('shows a plain page while the session is checked, then reports an outage', async () => {
     vi.stubEnv('VITE_SSO_ENABLED', 'true');
     vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
 
     renderAt('/staff');
 
-    // The same screen, not a bare line of text in the corner.
-    expect(screen.queryByText(/^Signing you in…$/)).not.toBeInTheDocument();
+    // A page in the app colour and nothing else: no logo, no words, no spinner.
+    expect(screen.getByTestId('app-blank')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Signing you in/i)).not.toBeInTheDocument();
+    expect(document.querySelector('.staff-logo')).toBeNull();
 
     const alert = await screen.findByRole(
       'alert',
@@ -118,6 +123,35 @@ describe('App routes', () => {
     expect(
       screen.getByRole('link', { name: 'Back to GreenHill workspace' })
     ).toHaveAttribute('href', `${LOGIN_URL}/workspaces`);
+  });
+
+  it('draws the app frame in grey for a browser that signed in before', () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
+    window.localStorage.setItem('ismp_was_signed_in', '1');
+    // Never answered, so the session is still unknown when the frame is drawn.
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+
+    renderAt('/staff');
+
+    expect(screen.getByTestId('app-skeleton')).toBeInTheDocument();
+    expect(screen.queryByTestId('app-blank')).not.toBeInTheDocument();
+    // Placeholders only: nothing real is shown before the session is confirmed.
+    expect(
+      screen.queryByText(/What do you need help with today/i)
+    ).not.toBeInTheDocument();
+    expect(document.querySelector('.app-container')).toBeNull();
+  });
+
+  it('keeps the page plain for a first visit, with no frame to promise', () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', LOGIN_URL);
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+
+    renderAt('/staff');
+
+    expect(screen.getByTestId('app-blank')).toBeInTheDocument();
+    expect(screen.queryByTestId('app-skeleton')).not.toBeInTheDocument();
   });
 
   it('sends the root path to the configured sign in page', () => {
@@ -303,6 +337,44 @@ describe('App routes', () => {
   ])('keeps Home reachable for %s at /staff/home', async (role) => {
     signInAs(role);
     renderAt('/staff/home');
+
+    expect(
+      await screen.findByText(/What do you need help with today/i)
+    ).toBeInTheDocument();
+  });
+
+  it('opens the admin settings for an Administrator at the root path', async () => {
+    signInAs('Administrator');
+    renderAt('/');
+
+    expect(
+      await screen.findByRole('heading', { name: /Admin Dashboard/i })
+    ).toBeInTheDocument();
+    // Straight to the page: no holding page in between.
+    expect(screen.queryByTestId('app-blank')).not.toBeInTheDocument();
+  });
+
+  it('opens the campus queue for a Campus Action Officer at the root path', async () => {
+    signInAs('Campus Action Officer');
+    renderAt('/');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Action Queue' })
+    ).toBeInTheDocument();
+  });
+
+  it('opens the dashboard for a Department Supervisor at the root path', async () => {
+    signInAs('Department Supervisor');
+    renderAt('/');
+
+    expect(
+      await screen.findByText('Active Tickets', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+  });
+
+  it('opens the staff home for everyone else at the root path', async () => {
+    signInAs('Staff');
+    renderAt('/');
 
     expect(
       await screen.findByText(/What do you need help with today/i)
