@@ -172,6 +172,7 @@ function renderPage(role?: string) {
       <MemoryRouter initialEntries={['/team-workload']}>
         <Routes>
           <Route path="/team-workload" element={<TeamWorkload />} />
+          <Route path="/team-workload/officers" element={<TeamWorkload />} />
           <Route path="/admin" element={<p>Admin dashboard page</p>} />
           <Route path="/dashboard" element={<p>Department dashboard page</p>} />
           <Route path="/staff" element={<p>Staff page</p>} />
@@ -231,6 +232,7 @@ describe('Team workload — the summary and the table', () => {
     expect(await screen.findByText('Olivia Officer')).toBeInTheDocument();
     expect(screen.getByText('Ben Away')).toBeInTheDocument();
     expect(screen.getByText('Cara Capped')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'View all officers' })).not.toBeInTheDocument();
 
     const olivia = within(rowOf('Olivia Officer'));
     expect(olivia.getByText('3 incidents · 2 requests')).toBeInTheDocument();
@@ -295,6 +297,33 @@ describe('Team workload — the summary and the table', () => {
     expect(rowNames()[0]).toBe('Olivia Officer');
     // An officer with nothing completed in the period is last.
     expect(rowNames()[2]).toBe('Cara Capped');
+  });
+
+  it('shows five officers and opens a separate page with every officer', async () => {
+    current = dataset([
+      OLIVIA,
+      BEN,
+      CARA,
+      officer(14, 'Drew Officer'),
+      officer(15, 'Eden Officer'),
+      officer(16, 'Finn Officer'),
+      officer(17, 'Gray Officer'),
+      officer(18, 'Harper Officer'),
+    ]);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Olivia Officer');
+
+    expect(rowNames()).toHaveLength(5);
+    await user.click(screen.getByRole('button', { name: 'View all officers' }));
+
+    expect(await screen.findByRole('heading', { name: "All officers' workload" })).toBeInTheDocument();
+    expect(rowNames()).toHaveLength(8);
+    expect(screen.getByRole('button', { name: 'View the tickets of Harper Officer' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back to team workload' }));
+    expect(await screen.findByRole('heading', { name: 'Team workload' })).toBeInTheDocument();
+    expect(rowNames()).toHaveLength(5);
   });
 
   it('can show only incidents, or only service requests', async () => {
