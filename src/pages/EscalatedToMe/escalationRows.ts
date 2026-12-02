@@ -19,6 +19,10 @@ export interface EscalationRow {
   /** The incident status as the backend labels it. */
   status: string;
   acknowledged: boolean;
+  /** Who accepted it; `null` when nobody has, or the source does not say. */
+  acknowledgedById: number | null;
+  /** When the assignee accepted it; only the queue endpoint says. */
+  acceptedAt: string | null;
   /**
    * The escalation id when the viewer may acknowledge it through
    * `POST /technician/sla-escalations/<pk>/acknowledge/`. `null` when the row
@@ -60,6 +64,8 @@ export const fromSlaEscalation = (escalation: SlaEscalationDto): EscalationRow =
   dueAt: escalation.sla_due_at,
   status: escalation.incident_status,
   acknowledged: escalation.acknowledged,
+  acknowledgedById: escalation.acknowledged_by_id ?? null,
+  acceptedAt: null,
   escalationId: escalation.id,
   campus: escalation.incident_campus,
   note: escalation.note,
@@ -88,6 +94,8 @@ export const fromQueueItem = (ticket: OfficerQueueItemDto): EscalationRow | null
     dueAt: ticket.required_by,
     status: ticket.state_label || ticket.status,
     acknowledged: false,
+    acknowledgedById: null,
+    acceptedAt: ticket.accepted_at ?? null,
     escalationId: null,
     campus: '',
     note: '',

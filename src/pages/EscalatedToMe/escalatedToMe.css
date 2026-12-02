@@ -1,20 +1,465 @@
-/* The "Escalated to me" page. The table, badges and buttons keep the shared
-   dashboard styling; only the small footnote is page specific. */
+/* The "Escalated to me" page: the two action controls, the dropdown of people
+   a ticket can be handed to, and the table/card layout that must fit a desktop
+   without scrolling sideways. Colours come from the screen's own palette
+   (navy #1F3A6E, accepted green, reassigned teal) because they are specific to
+   these two buttons. */
 
 .etm-page {
-  display: contents;
+  display: block;
+  min-width: 0;
 }
 
-.etm-page-heading {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
+/* ---- Heading row: Back + heading on the left, count on the right ---- */
+
+.etm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
-.etm-escalation-actions {
+.etm-head-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.etm-head-main h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--text, #1f2937);
+}
+
+.etm-head-side {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-left: auto;
+}
+
+.etm-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted, #6b7280);
+  white-space: nowrap;
+}
+
+/* The arrow and the word sit on one line, centred in a 40px button. */
+.etm-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #d7dde8;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1f3a6e;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.etm-back svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.etm-back:hover {
+  background: #f2f5fb;
+}
+
+/* ---- Buttons shared by both actions ---- */
+
+.etm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #d7dde8;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1f3a6e;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.etm-btn:focus-visible {
+  outline: 2px solid #1f3a6e;
+  outline-offset: 2px;
+}
+
+.etm-btn:disabled {
+  cursor: default;
+}
+
+.etm-btn--navy {
+  border-color: #1f3a6e;
+  background: #1f3a6e;
+  color: #ffffff;
+}
+
+.etm-btn--navy:hover:not(:disabled) {
+  background: #172d55;
+}
+
+.etm-btn--navy:disabled {
+  opacity: 0.6;
+}
+
+.etm-btn--outline {
+  border-color: #1f3a6e;
+  background: #ffffff;
+  color: #1f3a6e;
+}
+
+.etm-btn--outline:hover:not(:disabled) {
+  background: #f2f5fb;
+}
+
+.etm-btn--ghost {
+  border-color: #d7dde8;
+  background: #ffffff;
+  color: #1f3a6e;
+}
+
+.etm-btn--ghost:hover:not(:disabled) {
+  background: #f2f5fb;
+}
+
+.etm-btn--accepted {
+  border-color: #b7e0c8;
+  background: #e3f4ea;
+  color: #1e6b41;
+}
+
+.etm-btn--done {
+  border-color: #b9e0d8;
+  background: #e6f4f1;
+  color: #0f6b5c;
+}
+
+.etm-btn--muted {
+  border-color: #e3e5ea;
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.etm-spin {
+  animation: etm-spin 0.9s linear infinite;
+}
+
+@keyframes etm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- The action cell: two buttons, side by side, wrapping if tight ---- */
+
+.etm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.etm-action-stack {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 200px;
+}
+
+.etm-action-note {
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: #8a94a6;
+}
+
+.etm-reassign {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.etm-chevron {
+  opacity: 0.75;
+}
+
+/* ---- The dropdown of people ---- */
+
+.etm-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: 340px;
+  max-width: 92vw;
+  padding: 10px;
+  border: 1px solid #dde3ec;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+  text-align: left;
+  white-space: normal;
+}
+
+.etm-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #dde3ec;
+  border-radius: 9px;
+  color: #8a94a6;
+}
+
+.etm-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text, #1f2937);
+  font: inherit;
+  font-size: 13px;
+}
+
+.etm-pop-body {
+  max-height: 300px;
+  margin-top: 6px;
+  overflow-y: auto;
+}
+
+.etm-pop-group h3 {
+  margin: 10px 4px 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8a94a6;
+}
+
+.etm-pop-note {
+  margin: 0 4px 4px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #8a94a6;
+}
+
+.etm-pop-error p {
+  margin: 0 4px 6px;
+  font-size: 12px;
+  color: #b42318;
+}
+
+.etm-link {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #1f3a6e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.etm-pop-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etm-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.etm-person:hover,
+.etm-person:focus-visible {
+  background: #f2f5fb;
+}
+
+.etm-person-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.etm-person-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text, #1f2937);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.etm-person-meta {
+  font-size: 11.5px;
+  color: #8a94a6;
+}
+
+.etm-person-load {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f2f5fb;
+  color: #5b6474;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- The short confirm ---- */
+
+.etm-confirm {
+  display: grid;
+  gap: 10px;
+  padding: 6px 4px 2px;
+}
+
+.etm-confirm-q {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text, #1f2937);
+}
+
+.etm-confirm-note {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: #5b6474;
+}
+
+.etm-confirm-note em {
+  font-style: normal;
+  color: #8a94a6;
+}
+
+.etm-confirm-note textarea {
+  min-height: 54px;
+  padding: 8px 10px;
+  border: 1px solid #dde3ec;
+  border-radius: 9px;
+  outline: none;
+  font: inherit;
+  font-size: 12.5px;
+  resize: vertical;
+}
+
+.etm-confirm-note textarea:focus {
+  border-color: #1f3a6e;
+  box-shadow: 0 0 0 3px rgba(31, 58, 110, 0.12);
+}
+
+.etm-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---- The table: six columns that fit a desktop without scrolling ---- */
+
+.etm-page .etm-table-wrap {
+  position: relative;
+  overflow: visible;
+}
+
+.etm-page .etm-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.etm-col-tier {
+  width: 78px;
+}
+
+.etm-col-when {
+  width: 126px;
+}
+
+.etm-col-status {
+  width: 108px;
+}
+
+.etm-col-actions {
+  width: 300px;
+}
+
+.etm-page .etm-table tbody td {
+  min-width: 0;
+  white-space: normal;
+  vertical-align: middle;
+}
+
+.etm-page .etm-table .etm-ticket-link {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1f3a6e;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.etm-page .etm-table .etm-ticket-link:hover {
+  text-decoration: underline;
+}
+
+.etm-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 2px;
+  color: #5b6474;
+  font-size: 12.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.etm-overdue {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.etm-row > td {
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
 }
 
 .etm-hint {
@@ -28,4 +473,119 @@
 .etm-hint svg {
   flex: none;
   color: var(--navy, #1f2a44);
+}
+
+/* ---- Phones: every escalation becomes a card ---- */
+
+@media (max-width: 640px) {
+  .etm-head {
+    align-items: flex-start;
+  }
+
+  .etm-head-main {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .etm-head-main h2 {
+    font-size: 18px;
+  }
+
+  .etm-card {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .etm-page .etm-table,
+  .etm-page .etm-table tbody,
+  .etm-page .etm-table tr,
+  .etm-page .etm-table td {
+    display: block;
+    width: 100%;
+  }
+
+  /* The shared phone rule forces a 600px floor so the desktop table can scroll
+     sideways; the rows are cards here, so the floor has to go. */
+  .etm-page .etm-table-wrap > .etm-table {
+    min-width: 0 !important;
+  }
+
+  .etm-page .etm-table colgroup,
+  .etm-page .etm-table thead {
+    display: none;
+  }
+
+  .etm-page .etm-table tbody tr.etm-row {
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border: 1px solid #e2e7f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  .etm-page .etm-table tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0 !important;
+  }
+
+  .etm-page .etm-table tbody td::before {
+    content: attr(data-label);
+    flex: none;
+    color: #8a94a6;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .etm-page .etm-table tbody td.etm-cell-ticket {
+    display: grid;
+    justify-content: start;
+    gap: 2px;
+    padding-bottom: 8px !important;
+  }
+
+  .etm-page .etm-table tbody td.etm-cell-ticket::before,
+  .etm-page .etm-table tbody td.etm-cell-actions::before {
+    content: none;
+  }
+
+  .etm-page .etm-table tbody td.etm-cell-actions {
+    display: block;
+    padding-top: 10px !important;
+  }
+
+  .etm-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .etm-actions > *,
+  .etm-actions .etm-btn,
+  .etm-actions .etm-reassign {
+    width: 100%;
+  }
+
+  .etm-actions .etm-reassign {
+    display: flex;
+  }
+
+  .etm-action-stack {
+    max-width: none;
+  }
+
+  .etm-pop {
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin-top: 8px;
+    box-shadow: none;
+  }
 }
