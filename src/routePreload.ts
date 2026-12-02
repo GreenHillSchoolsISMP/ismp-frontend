@@ -6,8 +6,8 @@ import { dashboardPathForRole } from './api/sso';
  * screen after signing in appear in two goes: the side menu at once, and the
  * page itself only after its code has arrived. The loaders below are shared by
  * the router (which lazy-loads each page) and by `useWorkspaceReady`, which
- * fetches the page a person is about to land on while "Signing you in…" is
- * still on screen, so the menu and the page appear together.
+ * fetches the page a person is about to land on while the session is still
+ * being confirmed, so the menu and the page appear together.
  */
 type Loader = () => Promise<unknown>;
 

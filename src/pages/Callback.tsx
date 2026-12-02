@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import SignInScreen from "../components/SignInScreen/SignInScreen";
+import { AppBlank } from "../components/AppLoading/AppLoading";
+import AuthErrorScreen from "../components/AuthErrorScreen/AuthErrorScreen";
 import {
   consumeReturnPath,
   endSession,
@@ -83,8 +84,7 @@ export default function Callback() {
         .catch((e: Error) => setError(e.message));
     };
     return (
-      <SignInScreen
-        variant="error"
+      <AuthErrorScreen
         title="We couldn't sign you in."
         message={shortReason(denied)}
         onRetry={switchAccount}
@@ -95,8 +95,7 @@ export default function Callback() {
 
   if (error) {
     return (
-      <SignInScreen
-        variant="error"
+      <AuthErrorScreen
         title="We couldn't sign you in."
         message={shortReason(error)}
         onRetry={() => void startSignIn().catch(() => undefined)}
@@ -104,5 +103,6 @@ export default function Callback() {
     );
   }
 
-  return <SignInScreen />;
+  // Still swapping the code for a session: nothing to read, nothing to press.
+  return <AppBlank />;
 }

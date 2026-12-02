@@ -9,11 +9,12 @@ import { AppProviders } from './context/AppProviders';
 import PublicReport from './pages/PublicReport/PublicReport';
 import SignInRedirect from './pages/SignInRedirect/SignInRedirect';
 import { SideNavProvider } from './components/SideNav';
-import SignInScreen from './components/SignInScreen/SignInScreen';
+import { AppBlank, AppSkeleton } from './components/AppLoading/AppLoading';
+import AuthErrorScreen from './components/AuthErrorScreen/AuthErrorScreen';
 import { RoleLanding } from './components/RoleLanding';
 import { RoleGuard } from './components/RoleGuard';
 import { useUser } from './context/UserContext';
-import { isSsoEnabled } from './api/sso';
+import { dashboardPathForRole, isSsoEnabled } from './api/sso';
 import {
   loadAdmindashboard,
   loadCampusActionOfficer,
@@ -115,22 +116,11 @@ export default function App() {
   return (
     <Routes>
       {/*
-        The root path belongs to the auth front end: it is configured per
-        deployment through VITE_AUTH_LOGIN_URL. Public reporting is still served
+        The root path is the staff app itself, so signing in lands on the role's
+        own home: one address is handed out by the workspace, and there is no
+        page between the card and the screen. Public reporting is still served
         at /report, which keeps old links working.
       */}
-      <Route
-        path="/"
-        element={
-          isDemoLoginEnabled() ? (
-            <Navigate to={DEMO_LOGIN_PATH} replace />
-          ) : isSsoEnabled() ? (
-            <Navigate to="/staff" replace />
-          ) : (
-            <SignInRedirect />
-          )
-        }
-      />
       <Route path="/report" element={<PublicReportRoute />} />
 
       {/* The stars in the "resolved" email: rating needs no sign in. */}
@@ -188,6 +178,18 @@ function StaffApp() {
           <div className="app-container">
             <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
             <Routes>
+            <Route
+              path="/"
+              element={
+                isDemoLoginEnabled() ? (
+                  <Navigate to={DEMO_LOGIN_PATH} replace />
+                ) : isSsoEnabled() ? (
+                  <RoleHomeRedirect />
+                ) : (
+                  <SignInRedirect />
+                )
+              }
+            />
             <Route path="/staff" element={<StaffHome />} />
             {/* Every role can open Home here; /staff alone is a landing only. */}
             <Route path="/staff/home" element={<Home />} />
@@ -460,6 +462,15 @@ function StaffApp() {
   );
 }
 
+/**
+ * The root path once someone is signed in: straight to the home of their role,
+ * so the address the workspace opens works for every role with no page between.
+ */
+function RoleHomeRedirect() {
+  const { profile } = useUser();
+  return <Navigate to={dashboardPathForRole(profile.role)} replace />;
+}
+
 function StaffHome() {
   const { profile } = useUser();
   return (
@@ -473,15 +484,15 @@ function StaffAuthGate({ children }: { children: ReactNode }) {
   const {
     accessDenied,
     authError,
-    isLoading,
     isLoggedIn,
     profile,
     retrySignIn,
+    returningUser,
     syncError,
   } = useUser();
   const { pathname } = useLocation();
-  // The code of the page they land on is fetched while the sign-in screen is
-  // still up, so the side menu and the page appear together, not one by one.
+  // The code of the page they land on is fetched while the session is still
+  // being confirmed, so the side menu and the page appear together.
   const workspaceReady = useWorkspaceReady(
     isLoggedIn && !accessDenied,
     profile.role,
@@ -490,35 +501,31 @@ function StaffAuthGate({ children }: { children: ReactNode }) {
   if (!isSsoEnabled()) return <>{children}</>;
   if (accessDenied) {
     return (
-      <main role="alert" className="page-loading">
-        {syncError || "You don't have access to ISMP. Contact your administrator."}
-      </main>
+      <AuthErrorScreen
+        title="You don't have access to ISMP."
+        message={syncError || 'Contact your administrator if you need access.'}
+        showWorkspaceLink
+      />
     );
   }
-  if (!isLoggedIn) {
-    // One check is under way, or the browser is being handed to auth, or the
-    // check could not be answered. Nothing else is waited for before leaving.
-    if (authError) {
-      return (
-        <SignInScreen
-          variant="error"
-          title="We can't reach ISMP right now."
-          message="Check your connection and try again."
-          onRetry={retrySignIn}
-          showWorkspaceLink
-        />
-      );
-    }
+  if (isLoggedIn) {
+    // Signed in: nothing to say, only the page to wait for.
+    if (!workspaceReady) return returningUser ? <AppSkeleton /> : <AppBlank />;
+    return <>{children}</>;
+  }
+  if (authError) {
     return (
-      <SignInScreen variant="checking" onRetry={retrySignIn} showWorkspaceLink />
+      <AuthErrorScreen
+        title="We can't reach ISMP right now."
+        message="Check your connection and try again."
+        onRetry={retrySignIn}
+        showWorkspaceLink
+      />
     );
   }
-  if (isLoading || !workspaceReady) {
-    return (
-      <div className="page-loading" role="status">
-        Loading your workspace…
-      </div>
-    );
-  }
-  return <>{children}</>;
+  // Nobody is known yet: auth is being asked, and the browser leaves for auth
+  // as soon as the answer is "nobody signed in". A browser that signed in
+  // before sees the frame it is about to get, in grey; a first visit sees a
+  // plain page in the app colour until there is something true to show.
+  return returningUser ? <AppSkeleton /> : <AppBlank />;
 }
