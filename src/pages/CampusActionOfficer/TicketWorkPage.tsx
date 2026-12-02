@@ -255,7 +255,7 @@ export const TicketWorkPage = ({
                 <dt>Current status</dt>
                 <dd>
                   <span className={statusClass(ticket.status)} data-testid="ticket-status">
-                    {statusLabel(ticket.status, ticket.closed)}
+                    {statusLabel(ticket.status, ticket.closed, ticket.kind)}
                   </span>
                 </dd>
               </div>

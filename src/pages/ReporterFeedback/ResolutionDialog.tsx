@@ -3,6 +3,7 @@ import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import type { ResolutionActions } from '../../api/feedback';
 import { errorMessage, toRequestError } from '../Requests/apiErrors';
+import { resolutionWords, type TicketKind } from './resolutionWords';
 import './ReporterFeedback.css';
 
 type Choice = 'close' | 'reopen';
@@ -16,6 +17,8 @@ interface ResolutionDialogProps {
   actions: ResolutionActions;
   /** False when the rating says the reporter is satisfied, so reopening is not offered. */
   allowReopen?: boolean;
+  /** A service request is asked in its own words. Anything else reads as an incident. */
+  kind?: TicketKind;
   /** Told once the ticket has been closed or reopened. */
   onDecided: (outcome: Outcome) => void;
 }
@@ -31,8 +34,10 @@ export function ResolutionDialog({
   onClose,
   actions,
   allowReopen = true,
+  kind,
   onDecided,
 }: ResolutionDialogProps) {
+  const words = resolutionWords(kind);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +53,7 @@ export function ResolutionDialog({
       return;
     }
     if (decision === 'reopen' && reason.trim() === '') {
-      setError('Tell us what is still wrong, so the team can fix it.');
+      setError(words.reasonMissing);
       return;
     }
     setSaving(true);
@@ -71,7 +76,7 @@ export function ResolutionDialog({
     <Modal
       open={open}
       onClose={saving ? () => undefined : onClose}
-      title="Is the problem fixed?"
+      title={words.title}
       panelClassName="resolution-dialog"
       footer={
         <div className="resolution-dialog__footer">
@@ -102,10 +107,7 @@ export function ResolutionDialog({
         </div>
       }
     >
-      <p className="resolution-dialog__lead">
-        Thank you for your feedback. Now tell us what should happen to the
-        ticket.
-      </p>
+      <p className="resolution-dialog__lead">{words.lead}</p>
 
       <div className="resolution-dialog__choices" role="radiogroup" aria-label="What should happen to the ticket">
         <button
@@ -124,7 +126,7 @@ export function ResolutionDialog({
           </span>
           <span className="resolution-dialog__choice-text">
             <strong>Close ticket</strong>
-            <small>I am satisfied. The problem is fixed.</small>
+            <small>{words.closeHint}</small>
           </span>
         </button>
 
@@ -145,7 +147,7 @@ export function ResolutionDialog({
             </span>
             <span className="resolution-dialog__choice-text">
               <strong>Reopen ticket</strong>
-              <small>I am not satisfied. It still needs work.</small>
+              <small>{words.reopenHint}</small>
             </span>
           </button>
         )}
@@ -154,14 +156,14 @@ export function ResolutionDialog({
       {decision === 'reopen' && (
         <div className="resolution-dialog__reason">
           <label htmlFor="reopen-reason">
-            Why are you reopening it?
+            {words.reasonLabel}
             <span aria-hidden="true"> *</span>
           </label>
           <textarea
             id="reopen-reason"
             value={reason}
             onChange={(event) => setReason(event.currentTarget.value)}
-            placeholder="Describe what is still not working…"
+            placeholder={words.reasonPlaceholder}
             rows={4}
             maxLength={MAX_REASON}
             disabled={saving}

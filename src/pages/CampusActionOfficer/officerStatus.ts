@@ -83,8 +83,12 @@ export const backendStatusFor = (status: OfficerStatus): OfficerStatusChoice =>
 export const statusClass = (status: string) =>
   `gh-status ${status.toLowerCase().replace(' ', '')}`;
 
-/** What people read for a status. Resolved waits for the requester to confirm. */
-export const statusLabel = (status: string, closed = false) => {
+/**
+ * What people read for a status. Resolved waits for the requester to confirm.
+ * A service request is not "resolved", it is completed, so it says that.
+ */
+export const statusLabel = (status: string, closed = false, kind?: 'incident' | 'service') => {
   if (closed || status === 'Closed') return 'Closed';
-  return status === 'Resolved' ? 'Resolved – Awaiting Confirmation' : status;
+  if (status !== 'Resolved') return status;
+  return kind === 'service' ? 'Completed – Awaiting Confirmation' : 'Resolved – Awaiting Confirmation';
 };
