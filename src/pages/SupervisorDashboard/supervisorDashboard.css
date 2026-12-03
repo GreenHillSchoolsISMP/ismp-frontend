@@ -962,6 +962,16 @@
   box-shadow: none;
 }
 
+.gh-dashboard .gh-card.co-dashboard-ticket-detail {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+
 .co-dashboard-ticket-detail .co-ticket-main,
 .co-dashboard-ticket-detail .co-ticket-side {
   display: grid;
@@ -979,11 +989,21 @@
 
 .co-dashboard-ticket-detail .co-ticket-side > section {
   min-width: 0;
+  margin: 0;
   padding: 18px;
   border: 1px solid rgba(30, 52, 104, 0.1);
   border-radius: 16px;
   background: var(--card, #fff);
   box-shadow: 0 8px 22px rgba(31, 48, 83, 0.055);
+}
+
+.co-dashboard-ticket-detail .co-ticket-main > .td-details {
+  gap: 14px;
+  margin: 0;
+}
+
+.co-dashboard-ticket-detail .td-two {
+  gap: 14px;
 }
 
 .co-dashboard-ticket-detail .co-ticket-summary-grid {
