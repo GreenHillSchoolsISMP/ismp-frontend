@@ -4,18 +4,20 @@ import { AppSwitcher } from './AppSwitcher';
 import { UserContext, type UserContextValue } from '../context/UserContext';
 
 const WORKSPACE = 'https://auth.example.test/workspaces';
+const ACCOUNT = 'https://auth.example.test/profile';
+const EMAIL = 'ama.mensah@greenhillacademy.ac.ug';
 
 /**
  * The switcher reads the signed-in account from `UserContext`; the rest of that
  * value has nothing to do with the panel, so only the fields it uses are given
  * real values and the remainder is a throwaway cast.
  */
-function renderSwitcher(
-  overrides: Partial<Pick<UserContextValue, 'isLoggedIn' | 'systems'>> = {}
-) {
+function renderSwitcher(overrides: Partial<UserContextValue> = {}) {
   const value = {
     isLoggedIn: true,
     systems: ['ISMP'],
+    profile: {},
+    dto: null,
     ...overrides,
   } as unknown as UserContextValue;
 
@@ -26,6 +28,17 @@ function renderSwitcher(
   );
 }
 
+/** A signed-in account whose email is known, so `authuser` can be checked. */
+function renderSwitcherFor(
+  email: string,
+  systems: UserContextValue['systems'] = ['ISMP']
+) {
+  return renderSwitcher({
+    systems,
+    profile: { email } as UserContextValue['profile'],
+  });
+}
+
 function openPanel() {
   fireEvent.click(screen.getByRole('button', { name: 'Open app switcher' }));
   return screen.getByRole('dialog', { name: 'GreenHill apps' });
@@ -34,6 +47,10 @@ function openPanel() {
 describe('AppSwitcher', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_AUTH_WORKSPACE_URL', WORKSPACE);
+    // Pinned so a developer's .env.local cannot change what these cases assert.
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', '');
+    vi.stubEnv('VITE_AUTH_ACCOUNT_URL', '');
+    vi.stubEnv('VITE_SHOW_GOOGLE_APPS', 'true');
   });
 
   afterEach(() => {
@@ -80,14 +97,103 @@ describe('AppSwitcher', () => {
     expect(workspace).toHaveAttribute('href', `${WORKSPACE}?pick=1`);
   });
 
-  it('offers only the workspace when the session lists no systems', () => {
+  it('shows systems, then Google apps, then tools, in that order', () => {
+    renderSwitcherFor(EMAIL, ['ISMP', 'PMS', 'EID']);
+    const panel = openPanel();
+
+    const headings = within(panel)
+      .getAllByRole('heading')
+      .map((heading) => heading.textContent);
+
+    expect(headings).toEqual(['GreenHill systems', 'School Google apps', 'Tools']);
+  });
+
+  it('opens the school Google apps in a new tab as the signed-in account', () => {
+    renderSwitcherFor(EMAIL);
+    const panel = openPanel();
+
+    // The address is escaped, so `@` cannot change the meaning of the query.
+    const authuser = encodeURIComponent(EMAIL);
+    expect(authuser).toBe('ama.mensah%40greenhillacademy.ac.ug');
+
+    const expected: [RegExp, string][] = [
+      [/^Email$/, `https://mail.google.com/mail/u/?authuser=${authuser}`],
+      [/^Calendar$/, `https://calendar.google.com/calendar/u/?authuser=${authuser}`],
+      [/^Drive$/, `https://drive.google.com/drive/u/?authuser=${authuser}`],
+      [/^Meet$/, `https://meet.google.com/?authuser=${authuser}`],
+      [/^Classroom$/, `https://classroom.google.com/u/?authuser=${authuser}`],
+    ];
+
+    for (const [name, href] of expected) {
+      const link = within(panel).getByRole('link', { name });
+      expect(link).toHaveAttribute('href', href);
+      // A new tab, and no way back into this window through `window.opener`.
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+  });
+
+  it('hides the Google apps when the deployment turns them off', () => {
+    vi.stubEnv('VITE_SHOW_GOOGLE_APPS', 'false');
+    renderSwitcherFor(EMAIL);
+    const panel = openPanel();
+
+    expect(within(panel).queryByText(/School Google apps/i)).not.toBeInTheDocument();
+    expect(
+      within(panel).queryByRole('link', { name: /^Email$/ })
+    ).not.toBeInTheDocument();
+    // The rest of the switcher is untouched.
+    expect(within(panel).getByText(/GreenHill systems/i)).toBeInTheDocument();
+    expect(
+      within(panel).getByRole('link', { name: /Report an issue/i })
+    ).toBeInTheDocument();
+  });
+
+  it('offers no Google app when the session carries no address', () => {
+    renderSwitcher({ systems: ['ISMP'] });
+    const panel = openPanel();
+
+    // Without `authuser` Google would open whichever account was used last.
+    expect(
+      within(panel).queryByRole('link', { name: /^Email$/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('sends My Account to the auth account page in this tab', () => {
+    vi.stubEnv('VITE_AUTH_ACCOUNT_URL', ACCOUNT);
+    renderSwitcherFor(EMAIL);
+    const panel = openPanel();
+
+    const account = within(panel).getByRole('link', { name: /My Account/i });
+    expect(account).toHaveAttribute('href', ACCOUNT);
+    expect(account).not.toHaveAttribute('target');
+    expect(
+      within(panel).getByRole('link', { name: /Report an issue/i })
+    ).toHaveAttribute('href', '/report');
+  });
+
+  it('builds My Account from the auth front end when no account URL is set', () => {
+    vi.stubEnv('VITE_AUTH_LOGIN_URL', 'https://auth.example.test/');
+    renderSwitcherFor(EMAIL);
+    const panel = openPanel();
+
+    expect(
+      within(panel).getByRole('link', { name: /My Account/i })
+    ).toHaveAttribute('href', ACCOUNT);
+  });
+
+  it('offers only the workspace and tools when the session lists no systems', () => {
     renderSwitcher({ systems: [] });
     const panel = openPanel();
 
-    expect(within(panel).queryAllByRole('link')).toHaveLength(1);
+    // No systems, no account page in this deployment and no address for the
+    // Google apps: the workspace and the public report page are what is left.
+    expect(within(panel).queryAllByRole('heading')).toHaveLength(1);
     expect(
-      within(panel).getByRole('link', { name: /GreenHill Workspace/i })
-    ).toBeInTheDocument();
+      within(panel)
+        .getAllByRole('link')
+        .map((link) => link.textContent?.trim())
+    ).toEqual(['Report an issue', 'GreenHill Workspace']);
   });
 
   it('is not drawn at all without a session', () => {

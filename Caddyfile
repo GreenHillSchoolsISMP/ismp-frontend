@@ -5,7 +5,13 @@
 }
 
 {$SITE_ADDRESS} {
-  encode gzip
+  encode zstd gzip
+
+  @assets path /assets/*
+  header @assets Cache-Control "public, max-age=31536000, immutable"
+
+  @pages not path /assets/* /api/*
+  header @pages Cache-Control "no-cache"
 
   handle /api/* {
     reverse_proxy ismp-backend:8000
