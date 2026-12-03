@@ -10,6 +10,7 @@
   display: flex;
   align-items: center;
   min-height: 46px;
+  cursor: pointer;
   background: var(--surface, #ffffff);
   border: 1.5px solid var(--line, #d5dcec);
   border-radius: var(--radius-field, 12px);
@@ -43,4 +44,5 @@
   font-family: inherit;
   font-size: 14.5px;
   line-height: 1.4;
+  cursor: pointer;
 }

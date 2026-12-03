@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import type { MouseEvent } from "react";
 import { CalendarClock, X } from "lucide-react";
 import { SelectField } from "./SelectField";
 import "./parts.css";
@@ -67,6 +69,7 @@ export function DateTimeAmPm({
   required = false,
   clearable = false,
 }: DateTimeAmPmProps) {
+  const dateInputRef = useRef<HTMLInputElement>(null);
   const parts = split(value);
   const hasValue = parts.date !== "";
   // A minute that is not a multiple of five (a saved value) stays selectable.
@@ -90,13 +93,31 @@ export function DateTimeAmPm({
     );
   };
 
+  const showDatePicker = () => {
+    const input = dateInputRef.current;
+    if (!input) return;
+    if (typeof input.showPicker === "function") {
+      input.showPicker();
+    } else {
+      input.focus();
+    }
+  };
+
+  const handleDateWrapperClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target !== dateInputRef.current) showDatePicker();
+  };
+
   return (
     <div className="dt-ampm" role="group" aria-label={groupLabel}>
-      <div className="input-wrapper dt-ampm__date">
+      <div
+        className="input-wrapper dt-ampm__date"
+        onClick={handleDateWrapperClick}
+      >
         <span className="input-icon">
           <CalendarClock size={18} />
         </span>
         <input
+          ref={dateInputRef}
           id={id}
           type="date"
           aria-label={`${groupLabel}: date`}
@@ -104,6 +125,12 @@ export function DateTimeAmPm({
           min={min ? min.slice(0, 10) : undefined}
           required={required}
           onChange={(event) => change({ date: event.target.value })}
+          onClick={(event) => {
+            if (typeof event.currentTarget.showPicker === "function") {
+              event.preventDefault();
+              event.currentTarget.showPicker();
+            }
+          }}
           className={`form-input ${invalid ? "has-error" : ""}`}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
