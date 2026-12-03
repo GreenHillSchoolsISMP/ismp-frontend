@@ -198,9 +198,6 @@ export function RequestDetail() {
       : from === "/admin"
         ? "Dashboard"
         : "All requests";
-  const pageClassName = `page-shell ticket-detail-page${
-    from === "/admin" ? " ticket-detail-page--admin" : ""
-  }`;
 
   // Fall back to the list row while the detail request is in flight.
   const record = detail ?? summary;
@@ -248,7 +245,7 @@ export function RequestDetail() {
 
   if (!record) {
     return (
-      <div className={pageClassName}>
+      <div className="page-shell ticket-detail-page">
         <AppHeader />
         <main className="detail-page">
           <button
@@ -286,7 +283,7 @@ export function RequestDetail() {
       : (record.attachmentCount ?? 0));
 
   return (
-    <div className={pageClassName}>
+    <div className="page-shell ticket-detail-page">
       <AppHeader />
       <div className="detail-page">
         <div className="detail-bar">
