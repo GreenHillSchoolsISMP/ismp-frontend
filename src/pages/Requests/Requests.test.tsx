@@ -76,6 +76,13 @@ describe('Request details opened from a notification', () => {
     expect(screen.queryByRole('button', { name: 'All requests' })).toBeNull();
   });
 
+  test('applies dashboard spacing when opened from the admin dashboard', async () => {
+    const { container } = renderDetailFrom('/admin');
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
+
+    expect(container.querySelector('.ticket-detail-page--admin')).toBeInTheDocument();
+  });
+
   test('the X goes to the requests list when nothing sent the person here', async () => {
     renderDetailFrom();
     await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
