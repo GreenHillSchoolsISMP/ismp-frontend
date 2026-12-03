@@ -43,6 +43,17 @@ describe("DateTimeAmPm", () => {
     expect(period()).toBeDisabled();
   });
 
+  it("opens the date picker when the field area or date input is clicked", () => {
+    render(<Harness />);
+    const showPicker = vi.fn();
+    Object.defineProperty(dateBox(), "showPicker", { value: showPicker });
+
+    fireEvent.click(dateBox().parentElement!);
+    fireEvent.click(dateBox());
+
+    expect(showPicker).toHaveBeenCalledTimes(2);
+  });
+
   it("starts a chosen date at 9:00 AM and shows it", () => {
     const seen = vi.fn();
     render(<Harness onValue={seen} />);
