@@ -1466,6 +1466,41 @@
   font-weight: 400;
 }
 
+/* Service-request values use regular black text across the full details page.
+   Labels and colored status badges keep their stronger visual treatment. */
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-title-text,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dd,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd,
+.co-ticket-page--service .co-asked dd,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-status-message,
+.co-ticket-page--service .co-steps__list,
+.co-ticket-page--service .co-steps__list .is-done,
+.co-ticket-page--service .co-steps__hint,
+.co-ticket-page--service .co-steps__stock,
+.co-ticket-page--service .co-steps__stock.is-over,
+.co-ticket-page--service .co-steps .wo-list,
+.co-ticket-page--service .co-steps .wo-list strong,
+.co-ticket-page--service .co-steps .wo-list a,
+.co-ticket-page--service .co-steps__stock a,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd a,
+.co-ticket-page--service .co-declined p,
+.co-ticket-page--service .co-resolution p,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card.co-notes .co-note-list strong,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card.co-notes .co-note-list p,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card.co-notes .co-note-list time,
+.co-ticket-page--service .co-ticket-history-list p,
+.co-ticket-page--service .co-ticket-history-list p strong,
+.co-ticket-page--service .co-ticket-attachments .detail-file__name {
+  color: #000000;
+  font-weight: 400;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dd > :not(.co-routing-state):not(.td-chip):not(.gh-badge):not(.co-stage):not(.gh-status),
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd > :not(.co-routing-state):not(.td-chip):not(.gh-badge):not(.co-stage):not(.gh-status) {
+  color: #000000;
+  font-weight: 400;
+}
+
 .co-declined {
   padding: 12px 14px;
   border: 1px solid #fca5a5;
