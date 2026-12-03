@@ -1,10 +1,9 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Menu, UserRound } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { AppSwitcher } from './AppSwitcher';
+import { AccountMenu } from './AccountMenu';
 import { StaffLogo } from './StaffLogo';
 import { useSideNav } from './SideNav';
-import { useUser } from '../context/UserContext';
 import './AppHeader.css';
 
 interface AppHeaderProps {
@@ -30,13 +29,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   hideLeading = false,
   plain = false,
 }) => {
-  const { profile, dto, initials, isLoggedIn } = useUser();
   const { isOpen: sideNavOpen, toggle: toggleSideNav } = useSideNav();
-
-  // The authenticated identity, straight from GET /api/v1/profile/.
-  const displayName = dto?.full_name || profile.fullName;
-  const displayRole = dto?.role || profile.role;
-  const displayEmail = dto?.email || profile.email;
 
   return (
     <>
@@ -60,36 +53,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
         <div className="app-header__side app-header__side--right">
           <AppSwitcher />
-          {showAvatar && (
-            <Link
-              to="/profile"
-              className="app-header__account"
-              aria-label={isLoggedIn ? 'Open profile' : 'Not signed in'}
-              title={
-                isLoggedIn ? `${displayName} · ${displayEmail}` : 'Not signed in'
-              }
-            >
-              <span className="app-header__avatar" aria-hidden="true">
-                {!isLoggedIn ? (
-                  <UserRound size={18} />
-                ) : profile.avatar ? (
-                  <img src={profile.avatar} alt="" />
-                ) : (
-                  <span className="app-header__initials">{initials}</span>
-                )}
-              </span>
-              {isLoggedIn && (
-                <span className="app-header__account-meta">
-                  <span className="app-header__account-name">
-                    {displayName}
-                  </span>
-                  <span className="app-header__account-role" title={displayRole}>
-                    {displayRole}
-                  </span>
-                </span>
-              )}
-            </Link>
-          )}
+          {showAvatar && <AccountMenu />}
           {!hideLeading && (
             <button
               type="button"
