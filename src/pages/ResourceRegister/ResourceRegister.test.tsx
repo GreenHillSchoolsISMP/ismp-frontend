@@ -579,6 +579,40 @@ describe('Resource register — one resource', () => {
     expect(patch.mock.calls[0][1]).not.toHaveProperty('total_quantity');
   });
 
+  it('edits a serial number for furniture and IT equipment', async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: row(1, 'Classroom chairs') } as never);
+    renderAt('/resources/1');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByLabelText('Serial number')).toBeInTheDocument();
+    await user.selectOptions(within(dialog).getByLabelText('Type'), 'IT_EQUIPMENT');
+    await user.type(within(dialog).getByLabelText('Serial number'), 'SN-IT-104');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toMatchObject({
+      resource_type: 'IT_EQUIPMENT',
+      serial_number: 'SN-IT-104',
+    });
+  });
+
+  it('edits a vehicle number plate', async () => {
+    const user = userEvent.setup();
+    detail = { ...detail, resource_type: 'VEHICLE', type_label: 'Vehicle' };
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: row(1, 'School van') } as never);
+    renderAt('/resources/1');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    await user.type(within(dialog).getByLabelText('Number plate'), 'UAX 123A');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toMatchObject({ number_plate: 'UAX 123A' });
+  });
+
   it('sets and clears who looks after it', async () => {
     const user = userEvent.setup();
     const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: row(1, 'Classroom chairs') } as never);
