@@ -93,7 +93,7 @@ export const ResourceDetail: React.FC = () => {
             <Pencil size={15} aria-hidden="true" /> Edit details
           </button>
         )}
-        {detail.adjust_kinds.length > 0 && detail.is_active && (
+        {detail.adjust_kinds.some((kind) => kind !== 'add' && kind !== 'correct') && detail.is_active && (
           <button type="button" className="rr-btn rr-btn--primary" onClick={() => setOpen('adjust')}>
             <SlidersHorizontal size={15} aria-hidden="true" /> Change the count
           </button>

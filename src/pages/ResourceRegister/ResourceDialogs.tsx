@@ -428,7 +428,7 @@ const REASON_EXAMPLE: Record<AdjustKind, string> = {
 };
 
 export function AdjustResourceDialog({ resource, onClose, onSave }: AdjustProps) {
-  const kinds = resource.adjust_kinds;
+  const kinds = resource.adjust_kinds.filter((kind) => kind !== 'add' && kind !== 'correct');
   const [kind, setKind] = useState<AdjustKind>(kinds[0]);
   const [quantity, setQuantity] = useState('');
   const [reason, setReason] = useState('');
