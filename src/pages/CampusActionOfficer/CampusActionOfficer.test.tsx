@@ -22,6 +22,7 @@ const fetchWorkNotes = vi.fn();
 const createWorkNote = vi.fn();
 const applyRequestLifecycle = vi.fn();
 const fetchResourceOptions = vi.fn();
+const fetchRequestReview = vi.fn();
 
 /**
  * A loaded CI runner can take seconds to answer a request and paint the result,
@@ -46,6 +47,7 @@ vi.mock('../../api/officer', () => ({
   createWorkNote: (...args: unknown[]) => createWorkNote(...args),
   applyRequestLifecycle: (...args: unknown[]) => applyRequestLifecycle(...args),
   fetchResourceOptions: (...args: unknown[]) => fetchResourceOptions(...args),
+  fetchRequestReview: (...args: unknown[]) => fetchRequestReview(...args),
 }));
 
 const ME = 21;
@@ -259,6 +261,15 @@ beforeEach(() => {
   fetchWorkNotes.mockReset().mockResolvedValue([]);
   createWorkNote.mockReset();
   applyRequestLifecycle.mockReset();
+  // By default the request is a task: nothing in stock to compare.
+  fetchRequestReview.mockReset().mockResolvedValue({
+    kind: 'task',
+    asked: { quantity: null, starts_at: null, ends_at: null, needed_by: null },
+    options: null,
+    provider: { name: 'Grace Achieng', email: 'grace@example.com', phone: '+256700000000', role: 'Campus Action Officer', department: 'Transport' },
+    schedule: { open: 3, waiting_review: 1, slots: [], clashes: [] },
+    procurement_url: 'https://procurement.example.com',
+  });
   // By default there is no stock on the register, so approving is one click.
   fetchResourceOptions.mockReset().mockResolvedValue({
     borrowed: true,
@@ -1176,7 +1187,8 @@ describe('Service request steps', () => {
     renderAt('/officer/service-requests');
     await screen.findByTestId('officer-row-REQ-20261205-0001');
 
-    expect(screen.getByTestId('act-approve-REQ-20261205-0001')).toBeEnabled();
+    expect(screen.getByTestId('act-review-REQ-20261205-0001')).toBeEnabled();
+    expect(screen.getByTestId('act-forward-REQ-20261205-0001')).toBeEnabled();
     expect(screen.getByTestId('act-decline-REQ-20261205-0001')).toBeEnabled();
     expect(screen.queryByTestId('act-provide-REQ-20261205-0001')).not.toBeInTheDocument();
 
@@ -1213,7 +1225,7 @@ describe('Service request steps', () => {
     );
     renderAt('/officer/service-requests');
 
-    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeDisabled();
+    expect(await screen.findByTestId('act-review-REQ-20261205-0001')).toBeDisabled();
   });
 
   it('keeps the steps off a request held by someone else', async () => {
@@ -1222,7 +1234,7 @@ describe('Service request steps', () => {
     );
     renderAt('/officer/service-requests');
 
-    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeDisabled();
+    expect(await screen.findByTestId('act-review-REQ-20261205-0001')).toBeDisabled();
   });
 
   it('never shows the steps on an incident', async () => {
@@ -1231,23 +1243,6 @@ describe('Service request steps', () => {
     await screen.findByTestId('officer-row-INC-20261104-0014');
 
     expect(screen.queryByTestId(/^request-actions-/)).not.toBeInTheDocument();
-  });
-
-  it('approves in one click and shows the new stage', async () => {
-    fetchOfficerQueue.mockResolvedValue(queueOf(step()));
-    applyRequestLifecycle.mockResolvedValue(
-      step({ lifecycle: 'approved', approved_at: hoursAgo(0), status: 'IN_PROGRESS', state: 'IN_PROGRESS' })
-    );
-    renderAt('/officer/service-requests');
-
-    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
-
-    await waitFor(() =>
-      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve' })
-    );
-    expect(await within(screen.getByTestId('officer-status-REQ-20261205-0001')).findByText('Approved')).toBeInTheDocument();
-    expect(screen.getByTestId('act-provide-REQ-20261205-0001')).toBeInTheDocument();
-    expect(screen.queryByTestId('act-approve-REQ-20261205-0001')).not.toBeInTheDocument();
   });
 
   it('asks why before declining, then closes the request as declined', async () => {
@@ -1361,18 +1356,6 @@ describe('Service request steps', () => {
     expect(applyRequestLifecycle).not.toHaveBeenCalled();
   });
 
-  it('shows the reason the backend gives when a step is refused', async () => {
-    fetchOfficerQueue.mockResolvedValue(queueOf(step()));
-    applyRequestLifecycle.mockRejectedValue(
-      httpError(409, { detail: 'This request has already been approved.' })
-    );
-    renderAt('/officer/service-requests');
-
-    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
-
-    expect(await screen.findByText('This request has already been approved.')).toBeInTheDocument();
-  });
-
   it('puts the steps, the answers and the stage on the request page', async () => {
     fetchOfficerQueue.mockResolvedValue(
       queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(3) }))
@@ -1456,176 +1439,6 @@ const reserved = {
   over_capacity: false,
 };
 
-const approveButton = () => screen.findByTestId('act-approve-REQ-20261205-0001');
-
-describe('Approving something borrowed', () => {
-  beforeEach(() => {
-    fetchOfficerQueue.mockResolvedValue(queueOf(step({ details: [{ key: 'quantity', label: 'Quantity', type: 'number', value: '5' }, ...BORROWED_DETAILS.slice(2)] })));
-    fetchResourceOptions.mockResolvedValue(STOCK);
-  });
-
-  it('asks which stock it comes from, suggesting the likely one', async () => {
-    renderAt('/officer/service-requests');
-    fireEvent.click(await approveButton());
-
-    const dialog = await screen.findByRole('dialog', { name: /approve this request/i });
-    expect(fetchResourceOptions).toHaveBeenCalledWith('REQ-20261205-0001');
-    expect((within(dialog).getByLabelText(/where it comes from/i) as HTMLSelectElement).value).toBe('4');
-    expect(within(dialog).getByRole('option', { name: /Projectors \(AST-004\) · 14 free/ })).toBeInTheDocument();
-    expect(within(dialog).getByRole('option', { name: /PA systems \(AST-005\) · 2 free/ })).toBeInTheDocument();
-    expect(within(dialog).getByRole('option', { name: 'Not tracked in the register' })).toBeInTheDocument();
-    expect((within(dialog).getByLabelText(/how many to set aside/i) as HTMLInputElement).value).toBe('5');
-    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('14 of 14 Projectors are free for those dates.');
-  });
-
-  it('reserves the units and shows what was set aside', async () => {
-    applyRequestLifecycle.mockResolvedValue(
-      step({ lifecycle: 'approved', approved_at: hoursAgo(0), status: 'IN_PROGRESS', state: 'IN_PROGRESS', allocation: reserved })
-    );
-    renderAt('/officer/service-requests');
-    fireEvent.click(await approveButton());
-    const dialog = await screen.findByRole('dialog');
-
-    fireEvent.click(within(dialog).getByTestId('stock-approve'));
-
-    await waitFor(() =>
-      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
-        action: 'approve',
-        resource: 4,
-        quantity: 5,
-      })
-    );
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.getByTestId('officer-stock-REQ-20261205-0001')).toHaveTextContent('Reserved: 5 × Projectors (AST-004)');
-  });
-
-  it('lets the officer reserve fewer', async () => {
-    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved', allocation: { ...reserved, quantity: 3 } }));
-    renderAt('/officer/service-requests');
-    fireEvent.click(await approveButton());
-    const dialog = await screen.findByRole('dialog');
-
-    fireEvent.change(within(dialog).getByLabelText(/how many to set aside/i), { target: { value: '3' } });
-    fireEvent.click(within(dialog).getByTestId('stock-approve'));
-
-    await waitFor(() =>
-      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve', resource: 4, quantity: 3 })
-    );
-  });
-
-  it('blocks the approval when not enough is free, and says what to do', async () => {
-    renderAt('/officer/service-requests');
-    fireEvent.click(await approveButton());
-    const dialog = await screen.findByRole('dialog');
-
-    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '5' } });
-
-    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent(
-      'Only 2 of 4 PA systems are free for those dates, and 5 are asked for.'
-    );
-    expect(within(dialog).getByTestId('stock-blocked')).toHaveTextContent(/department head or administrator/i);
-    expect(within(dialog).getByTestId('stock-approve')).toBeDisabled();
-    expect(within(dialog).queryByLabelText(/why approve more than is free/i)).not.toBeInTheDocument();
-  });
-
-  it('lets a department head approve over capacity, with a reason', async () => {
-    fetchResourceOptions.mockResolvedValue({ ...STOCK, can_override: true });
-    applyRequestLifecycle.mockResolvedValue(
-      step({ lifecycle: 'approved', allocation: { ...reserved, resource_id: 5, resource: 'PA systems', code: 'AST-005', over_capacity: true } })
-    );
-    renderAt('/officer/service-requests', { role: 'Department Head' });
-    fireEvent.click(await approveButton());
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '5' } });
-
-    expect(within(dialog).getByTestId('stock-approve')).toHaveTextContent('Approve over capacity');
-    expect(within(dialog).getByTestId('stock-approve')).toBeEnabled();
-    fireEvent.click(within(dialog).getByTestId('stock-approve'));
-    expect(await within(dialog).findByText('Say why you are approving more than is free.')).toBeInTheDocument();
-    expect(applyRequestLifecycle).not.toHaveBeenCalled();
-
-    fireEvent.change(within(dialog).getByLabelText(/why approve more than is free/i), {
-      target: { value: 'The prize-giving needs them all.' },
-    });
-    fireEvent.click(within(dialog).getByTestId('stock-approve'));
-
-    await waitFor(() =>
-      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
-        action: 'approve',
-        resource: 5,
-        quantity: 5,
-        override_reason: 'The prize-giving needs them all.',
-      })
-    );
-    expect(await screen.findByTestId('officer-stock-REQ-20261205-0001')).toHaveTextContent('approved over capacity');
-  });
-
-  it('can approve without tracking it in the register', async () => {
-    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
-    renderAt('/officer/service-requests');
-    fireEvent.click(await approveButton());
-    const dialog = await screen.findByRole('dialog');
-
-    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '__not_tracked__' } });
-    expect(within(dialog).queryByLabelText(/how many to set aside/i)).not.toBeInTheDocument();
-    fireEvent.click(within(dialog).getByTestId('stock-approve'));
-
-    await waitFor(() =>
-      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve', untracked: true })
-    );
-  });
-
-  it('will not approve until a choice is made', async () => {
-    fetchResourceOptions.mockResolvedValue({ ...STOCK, suggested_id: null });
-    renderAt('/officer/service-requests');
-    fireEvent.click(await approveButton());
-    const dialog = await screen.findByRole('dialog');
-
-    fireEvent.click(within(dialog).getByTestId('stock-approve'));
-
-    expect(await within(dialog).findByText(/choose where it comes from/i)).toBeInTheDocument();
-    expect(applyRequestLifecycle).not.toHaveBeenCalled();
-  });
-
-  it('shows the reason the server gives when the stock was taken meanwhile', async () => {
-    applyRequestLifecycle.mockRejectedValue(
-      httpError(409, { detail: 'Only 1 of 14 Projectors are free for those dates, and 5 were asked for.' })
-    );
-    renderAt('/officer/service-requests');
-    fireEvent.click(await approveButton());
-    const dialog = await screen.findByRole('dialog');
-
-    fireEvent.click(within(dialog).getByTestId('stock-approve'));
-
-    expect(await within(dialog).findByText(/Only 1 of 14 Projectors are free/)).toBeInTheDocument();
-  });
-
-  it('approves in one click when there is no stock on the register', async () => {
-    fetchResourceOptions.mockResolvedValue({ ...STOCK, needs_resource: false, resources: [] });
-    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
-    renderAt('/officer/service-requests');
-
-    fireEvent.click(await approveButton());
-
-    await waitFor(() =>
-      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve' })
-    );
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('does not look at the register for a request with nothing to return', async () => {
-    fetchOfficerQueue.mockResolvedValue(
-      queueOf(step({ details: [{ key: 'where', label: 'Where', type: 'text', value: 'Block B' }] }))
-    );
-    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
-    renderAt('/officer/service-requests');
-
-    fireEvent.click(await approveButton());
-
-    await waitFor(() => expect(applyRequestLifecycle).toHaveBeenCalled());
-    expect(fetchResourceOptions).not.toHaveBeenCalled();
-  });
-});
 
 describe('Taking a loan back', () => {
   const out = () =>
@@ -1706,14 +1519,14 @@ describe('Who may take the steps', () => {
     fetchOfficerQueue.mockResolvedValue(queueOf(held()));
     renderAt('/officer/service-requests');
 
-    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeDisabled();
+    expect(await screen.findByTestId('act-review-REQ-20261205-0001')).toBeDisabled();
   });
 
   it.each(['Department Supervisor', 'Administrator'])('lets a %s act on it', async (role) => {
     fetchOfficerQueue.mockResolvedValue(queueOf(held()));
     renderAt('/officer/service-requests', { role });
 
-    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeEnabled();
+    expect(await screen.findByTestId('act-review-REQ-20261205-0001')).toBeEnabled();
   });
 
   it('shows what a request has set aside on its page, with a link to the resource', async () => {
@@ -1766,8 +1579,491 @@ const venueRequest = () =>
     ],
   });
 
-describe('Approving a bus booking', () => {
-  it('asks which bus, because Departure and Return are its start and end', async () => {
+// --- Review, Confirm, Approve --------------------------------------------------
+
+const PROVIDER = {
+  name: 'Grace Achieng',
+  email: 'grace@example.com',
+  phone: '+256700000000',
+  role: 'Campus Action Officer',
+  department: 'Transport',
+};
+
+const reviewOf = (kind: 'task' | 'stock' | 'booking', extra: Record<string, unknown> = {}) => ({
+  kind,
+  asked: { quantity: null, starts_at: null, ends_at: null, needed_by: null },
+  options: null,
+  provider: PROVIDER,
+  schedule: { open: 3, waiting_review: 1, slots: [], clashes: [] },
+  procurement_url: 'https://procurement.example.com',
+  ...extra,
+});
+
+const stockReview = (options: Record<string, unknown> = STOCK) =>
+  reviewOf('stock', {
+    asked: { quantity: 5, starts_at: STOCK.starts_at, ends_at: STOCK.ends_at, needed_by: null },
+    options,
+  });
+
+const venueReview = (options: Record<string, unknown> = VENUES) =>
+  reviewOf('booking', {
+    asked: { quantity: null, starts_at: VENUES.starts_at, ends_at: VENUES.ends_at, needed_by: null },
+    options,
+  });
+
+const REQ = 'REQ-20261205-0001';
+
+const openReview = async () => {
+  fireEvent.click(await screen.findByTestId(`act-review-${REQ}`));
+  return screen.findByRole('dialog', { name: /review this request/i });
+};
+const goNext = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByTestId('review-next'));
+/** Review, then Confirm: the screen where the officer says what they offer. */
+const toConfirm = async () => {
+  const dialog = await openReview();
+  goNext(dialog);
+  return dialog;
+};
+const approveNow = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByTestId('review-approve'));
+
+describe('Review, Confirm, Approve: a task', () => {
+  beforeEach(() => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ title: 'Back up my laptop', subcategory: 'Data backup or restore', details: [{ key: 'what', label: 'What is needed', type: 'text', value: 'My laptop' }] }))
+    );
+    fetchRequestReview.mockResolvedValue(reviewOf('task'));
+  });
+
+  it('opens on the Review screen with the three steps, and looks at this request', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await openReview();
+
+    expect(fetchRequestReview).toHaveBeenCalledWith(REQ);
+    expect(within(dialog).getByRole('list', { name: 'Steps' })).toHaveTextContent(/Review.*Confirm.*Approve/);
+    expect(within(dialog).getByTestId('review-step-review')).toBeInTheDocument();
+    expect(within(dialog).getByText('My laptop')).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+  });
+
+  it("shows the officer's workload and what is already booked on their calendar", async () => {
+    fetchRequestReview.mockResolvedValue(
+      reviewOf('task', {
+        asked: { quantity: null, starts_at: '2026-12-03T08:00:00Z', ends_at: '2026-12-03T10:00:00Z', needed_by: null },
+        schedule: {
+          open: 4,
+          waiting_review: 2,
+          slots: [{ ticket_number: 'REQ-BUSY-1', title: 'Set up the lab', starts_at: '2026-12-03T09:00:00Z', ends_at: '2026-12-03T11:00:00Z' }],
+          clashes: [{ ticket_number: 'REQ-BUSY-1', title: 'Set up the lab', starts_at: '2026-12-03T09:00:00Z', ends_at: '2026-12-03T11:00:00Z' }],
+        },
+      })
+    );
+    renderAt('/officer/service-requests');
+    const dialog = await openReview();
+    const officer = within(dialog).getByTestId('review-officer');
+
+    expect(officer).toHaveTextContent('Grace Achieng');
+    expect(officer).toHaveTextContent('4open tickets');
+    expect(officer).toHaveTextContent('2waiting for review');
+    expect(officer).toHaveTextContent('Set up the lab');
+    expect(within(dialog).getByTestId('review-clash')).toHaveTextContent('One booking already overlap');
+  });
+
+  it('approves in three steps with no time, and shows the new stage', async () => {
+    applyRequestLifecycle.mockResolvedValue(
+      step({ lifecycle: 'approved', approved_at: hoursAgo(0), status: 'IN_PROGRESS', state: 'IN_PROGRESS' })
+    );
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    expect(within(dialog).getByTestId('review-step-confirm')).toBeInTheDocument();
+    expect(within(dialog).getByText(/no time set/i)).toBeInTheDocument();
+    goNext(dialog);
+    expect(within(dialog).getByTestId('review-step-approve')).toBeInTheDocument();
+    approveNow(dialog);
+
+    await waitFor(() => expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, { action: 'approve' }));
+    expect(await within(screen.getByTestId(`officer-status-${REQ}`)).findByText('Approved')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByTestId(`act-review-${REQ}`)).not.toBeInTheDocument();
+  });
+
+  it('sends the time and the note, and warns when the time clashes with other work', async () => {
+    fetchRequestReview.mockResolvedValue(
+      reviewOf('task', {
+        schedule: {
+          open: 4,
+          waiting_review: 0,
+          slots: [{ ticket_number: 'REQ-BUSY-1', title: 'Set up the lab', starts_at: '2026-12-03T09:00:00', ends_at: '2026-12-03T11:00:00' }],
+          clashes: [],
+        },
+      })
+    );
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    fireEvent.change(within(dialog).getByLabelText(/^start/i), { target: { value: '2026-12-03T10:00' } });
+    expect(within(dialog).getByTestId('task-clash')).toHaveTextContent('Set up the lab');
+    fireEvent.change(within(dialog).getByLabelText(/^start/i), { target: { value: '2026-12-04T10:00' } });
+    expect(within(dialog).queryByTestId('task-clash')).not.toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/a note for the requester/i), { target: { value: 'Bring your charger.' } });
+    goNext(dialog);
+    approveNow(dialog);
+
+    await waitFor(() => expect(applyRequestLifecycle).toHaveBeenCalled());
+    const [, payload] = applyRequestLifecycle.mock.calls[0];
+    expect(payload.action).toBe('approve');
+    expect(payload.message).toBe('Bring your charger.');
+    expect(new Date(payload.scheduled_start).getTime()).toBe(new Date('2026-12-04T10:00').getTime());
+    expect(payload.scheduled_end).toBeUndefined();
+  });
+
+  it('refuses an end that is not after the start', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    fireEvent.change(within(dialog).getByLabelText(/^start/i), { target: { value: '2026-12-04T10:00' } });
+    fireEvent.change(within(dialog).getByLabelText(/^end/i), { target: { value: '2026-12-04T09:00' } });
+    goNext(dialog);
+
+    expect(await within(dialog).findByText('The end must be after the start.')).toBeInTheDocument();
+    expect(within(dialog).getByTestId('review-step-confirm')).toBeInTheDocument();
+  });
+
+  it('shows the requester the email they will get, with the officer to contact', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+    fireEvent.change(within(dialog).getByLabelText(/a note for the requester/i), { target: { value: 'Come to the ICT office.' } });
+    goNext(dialog);
+
+    const mail = within(dialog).getByTestId('review-step-approve');
+    expect(mail).toHaveTextContent(`${REQ}: Approved`);
+    expect(mail).toHaveTextContent('Your request has been approved.');
+    expect(mail).toHaveTextContent('Grace Achieng');
+    expect(mail).toHaveTextContent('grace@example.com');
+    expect(mail).toHaveTextContent('+256700000000');
+    expect(mail).toHaveTextContent('Come to the ICT office.');
+  });
+
+  it('goes back a step without losing what was typed', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+    fireEvent.change(within(dialog).getByLabelText(/a note for the requester/i), { target: { value: 'Keep this.' } });
+    goNext(dialog);
+
+    fireEvent.click(within(dialog).getByTestId('review-back'));
+
+    expect((within(dialog).getByLabelText(/a note for the requester/i) as HTMLTextAreaElement).value).toBe('Keep this.');
+  });
+
+  it('changes nothing when the window is closed', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+  });
+
+  it('shows the reason the backend gives when the approval is refused', async () => {
+    applyRequestLifecycle.mockRejectedValue(httpError(409, { detail: 'This request has already been approved.' }));
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+    goNext(dialog);
+
+    approveNow(dialog);
+
+    expect(await within(dialog).findByText('This request has already been approved.')).toBeInTheDocument();
+  });
+});
+
+describe('Review, Confirm, Approve: something from stock', () => {
+  beforeEach(() => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ details: [{ key: 'quantity', label: 'Quantity', type: 'number', value: '5' }, ...BORROWED_DETAILS.slice(2)] }))
+    );
+    fetchRequestReview.mockResolvedValue(stockReview());
+  });
+
+  it('sets the quantity asked against what is free for each item', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await openReview();
+
+    const projectors = within(dialog).getByTestId('review-resource-4');
+    expect(projectors).toHaveTextContent('Projectors');
+    expect(projectors).toHaveTextContent('Best match');
+    expect(projectors).toHaveTextContent('Enough');
+    expect(projectors).toHaveTextContent('14 free of 14');
+    expect(projectors).toHaveTextContent('5 asked');
+    const pa = within(dialog).getByTestId('review-resource-5');
+    expect(pa).toHaveTextContent('Short by 3');
+    expect(pa).toHaveTextContent('2 free of 4');
+  });
+
+  it('suggests the likely item and the quantity asked on the Confirm screen', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    expect((within(dialog).getByLabelText(/where it comes from/i) as HTMLSelectElement).value).toBe('4');
+    expect((within(dialog).getByLabelText(/how many you will provide/i) as HTMLInputElement).value).toBe('5');
+    expect(within(dialog).getByRole('option', { name: /Projectors \(AST-004\) · 14 free/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: 'Not tracked in the register' })).toBeInTheDocument();
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('14 of 14 Projectors are free.');
+    expect(within(dialog).getByTestId('review-compare')).toHaveTextContent('Quantity55');
+  });
+
+  it('reserves the units and shows what was set aside', async () => {
+    applyRequestLifecycle.mockResolvedValue(
+      step({ lifecycle: 'approved', approved_at: hoursAgo(0), status: 'IN_PROGRESS', state: 'IN_PROGRESS', allocation: reserved })
+    );
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+    goNext(dialog);
+
+    approveNow(dialog);
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, { action: 'approve', resource: 4, quantity: 5 })
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByTestId(`officer-stock-${REQ}`)).toHaveTextContent('Reserved: 5 × Projectors (AST-004)');
+  });
+
+  it('lets the officer offer fewer, and says so to the requester', async () => {
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved', allocation: { ...reserved, quantity: 3 } }));
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    fireEvent.change(within(dialog).getByLabelText(/how many you will provide/i), { target: { value: '3' } });
+    expect(within(dialog).getByTestId('review-compare')).toHaveTextContent('Changed');
+    goNext(dialog);
+    expect(within(dialog).getByTestId('review-step-approve')).toHaveTextContent('You asked for');
+    expect(within(dialog).getByTestId('review-step-approve')).toHaveTextContent('Changed');
+    approveNow(dialog);
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, { action: 'approve', resource: 4, quantity: 3 })
+    );
+  });
+
+  it('blocks the approval when not enough is free, and says what to do', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '5' } });
+    // Only 2 are free, so 2 is what is offered until the officer asks for more.
+    expect((within(dialog).getByLabelText(/how many you will provide/i) as HTMLInputElement).value).toBe('2');
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('2 of 4 PA systems are free.');
+    fireEvent.change(within(dialog).getByLabelText(/how many you will provide/i), { target: { value: '5' } });
+
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent(
+      'Only 2 of 4 PA systems are free, and 5 are being offered.'
+    );
+    expect(within(dialog).getByTestId('stock-blocked')).toHaveTextContent(/department head or administrator/i);
+    expect(within(dialog).getByTestId('review-next')).toBeDisabled();
+    expect(within(dialog).queryByLabelText(/why approve more than is free/i)).not.toBeInTheDocument();
+  });
+
+  it('lets a department head approve over capacity, with a reason', async () => {
+    fetchRequestReview.mockResolvedValue(stockReview({ ...STOCK, can_override: true }));
+    applyRequestLifecycle.mockResolvedValue(
+      step({ lifecycle: 'approved', allocation: { ...reserved, resource_id: 5, resource: 'PA systems', code: 'AST-005', over_capacity: true } })
+    );
+    renderAt('/officer/service-requests', { role: 'Department Head' });
+    const dialog = await toConfirm();
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '5' } });
+    fireEvent.change(within(dialog).getByLabelText(/how many you will provide/i), { target: { value: '5' } });
+
+    expect(within(dialog).getByTestId('review-next')).toBeEnabled();
+    goNext(dialog);
+    expect(await within(dialog).findByText('Say why you are approving more than is free.')).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText(/why approve more than is free/i), {
+      target: { value: 'The prize-giving needs them all.' },
+    });
+    goNext(dialog);
+    expect(within(dialog).getByTestId('review-approve')).toHaveTextContent('Approve over capacity');
+    approveNow(dialog);
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, {
+        action: 'approve',
+        resource: 5,
+        quantity: 5,
+        override_reason: 'The prize-giving needs them all.',
+      })
+    );
+    expect(await screen.findByTestId(`officer-stock-${REQ}`)).toHaveTextContent('approved over capacity');
+  });
+
+  it('can approve without tracking it in the register', async () => {
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '__not_tracked__' } });
+    expect(within(dialog).queryByLabelText(/how many you will provide/i)).not.toBeInTheDocument();
+    goNext(dialog);
+    approveNow(dialog);
+
+    await waitFor(() => expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, { action: 'approve', untracked: true }));
+  });
+
+  it('will not go on until a choice is made', async () => {
+    fetchRequestReview.mockResolvedValue(stockReview({ ...STOCK, suggested_id: null }));
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    goNext(dialog);
+
+    expect(await within(dialog).findByText(/choose where it comes from/i)).toBeInTheDocument();
+    expect(within(dialog).getByTestId('review-step-confirm')).toBeInTheDocument();
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+  });
+
+  it('shows the reason the server gives when the stock was taken meanwhile', async () => {
+    applyRequestLifecycle.mockRejectedValue(
+      httpError(409, { detail: 'Only 1 of 14 Projectors are free for those dates, and 5 were asked for.' })
+    );
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+    goNext(dialog);
+
+    approveNow(dialog);
+
+    expect(await within(dialog).findByText(/Only 1 of 14 Projectors are free/)).toBeInTheDocument();
+  });
+
+  it('still reviews and approves when nothing on the register matches', async () => {
+    fetchRequestReview.mockResolvedValue(stockReview({ ...STOCK, needs_resource: false, resources: [] }));
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests');
+    const dialog = await openReview();
+
+    expect(within(dialog).getByTestId('review-untracked')).toBeInTheDocument();
+    goNext(dialog);
+    goNext(dialog);
+    approveNow(dialog);
+
+    await waitFor(() => expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, { action: 'approve' }));
+  });
+});
+
+describe('Review, Confirm, Approve: a booking', () => {
+  beforeEach(() => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(venueRequest()));
+    fetchRequestReview.mockResolvedValue(venueReview());
+  });
+
+  it('shows the calendar of each venue: free, booked, and who holds the time', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await openReview();
+
+    expect(within(dialog).getByTestId('review-resource-7')).toHaveTextContent('Free at that time');
+    const room = within(dialog).getByTestId('review-resource-8');
+    expect(room).toHaveTextContent('Booked');
+    expect(room).toHaveTextContent('Staff briefing');
+  });
+
+  it('lists the other requests waiting for the venue, so the officer can see the demand', async () => {
+    fetchRequestReview.mockResolvedValue(
+      venueReview({
+        ...VENUES,
+        resources: VENUES.resources.map((item) =>
+          item.id === 7
+            ? {
+                ...item,
+                waiting: [{ ticket_number: 'REQ-OTHER-2', title: 'Away match', starts_at: '2026-12-03T08:00:00Z', ends_at: '2026-12-03T12:00:00Z' }],
+              }
+            : item
+        ),
+      })
+    );
+    renderAt('/officer/service-requests');
+    const dialog = await openReview();
+
+    const waiting = within(dialog).getByTestId('stock-waiting');
+    expect(waiting).toHaveTextContent('Also waiting for Assembly hall');
+    expect(waiting).toHaveTextContent('REQ-OTHER-2');
+    expect(waiting).toHaveTextContent('Away match');
+    expect(waiting).toHaveTextContent(/approved first gets it/i);
+  });
+
+  it('shows no waiting list when nobody else is waiting', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await openReview();
+
+    expect(within(dialog).queryByTestId('stock-waiting')).not.toBeInTheDocument();
+  });
+
+  it('books the venue with no quantity sent', async () => {
+    applyRequestLifecycle.mockResolvedValue(
+      step({ lifecycle: 'approved', allocation: { ...reserved, resource_id: 7, resource: 'Assembly hall', code: 'AST-007', quantity: 1 } })
+    );
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    expect(within(dialog).queryByLabelText(/how many you will provide/i)).not.toBeInTheDocument();
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('Assembly hall is free at the times asked for.');
+    goNext(dialog);
+    approveNow(dialog);
+
+    await waitFor(() => expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, { action: 'approve', resource: 7 }));
+  });
+
+  it('can offer different times, which are sent with the approval', async () => {
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    fireEvent.change(within(dialog).getByLabelText(/^from/i), { target: { value: '2026-12-03T13:00' } });
+    fireEvent.change(within(dialog).getByLabelText(/^until/i), { target: { value: '2026-12-03T15:00' } });
+    expect(within(dialog).getByText(/whether they are free is checked when you approve/i)).toBeInTheDocument();
+    goNext(dialog);
+    expect(within(dialog).getByTestId('review-step-approve')).toHaveTextContent('Changed');
+    approveNow(dialog);
+
+    await waitFor(() => expect(applyRequestLifecycle).toHaveBeenCalled());
+    const [, payload] = applyRequestLifecycle.mock.calls[0];
+    expect(payload.resource).toBe(7);
+    expect(new Date(payload.starts_at).getTime()).toBe(new Date('2026-12-03T13:00').getTime());
+    expect(new Date(payload.ends_at).getTime()).toBe(new Date('2026-12-03T15:00').getTime());
+  });
+
+  it('names who holds the time when the venue is taken, and blocks an officer', async () => {
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '8' } });
+
+    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('Conference Room 1 is already booked at the times asked for.');
+    expect(within(dialog).getByTestId('stock-blocked')).toHaveTextContent(/approve it over the clash, or decline/i);
+    expect(within(dialog).getByTestId('review-next')).toBeDisabled();
+  });
+
+  it('lets a head approve over the clash with a reason', async () => {
+    fetchRequestReview.mockResolvedValue(venueReview({ ...VENUES, can_override: true }));
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests', { role: 'Department Head' });
+    const dialog = await toConfirm();
+    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '8' } });
+
+    fireEvent.change(within(dialog).getByLabelText(/why approve over the clash/i), { target: { value: 'The Head asked.' } });
+    goNext(dialog);
+    approveNow(dialog);
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, {
+        action: 'approve',
+        resource: 8,
+        override_reason: 'The Head asked.',
+      })
+    );
+  });
+
+  it('reviews a bus booking, because Departure and Return are its start and end', async () => {
     fetchOfficerQueue.mockResolvedValue(
       queueOf(
         step({
@@ -1781,123 +2077,83 @@ describe('Approving a bus booking', () => {
         })
       )
     );
-    fetchResourceOptions.mockResolvedValue({
-      ...VENUES,
-      suggested_id: 7,
-      resources: [{ id: 7, code: 'AST-006', name: 'Large Bus', total: 1, under_repair: 0, free: 1, is_bookable: true, clashes: [] }],
-    });
+    fetchRequestReview.mockResolvedValue(
+      venueReview({
+        ...VENUES,
+        suggested_id: 7,
+        resources: [{ id: 7, code: 'AST-006', name: 'Large Bus', total: 1, under_repair: 0, free: 1, is_bookable: true, clashes: [] }],
+      })
+    );
     renderAt('/officer/service-requests');
+    const dialog = await openReview();
 
-    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
-    const dialog = await screen.findByRole('dialog');
-
-    expect(fetchResourceOptions).toHaveBeenCalledWith('REQ-20261205-0001');
-    expect(within(dialog).getByRole('option', { name: /Large Bus \(AST-006\) · free/ })).toBeInTheDocument();
+    expect(within(dialog).getByTestId('review-resource-7')).toHaveTextContent('Large Bus');
+    expect(within(dialog).getByText('Large bus')).toBeInTheDocument();
     expect(applyRequestLifecycle).not.toHaveBeenCalled();
   });
 });
 
-describe('Approving a booking of a venue', () => {
-  beforeEach(() => {
-    fetchOfficerQueue.mockResolvedValue(queueOf(venueRequest()));
-    fetchResourceOptions.mockResolvedValue(VENUES);
-  });
-
-  it('is not treated as a borrowed item, so it still looks at the register', async () => {
-    renderAt('/officer/service-requests');
-
-    // No return time was asked for, but the request has a start, an end and a venue.
-    expect(await screen.findByTestId('act-approve-REQ-20261205-0001')).toBeInTheDocument();
-  });
-
-  it('offers the venues, says which is free, and asks no quantity', async () => {
-    renderAt('/officer/service-requests');
-    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
-    const dialog = await screen.findByRole('dialog');
-
-    expect(within(dialog).getByText(/asks for a booking/i)).toBeInTheDocument();
-    expect(within(dialog).getByRole('option', { name: /Assembly hall \(AST-007\) · free/ })).toBeInTheDocument();
-    expect(within(dialog).getByRole('option', { name: /Conference Room 1 \(AST-008\) · booked/ })).toBeInTheDocument();
-    expect(within(dialog).queryByLabelText(/how many to set aside/i)).not.toBeInTheDocument();
-    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent('Assembly hall is free at those times.');
-  });
-
-  it('lists the other requests waiting for the venue, so the officer can see the demand', async () => {
-    fetchResourceOptions.mockResolvedValue({
-      ...VENUES,
-      resources: VENUES.resources.map((item) =>
-        item.id === 7
-          ? {
-              ...item,
-              waiting: [
-                { ticket_number: 'REQ-OTHER-2', title: 'Away match', starts_at: '2026-12-03T08:00:00Z', ends_at: '2026-12-03T12:00:00Z' },
-              ],
-            }
-          : item
-      ),
+describe('Forward to Procurement', () => {
+  const forwarded = () =>
+    step({
+      lifecycle: 'completed',
+      status: 'CLOSED',
+      state: 'CLOSED',
+      state_label: 'Closed',
+      closed: true,
     });
-    renderAt('/officer/service-requests');
-    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
-    const dialog = await screen.findByRole('dialog');
 
-    const waiting = within(dialog).getByTestId('stock-waiting');
-
-    expect(waiting).toHaveTextContent('Also waiting for Assembly hall');
-    expect(waiting).toHaveTextContent('REQ-OTHER-2');
-    expect(waiting).toHaveTextContent('Away match');
-    expect(waiting).toHaveTextContent(/approved first gets it/i);
-  });
-
-  it('shows no waiting list when nobody else is waiting', async () => {
-    renderAt('/officer/service-requests');
-    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
-    const dialog = await screen.findByRole('dialog');
-
-    expect(within(dialog).queryByTestId('stock-waiting')).not.toBeInTheDocument();
-  });
-
-  it('books it with no quantity sent', async () => {
-    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved', allocation: { ...reserved, resource_id: 7, resource: 'Assembly hall', code: 'AST-007', quantity: 1 } }));
-    renderAt('/officer/service-requests');
-    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
-    const dialog = await screen.findByRole('dialog');
-
-    fireEvent.click(within(dialog).getByTestId('stock-approve'));
-
-    await waitFor(() =>
-      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', { action: 'approve', resource: 7 })
+  it('sits beside Review on a request that has been accepted, and nowhere else', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step(), step({ ticket_number: 'REQ-2', lifecycle: 'approved', approved_at: hoursAgo(1) }))
     );
-  });
-
-  it('names who holds the time when the venue is taken, and blocks an officer', async () => {
     renderAt('/officer/service-requests');
-    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
-    const dialog = await screen.findByRole('dialog');
 
-    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '8' } });
-
-    expect(within(dialog).getByTestId('stock-line')).toHaveTextContent(/Conference Room 1 is already booked at those times: Staff briefing/);
-    expect(within(dialog).getByTestId('stock-blocked')).toHaveTextContent(/approve it over the clash, or decline/i);
-    expect(within(dialog).getByTestId('stock-approve')).toBeDisabled();
+    expect(await screen.findByTestId(`act-forward-${REQ}`)).toHaveTextContent('Forward to Procurement');
+    expect(screen.getByTestId(`act-review-${REQ}`)).toBeInTheDocument();
+    expect(screen.queryByTestId('act-forward-REQ-2')).not.toBeInTheDocument();
   });
 
-  it('lets a head approve over the clash with a reason', async () => {
-    fetchResourceOptions.mockResolvedValue({ ...VENUES, can_override: true });
-    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
-    renderAt('/officer/service-requests', { role: 'Department Head' });
-    fireEvent.click(await screen.findByTestId('act-approve-REQ-20261205-0001'));
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText(/where it comes from/i), { target: { value: '8' } });
+  it('is kept off a request nobody has accepted', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ assigned_to_id: null, assigned_to_name: '', accepted_at: null, picked_up: false }))
+    );
+    renderAt('/officer/service-requests');
 
-    fireEvent.change(within(dialog).getByLabelText(/why approve over the clash/i), { target: { value: 'The Head asked.' } });
-    fireEvent.click(within(dialog).getByTestId('stock-approve'));
+    expect(await screen.findByTestId(`act-forward-${REQ}`)).toBeDisabled();
+  });
+
+  it('says what will happen, sends it with an optional note, and closes the request', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step()));
+    applyRequestLifecycle.mockResolvedValue(forwarded());
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId(`act-forward-${REQ}`));
+    const dialog = await screen.findByRole('dialog', { name: /forward to procurement/i });
+    expect(within(dialog).getByText(/emailed the link to the procurement system/i)).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/note for the record/i), { target: { value: 'Needs a quotation first.' } });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
 
     await waitFor(() =>
-      expect(applyRequestLifecycle).toHaveBeenCalledWith('REQ-20261205-0001', {
-        action: 'approve',
-        resource: 8,
-        override_reason: 'The Head asked.',
+      expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, {
+        action: 'forward_procurement',
+        reason: 'Needs a quotation first.',
       })
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByTestId(`request-actions-${REQ}`)).not.toBeInTheDocument();
+  });
+
+  it('does not need a note', async () => {
+    fetchOfficerQueue.mockResolvedValue(queueOf(step()));
+    applyRequestLifecycle.mockResolvedValue(forwarded());
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId(`act-forward-${REQ}`));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByTestId('act-dialog-confirm'));
+
+    await waitFor(() =>
+      expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, { action: 'forward_procurement', reason: '' })
     );
   });
 });

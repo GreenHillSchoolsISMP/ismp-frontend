@@ -55,6 +55,13 @@ export default function Callback() {
         window.location.replace(failure.url);
         return;
       }
+      if (failure.kind === "authorize") {
+        // The staff entry's quiet ask found nobody signed in at auth, and staff
+        // signing in means auth's sign-in page. Asking again with `prompt`
+        // left out shows it; `signInFailure` answers this only once per tab.
+        void startSignIn().catch((e: Error) => setError(e.message));
+        return;
+      }
       if (failure.kind === "no-access") {
         setDenied(failure.message);
         return;

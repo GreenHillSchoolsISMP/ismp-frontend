@@ -9,8 +9,11 @@ export interface FeedbackDto {
   created_at: string;
 }
 
-/** Who ended the ticket: the requester who confirmed it, or the 48-hour job. */
-export type ClosedBy = "requester" | "auto";
+/**
+ * Who ended the ticket: the requester who confirmed it, the 48-hour job, or
+ * the officer who took a borrowed item back.
+ */
+export type ClosedBy = "requester" | "auto" | "return" | "procurement";
 
 /** What the rating page needs to know about one ticket. */
 export interface TicketFeedbackDto {

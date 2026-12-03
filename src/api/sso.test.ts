@@ -12,12 +12,24 @@ import {
   signInFailure,
 } from "./sso";
 
+/** The body `/auth/session/` answers with for a signed-in person. */
+const SESSION_PAYLOAD = {
+  id: 7,
+  email: "person@greenhill.edu",
+  name: "Person Example",
+  role: "Staff",
+  is_staff: true,
+  authorized_systems: ["ISMP", "PMS"],
+};
+
+/** The same person as this app reads them. */
 const SESSION_USER = {
   id: 7,
   email: "person@greenhill.edu",
   name: "Person Example",
   role: "Staff",
   is_staff: true,
+  systems: ["ISMP", "PMS"],
 };
 
 function jsonResponse(payload: unknown, ok = true) {
@@ -67,7 +79,7 @@ describe("ISMP SSO session", () => {
       .fn()
       .mockResolvedValueOnce(jsonResponse({ signed_in: true }))
       .mockResolvedValueOnce(
-        jsonResponse({ signed_in: true, user: SESSION_USER })
+        jsonResponse({ signed_in: true, user: SESSION_PAYLOAD })
       );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -100,7 +112,7 @@ describe("ISMP SSO session", () => {
     const exchange = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ signed_in: true }))
-      .mockResolvedValueOnce(jsonResponse({ signed_in: true, user: SESSION_USER }));
+      .mockResolvedValueOnce(jsonResponse({ signed_in: true, user: SESSION_PAYLOAD }));
     vi.stubGlobal("fetch", exchange);
     await finishSignIn("one-time-code", "state-123");
 
@@ -137,7 +149,7 @@ describe("ISMP SSO session", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValueOnce(
-        jsonResponse({ signed_in: true, user: SESSION_USER })
+        jsonResponse({ signed_in: true, user: SESSION_PAYLOAD })
       )
     );
     await expect(fetchSession()).resolves.toEqual({

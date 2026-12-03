@@ -111,6 +111,8 @@ export interface ServiceDto {
   requirements: string;
   eligibility: string;
   requires_purchase: boolean;
+  /** What the officer checks before approving: their own calendar, a quantity in stock, or an item's calendar. */
+  fulfilment_kind?: 'task' | 'stock' | 'booking';
   /** The service subcategory this service sits under (null when ungrouped). */
   service_subcategory?: number | null;
   service_subcategory_name?: string | null;
@@ -162,6 +164,7 @@ export interface ServicePayload {
   requirements?: string;
   eligibility?: string;
   requires_purchase?: boolean;
+  fulfilment_kind?: 'task' | 'stock' | 'booking';
   /** The service subcategory this service sits under. */
   service_subcategory?: number | null;
   /** False hides the service from the request form. */

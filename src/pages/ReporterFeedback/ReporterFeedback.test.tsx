@@ -220,6 +220,48 @@ describe('ReporterFeedback', () => {
     expect(within(dialog).getByRole('radio', { name: /reopen ticket/i })).toBeInTheDocument();
   });
 
+  it('asks a service requester whether they got what they asked for', async () => {
+    mockFeedbackApi(ticket({ ticket_number: 'INC-101', title: 'School bus booking', kind: 'service' }));
+    renderFeedbackPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Rate 2 stars' }));
+    fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /did you get what you asked for/i });
+    expect(within(dialog).getByText(/what should happen to your request/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/i received what i asked for/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/something is missing or not as i asked/i)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/problem is fixed/i)).not.toBeInTheDocument();
+    // The two choices keep their names.
+    expect(within(dialog).getByRole('radio', { name: /close ticket/i })).toBeInTheDocument();
+    expect(within(dialog).getByRole('radio', { name: /reopen ticket/i })).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('radio', { name: /reopen ticket/i }));
+    expect(within(dialog).getByLabelText(/what is missing or wrong/i)).toBeInTheDocument();
+  });
+
+  it('keeps asking about the problem for an incident', async () => {
+    mockFeedbackApi();
+    renderFeedbackPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Rate 2 stars' }));
+    fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /is the problem fixed/i });
+    expect(within(dialog).getByText(/the problem is fixed/i)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('radio', { name: /reopen ticket/i }));
+    expect(within(dialog).getByLabelText(/why are you reopening it/i)).toBeInTheDocument();
+  });
+
+  it('says a service ticket closed at the return was closed, not confirmed', async () => {
+    mockFeedbackApi(
+      ticket({ kind: 'service', status: 'CLOSED', closed_by: 'return', can_rate: true })
+    );
+    renderFeedbackPage();
+
+    expect(await screen.findByText('Ticket INC-101 has been closed.')).toBeInTheDocument();
+  });
+
   it('only offers to close the ticket when the reporter rated it three stars or more', async () => {
     const { post } = mockFeedbackApi();
     renderFeedbackPage();

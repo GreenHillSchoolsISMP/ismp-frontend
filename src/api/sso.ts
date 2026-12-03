@@ -18,6 +18,12 @@ const PROMPT_KEY = "ismp.pkce_prompt";
 const RETURN_KEY = "ismp.pkce_return_to";
 /** Set when the browser was forwarded to the workspace, so it happens once. */
 const WORKSPACE_KEY = "ismp.workspace_forward";
+/**
+ * Set once the staff entry has already fallen back to the visible authorize
+ * page, so a deployment that keeps answering `login_required` shows the error
+ * screen instead of asking auth again and again.
+ */
+const STAFF_KEY = "ismp.staff_visible_attempt";
 
 /** The signed-in role's home page, with Staff as the safe fallback. */
 export function dashboardPathForRole(role: string): string {
@@ -64,6 +70,12 @@ export interface SsoUser {
   name: string;
   role: string;
   is_staff: boolean;
+  /**
+   * The systems this account may open, by the names auth uses. Empty when the
+   * deployment does not report them, which is why the header then offers the
+   * workspace only.
+   */
+  systems: string[];
 }
 
 export type SsoSession =
@@ -81,12 +93,23 @@ export interface SignInOptions {
    * is not, so nobody sees a sign-in page they did not ask for.
    */
   quiet?: boolean;
+  /**
+   * The attempt started at the staff entry (`/signin`). When the quiet answer
+   * is "nobody is signed in", that entry asks auth again with the sign-in page
+   * showing, instead of sending the person to the workspace.
+   */
+  staff?: boolean;
 }
 
 /** What `/callback` should do with an error auth sent back instead of a code. */
 export type SignInFailure =
   /** The account may not open ISMP: show the "no access" page. */
   | { kind: "no-access"; message: string }
+  /**
+   * The staff entry's quiet ask found nobody signed in: sign in visibly at
+   * auth, which is the page a member of staff came here for.
+   */
+  | { kind: "authorize" }
   /**
    * Nobody was signed in at auth: signing in happens in the workspace, so the
    * browser is forwarded to it instead of to an authorize page.
@@ -174,6 +197,7 @@ export function signInUrl(
 
 export async function startSignIn({
   quiet = false,
+  staff = false,
 }: SignInOptions = {}): Promise<void> {
   // Several failed requests can ask at once; one redirect is enough.
   if (signInStarted) return;
@@ -188,7 +212,12 @@ export async function startSignIn({
     const state = randomString(24);
     sessionStorage.setItem(VERIFIER_KEY, verifier);
     sessionStorage.setItem(STATE_KEY, state);
-    sessionStorage.setItem(PROMPT_KEY, quiet ? "none" : "default");
+    sessionStorage.setItem(
+      PROMPT_KEY,
+      // "staff" is a quiet ask too, but its empty-handed answer is a sign-in
+      // page rather than a trip to the workspace, so it is remembered apart.
+      staff && quiet ? "staff" : quiet ? "none" : "default"
+    );
 
     // Replace, not assign: Back must not return to the screen that only
     // existed to hand the browser over.
@@ -205,11 +234,15 @@ export async function startSignIn({
  * Remembers the page the redirect interrupts so /callback can open it again.
  *
  * The sign-in pages themselves never count: asking again from /callback must
- * keep the page that first sent the person there, and /report is public.
+ * keep the page that first sent the person there. The public page and /report
+ * are open to visitors, so sign-in must not send anybody back to them: staff
+ * land on the home of their role instead.
  */
 function rememberReturnPath(): void {
   const { pathname, search, hash } = window.location;
-  if (["/callback", "/login", "/report"].includes(pathname)) return;
+  if (["/", "/callback", "/login", "/signin", "/report"].includes(pathname)) {
+    return;
+  }
   sessionStorage.setItem(RETURN_KEY, `${pathname}${search}${hash}`);
 }
 
@@ -245,6 +278,9 @@ export async function finishSignIn(
   sessionStorage.removeItem(STATE_KEY);
   sessionStorage.removeItem(VERIFIER_KEY);
   sessionStorage.removeItem(PROMPT_KEY);
+  // The staff entry's one visible attempt is spent; a later sign-out starts
+  // with a clean budget.
+  sessionStorage.removeItem(STAFF_KEY);
 
   if (!savedState || savedState !== state || !verifier) {
     throw new Error("The sign-in could not be verified. Please try again.");
@@ -357,7 +393,16 @@ function readUser(payload: unknown): SsoUser | null {
     name: typeof data.name === "string" ? data.name : data.email,
     role: typeof data.role === "string" ? data.role : "",
     is_staff: data.is_staff === true,
+    systems: readSystems(data.authorized_systems),
   };
+}
+
+/** The system names auth says this account may open, in the order it sent them. */
+function readSystems(payload: unknown): string[] {
+  if (!Array.isArray(payload)) return [];
+  return payload.filter(
+    (name): name is string => typeof name === "string" && name.trim() !== ""
+  );
 }
 
 /** The answers that mean "nobody is signed in at auth". */
@@ -372,27 +417,31 @@ const NO_SESSION_ERRORS = [
  * Reads an OAuth error auth sent to `/callback` and says what to do about it.
  *
  * A quiet request (`prompt=none`) is what makes the card click instant for
- * someone already signed in at auth. When that same quiet request comes back
- * empty-handed there is no auth session to borrow, and signing in belongs to
- * the workspace, so the browser is forwarded there rather than to an authorize
- * page nobody asked for.
- *
- * The forward happens once per tab: a second empty-handed answer is reported on
- * screen instead, which is what stops a deployment that keeps answering
- * `login_required` from bouncing between the two applications for ever.
+ * someone already signed in at auth. When the staff entry's quiet request comes
+ * back empty-handed, staff signing in means showing auth's sign-in page, so the
+ * same entry asks again with `prompt` left out. Any other quiet request that
+ * comes back empty-handed ends in the workspace: signing in belongs to the
+ * workspace page, and that forward happens once per tab, which is what stops a
+ * deployment that keeps answering `login_required` from bouncing the browser
+ * between the two applications for ever.
  */
 export function signInFailure(error: string, description = ""): SignInFailure {
   const message = description.trim();
+  const notCompleted = {
+    kind: "failed" as const,
+    message: message || "Sign-in was not completed. Please try again.",
+  };
+
+  if (staffAttempt() && error !== "access_denied" && NO_SESSION_ERRORS.includes(error)) {
+    if (staffVisibleAttempt()) return notCompleted;
+    rememberStaffVisibleAttempt();
+    return { kind: "authorize" };
+  }
 
   if (quietAttempt() && NO_SESSION_ERRORS.includes(error)) {
     const url = authWorkspaceUrl();
     if (!url) return { kind: "failed", message: NO_WORKSPACE_MESSAGE };
-    if (workspaceForward()) {
-      return {
-        kind: "failed",
-        message: message || "Sign-in was not completed. Please try again.",
-      };
-    }
+    if (workspaceForward()) return notCompleted;
     rememberWorkspaceForward();
     return { kind: "workspace", url };
   }
@@ -401,15 +450,34 @@ export function signInFailure(error: string, description = ""): SignInFailure {
   if (error === "access_denied") {
     return { kind: "no-access", message: message || NO_ACCESS_MESSAGE };
   }
-  return {
-    kind: "failed",
-    message: message || "Sign-in was not completed. Please try again.",
-  };
+  return notCompleted;
 }
 
 /** True when the redirect in flight was a quiet one (`prompt=none`). */
 function quietAttempt(): boolean {
-  return sessionStorage.getItem(PROMPT_KEY) === "none";
+  const prompt = sessionStorage.getItem(PROMPT_KEY);
+  return prompt === "none" || prompt === "staff";
+}
+
+/** True when the redirect in flight started at the staff entry (`/signin`). */
+function staffAttempt(): boolean {
+  return sessionStorage.getItem(PROMPT_KEY) === "staff";
+}
+
+/**
+ * True once the staff entry has already used its one visible attempt, so a
+ * second empty-handed answer becomes the error screen rather than a loop.
+ */
+function staffVisibleAttempt(): boolean {
+  return sessionStorage.getItem(STAFF_KEY) === "1";
+}
+
+function rememberStaffVisibleAttempt(): void {
+  try {
+    sessionStorage.setItem(STAFF_KEY, "1");
+  } catch {
+    // Blocked storage cannot remember; one extra attempt is still bounded.
+  }
 }
 
 /**
@@ -451,6 +519,7 @@ export function forgetSignInState(): void {
     PROMPT_KEY,
     RETURN_KEY,
     WORKSPACE_KEY,
+    STAFF_KEY,
   ]) {
     try {
       sessionStorage.removeItem(key);

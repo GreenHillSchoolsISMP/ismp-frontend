@@ -1,0 +1,536 @@
+/* Review, Confirm, Approve: the three screens an officer works through before a request is approved. */
+
+.modal-panel.rv-dialog {
+  max-width: 680px;
+}
+
+.rv-dialog .modal-body {
+  padding-top: 4px;
+}
+
+/* ---- The three steps ---- */
+
+.rv-steps {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.rv-steps__item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted, #6b7280);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rv-steps__item + .rv-steps__item::before {
+  content: '';
+  flex: 1;
+  height: 2px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: var(--border, rgba(16, 24, 40, 0.12));
+}
+
+.rv-steps__item.is-done + .rv-steps__item::before,
+.rv-steps__item.is-active::before {
+  background: var(--navy, #1e2a5a);
+}
+
+.rv-steps__dot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--border, rgba(16, 24, 40, 0.18));
+  background: var(--surface, #fff);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rv-steps__item.is-active {
+  color: var(--text, #1a2b4c);
+}
+
+.rv-steps__item.is-active .rv-steps__dot {
+  border-color: var(--navy, #1e2a5a);
+  background: var(--navy, #1e2a5a);
+  color: #fff;
+}
+
+.rv-steps__item.is-done .rv-steps__dot {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #fff;
+}
+
+/* ---- Cards ---- */
+
+.rv-screen {
+  display: grid;
+  gap: 12px;
+}
+
+.rv-card {
+  padding: 14px 16px;
+  border: 1px solid var(--border, rgba(16, 24, 40, 0.12));
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+
+.rv-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rv-card__head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rv-lead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: var(--text-muted, #64748b);
+  font-size: 13px;
+}
+
+.rv-muted {
+  color: var(--text-muted, #64748b);
+  font-weight: 400;
+}
+
+.rv-note {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt, #eef2f6);
+  color: var(--text-muted, #475569);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.rv-note--warn {
+  background: #fff4de;
+  color: #9a5b00;
+}
+
+.rv-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.rv-facts dt {
+  color: var(--text-muted, #64748b);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.rv-facts dd {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Small coloured words ---- */
+
+.rv-chip {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rv-card__head .rv-chip,
+.rv-resource__chips .rv-chip {
+  margin-left: 0;
+}
+
+.rv-chip--ok {
+  background: #e4f6ea;
+  color: #1b6b3a;
+}
+
+.rv-chip--warn {
+  background: #fff4de;
+  color: #9a5b00;
+}
+
+.rv-chip--bad {
+  background: #fde8e8;
+  color: #b91c1c;
+}
+
+.rv-chip--info {
+  background: #e5eef7;
+  color: #1e3a8a;
+}
+
+/* ---- Stock and bookings ---- */
+
+.rv-resources {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rv-resource {
+  padding: 10px 12px;
+  border: 1px solid var(--border, rgba(16, 24, 40, 0.12));
+  border-radius: 12px;
+}
+
+.rv-resource__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rv-resource__chips {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.rv-resource__line {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-muted, #475569);
+}
+
+.rv-meter {
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-alt, #e2e8f0);
+}
+
+.rv-meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.rv-meter__fill--ok {
+  background: #22a35a;
+}
+
+.rv-meter__fill--warn {
+  background: #f59e0b;
+}
+
+.rv-meter__fill--bad {
+  background: #dc2626;
+}
+
+.rv-waiting {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid #f1dc9a;
+  border-radius: 10px;
+  background: #fff8de;
+  color: #6b5400;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.rv-waiting p {
+  margin: 0;
+}
+
+.rv-waiting ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+/* ---- A task: the officer and their calendar ---- */
+
+.rv-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.rv-person > div {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.rv-person__avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--navy, #1e2a5a);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rv-person--card {
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--border, rgba(16, 24, 40, 0.12));
+  border-radius: 12px;
+  background: var(--surface-alt, #f4f6fb);
+}
+
+.rv-person--card span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rv-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.rv-stats > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt, #f4f6fb);
+  text-align: center;
+}
+
+.rv-stats strong {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.rv-stats span {
+  color: var(--text-muted, #64748b);
+  font-size: 11.5px;
+}
+
+.rv-slots {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.rv-slots li {
+  padding: 7px 10px;
+  border-left: 3px solid var(--navy, #1e2a5a);
+  border-radius: 6px;
+  background: var(--surface-alt, #f4f6fb);
+}
+
+.rv-slots li.is-clash {
+  border-left-color: #f59e0b;
+  background: #fff4de;
+  color: #6b4400;
+}
+
+/* ---- Confirm ---- */
+
+.rv-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .rv-two,
+  .rv-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rv-status {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.rv-status.is-ok {
+  background: #e4f6ea;
+  color: #1b6b3a;
+}
+
+.rv-status.is-short {
+  background: #fff4de;
+  color: #9a5b00;
+}
+
+.rv-dialog .co-act-dialog__field + .co-act-dialog__field,
+.rv-dialog .rv-two,
+.rv-dialog .rv-status + .rv-two {
+  margin-top: 10px;
+}
+
+.rv-dialog .co-act-dialog__field select,
+.rv-dialog .co-act-dialog__field input,
+.rv-dialog .co-act-dialog__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--text, #1a2b4c);
+  font: inherit;
+  font-weight: 400;
+}
+
+/* Asked against offering. */
+
+.rv-compare {
+  width: 100%;
+  margin: 0 0 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.rv-compare th,
+.rv-compare td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--border, rgba(16, 24, 40, 0.1));
+  text-align: left;
+  vertical-align: top;
+}
+
+.rv-compare thead th {
+  border-top: 0;
+  color: var(--text-muted, #64748b);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.rv-compare tbody th {
+  font-weight: 700;
+}
+
+.rv-compare tr.is-changed td:last-child {
+  font-weight: 700;
+}
+
+/* ---- Approve: what the requester will read ---- */
+
+.rv-mail {
+  padding: 16px 18px;
+  border: 1px solid var(--border, rgba(16, 24, 40, 0.12));
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04);
+}
+
+.rv-mail__subject {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border, rgba(16, 24, 40, 0.1));
+  color: var(--text-muted, #64748b);
+  font-size: 12.5px;
+}
+
+.rv-mail h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+
+.rv-mail > p {
+  margin: 0 0 12px;
+  color: var(--text-muted, #475569);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.rv-mail__note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff8de;
+  color: #5b4a00;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---- Footer ---- */
+
+.rv-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.rv-footer__right {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.rv-footer .co-act,
+.rv-footer .gh-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rv-next {
+  border-color: var(--navy, #1e2a5a);
+  background: var(--navy, #1e2a5a);
+  color: #fff;
+}
+
+.rv-approve {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #fff;
+}
+
+.rv-footer .co-act:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---- Forward to procurement ---- */
+
+.co-act--forward {
+  border-color: #c7d2fe;
+  color: #3730a3;
+}

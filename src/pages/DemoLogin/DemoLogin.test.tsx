@@ -26,16 +26,16 @@ function mockFetch(login: () => Response = () => json({ signed_in: true })) {
   return fetchMock;
 }
 
-const assign = vi.fn();
+const replace = vi.fn();
 
 beforeEach(() => {
-  vi.stubGlobal('location', { ...window.location, assign, origin: 'http://localhost' });
+  vi.stubGlobal('location', { ...window.location, replace, origin: 'http://localhost' });
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  assign.mockReset();
+  replace.mockReset();
 });
 
 const renderPage = () =>
@@ -65,7 +65,7 @@ describe('DemoLogin', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'demo-password-1' } });
     fireEvent.click(screen.getByRole('button', { name: /Login/ }));
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/staff'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/staff'));
     const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/auth/demo-login/'));
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({
       username: 'demo.staff@demo.greenhill.invalid',
@@ -82,7 +82,7 @@ describe('DemoLogin', () => {
     fireEvent.click(screen.getByRole('button', { name: /Login/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('did not match');
-    expect(assign).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('asks for both fields before trying', () => {

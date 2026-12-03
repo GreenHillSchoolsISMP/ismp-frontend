@@ -97,6 +97,7 @@ export default function RateByLink() {
           ) : outcome && ticket ? (
             <FeedbackDone
               outcome={outcome}
+              kind={ticket.kind}
               number={ticket.ticket_number}
               title={ticket.title}
             />
@@ -131,6 +132,7 @@ export default function RateByLink() {
                       onSubmit={save}
                       onCancel={() => setChanging(false)}
                       resolution={canDecide ? resolution : undefined}
+                      kind={ticket.kind}
                       onOutcome={setOutcome}
                     />
                   </>
@@ -151,6 +153,7 @@ export default function RateByLink() {
                     {canDecide && (
                       <ResolutionControl
                         actions={resolution}
+                        kind={ticket.kind}
                         allowReopen={canReopenAfter(ticket.feedback.rating)}
                         onDecided={setOutcome}
                       />
@@ -171,6 +174,7 @@ export default function RateByLink() {
                     initialRating={Number(search.get('rating')) || 0}
                     onSubmit={save}
                     resolution={canDecide ? resolution : undefined}
+                      kind={ticket.kind}
                     onOutcome={setOutcome}
                   />
                 </>

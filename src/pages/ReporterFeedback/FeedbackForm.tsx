@@ -14,6 +14,7 @@ import type { ClosedBy, ResolutionActions } from '../../api/feedback';
 import { errorMessage } from '../Requests/apiErrors';
 import { ResolutionDialog } from './ResolutionDialog';
 import type { Outcome } from './ResolutionDialog';
+import type { TicketKind } from './resolutionWords';
 import './ReporterFeedback.css';
 
 const STAR_WORDS = ['Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
@@ -63,10 +64,12 @@ export function FeedbackDone({
   outcome,
   number,
   title,
+  kind,
 }: {
   outcome: Outcome;
   number: string;
   title: string;
+  kind?: TicketKind;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const closed = outcome === 'closed';
@@ -107,7 +110,9 @@ export function FeedbackDone({
 
       <p className="reporter-feedback__prompt">
         {closed
-          ? "We've recorded your feedback. If the problem comes back, you can report it again."
+          ? kind === 'service'
+            ? "We've recorded your feedback. If you need something else, you can send a new request."
+            : "We've recorded your feedback. If the problem comes back, you can report it again."
           : "We've recorded your feedback and the team will follow up. You'll get an email when there is an update."}
       </p>
       <p className="reporter-feedback__hint">You can now close this tab.</p>
@@ -117,7 +122,7 @@ export function FeedbackDone({
 
 /** The message the API also uses, so both sides say the same thing. */
 export const closedMessage = (number: string, closedBy: ClosedBy | null) =>
-  closedBy === 'auto'
+  closedBy === 'auto' || closedBy === 'return' || closedBy === 'procurement'
     ? `Ticket ${number} has been closed.`
     : `Ticket ${number} has been confirmed and closed.`;
 
@@ -178,12 +183,14 @@ export function ResolutionControl({
   actions,
   autoOpen = false,
   allowReopen = true,
+  kind,
   onDecided,
 }: {
   actions: ResolutionActions;
   autoOpen?: boolean;
   /** Hidden when the rating says the reporter is satisfied. */
   allowReopen?: boolean;
+  kind?: TicketKind;
   onDecided: (outcome: Outcome) => void;
 }) {
   const [open, setOpen] = useState(autoOpen);
@@ -202,6 +209,7 @@ export function ResolutionControl({
         onClose={() => setOpen(false)}
         actions={actions}
         allowReopen={allowReopen}
+        kind={kind}
         onDecided={onDecided}
       />
     </>
@@ -220,6 +228,8 @@ interface FeedbackFormProps {
   onSubmit: (rating: number, comment: string) => Promise<void>;
   /** When set, a saved rating is followed by the close-or-reopen question. */
   resolution?: ResolutionActions;
+  /** Which words the close-or-reopen question uses. */
+  kind?: TicketKind;
   /** Told once the ticket has been closed or reopened. */
   onOutcome?: (outcome: Outcome) => void;
 }
@@ -232,6 +242,7 @@ export function FeedbackForm({
   onCancel,
   onSubmit,
   resolution,
+  kind,
   onOutcome,
 }: FeedbackFormProps) {
   const [rating, setRating] = useState(
@@ -351,6 +362,7 @@ export function FeedbackForm({
           actions={resolution}
           allowReopen={canReopenAfter(rating)}
           autoOpen
+          kind={kind}
           onDecided={onOutcome}
         />
       )}

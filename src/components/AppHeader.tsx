@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, UserRound } from 'lucide-react';
+import { AppSwitcher } from './AppSwitcher';
 import { StaffLogo } from './StaffLogo';
 import { useSideNav } from './SideNav';
 import { useUser } from '../context/UserContext';
@@ -58,6 +59,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         </div>
 
         <div className="app-header__side app-header__side--right">
+          <AppSwitcher />
           {showAvatar && (
             <Link
               to="/profile"

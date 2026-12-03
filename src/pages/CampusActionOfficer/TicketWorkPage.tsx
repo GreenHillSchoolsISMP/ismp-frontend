@@ -1,6 +1,6 @@
 import { TicketKindBadge } from '../../components/TicketKindBadge/TicketKindBadge';
 import type { RequestLifecycleAction, ReturnCondition } from '../../api/officer';
-import type { StockChoice } from './ApproveWithStockDialog';
+import type { ApprovalOffer } from './ReviewWizard';
 import { RequestActions } from './RequestActions';
 import { RequestStageBadge } from './RequestStageBadge';
 import { useEffect, useState } from 'react';
@@ -48,7 +48,7 @@ interface TicketWorkPageProps {
     ticket: OfficerQueueRow,
     action: RequestLifecycleAction,
     text: string,
-    extra?: StockChoice & { condition?: ReturnCondition }
+    extra?: ApprovalOffer & { condition?: ReturnCondition }
   ) => Promise<string | null>;
   /** True while a step is being sent. */
   stepping?: boolean;
@@ -255,7 +255,7 @@ export const TicketWorkPage = ({
                 <dt>Current status</dt>
                 <dd>
                   <span className={statusClass(ticket.status)} data-testid="ticket-status">
-                    {statusLabel(ticket.status, ticket.closed)}
+                    {statusLabel(ticket.status, ticket.closed, ticket.kind)}
                   </span>
                 </dd>
               </div>
