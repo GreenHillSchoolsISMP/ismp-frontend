@@ -7,6 +7,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './api/queryClient';
 import { AppProviders } from './context/AppProviders';
 import PublicReport from './pages/PublicReport/PublicReport';
+import PublicHome from './pages/PublicHome/PublicHome';
+import StaffEntry from './pages/StaffEntry/StaffEntry';
 import SignInRedirect from './pages/SignInRedirect/SignInRedirect';
 import { SideNavProvider } from './components/SideNav';
 import { AppBlank, AppSkeleton } from './components/AppLoading/AppLoading';
@@ -14,7 +16,7 @@ import AuthErrorScreen from './components/AuthErrorScreen/AuthErrorScreen';
 import { RoleLanding } from './components/RoleLanding';
 import { RoleGuard } from './components/RoleGuard';
 import { useUser } from './context/UserContext';
-import { dashboardPathForRole, isSsoEnabled } from './api/sso';
+import { isSsoEnabled } from './api/sso';
 import {
   loadAdmindashboard,
   loadCampusActionOfficer,
@@ -116,12 +118,16 @@ export default function App() {
   return (
     <Routes>
       {/*
-        The root path is the staff app itself, so signing in lands on the role's
-        own home: one address is handed out by the workspace, and there is no
-        page between the card and the screen. Public reporting is still served
-        at /report, which keeps old links working.
+        The root path is the public page: anyone can read it, and a visitor who
+        is not signed in stays on it. Staff reach their own home through
+        /signin, the one address the workspace card and the "Are you staff?"
+        button use. Public reporting also keeps /report so old links work.
       */}
+      <Route path="/" element={<PublicHome />} />
       <Route path="/report" element={<PublicReportRoute />} />
+
+      {/* The way in for staff: a quiet ask first, then auth's own sign-in page. */}
+      <Route path="/signin" element={<StaffEntry />} />
 
       {/* The stars in the "resolved" email: rating needs no sign in. */}
       <Route
@@ -178,18 +184,6 @@ function StaffApp() {
           <div className="app-container">
             <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
             <Routes>
-            <Route
-              path="/"
-              element={
-                isDemoLoginEnabled() ? (
-                  <Navigate to={DEMO_LOGIN_PATH} replace />
-                ) : isSsoEnabled() ? (
-                  <RoleHomeRedirect />
-                ) : (
-                  <SignInRedirect />
-                )
-              }
-            />
             <Route path="/staff" element={<StaffHome />} />
             {/* Every role can open Home here; /staff alone is a landing only. */}
             <Route path="/staff/home" element={<Home />} />
@@ -449,8 +443,9 @@ function StaffApp() {
             <Route path="/faqs/:departmentId" element={<FaqDetail />} />
 
             {/*
-              Unknown paths are not staff pages: send them back to the root so
-              they leave for the auth front end like "/" does.
+              Unknown paths are not staff pages: send them back to the root,
+              which shows the public page to a visitor and the role's home to
+              someone who is signed in.
             */}
             <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
@@ -460,15 +455,6 @@ function StaffApp() {
       </StaffAuthGate>
     </AppProviders>
   );
-}
-
-/**
- * The root path once someone is signed in: straight to the home of their role,
- * so the address the workspace opens works for every role with no page between.
- */
-function RoleHomeRedirect() {
-  const { profile } = useUser();
-  return <Navigate to={dashboardPathForRole(profile.role)} replace />;
 }
 
 function StaffHome() {
@@ -484,6 +470,7 @@ function StaffAuthGate({ children }: { children: ReactNode }) {
   const {
     accessDenied,
     authError,
+    isAuthChecking,
     isLoggedIn,
     profile,
     retrySignIn,
@@ -523,9 +510,12 @@ function StaffAuthGate({ children }: { children: ReactNode }) {
       />
     );
   }
-  // Nobody is known yet: auth is being asked, and the browser leaves for auth
-  // as soon as the answer is "nobody signed in". A browser that signed in
-  // before sees the frame it is about to get, in grey; a first visit sees a
-  // plain page in the app colour until there is something true to show.
+  // Nobody is known yet: the root path decides what a visitor sees, so a staff
+  // page reached without a session hands over to it. `replace`, so Back cannot
+  // come back here and the public page is where the browser stays.
+  if (!isAuthChecking) return <Navigate to="/" replace />;
+  // Auth has not answered yet. A browser that signed in before sees the frame
+  // it is about to get, in grey; a first visit sees a plain page in the app
+  // colour until there is something true to show.
   return returningUser ? <AppSkeleton /> : <AppBlank />;
 }

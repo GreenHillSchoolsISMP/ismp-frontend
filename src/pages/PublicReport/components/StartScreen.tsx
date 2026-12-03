@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronRight, Info, Search, Settings, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, Info, KeyRound, Search, Settings, ShieldCheck } from 'lucide-react';
 import type { PublicSettings } from '../settings';
 import { READING_IMAGE, WALKING_IMAGE } from '../publicAssets';
 import { AboutSystemModal } from './modals/AboutSystemModal';
@@ -49,11 +49,19 @@ export function CornerPhoto() {
 interface StartScreenProps {
   onReport: () => void;
   onTrack: () => void;
+  /** The way in for staff, repeated beside the main actions. */
+  onStaffSignIn: () => void;
   settings: PublicSettings;
   onChange: (patch: Partial<PublicSettings>) => void;
 }
 
-export function StartScreen({ onReport, onTrack, settings, onChange }: StartScreenProps) {
+export function StartScreen({
+  onReport,
+  onTrack,
+  onStaffSignIn,
+  settings,
+  onChange,
+}: StartScreenProps) {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const aboutChipRef = useRef<HTMLButtonElement>(null);
@@ -85,6 +93,12 @@ export function StartScreen({ onReport, onTrack, settings, onChange }: StartScre
             Track your report
           </button>
         </div>
+
+        <button type="button" className="pr-staff-link" onClick={onStaffSignIn}>
+          <KeyRound className="pr-ico" aria-hidden="true" />
+          Are you staff? Sign in
+          <ChevronRight className="pr-ico pr-chip-go" aria-hidden="true" />
+        </button>
 
         <div className="pr-chips">
           <span className="pr-chip">

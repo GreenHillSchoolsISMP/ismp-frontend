@@ -1,0 +1,118 @@
+/* The grid button and the panel it opens. The panel is fixed to the viewport
+   because the header band clips its own overflow. */
+.app-switcher {
+  display: inline-flex;
+  align-items: center;
+}
+
+.app-switcher__panel {
+  position: fixed;
+  z-index: 70;
+  box-sizing: border-box;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  color: var(--text);
+}
+
+.app-switcher__panel:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.app-switcher__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-switcher__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 12px 6px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+}
+
+.app-switcher__tile:hover {
+  background: var(--surface-alt);
+}
+
+.app-switcher__tile:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* The system the person is already in: named, marked, and not a link. */
+.app-switcher__tile--current {
+  background: var(--brand-soft);
+  cursor: default;
+}
+
+.app-switcher__logo {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.app-switcher__name {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.app-switcher__here {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.app-switcher__workspace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-top: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-switcher__workspace:hover {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.app-switcher__workspace:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* On a phone the panel is a full-width sheet under the header. */
+@media (max-width: 599px) {
+  .app-switcher__panel {
+    max-height: min(76vh, 560px);
+    padding: 12px;
+    border-radius: var(--radius);
+  }
+
+  .app-switcher__tile {
+    padding: 14px 4px 12px;
+  }
+}

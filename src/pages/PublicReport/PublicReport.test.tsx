@@ -7,6 +7,15 @@ import App from '../../App';
 import { apiClient } from '../../api/client';
 import { installApiMock } from '../../test/apiMock';
 import PublicReport from './PublicReport';
+import { startSignIn } from '../../api/sso';
+
+// The redirect cannot be observed in jsdom, so the call that leaves the page is
+// replaced. Everything else in the module stays real.
+vi.mock('../../api/sso', async () => {
+  const actual =
+    await vi.importActual<typeof import('../../api/sso')>('../../api/sso');
+  return { ...actual, startSignIn: vi.fn() };
+});
 
 
 function renderPublicReport() {
@@ -35,6 +44,7 @@ function renderWithCatalogue() {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   window.localStorage.clear();
   const root = document.documentElement;
   root.removeAttribute('data-theme');
@@ -377,5 +387,31 @@ describe('Public report route', () => {
     expect(document.querySelector('.app-container')).toBeNull();
     // Nothing from the staff session or its data is fetched.
     expect(apiClient.get).not.toHaveBeenCalledWith('/profile/');
+  });
+});
+
+describe('Staff entry from the public page', () => {
+  it('starts the normal, visible sign-in when a member of staff asks for it', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    vi.mocked(startSignIn).mockResolvedValue();
+    vi.mocked(startSignIn).mockClear();
+    const user = userEvent.setup();
+
+    renderPublicReport();
+
+    // The header button and the one beside the main action both lead in.
+    const buttons = screen.getAllByRole('button', {
+      name: /Are you staff\? Sign in/,
+    });
+    expect(buttons.length).toBeGreaterThan(1);
+
+    for (const button of buttons) {
+      await user.click(button);
+    }
+
+    // No arguments: `prompt=none` is never used here, so auth's own sign-in
+    // page is what the browser is sent to.
+    expect(startSignIn).toHaveBeenCalledTimes(buttons.length);
+    expect(vi.mocked(startSignIn).mock.calls[0]).toEqual([]);
   });
 });

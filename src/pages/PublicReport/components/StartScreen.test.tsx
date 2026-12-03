@@ -13,16 +13,18 @@ afterEach(() => {
 function renderStartScreen() {
   const onReport = vi.fn();
   const onTrack = vi.fn();
+  const onStaffSignIn = vi.fn();
   const onChange = vi.fn();
   const utils = render(
     <StartScreen
       onReport={onReport}
       onTrack={onTrack}
+      onStaffSignIn={onStaffSignIn}
       settings={DEFAULT_PUBLIC_SETTINGS}
       onChange={onChange}
     />
   );
-  return { ...utils, onReport, onTrack, onChange };
+  return { ...utils, onReport, onTrack, onStaffSignIn, onChange };
 }
 
 describe('StartScreen', () => {
@@ -66,6 +68,17 @@ describe('StartScreen', () => {
 
     expect(onTrack).toHaveBeenCalledTimes(1);
     expect(onReport).not.toHaveBeenCalled();
+  });
+
+  it('offers staff sign-in beside the main action', async () => {
+    const user = userEvent.setup();
+    const { onStaffSignIn } = renderStartScreen();
+
+    await user.click(
+      screen.getByRole('button', { name: /Are you staff\? Sign in/ })
+    );
+
+    expect(onStaffSignIn).toHaveBeenCalledTimes(1);
   });
 
   it('shows the three chips in the agreed order', () => {

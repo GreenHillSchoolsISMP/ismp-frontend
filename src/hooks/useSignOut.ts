@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { endLegacySession, endSession, forgetSignInState, isSsoEnabled } from '../api/sso';
 import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from '../api/demoLogin';
+import { queryClient } from '../api/queryClient';
 import { useUser } from '../context/UserContext';
 import { clearAccountData } from '../utils/accountStorage';
 
@@ -20,12 +21,13 @@ const SIGN_IN_PATH = '/login';
  *
  * 1. The session is ended on the server (tokens revoked, cookie cleared). If
  *    that fails the person stays signed in and is told so; nothing is wiped.
- * 2. This browser forgets them: their records, the half-finished sign-in and
- *    the profile in memory. Their notifications on the server are left alone;
- *    only this browser's copy goes.
+ * 2. This browser forgets them: their records, the half-finished sign-in, the
+ *    profile in memory and every cached answer from the API (so Back cannot
+ *    redraw a ticket list from the cache). Their notifications on the server
+ *    are left alone; only this browser's copy goes.
  * 3. The browser leaves for the sign-out page, which ends the sign-in
- *    everywhere and returns to the sign-in page. Leaving with a full page load
- *    also drops everything still held in memory.
+ *    everywhere and returns to the sign-in page. Leaving by replacing the
+ *    entry keeps the sign-out out of history: Back cannot return to it.
  */
 export function useSignOut(): SignOutState {
   const { resetProfile, signOut: markSignedOut } = useUser();
@@ -62,9 +64,11 @@ export function useSignOut(): SignOutState {
     forgetSignInState();
     resetProfile();
     markSignedOut();
+    void queryClient.cancelQueries();
+    queryClient.clear();
 
     // Stays "signing out" until the page is replaced, so it cannot be pressed twice.
-    window.location.assign(destination);
+    window.location.replace(destination);
   }, [markSignedOut, resetProfile]);
 
   return { signOut, signingOut, error };

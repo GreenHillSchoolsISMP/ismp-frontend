@@ -70,7 +70,6 @@ function installFetch(logoutOk = true) {
 }
 
 const redirectTo = vi.fn();
-const assignTo = vi.fn();
 let restoreLocation: () => void = () => {};
 
 /*
@@ -81,7 +80,7 @@ let restoreLocation: () => void = () => {};
 function spyOnRedirect() {
   const original = window.location;
   Object.defineProperty(window, 'location', {
-    value: { ...original, replace: redirectTo, assign: assignTo },
+    value: { ...original, replace: redirectTo },
     configurable: true,
     writable: true,
   });
@@ -128,7 +127,6 @@ describe('Settings — sign out with SSO on', () => {
     installApiMock();
     document.cookie = 'csrftoken=logout-csrf';
     redirectTo.mockReset();
-    assignTo.mockReset();
   });
 
   afterEach(() => {
@@ -148,10 +146,10 @@ describe('Settings — sign out with SSO on', () => {
 
     await logOut();
 
-    await waitFor(() => expect(assignTo).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(redirectTo).toHaveBeenCalledTimes(1));
     // Auth's own sign-out page ends the sign-in everywhere and brings the
     // person back to the sign-in page; it is the address the backend built.
-    expect(assignTo).toHaveBeenCalledWith(LOGOUT_URL);
+    expect(redirectTo).toHaveBeenCalledWith(LOGOUT_URL);
 
     const logout = calls.find((call) => call.url.endsWith('/auth/logout/'));
     expect(logout?.init).toMatchObject({
@@ -174,7 +172,7 @@ describe('Settings — sign out with SSO on', () => {
 
     await logOut();
 
-    await waitFor(() => expect(assignTo).toHaveBeenCalled());
+    await waitFor(() => expect(redirectTo).toHaveBeenCalled());
     for (const key of ACCOUNT_STORAGE_KEYS) {
       expect(window.localStorage.getItem(key)).toBeNull();
     }
@@ -191,7 +189,7 @@ describe('Settings — sign out with SSO on', () => {
 
     await logOut();
 
-    await waitFor(() => expect(assignTo).toHaveBeenCalled());
+    await waitFor(() => expect(redirectTo).toHaveBeenCalled());
     expect(post).not.toHaveBeenCalledWith(
       '/notifications/clear/',
       expect.anything()
@@ -207,7 +205,7 @@ describe('Settings — sign out with SSO on', () => {
 
     await logOut();
 
-    await waitFor(() => expect(assignTo).toHaveBeenCalled());
+    await waitFor(() => expect(redirectTo).toHaveBeenCalled());
 
     expect(readableStorage().join(' ')).not.toMatch(
       /access[_-]?token|refresh[_-]?token|id[_-]?token|bearer/i
@@ -226,7 +224,6 @@ describe('Settings — sign out with SSO on', () => {
         'Could not end the GreenHill sign-in session. Please try again.'
       )
     ).toBeInTheDocument();
-    expect(assignTo).not.toHaveBeenCalled();
     expect(redirectTo).not.toHaveBeenCalled();
     // Still signed in, so nothing of theirs is removed.
     expect(window.localStorage.getItem('ismp.work-notes')).toBe('[{"keep":"me"}]');
@@ -245,7 +242,6 @@ describe('Settings — sign out with SSO on', () => {
     );
 
     expect(redirectTo).not.toHaveBeenCalled();
-    expect(assignTo).not.toHaveBeenCalled();
   });
 });
 
@@ -254,7 +250,7 @@ describe('Settings — sign out without the GreenHill sign-in flow', () => {
     vi.stubEnv('VITE_SSO_ENABLED', 'false');
     installApiMock();
     document.cookie = 'csrftoken=logout-csrf';
-    assignTo.mockReset();
+    redirectTo.mockReset();
   });
 
   afterEach(() => {
@@ -275,7 +271,7 @@ describe('Settings — sign out without the GreenHill sign-in flow', () => {
 
     await logOut();
 
-    await waitFor(() => expect(assignTo).toHaveBeenCalledWith('/login'));
+    await waitFor(() => expect(redirectTo).toHaveBeenCalledWith('/login'));
     expect(calls.some((call) => call.url === `${API_BASE_URL}/auth/logout/`)).toBe(true);
     expect(window.localStorage.getItem('ismp.notifications')).toBeNull();
   });
@@ -291,6 +287,6 @@ describe('Settings — sign out without the GreenHill sign-in flow', () => {
 
     await logOut();
 
-    await waitFor(() => expect(assignTo).toHaveBeenCalledWith('/login'));
+    await waitFor(() => expect(redirectTo).toHaveBeenCalledWith('/login'));
   });
 });

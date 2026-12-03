@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { KeyRound } from 'lucide-react';
 import type { Department } from '../../data/departments';
 import { queryClient } from '../../api/queryClient';
 import { persistCatalogue } from '../../api/catalogueCache';
 import { DEPARTMENTS_SNAPSHOT } from '../../data/departmentsSnapshot';
 import { prefetchPublicCatalogue, queryKeys } from '../../hooks/useCatalogue';
+import { startStaffSignIn } from '../../utils/staffEntry';
 import { CREST_IMAGE } from './publicAssets';
 import type { PublicScreen } from './constants';
 import { useTrackSession } from './hooks/useTrackSession';
@@ -37,6 +39,17 @@ export default function PublicReport() {
   const [ticketToTrack, setTicketToTrack] = useState<string | null>(null);
   const track = useTrackSession();
   const { settings, change: changeSettings } = usePublicSettings();
+  /** Only a deployment with no sign-in address at all can fail to start. */
+  const [staffError, setStaffError] = useState('');
+
+  /**
+   * The way in for staff. It starts the normal, visible sign-in at auth, which
+   * returns to /callback and from there to the home for their role.
+   */
+  const beginStaffSignIn = useCallback(() => {
+    setStaffError('');
+    void startStaffSignIn().catch((cause: Error) => setStaffError(cause.message));
+  }, []);
 
   /**
    * Opens the tracker on its single search form. A ticket that comes with it
@@ -76,13 +89,28 @@ export default function PublicReport() {
             <br />
             SCHOOLS
           </b>
+          <button
+            type="button"
+            className="pr-btn pr-btn-staff pr-topbar-staff"
+            onClick={beginStaffSignIn}
+          >
+            <KeyRound className="pr-ico" aria-hidden="true" />
+            Are you staff? Sign in
+          </button>
         </div>
+
+        {staffError ? (
+          <p className="pr-staff-error" role="alert">
+            {staffError}
+          </p>
+        ) : null}
 
         <div className="pr-stage">
           {screen === 'start' ? (
             <StartScreen
               onReport={() => setScreen('categories')}
               onTrack={() => openTrack()}
+              onStaffSignIn={beginStaffSignIn}
               settings={settings}
               onChange={changeSettings}
             />
