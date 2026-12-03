@@ -2123,7 +2123,7 @@ describe('Forward to Procurement', () => {
     expect(await screen.findByTestId(`act-forward-${REQ}`)).toBeDisabled();
   });
 
-  it('says what will happen, sends it with an optional note, and closes the request', async () => {
+  it('says what will happen, sends it with the note, and closes the request', async () => {
     fetchOfficerQueue.mockResolvedValue(queueOf(step()));
     applyRequestLifecycle.mockResolvedValue(forwarded());
     renderAt('/officer/service-requests');
@@ -2144,16 +2144,34 @@ describe('Forward to Procurement', () => {
     expect(screen.queryByTestId(`request-actions-${REQ}`)).not.toBeInTheDocument();
   });
 
-  it('does not need a note', async () => {
+    it('needs a note: it will not send without one', async () => {
     fetchOfficerQueue.mockResolvedValue(queueOf(step()));
     applyRequestLifecycle.mockResolvedValue(forwarded());
     renderAt('/officer/service-requests');
 
     fireEvent.click(await screen.findByTestId(`act-forward-${REQ}`));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByTestId('act-dialog-confirm'));
+    const dialog = await screen.findByRole('dialog', { name: /forward to procurement/i });
+    expect(dialog).not.toHaveTextContent(/\(optional\)/i);
 
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      /say why this is being sent to procurement/i
+    );
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText(/note for the record/i), { target: { value: '     ' } });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+    expect(applyRequestLifecycle).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText(/note for the record/i), {
+      target: { value: 'Needs a quotation first.' },
+    });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
     await waitFor(() =>
-      expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, { action: 'forward_procurement', reason: '' })
+      expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, {
+        action: 'forward_procurement',
+        reason: 'Needs a quotation first.',
+      })
     );
   });
 });

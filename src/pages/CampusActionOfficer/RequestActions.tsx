@@ -10,6 +10,8 @@ import { MIN_RESOLUTION_SUMMARY } from './officerStatus';
 
 /** A decline reason must say something, not just be a word. */
 export const MIN_DECLINE_REASON = 5;
+/** A note on forwarding to procurement must say something, not just be a word. */
+export const MIN_FORWARD_NOTE = 5;
 
 interface RequestActionsProps {
   ticket: OfficerQueueRow;
@@ -110,9 +112,16 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
       return;
     }
     if (asking === 'forward') {
+      if (value.length < MIN_FORWARD_NOTE) {
+        setError(
+          `Say why this is being sent to procurement (at least ${MIN_FORWARD_NOTE} characters).`
+        );
+        return;
+      }
       await send('forward_procurement', value);
       return;
     }
+
     if (asking === 'complete' && holdsUnits && !condition) {
       setError('Say what condition it came back in.');
       return;
@@ -303,7 +312,7 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
           {asking === 'decline'
             ? 'Reason'
             : asking === 'forward'
-              ? 'Note for the record (optional)'
+                ? 'Note for the record'
               : borrowed
                 ? 'What came back, and its condition'
                 : 'What was done'}
