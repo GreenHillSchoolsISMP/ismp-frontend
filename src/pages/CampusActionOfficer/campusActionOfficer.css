@@ -1615,3 +1615,10 @@
   margin: 6px 0;
   padding-left: 18px;
 }
+
+.gh-dashboard:has(.co-page) .co-ticket-page:not(.co-ticket-page--service) .co-ticket-summary-grid dt,
+.gh-dashboard:has(.co-page) .co-ticket-page:not(.co-ticket-page--service) .co-ticket-fields dt,
+.gh-dashboard:has(.co-page) .co-ticket-page:not(.co-ticket-page--service) .co-ticket-title-label {
+  color: #000000;
+  font-weight: 400;
+}
