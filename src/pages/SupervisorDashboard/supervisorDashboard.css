@@ -955,7 +955,7 @@
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
   align-items: start;
-  gap: 16px;
+  gap: 20px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -975,7 +975,7 @@
 .co-dashboard-ticket-detail .co-ticket-main,
 .co-dashboard-ticket-detail .co-ticket-side {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -990,7 +990,7 @@
 .co-dashboard-ticket-detail .co-ticket-side > section {
   min-width: 0;
   margin: 0;
-  padding: 18px;
+  padding: 20px;
   border: 1px solid rgba(30, 52, 104, 0.1);
   border-radius: 16px;
   background: var(--card, #fff);
@@ -998,12 +998,12 @@
 }
 
 .co-dashboard-ticket-detail .co-ticket-main > .td-details {
-  gap: 14px;
+  gap: 16px;
   margin: 0;
 }
 
 .co-dashboard-ticket-detail .td-two {
-  gap: 14px;
+  gap: 16px;
 }
 
 .co-dashboard-ticket-detail .co-ticket-summary-grid {

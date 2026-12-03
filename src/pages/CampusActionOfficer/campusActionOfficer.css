@@ -905,18 +905,18 @@
 .gh-dashboard:has(.co-page) .co-ticket-page {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   align-items: start;
-  gap: 14px;
+  gap: 20px;
 }
 
 .co-ticket-main,
 .co-ticket-side {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-card {
-  padding: 16px 18px;
+  padding: 20px;
   border-radius: 16px;
 }
 
@@ -940,13 +940,13 @@
 
 /* Fields are plain label and value pairs, not boxed tiles. */
 .gh-dashboard:has(.co-page) .co-ticket-summary-grid {
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 10px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-fields {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 16px;
+  gap: 12px 16px;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
