@@ -9,8 +9,11 @@
   position: fixed;
   z-index: 70;
   box-sizing: border-box;
-  max-height: min(70vh, 520px);
+  /* Taller than the screen and it scrolls inside itself, like Google's. */
+  max-height: min(76vh, 560px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: var(--card-radius);
@@ -22,6 +25,23 @@
 .app-switcher__panel:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+/* A section after the first is set off by a hairline, as in Google's grid. */
+.app-switcher__section--divided {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.app-switcher__heading {
+  margin: 0 0 8px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
 }
 
 .app-switcher__grid {
@@ -37,8 +57,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
   height: 100%;
+  /* Comfortably tappable on a phone, even before the sheet rules below. */
+  min-height: 72px;
   padding: 12px 6px 10px;
   border-radius: var(--radius-sm);
   color: var(--text);
@@ -67,6 +90,19 @@
   object-fit: contain;
 }
 
+/* Generic line icons in a brand-tinted disc. */
+.app-switcher__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
 .app-switcher__name {
   font-size: 12.5px;
   font-weight: 700;
@@ -77,6 +113,46 @@
   font-size: 10.5px;
   font-weight: 600;
   color: var(--text-3);
+}
+
+.app-switcher__tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-switcher__tool {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.app-switcher__tool:hover {
+  background: var(--surface-alt);
+}
+
+.app-switcher__tool:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.app-switcher__tool .app-switcher__name {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* --brand is a dark navy, which disappears into the dark theme's surface. */
+html[data-theme='dark'] .app-switcher__glyph {
+  color: var(--text);
 }
 
 .app-switcher__workspace {
@@ -107,12 +183,20 @@
 /* On a phone the panel is a full-width sheet under the header. */
 @media (max-width: 599px) {
   .app-switcher__panel {
-    max-height: min(76vh, 560px);
+    max-height: min(80vh, 640px);
     padding: 12px;
-    border-radius: var(--radius);
+    border-left: none;
+    border-right: none;
+    border-radius: 0 0 var(--radius) var(--radius);
   }
 
   .app-switcher__tile {
-    padding: 14px 4px 12px;
+    min-height: 76px;
+    padding: 12px 4px 10px;
+  }
+
+  .app-switcher__tool {
+    min-height: 48px;
+    padding: 4px 6px;
   }
 }

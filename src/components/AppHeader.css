@@ -43,6 +43,13 @@
   outline-offset: 2px;
 }
 
+/* The profile pill is a wrapper around a button now, so the ring follows the
+   button rather than sitting on the wrapper itself. */
+.app-header__account:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .app-header__center {
   display: flex;
   align-items: center;
