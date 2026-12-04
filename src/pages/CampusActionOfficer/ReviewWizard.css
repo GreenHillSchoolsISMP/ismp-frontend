@@ -545,3 +545,8 @@
   font-size: 14px;
   font-weight: 600;
 }
+
+/* Side by side fields start level; the grid gap already spaces them when stacked. */
+.rv-dialog .rv-two > .co-act-dialog__field + .co-act-dialog__field {
+  margin-top: 0;
+}
