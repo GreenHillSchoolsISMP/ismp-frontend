@@ -1009,36 +1009,64 @@
 .co-dashboard-ticket-detail .co-ticket-summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0;
   margin: 0;
-}
-
-.co-dashboard-ticket-detail .co-ticket-summary-grid > div {
-  display: grid;
-  align-content: start;
-  gap: 5px;
-  min-width: 0;
-  padding: 12px 14px;
+  overflow: hidden;
   border: 1px solid #e8edf7;
   border-radius: 14px;
   background: #f8faff;
 }
 
+/* One card for the facts, with thin lines between them instead of six boxes. */
+.co-dashboard-ticket-detail .co-ticket-summary-grid > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.co-dashboard-ticket-detail .co-ticket-summary-grid > div:nth-child(2n) {
+  border-left: 1px solid #e8edf7;
+}
+
+.co-dashboard-ticket-detail .co-ticket-summary-grid > div:nth-child(n + 3) {
+  border-top: 1px solid #e8edf7;
+}
+
+/* The label is small, spaced capitals; the value is larger. Same font and colours. */
 .co-dashboard-ticket-detail .co-ticket-summary-grid dt {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 400;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .co-dashboard-ticket-detail .co-ticket-summary-grid dd {
   margin: 0;
   color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .co-dashboard-ticket-detail .co-ticket-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .co-dashboard-ticket-detail .co-ticket-summary-grid > div:nth-child(2n) {
+    border-left: 0;
+  }
+
+  .co-dashboard-ticket-detail .co-ticket-summary-grid > div:nth-child(n + 2) {
+    border-top: 1px solid #e8edf7;
+  }
 }
 
 .co-dashboard-ticket-detail .gh-modal-title {
