@@ -70,6 +70,18 @@ export const OVERVIEW_PAGE_ROLES: string[] = [...RESOURCE_PAGE_ROLES];
 export const REPORTS_PAGE_ROLES: string[] = ['Department Supervisor', 'Department Head', 'Administrator'];
 
 /**
+ * Who may open certificates. The Action Officer signs the work they completed,
+ * the Supervisor or Department Head verifies it, and an Administrator can do
+ * either in someone's place; the server decides what each may actually change.
+ */
+export const CERTIFICATE_PAGE_ROLES: string[] = [
+  'Campus Action Officer',
+  'Department Supervisor',
+  'Department Head',
+  'Administrator',
+];
+
+/**
  * Who may open the "Escalated to me" view. Only a Department Supervisor may
  * call the backend escalation queue (`/technician/sla-escalations/`); a
  * Department Head and an Administrator read the same escalations from the
