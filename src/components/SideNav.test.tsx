@@ -32,7 +32,7 @@ function renderNav(path = '/requests', role = 'Staff') {
       <AppProviders>
         <RoleProvider role={role}>
           <SideNavProvider>
-            <AppHeader title="Staff workspace" />
+            <AppHeader />
             <Routes>
               <Route path="/staff" element={<p>landing page</p>} />
               <Route path="/staff/home" element={<p>home page</p>} />
@@ -506,17 +506,16 @@ describe('phone drawer', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
-  test('the menu button sits just before the avatar in the banner controls', () => {
+  test('the menu button follows the profile control on the right side of the header', () => {
     renderNav();
 
-    const controls = document.querySelector(
-      '[data-testid="page-banner-controls"]'
+    const header = document.querySelector('.app-header') as HTMLElement;
+    const rightSide = header.querySelector('.app-header__side--right');
+    expect(rightSide).not.toBeNull();
+    expect(rightSide?.querySelector('.app-header__account')).not.toBeNull();
+    expect(rightSide?.querySelector('.app-header__account')?.nextElementSibling).toBe(
+      menuButton()
     );
-    expect(controls).not.toBeNull();
-
-    const menuSlot = menuButton().closest('.page-banner__menu');
-    expect(menuSlot).not.toBeNull();
-    expect(menuSlot?.nextElementSibling).toHaveClass('app-header__account');
   });
 
   test('scrolls its own content on a narrow viewport instead of clipping', () => {

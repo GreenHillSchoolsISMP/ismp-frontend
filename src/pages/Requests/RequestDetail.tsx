@@ -250,7 +250,7 @@ export function RequestDetail() {
   if (!record) {
     return (
       <div className={pageClassName}>
-        <AppHeader title="Ticket details" subtitle="Loading ticket…" />
+        <AppHeader />
         <main className="detail-page">
           <button
             ref={backRef}
@@ -288,10 +288,7 @@ export function RequestDetail() {
 
   return (
     <div className={pageClassName}>
-      <AppHeader
-        title="Ticket details"
-        subtitle={`${record.id} · ${record.status}`}
-      />
+      <AppHeader />
       <div className="detail-page">
         <div className="detail-bar">
           <button
@@ -342,7 +339,7 @@ export function RequestDetail() {
                   <span className="detail-head__id">{record.id}</span>
                 </>
               )}
-              <h2 className="detail-head__title">{record.title}</h2>
+              <h1>{record.title}</h1>
 
               <ul className="detail-head__meta">
                 <li>

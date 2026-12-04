@@ -27,8 +27,7 @@ import { AppHeader } from '../../components/AppHeader';
 import { BottomNav } from '../../components/BottomNav';import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
 import { Pagination } from './components/Pagination';
-import { StatCard } from '../../components/StatCard/StatCard';
-import { StatGrid } from '../../components/StatGrid/StatGrid';
+import { StatCard } from './components/StatCard';
 import { TableSkeleton } from './components/TableSkeleton';
 import { TicketPreview } from './components/TicketPreview';
 import { TicketTable } from './components/TicketTable';
@@ -214,16 +213,20 @@ export function RequestsPage() {
 
   return (
     <div className="page-shell requests-page">
-      <AppHeader
-        title={showingAll ? 'All tickets' : 'My tickets'}
-        subtitle={
-          showingAll
-            ? 'Every ticket across the school, newest first.'
-            : 'Your incidents and service requests.'
-        }
-      />
+      <AppHeader />
 
       <div className="page-head">
+        <div>
+          <div className="page-head__title-row">
+          <h1>{showingAll ? 'All tickets' : 'My tickets'}</h1>
+          </div>
+            <p>
+            {showingAll
+                ? 'Every incident and service request submitted across the school, newest first.'
+                : 'Review incidents you reported and service requests you submitted.'}
+            </p>
+          </div>
+
           <div className="page-head__meta">
             <span>
               {loading && data ? 'Updating…' : `Last updated ${lastUpdatedLabel}`}
@@ -244,54 +247,52 @@ export function RequestsPage() {
           </div>
         </div>
 
-        <section aria-label="Request summary">
-          <StatGrid>
+        <section className="stats" aria-label="Request summary">
           <StatCard
             label="All requests"
             value={counts.all}
-            subtitle="Incidents and service requests"
+            hint="Incidents and service requests"
             tone="blue"
-            selected={!hasActiveFilters}
+            active={!hasActiveFilters}
             onClick={clearFilters}
-            icon={ClipboardList}
+            icon={<ClipboardList size={20} strokeWidth={1.9} />}
           />
           <StatCard
             label="Open"
             value={counts.awaiting}
-            subtitle="Submitted, not yet picked up"
+            hint="Submitted, not yet picked up"
             tone="amber"
-            selected={status === 'submitted'}
+            active={status === 'submitted'}
             onClick={() => focusStatus('submitted')}
-            icon={Inbox}
+            icon={<Inbox size={20} strokeWidth={1.9} />}
           />
           <StatCard
             label="In progress"
             value={counts.inProgress}
-            subtitle="Being worked on"
+            hint="Being worked on"
             tone="purple"
-            selected={status === 'in-progress'}
+            active={status === 'in-progress'}
             onClick={() => focusStatus('in-progress')}
-            icon={Clock3}
+            icon={<Clock3 size={20} strokeWidth={1.9} />}
           />
             <StatCard
             label="Resolved"
             value={counts.completed}
-            subtitle="Fixed, waiting for confirmation"
+            hint="Fixed, waiting for confirmation"
             tone="green"
-            selected={status === 'completed'}
+            active={status === 'completed'}
             onClick={() => focusStatus('completed')}
-            icon={CheckCircle2}
+            icon={<CheckCircle2 size={20} strokeWidth={1.9} />}
           />
           <StatCard
             label="Completed"
             value={counts.closed}
-            subtitle="Closed, nothing more to do"
+            hint="Closed, nothing more to do"
             tone="slate"
-            selected={status === 'closed'}
+            active={status === 'closed'}
             onClick={() => focusStatus('closed')}
-            icon={CheckCheck}
+            icon={<CheckCheck size={20} strokeWidth={1.9} />}
           />
-          </StatGrid>
         </section>
 
         {counts.needsAction > 0 && !onlyAction && (

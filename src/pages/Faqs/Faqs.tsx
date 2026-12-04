@@ -100,12 +100,15 @@ export const FaqsIndex: React.FC = () => {
 
   return (
     <div className="page-shell faqs-page">
-      <AppHeader
-        title="FAQs"
-        subtitle="Answers straight from each department."
-      />
+      <AppHeader />
 
       <header className="faqs-head">
+        <h1 className="page-title">Frequently Asked Questions</h1>
+        <p className="page-subtitle">
+          Answers straight from each department. Pick a department to see its
+          full list.
+        </p>
+
         <div className="faqs-search">
           <Search size={18} aria-hidden="true" />
           <input
@@ -287,7 +290,7 @@ export const FaqDetail: React.FC = () => {
   if (isLoading) {
     return (
       <div className="page-shell faqs-page">
-        <AppHeader title="FAQs" subtitle="Loading department…" />
+        <AppHeader />
         <div className="empty-state" role="status">
           <HelpCircle size={26} aria-hidden="true" />
           <h3>Loading department…</h3>
@@ -301,7 +304,7 @@ export const FaqDetail: React.FC = () => {
   if (!department) {
     return (
       <div className="page-shell faqs-page">
-        <AppHeader title="FAQs" subtitle="Department answers" />
+        <AppHeader />
         <div className="empty-state" role={isError ? 'alert' : undefined}>
           <HelpCircle size={26} aria-hidden="true" />
           <h3>
@@ -330,13 +333,13 @@ export const FaqDetail: React.FC = () => {
 
   return (
     <div className="page-shell faqs-page">
-      <AppHeader title="FAQs" subtitle={department.shortName} />
+      <AppHeader />
 
       <section className="faq-hero">
         <img src={department.image} alt="" className="faq-hero__image" />
         <div className="faq-hero__overlay">
           <span className="faq-hero__badge">{department.shortName}</span>
-          <h2 className="faq-hero__title">{department.name}</h2>
+          <h1 className="faq-hero__title">{department.name}</h1>
           <p className="faq-hero__tagline">{department.tagline}</p>
         </div>
       </section>
