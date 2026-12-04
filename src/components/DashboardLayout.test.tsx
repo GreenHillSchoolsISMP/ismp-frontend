@@ -58,11 +58,13 @@ describe('DashboardLayout', () => {
   it('opens and closes the shared drawer from the header menu button', () => {
     renderLayout();
 
-    const button = screen.getByTestId('menu-btn');
+    const button = screen.getByTestId('nav-menu-btn');
     const header = screen.getByRole('banner');
     expect(button).toHaveAttribute('aria-controls', 'side-nav');
-    expect(header.querySelector('.gh-topbar-actions')?.lastElementChild).toBe(button);
-    expect(header.querySelector('.gh-topbar-lead')).not.toContainElement(button);
+    const controls = header.querySelector('.page-banner__controls') as HTMLElement;
+    expect(controls.lastElementChild).not.toBe(button);
+    expect(controls.children[controls.children.length - 2]).toContainElement(button);
+    expect(header.querySelector('.page-banner__lead')).not.toContainElement(button);
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveAttribute('aria-label', 'Open navigation');
 
@@ -80,14 +82,16 @@ describe('DashboardLayout', () => {
     renderLayout();
     const header = screen.getByRole('banner');
 
-    await waitFor(() =>
-      expect(within(header).getByText('Grace Nabwire')).toBeInTheDocument()
-    );
-
+    // The profile arrives from the API, so the band fills in once it lands.
     expect(
-      within(header).getByText('Department Supervisor | Greenhill Kibuli · Administration')
+      await within(header).findByText(
+        'Department Supervisor | Greenhill Kibuli · Administration'
+      )
     ).toBeInTheDocument();
-    expect(within(header).getByText('GN')).toBeInTheDocument();
+    // The avatar sits in the one account slot at the end of the cluster.
+    expect(
+      header.querySelector('.page-banner__controls .app-header__account')
+    ).not.toBeNull();
     expect(header).not.toHaveTextContent('Campus Lead');
     expect(header).not.toHaveTextContent('Tier 2 Dispatcher');
   });

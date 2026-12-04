@@ -272,14 +272,10 @@ export const Settings: React.FC = () => {
 
   return (
     <div className="page-shell settings-page">
-      <AppHeader />
-
-      <header className="settings-hero">
-        <h1 className="page-title">Settings</h1>
-        <p className="page-subtitle">
-          Manage your account, notifications and preferences.
-        </p>
-      </header>
+      <AppHeader
+        title="Settings"
+        subtitle="Manage your account, notifications and preferences."
+      />
 
       {notice && (
         <div className="settings-notice" role="status">

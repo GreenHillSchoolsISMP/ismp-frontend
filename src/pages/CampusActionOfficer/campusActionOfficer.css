@@ -1,16 +1,6 @@
 /* Only what the shared gh-* dashboard styles do not already cover. */
 
-/* Five filter cards: evenly spread on desktop, never narrower than a number. */
-.co-metrics {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
-}
-
-@media (max-width: 1180px) {
-  .co-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
+/* Five filter cards in the shared StatGrid; only the phone rules differ. */
 .co-hint {
   margin: 0;
   color: var(--text-muted);
@@ -275,8 +265,6 @@
   .gh-dashboard:has(.co-page) .gh-topbar-actions { width: 100%; flex-wrap: wrap; gap: 10px; }
   .gh-dashboard:has(.co-page) .gh-search { flex: 1 1 140px; width: auto; min-width: 0; }
 
-  .gh-dashboard:has(.co-page) .co-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-
   .gh-dashboard:has(.co-page) .gh-card { padding: 16px; }
   .co-queue-filters { margin: 0 -16px 14px; }
   .gh-dashboard:has(.co-page) .gh-toolbar-row > .gh-select { flex: 1 1 130px; min-width: 0; }
@@ -322,7 +310,6 @@
 @media (max-width: 520px) {
   .gh-dashboard:has(.co-page) .gh-card { padding: 12px; }
   .co-queue-filters { margin: 0 -12px 14px; }
-  .gh-dashboard:has(.co-page) .co-metrics { gap: 8px; }
   .gh-dashboard:has(.co-page) .gh-table tbody tr { grid-template-columns: 1fr; }
   .gh-dashboard:has(.co-page) .gh-user-text { display: none; }
   .co-back { padding: 7px 12px 7px 10px; }

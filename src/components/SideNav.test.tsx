@@ -32,7 +32,7 @@ function renderNav(path = '/requests', role = 'Staff') {
       <AppProviders>
         <RoleProvider role={role}>
           <SideNavProvider>
-            <AppHeader />
+            <AppHeader title="Staff workspace" />
             <Routes>
               <Route path="/staff" element={<p>landing page</p>} />
               <Route path="/staff/home" element={<p>home page</p>} />
@@ -87,7 +87,7 @@ describe('Side navigation', () => {
     ];
 
     for (const [label, href] of expected) {
-      const link = screen.getByRole('link', { name: label });
+      const link = within(drawer()).getByRole('link', { name: label });
       expect(link).toHaveAttribute('href', href);
     }
 
@@ -102,21 +102,16 @@ describe('Side navigation', () => {
   test('highlights the section matching the current route', () => {
     renderNav('/requests');
 
-    expect(screen.getByRole('link', { name: 'My tickets' })).toHaveClass(
-      'is-active'
-    );
-    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass(
-      'is-active'
-    );
+    expect(
+      within(drawer()).getByRole('link', { name: 'My tickets' })
+    ).toHaveClass('is-active');
+    expect(
+      within(drawer()).getByRole('link', { name: 'Settings' })
+    ).not.toHaveClass('is-active');
   });
 
-  test('the logos in the top bar and drawer are plain images, not links', () => {
+  test('the drawer logo is a plain image, not a link', () => {
     renderNav();
-
-    const headerLogo = document.querySelector('.app-header__logo');
-    expect(headerLogo).not.toBeNull();
-    expect(headerLogo?.closest('a')).toBeNull();
-    expect(headerLogo?.closest('button')).toBeNull();
 
     const drawerLogo = document.querySelector('.side-nav__logo');
     expect(drawerLogo).not.toBeNull();
@@ -128,19 +123,17 @@ describe('Side navigation', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('both logos use the circular staff badge and the new logo file', () => {
+  test('the drawer logo uses the circular staff badge and the new logo file', () => {
     renderNav();
 
-    for (const selector of ['.app-header__logo', '.side-nav__logo']) {
-      const badge = document.querySelector(selector);
-      expect(badge).not.toBeNull();
-      expect(badge).toHaveClass('staff-logo');
+    const badge = document.querySelector('.side-nav__logo');
+    expect(badge).not.toBeNull();
+    expect(badge).toHaveClass('staff-logo');
 
-      const image = badge?.querySelector('img');
-      expect(image).not.toBeNull();
-      expect(image).toHaveClass('staff-logo__image');
-      expect(image?.getAttribute('src')).toContain('ISMPlog');
-    }
+    const image = badge?.querySelector('img');
+    expect(image).not.toBeNull();
+    expect(image).toHaveClass('staff-logo__image');
+    expect(image?.getAttribute('src')).toContain('ISMPlog');
   });
 
   test('the header button opens the drawer and Escape closes it', () => {
@@ -174,12 +167,13 @@ describe('Side navigation', () => {
       screen.getByRole('button', { name: 'Open navigation' })
     );
 
-    fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    fireEvent.click(
+      within(drawer()).getByRole('link', { name: 'Settings' })
+    );
 
     expect(screen.getByText('settings page')).toBeInTheDocument();
     expect(drawer()).not.toHaveClass('is-open');
   });
-
   test('Home goes to the staff platform, not the public page', () => {
     renderNav();
 
@@ -203,6 +197,79 @@ describe('Side navigation', () => {
     expect(within(rail).queryByRole('button', { name: 'Account options' })).toBeNull();
     expect(within(rail).queryByText('Need a hand?')).toBeNull();
     expect(within(rail).queryByText('Browse help & FAQs')).toBeNull();
+  });
+
+  test('keeps one tab stop in the rail and moves it with the arrow keys', () => {
+    renderNav('/requests');
+
+    const links = within(drawer()).getAllByRole('link');
+    const tabbable = links.filter((link) => link.getAttribute('tabindex') === '0');
+    expect(tabbable).toHaveLength(1);
+    // The current route owns the single tab stop.
+    expect(tabbable[0]).toHaveAccessibleName('My tickets');
+
+    fireEvent.keyDown(within(drawer()).getByRole('navigation', { name: 'Sections' }), {
+      key: 'ArrowDown',
+    });
+
+    expect(
+      within(drawer()).getByRole('link', { name: 'Report an incident' })
+    ).toHaveFocus();
+    expect(
+      links.filter((link) => link.getAttribute('tabindex') === '0')
+    ).toHaveLength(1);
+    expect(
+      within(drawer()).getByRole('link', { name: 'Report an incident' })
+    ).toHaveAttribute('tabindex', '0');
+
+    const nav = within(drawer()).getByRole('navigation', { name: 'Sections' });
+    fireEvent.keyDown(nav, { key: 'ArrowUp' });
+    expect(
+      within(drawer()).getByRole('link', { name: 'My tickets' })
+    ).toHaveFocus();
+
+    fireEvent.keyDown(nav, { key: 'ArrowUp' });
+    expect(
+      within(drawer()).getByRole('link', { name: 'Notifications' })
+    ).toHaveFocus();
+
+    fireEvent.keyDown(nav, { key: 'ArrowUp' });
+    expect(within(drawer()).getByRole('link', { name: 'Home' })).toHaveFocus();
+
+    // ArrowUp from the first entry wraps to the last one.
+    fireEvent.keyDown(nav, { key: 'ArrowUp' });
+    expect(
+      within(drawer()).getByRole('link', { name: 'Help & FAQs' })
+    ).toHaveFocus();
+
+    fireEvent.keyDown(nav, { key: 'Home' });
+    expect(within(drawer()).getByRole('link', { name: 'Home' })).toHaveFocus();
+
+    fireEvent.keyDown(nav, { key: 'End' });
+    expect(
+      within(drawer()).getByRole('link', { name: 'Help & FAQs' })
+    ).toHaveFocus();
+  });
+
+  test('Space activates the focused entry', () => {
+    renderNav('/requests');
+
+    const nav = within(drawer()).getByRole('navigation', { name: 'Sections' });
+    fireEvent.keyDown(nav, { key: 'Home' });
+    expect(within(drawer()).getByRole('link', { name: 'Home' })).toHaveFocus();
+
+    fireEvent.keyDown(nav, { key: ' ' });
+
+    expect(screen.getByText('home page')).toBeInTheDocument();
+  });
+
+  test('renders the single travelling highlight behind the items', () => {
+    renderNav('/requests');
+
+    const highlight = drawer().querySelector('.side-nav__highlight');
+    expect(highlight).not.toBeNull();
+    expect(highlight).toHaveAttribute('aria-hidden', 'true');
+    expect(drawer().querySelectorAll('.side-nav__highlight')).toHaveLength(1);
   });
 
   describe('menu by role', () => {
@@ -439,16 +506,17 @@ describe('phone drawer', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
-  test('the menu button follows the profile control on the right side of the header', () => {
+  test('the menu button sits just before the avatar in the banner controls', () => {
     renderNav();
 
-    const header = document.querySelector('.app-header') as HTMLElement;
-    const rightSide = header.querySelector('.app-header__side--right');
-    expect(rightSide).not.toBeNull();
-    expect(rightSide?.querySelector('.app-header__account')).not.toBeNull();
-    expect(rightSide?.querySelector('.app-header__account')?.nextElementSibling).toBe(
-      menuButton()
+    const controls = document.querySelector(
+      '[data-testid="page-banner-controls"]'
     );
+    expect(controls).not.toBeNull();
+
+    const menuSlot = menuButton().closest('.page-banner__menu');
+    expect(menuSlot).not.toBeNull();
+    expect(menuSlot?.nextElementSibling).toHaveClass('app-header__account');
   });
 
   test('scrolls its own content on a narrow viewport instead of clipping', () => {

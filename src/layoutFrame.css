@@ -199,3 +199,16 @@ html body .catalogue-btn {
     font-size: 13px;
   }
 }
+
+/* ---- A phone reads at 15px, and never zooms a field --------------------- */
+
+@media (max-width: 640px) {
+  html body {
+    font-size: 15px;
+  }
+
+  /* iOS zooms any field under 16px, so the banner search stays at 16. */
+  html body .page-banner__search input {
+    font-size: 16px;
+  }
+}

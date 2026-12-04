@@ -14,11 +14,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--border);
-  border-radius: var(--card-radius);
+  border-radius: 24px;
   background: var(--surface);
-  box-shadow: var(--shadow-2);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
   color: var(--text);
 }
 
@@ -35,7 +35,7 @@
 }
 
 .app-switcher__heading {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   padding: 0 4px;
   font-size: 11px;
   font-weight: 700;
@@ -47,7 +47,7 @@
 .app-switcher__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -61,9 +61,10 @@
   gap: 6px;
   height: 100%;
   /* Comfortably tappable on a phone, even before the sheet rules below. */
-  min-height: 72px;
+  min-height: 76px;
   padding: 12px 6px 10px;
-  border-radius: var(--radius-sm);
+  border-radius: 14px;
+  transition: background-color 0.15s ease;
   color: var(--text);
   text-align: center;
   text-decoration: none;
@@ -187,7 +188,8 @@ html[data-theme='dark'] .app-switcher__glyph {
     padding: 12px;
     border-left: none;
     border-right: none;
-    border-radius: 0 0 var(--radius) var(--radius);
+    border-radius: 0 0 20px 20px;
+    box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.18);
   }
 
   .app-switcher__tile {

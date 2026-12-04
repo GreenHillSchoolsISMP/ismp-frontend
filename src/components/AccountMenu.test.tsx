@@ -110,6 +110,22 @@ describe('AccountMenu', () => {
     expect(screen.queryByRole('dialog', { name: 'Your account' })).not.toBeInTheDocument();
   });
 
+  it('is a bare circle avatar: no name, no role beside it', () => {
+    renderMenu();
+
+    const trigger = screen.getByRole('button', { name: 'Open account menu' });
+    const avatar = trigger.querySelector('.app-header__avatar') as HTMLElement;
+
+    expect(avatar).not.toBeNull();
+    expect(avatar.textContent).toBe('AM');
+    // The name and the role live in the menu, not on the header button.
+    expect(trigger.textContent).toBe('AM');
+    expect(trigger.querySelector('.app-header__account-meta')).toBeNull();
+
+    const panel = openMenu();
+    expect(within(panel).getByText('Ama Mensah')).toBeInTheDocument();
+  });
+
   it('shows a plain mark, not a menu, without a session', () => {
     renderMenu({ isLoggedIn: false });
 

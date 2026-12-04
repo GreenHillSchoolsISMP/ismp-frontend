@@ -1,6 +1,6 @@
 import React from 'react';
 import { LogOut, UserRound } from 'lucide-react';
-import { useUser } from '../context/UserContext';
+import { useOptionalUser } from '../context/UserContext';
 import { useSignOut } from '../hooks/useSignOut';
 import { useHeaderPanel } from '../hooks/useHeaderPanel';
 import { authAccountUrl } from '../data/systems';
@@ -19,7 +19,11 @@ const PANEL_WIDTH = 300;
  * does. On a phone it is a full-width sheet.
  */
 export const AccountMenu: React.FC = () => {
-  const { profile, dto, initials, isLoggedIn } = useUser();
+  const user = useOptionalUser();
+  const profile = user?.profile ?? null;
+  const dto = user?.dto ?? null;
+  const initials = user?.initials ?? '';
+  const isLoggedIn = user?.isLoggedIn ?? false;
   const { signOut, signingOut, error } = useSignOut();
   const { open, toggle, placement, buttonRef, panelRef, panelId, buttonProps } =
     useHeaderPanel(PANEL_WIDTH);
@@ -60,16 +64,6 @@ export const AccountMenu: React.FC = () => {
             <span className="app-header__initials">{initials}</span>
           )}
         </span>
-        {name && (
-          <span className="app-header__account-meta">
-            <span className="app-header__account-name">{name}</span>
-            {role && (
-              <span className="app-header__account-role" title={role}>
-                {role}
-              </span>
-            )}
-          </span>
-        )}
       </button>
 
       {open && (

@@ -166,7 +166,7 @@ export const Profile: React.FC = () => {
   if (isBooting && !blockedMessage) {
     return (
       <div className="page-shell profile-page">
-        <AppHeader />
+        <AppHeader title="My profile" subtitle="Your account details" />
 
         <p className="profile-status" role="status">
           Loading your profile…
@@ -180,7 +180,7 @@ export const Profile: React.FC = () => {
   if (blockedMessage) {
     return (
       <div className="page-shell profile-page">
-        <AppHeader />
+        <AppHeader title="My profile" subtitle="Your account details" />
 
         <div className="profile-status profile-status--error" role="alert">
           <span>{blockedMessage}</span>
@@ -197,7 +197,7 @@ export const Profile: React.FC = () => {
 
   return (
     <div className="page-shell profile-page">
-      <AppHeader />
+      <AppHeader title="My profile" subtitle="Your account details" />
 
       <section className="profile-hero">
         <div className="profile-avatar">
@@ -229,7 +229,7 @@ export const Profile: React.FC = () => {
 
         {isLoggedIn ? (
           <>
-            <h1 className="profile-name">{shownName}</h1>
+            <h2 className="profile-name">{shownName}</h2>
             <p className="profile-handle">
               @{dto?.username ?? profile.username}
             </p>
@@ -252,7 +252,7 @@ export const Profile: React.FC = () => {
           </>
         ) : (
           <>
-            <h1 className="profile-name">Not signed in</h1>
+            <h2 className="profile-name">Not signed in</h2>
             <p className="profile-handle">Sign in to view your account details.</p>
           </>
         )}
