@@ -44,6 +44,19 @@ function openPanel() {
   return screen.getByRole('dialog', { name: 'GreenHill apps' });
 }
 
+/**
+ * The short codes of the system tiles drawn, in panel order.
+ *
+ * The systems grid, not the links: the system this page already is has a tile
+ * but no link, and the tools below the grid name themselves too.
+ */
+function drawnSystems(panel: HTMLElement): (string | undefined)[] {
+  const grid = panel.querySelector('ul[aria-labelledby$="-systems"]');
+  return Array.from(grid?.querySelectorAll('.app-switcher__name') ?? []).map(
+    (node) => node.textContent?.trim()
+  );
+}
+
 describe('AppSwitcher', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_AUTH_WORKSPACE_URL', WORKSPACE);
@@ -68,6 +81,43 @@ describe('AppSwitcher', () => {
     expect(
       within(panel).queryByRole('link', { name: /Executive/i })
     ).not.toBeInTheDocument();
+  });
+
+  it('draws PMS, EID and ISMP when the session lists the short codes', () => {
+    renderSwitcher({ systems: ['ISMP', 'PMS', 'EID'] });
+    const panel = openPanel();
+
+    expect(drawnSystems(panel)).toEqual(['ISMP', 'PMS', 'EID']);
+  });
+
+  it('accepts the full names Auth uses for the same systems', () => {
+    renderSwitcher({
+      systems: [
+        'Incident & Service Management Platform',
+        'Procurement Management System',
+        'Executive Intelligence Dashboard',
+      ],
+    });
+    const panel = openPanel();
+
+    // Auth sends a system's name, which has been a full name and a short code.
+    expect(drawnSystems(panel)).toEqual(['ISMP', 'PMS', 'EID']);
+  });
+
+  it('ignores letter case and stray spaces in the names Auth sends', () => {
+    renderSwitcher({
+      systems: ['  ismp ', 'pMs', ' Executive   Intelligence Dashboard '],
+    });
+    const panel = openPanel();
+
+    expect(drawnSystems(panel)).toEqual(['ISMP', 'PMS', 'EID']);
+  });
+
+  it('draws only the systems the session lists', () => {
+    renderSwitcher({ systems: ['PMS'] });
+    const panel = openPanel();
+
+    expect(drawnSystems(panel)).toEqual(['PMS']);
   });
 
   it('names the current system and does not let it be clicked', () => {

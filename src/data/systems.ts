@@ -20,9 +20,43 @@ export interface SystemTile {
   current: boolean;
   url: string;
   logo: string;
-  /** Lower-case names auth may use for this system in `authorized_systems`. */
-  aliases: string[];
 }
+
+/**
+ * Every name Auth may use for a system in `authorized_systems`, in one table.
+ *
+ * Auth sends the system's `name` verbatim: the short code for the systems it
+ * was migrated to, and an older full name wherever a rename left one behind.
+ * A tile is matched against its own names only, so adding a name is a change
+ * here and nowhere else.
+ */
+export const SYSTEM_NAMES: Record<SystemId, readonly string[]> = {
+  ISMP: [
+    'ISMP',
+    'Incident & Service Management Platform',
+    'Incident Service Management',
+    'Incident and Service Management',
+    'Incident Management System',
+  ],
+  PMS: ['PMS', 'Procurement Management System', 'Procurement'],
+  EID: ['EID', 'Executive Intelligence Dashboard', 'Executive Intelligence'],
+};
+
+/**
+ * How a name from Auth is compared: surrounding space and any run of inner
+ * space dropped, and letter case ignored, so `" PMS"`, `"pms"` and `"P M S"`'s
+ * neighbours all agree.
+ */
+export function normaliseSystemName(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** The names of every tile, already normalised, built once. */
+const MATCH_NAMES: Record<SystemId, readonly string[]> = {
+  ISMP: SYSTEM_NAMES.ISMP.map(normaliseSystemName),
+  PMS: SYSTEM_NAMES.PMS.map(normaliseSystemName),
+  EID: SYSTEM_NAMES.EID.map(normaliseSystemName),
+};
 
 const pmsUrl = 'https://167-99-103-237.sslip.io/';
 const eidUrl = 'https://138.197.193.101';
@@ -39,12 +73,6 @@ export const SYSTEM_TILES: SystemTile[] = [
     current: true,
     url: override(import.meta.env.VITE_ISMP_URL, ismpUrl),
     logo: ismpLogo,
-    aliases: [
-      'ismp',
-      'incident service management',
-      'incident and service management',
-      'incident management system',
-    ],
   },
   {
     id: 'PMS',
@@ -52,7 +80,6 @@ export const SYSTEM_TILES: SystemTile[] = [
     current: false,
     url: override(import.meta.env.VITE_PMS_URL, pmsUrl),
     logo: pmsLogo,
-    aliases: ['pms', 'procurement management system', 'procurement'],
   },
   {
     id: 'EID',
@@ -60,24 +87,27 @@ export const SYSTEM_TILES: SystemTile[] = [
     current: false,
     url: override(import.meta.env.VITE_EID_URL, eidUrl),
     logo: eidLogo,
-    aliases: ['eid', 'executive intelligence dashboard', 'executive intelligence'],
   },
 ];
 
 /**
  * The tiles this account may open, in switch order.
  *
- * Auth lists system *names*, and a system has been renamed before, so a tile
- * claims any name in its alias list. An empty list means auth reported no
- * systems, and the panel then offers only the workspace link.
+ * Auth lists system names, and a system has been renamed before, so a tile
+ * claims any name in its row of `SYSTEM_NAMES`. An empty list means auth
+ * reported no systems, and the panel then offers only the workspace link.
  */
 export function availableSystems(names: readonly string[]): SystemTile[] {
-  const offered = names
-    .filter((name) => typeof name === 'string')
-    .map((name) => name.trim().toLowerCase())
-    .filter((name) => name !== '');
-  if (offered.length === 0) return [];
-  return SYSTEM_TILES.filter((tile) => tile.aliases.some((alias) => offered.includes(alias)));
+  const offered = new Set(
+    names
+      .filter((name) => typeof name === 'string')
+      .map(normaliseSystemName)
+      .filter((name) => name !== '')
+  );
+  if (offered.size === 0) return [];
+  return SYSTEM_TILES.filter((tile) =>
+    MATCH_NAMES[tile.id].some((name) => offered.has(name))
+  );
 }
 
 /** Which generic line icon stands for a school Google app. */
