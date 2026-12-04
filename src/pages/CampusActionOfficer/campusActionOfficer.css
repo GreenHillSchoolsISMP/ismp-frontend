@@ -1068,7 +1068,7 @@
 .gh-dashboard:has(.co-page) .co-ticket-fields dt {
   color: #000000;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0.055em;
   text-transform: uppercase;
 }
@@ -1434,7 +1434,7 @@
 .gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dt,
 .co-ticket-page--service .co-asked dt {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0.055em;
   text-transform: uppercase;
 }
@@ -1608,6 +1608,12 @@
 .gh-dashboard:has(.co-page) .co-ticket-page:not(.co-ticket-page--service) .co-ticket-summary-grid dt,
 .gh-dashboard:has(.co-page) .co-ticket-page:not(.co-ticket-page--service) .co-ticket-fields dt,
 .gh-dashboard:has(.co-page) .co-ticket-page:not(.co-ticket-page--service) .co-ticket-title-label {
+  color: #000000;
+  font-weight: 400;
+}
+
+/* Labels read the same on every kind of ticket: regular weight, same size. */
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-title-label {
   color: #000000;
   font-weight: 400;
 }
