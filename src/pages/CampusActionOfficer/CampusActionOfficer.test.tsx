@@ -1369,6 +1369,19 @@ describe('Service request steps', () => {
     expect(screen.getByTestId('stage-approved')).toBeInTheDocument();
   });
 
+  it('hides Mark as provided, and the Provided step, on a request with nothing to hand over', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(3), details: [] }))
+    );
+    renderAt('/officer/tickets/REQ-20261205-0001');
+
+    const steps = await screen.findByTestId('request-steps');
+    expect(within(steps).getByText(/^Approved/)).toBeInTheDocument();
+    expect(within(steps).queryByText(/^Provided/)).not.toBeInTheDocument();
+    expect(within(steps).queryByTestId('act-provide-REQ-20261205-0001')).not.toBeInTheDocument();
+    expect(within(steps).getByTestId('act-complete-REQ-20261205-0001')).toBeInTheDocument();
+  });
+
   it('gives the status its own wide tile on a request, so a long status is not cut off', async () => {
     fetchOfficerQueue.mockResolvedValue(queueOf(step({ lifecycle: 'approved', approved_at: hoursAgo(3) })));
     renderAt('/officer/tickets/REQ-20261205-0001');
@@ -1716,6 +1729,24 @@ describe('Review, Confirm, Approve: a task', () => {
     expect(payload.message).toBe('Bring your charger.');
     expect(new Date(payload.scheduled_start).getTime()).toBe(new Date('2026-12-04T10:00').getTime());
     expect(payload.scheduled_end).toBeUndefined();
+  });
+
+    it('shows the start and the end of the offered time against what was asked', async () => {
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'approved' }));
+    renderAt('/officer/service-requests');
+    const dialog = await toConfirm();
+
+    fireEvent.change(within(dialog).getByLabelText(/^start/i), { target: { value: '2026-12-04T10:00' } });
+    fireEvent.change(within(dialog).getByLabelText(/^end/i), { target: { value: '2026-12-04T10:30' } });
+
+    expect(within(dialog).getByTestId('review-compare')).toHaveTextContent(/10:00.*to.*10:30/);
+    goNext(dialog);
+    expect(within(dialog).getByTestId('review-compare')).toHaveTextContent(/10:00.*to.*10:30/);
+    approveNow(dialog);
+
+    await waitFor(() => expect(applyRequestLifecycle).toHaveBeenCalled());
+    const [, payload] = applyRequestLifecycle.mock.calls[0];
+    expect(new Date(payload.scheduled_end).getTime()).toBe(new Date('2026-12-04T10:30').getTime());
   });
 
   it('refuses an end that is not after the start', async () => {

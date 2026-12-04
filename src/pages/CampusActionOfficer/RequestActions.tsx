@@ -196,16 +196,18 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
 
       {stage === 'approved' && (
         <>
-          <button
-            type="button"
-            className={`${size} co-act--provide`}
-            disabled={!enabled || busy}
-            data-testid={`act-provide-${ticket.id}`}
-            aria-label={`${provideLabel}: ${ticket.id}`}
-            onClick={() => send('provide')}
-          >
-            <PackageCheck size={14} aria-hidden="true" /> {provideLabel}
-          </button>
+        {(holdsUnits || borrowed) && (
+            <button
+              type="button"
+              className={`${size} co-act--provide`}
+              disabled={!enabled || busy}
+              data-testid={`act-provide-${ticket.id}`}
+              aria-label={`${provideLabel}: ${ticket.id}`}
+              onClick={() => send('provide')}
+            >
+              <PackageCheck size={14} aria-hidden="true" /> {provideLabel}
+            </button>
+          )}
           <button
             type="button"
             className={`${size} co-act--complete`}
