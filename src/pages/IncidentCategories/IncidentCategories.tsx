@@ -100,9 +100,12 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
 
   return (
     <div className="page-shell categories-page">
-      <AppHeader title={copy.title} subtitle={copy.subtitle} />
+      <AppHeader />
 
       <header className="categories-head">
+        <h1 className="page-title">{copy.title}</h1>
+        <p className="page-subtitle">{copy.subtitle}</p>
+
         <form
           className="categories-search"
           role="search"

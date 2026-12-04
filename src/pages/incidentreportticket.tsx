@@ -40,7 +40,7 @@ export default function TicketDetailPage() {
   if (!ticket) {
     return (
       <div className="page-shell ticket-page">
-        <AppHeader title="Your ticket" subtitle="Request not found" />
+        <AppHeader />
 
         <div className="empty-state">
           <TicketIcon size={26} aria-hidden="true" />
@@ -97,7 +97,7 @@ export default function TicketDetailPage() {
 
   return (
     <div className="page-shell ticket-page">
-      <AppHeader title="Your ticket" subtitle="Your report, step by step" />
+      <AppHeader />
 
       <div className="ticket-close-row">
         <button
@@ -111,7 +111,7 @@ export default function TicketDetailPage() {
         </button>
       </div>
 
-      <TicketTracker variant="staff" titleLevel={2} ticket={view} />
+      <TicketTracker variant="staff" titleLevel={1} ticket={view} />
 
       <section
         className="tt gh-brand ticket-feedback"

@@ -98,7 +98,7 @@ display: inline;
   letter-spacing: 0.02em;
 }
 
-.ticket-detail-page .detail-head__title {
+.ticket-detail-page .detail-head h1 {
 margin-top: 6px;
   font-size: 22px;
   font-weight: 700;
@@ -918,7 +918,7 @@ grid-auto-columns: minmax(118px, 1fr);
 display: none;
 }
 
-.ticket-detail-page .detail-head__title {
+.ticket-detail-page .detail-head h1 {
 font-size: 19px;
 }
 

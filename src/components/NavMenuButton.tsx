@@ -7,15 +7,13 @@ import { useSideNav } from './SideNav';
  * so they would otherwise have no way to reach the navigation on phones and
  * tablets. Hidden once the rail is permanently visible (desktop).
  */
-export const NavMenuButton: React.FC<{ testId?: string }> = ({
-  testId = 'nav-menu-btn',
-}) => {
+export const NavMenuButton: React.FC = () => {
   const { isOpen, toggle } = useSideNav();
 
   return (
     <button
       type="button"
-      data-testid={testId}
+      data-testid="nav-menu-btn"
       className="nav-menu-btn"
       aria-label={isOpen ? 'Close navigation' : 'Open navigation'}
       aria-expanded={isOpen}

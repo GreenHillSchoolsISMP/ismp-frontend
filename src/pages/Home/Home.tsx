@@ -88,9 +88,9 @@ const Home: React.FC = () => {
 
   return (
     <div className="home-wrapper">
-      <AppHeader title="Home" subtitle="What do you need help with today?" />
+      <AppHeader />
 
-
+      <h2 className="greeting">What do you need help with today?</h2>
 
       {/* ------------------------------- Track ticket ---------------------- */}
       <section className="track-section" aria-labelledby="track-label">

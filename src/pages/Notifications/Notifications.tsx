@@ -44,16 +44,16 @@ export const Notifications: React.FC = () => {
 
   return (
     <div className="page-shell notifications-page">
-      <AppHeader
-        title="Notifications"
-        subtitle={
-          unreadCount === 0
-            ? 'You are all caught up.'
-            : `${unreadCount} unread update${unreadCount === 1 ? '' : 's'}.`
-        }
-      />
+      <AppHeader />
 
       <header className="notifications-head">
+        <h1 className="page-title">Notifications</h1>
+        <p className="page-subtitle">
+          {unreadCount === 0
+            ? 'You are all caught up.'
+            : `${unreadCount} unread update${unreadCount === 1 ? '' : 's'}.`}
+        </p>
+
         {notifications.length > 0 && (
           <div className="notifications-actions">
             <button
