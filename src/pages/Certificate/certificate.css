@@ -1,0 +1,923 @@
+/*
+ * The completion certificate.
+ *
+ * One sheet, drawn twice: on the staff page and on the page behind the public
+ * link. It has to survive three lives — a laptop screen, a 360px phone and a
+ * sheet of A4 through the browser's "Save as PDF" — so the sizes are all
+ * relative and the print block below turns it into a single page.
+ */
+
+/* The handwriting the "Type" tab signs with, bundled with the app. */
+@font-face {
+  font-family: 'Dancing Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../assets/fonts/dancing-script-latin-400-normal.woff2') format('woff2');
+}
+
+.cert-sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: clamp(16px, 3.4vw, 34px);
+  background: #ffffff;
+  color: #16233d;
+  border: 1px solid #dfe5ee;
+  border-radius: 16px;
+  box-shadow: 0 18px 44px rgba(16, 33, 61, 0.1);
+  font-size: clamp(0.78rem, 0.45vw + 0.7rem, 0.9rem);
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+/* The crest, faint and out of the way, behind everything the sheet says. */
+.cert-sheet__watermark {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: min(58%, 380px);
+  height: auto;
+  transform: translate(-50%, -50%);
+  filter: invert(1) opacity(0.05);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.cert-sheet > *:not(.cert-sheet__watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+.cert-sheet__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #16233d;
+}
+
+.cert-sheet__crest {
+  width: clamp(34px, 5vw, 46px);
+  height: auto;
+  filter: invert(1) opacity(0.9);
+}
+
+.cert-sheet__eyebrow {
+  margin: 0;
+  font-size: 0.7em;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #5c6b86;
+}
+
+.cert-sheet__title {
+  margin: 2px 0 0;
+  font-size: clamp(1.02rem, 1.6vw + 0.6rem, 1.42rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: #12224a;
+}
+
+.cert-sheet__ident {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+}
+
+.cert-sheet__number {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86em;
+  font-weight: 700;
+  color: #12224a;
+  white-space: nowrap;
+}
+
+.cert-chip {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cert-chip--green {
+  background: #e7f6ec;
+  color: #16663a;
+}
+.cert-chip--amber {
+  background: #fdf1dc;
+  color: #8a5300;
+}
+.cert-chip--blue {
+  background: #e8f0fe;
+  color: #1b4d8f;
+}
+.cert-chip--rose {
+  background: #fdeaea;
+  color: #a01b1b;
+}
+
+.cert-alert {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.88em;
+}
+
+.cert-alert--altered {
+  background: #fdecec;
+  border: 1px solid #f3b9b9;
+  color: #a01b1b;
+}
+
+.cert-alert--reopened {
+  background: #fdf3e0;
+  border: 1px solid #f0d29a;
+  color: #8a5300;
+}
+
+.cert-section {
+  margin-top: clamp(12px, 2vw, 20px);
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.cert-section__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 0.86em;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #5c6b86;
+}
+
+.cert-section__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #12224a;
+  color: #ffffff;
+  font-size: 0.78em;
+  letter-spacing: 0;
+}
+
+.cert-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 18px;
+  margin: 0;
+}
+
+.cert-pair {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cert-pair dt {
+  font-size: 0.76em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6d7a92;
+}
+
+.cert-pair dd {
+  margin: 0;
+  font-weight: 600;
+  color: #16233d;
+  overflow-wrap: anywhere;
+}
+
+.cert-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.cert-work--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cert-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94em;
+}
+
+.cert-table th {
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 0.78em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6d7a92;
+  border-bottom: 1px solid #dfe5ee;
+}
+
+.cert-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eef1f6;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.cert-table th:first-child,
+.cert-table__index {
+  width: 2.2em;
+  color: #6d7a92;
+  text-align: right;
+}
+
+.cert-table th:last-child {
+  width: 5.5em;
+}
+
+.cert-table__empty {
+  color: #6d7a92;
+  font-style: italic;
+}
+
+.cert-photos {
+  padding: 10px 12px;
+  border: 1px dashed #c8d2e2;
+  border-radius: 12px;
+  background: #f8fafd;
+}
+
+.cert-photos__title {
+  margin: 0;
+  font-size: 0.86em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #34445f;
+}
+
+.cert-photos__count {
+  margin: 4px 0 8px;
+  font-size: 0.86em;
+  color: #5c6b86;
+}
+
+.cert-qr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.cert-qr__image,
+.cert-qr__gap {
+  flex: 0 0 auto;
+  width: 74px;
+  height: 74px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #e3e8f0;
+}
+
+.cert-qr__gap {
+  border-style: dashed;
+}
+
+.cert-qr figcaption {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cert-qr__label {
+  font-size: 0.8em;
+  font-weight: 700;
+  color: #34445f;
+}
+
+.cert-qr__target {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7em;
+  color: #5c6b86;
+  overflow-wrap: anywhere;
+}
+
+.cert-review__result {
+  margin: 0;
+  font-weight: 700;
+  color: #16233d;
+}
+
+.cert-review__comment {
+  margin: 4px 0 0;
+  color: #34445f;
+}
+
+.cert-muted {
+  color: #7a879e;
+  font-weight: 400;
+}
+
+.cert-signs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cert-sign {
+  padding: 10px 12px 8px;
+  border: 1px solid #dfe5ee;
+  border-radius: 12px;
+  background: #fcfdff;
+}
+
+.cert-sign__title {
+  margin: 0;
+  font-size: 0.76em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6d7a92;
+}
+
+.cert-sign__role {
+  margin: 2px 0 6px;
+  font-size: 0.82em;
+  color: #34445f;
+}
+
+.cert-sign__mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #cfd8e6;
+}
+
+.cert-sign__mark--empty {
+  border-bottom-style: dashed;
+  font-size: 0.84em;
+}
+
+.cert-sign__image {
+  max-height: 52px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.cert-sign__typed {
+  font-family: 'Dancing Script', 'Segoe Script', cursive;
+  font-size: 1.5em;
+  color: #12224a;
+}
+
+.cert-sign__name {
+  margin: 6px 0 0;
+  font-weight: 700;
+  color: #16233d;
+}
+
+.cert-sign__when {
+  margin: 1px 0 0;
+  font-size: 0.8em;
+  color: #6d7a92;
+}
+
+.cert-close {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: clamp(12px, 2vw, 20px);
+  padding-top: 12px;
+  border-top: 1px solid #dfe5ee;
+}
+
+.cert-close__note {
+  margin: 0;
+  font-size: 0.82em;
+  color: #5c6b86;
+}
+
+.cert-close__link {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+
+.cert-foot {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #eef1f6;
+  font-size: 0.76em;
+  color: #7a879e;
+  text-align: center;
+}
+
+/* --- The signing pad and dialog ------------------------------------------- */
+
+.sign-pad {
+  display: block;
+  width: 100%;
+  height: 190px;
+  border: 1px dashed #b9c4d6;
+  border-radius: 12px;
+  background: #fbfcfe;
+  /* The pen owns the surface: a finger draws, it does not scroll the page. */
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sign-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.sign-tab {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #d5dce8;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #34445f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sign-tab[aria-selected='true'] {
+  background: #12224a;
+  border-color: #12224a;
+  color: #ffffff;
+}
+
+.sign-pad-wrap {
+  display: grid;
+  gap: 6px;
+}
+
+.sign-pad-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sign-pad-hint {
+  font-size: 0.8rem;
+  color: #6d7a92;
+}
+
+.sign-field {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.sign-field label {
+  display: grid;
+  gap: 4px;
+}
+
+.sign-field > span,
+.sign-field label > span {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #34445f;
+}
+
+.sign-field input[type='text'],
+.sign-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid #d5dce8;
+  border-radius: 10px;
+  font: inherit;
+  color: #16233d;
+  background: #ffffff;
+}
+
+.sign-field input[type='text']:focus-visible,
+.sign-field textarea:focus-visible {
+  outline: 2px solid #12224a;
+  outline-offset: 1px;
+}
+
+.sign-typed {
+  padding: 10px 12px;
+  border: 1px dashed #b9c4d6;
+  border-radius: 12px;
+  background: #fbfcfe;
+  font-family: 'Dancing Script', 'Segoe Script', cursive;
+  font-size: 2rem;
+  line-height: 1.3;
+  color: #12224a;
+  min-height: 74px;
+  overflow-wrap: anywhere;
+}
+
+.sign-preview {
+  display: grid;
+  place-items: center;
+  min-height: 90px;
+  padding: 8px;
+  border: 1px dashed #b9c4d6;
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+
+.sign-preview img {
+  max-height: 78px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.sign-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 0.88rem;
+  color: #34445f;
+}
+
+.sign-confirm input {
+  margin-top: 2px;
+  width: 18px;
+  height: 18px;
+}
+
+.sign-choices {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.sign-choices legend {
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #34445f;
+}
+
+.sign-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #16233d;
+}
+
+.sign-error {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fdecec;
+  border: 1px solid #f3b9b9;
+  color: #a01b1b;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+/* --- The officer's work-done editor -------------------------------------- */
+
+.cert-editor {
+  max-width: 820px;
+  margin: 0 auto 14px;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #dfe5ee;
+  border-radius: 14px;
+}
+
+.cert-editor__title {
+  margin: 0;
+  font-size: 1rem;
+  color: #12224a;
+}
+
+.cert-editor__rows {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.cert-editor__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.cert-editor__row label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cert-editor__row span {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #5c6b86;
+}
+
+.cert-editor__row input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #d5dce8;
+  border-radius: 10px;
+  font: inherit;
+  color: #16233d;
+}
+
+@media (max-width: 560px) {
+  .cert-editor__row {
+    grid-template-columns: minmax(0, 1fr) 70px auto;
+  }
+}
+
+/* --- The list of certificates -------------------------------------------- */
+
+.cert-list {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  margin: 0;
+  padding: 0;
+}
+
+.cert-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #e2e7f0;
+  border-left: 4px solid #12224a;
+  border-radius: 14px;
+}
+
+.cert-row--awaiting_supervisor {
+  border-left-color: #d99a2b;
+}
+
+.cert-row--returned_for_changes {
+  border-left-color: #c0392b;
+}
+
+.cert-row--approved {
+  border-left-color: #1f8a4c;
+}
+
+.cert-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cert-row__no {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: #12224a;
+  cursor: pointer;
+}
+
+.cert-row__no:hover {
+  text-decoration: underline;
+}
+
+.cert-row__request,
+.cert-row__nature {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #4a5872;
+}
+
+.cert-row__nature {
+  color: #16233d;
+}
+
+.cert-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0 0;
+}
+
+.cert-row__meta div {
+  min-width: 0;
+}
+
+.cert-row__meta dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #7b879b;
+}
+
+.cert-row__meta dd {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #16233d;
+}
+
+.cert-row__flags {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+
+.cert-flag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.cert-flag--altered {
+  background: #fdeceb;
+  color: #96261c;
+}
+
+.cert-flag--reopened {
+  background: #fdf3e0;
+  color: #8a5a10;
+}
+
+.cert-row__foot {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.op-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: #4a5872;
+}
+
+.op-date input {
+  padding: 7px 9px;
+  border: 1px solid #d5dce8;
+  border-radius: 10px;
+  font: inherit;
+}
+
+/* --- The toolbar above the sheet ----------------------------------------- */
+
+.cert-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 820px;
+  margin: 0 auto 12px;
+}
+
+.cert-toolbar__spacer {
+  flex: 1 1 auto;
+}
+
+/* --- Phones: 360px and up, no sideways scroll ----------------------------- */
+
+@media (max-width: 640px) {
+  .cert-sheet__head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .cert-sheet__ident {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .cert-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cert-signs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cert-close {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .cert-table th:last-child,
+  .cert-table td:last-child {
+    width: 4.5em;
+  }
+}
+
+@media (max-width: 380px) {
+  .cert-sheet {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .cert-pairs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- Printing: one clean A4 page, no app chrome --------------------------- */
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Everything the app wraps a page in disappears; only the sheet prints. */
+  .page-banner,
+  .side-nav,
+  .side-nav-scrim,
+  .bottom-nav,
+  .app-header,
+  .page-back,
+  .cert-toolbar,
+  .no-print,
+  nav,
+  button,
+  [role='dialog'] {
+    display: none !important;
+  }
+
+  .cert-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 9.6pt;
+    color: #000000;
+  }
+
+  .cert-sheet__watermark {
+    filter: invert(1) opacity(0.06) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .cert-section {
+    margin-top: 10px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .cert-chip,
+  .cert-alert,
+  .cert-photos,
+  .cert-sign,
+  .cert-section__step {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .cert-qr__image {
+    width: 68px;
+    height: 68px;
+  }
+
+  .cert-sign__image {
+    max-height: 46px;
+  }
+
+  .cert-foot {
+    margin-top: 10px;
+  }
+}

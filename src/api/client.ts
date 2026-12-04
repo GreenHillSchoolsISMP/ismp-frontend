@@ -46,6 +46,21 @@ export const apiClient = axios.create({
 });
 
 /**
+ * Pages that are open to anybody holding the link. A 401 on one of them is just
+ * a dead link, not a missing session, so it must not start a sign-in or send a
+ * signed-in visitor away from the page they are reading.
+ */
+function isPublicPage(): boolean {
+  const path = window.location.pathname;
+  return (
+    path === "/report" ||
+    path.startsWith("/report/") ||
+    path === "/verify" ||
+    path.startsWith("/verify/")
+  );
+}
+
+/**
  * Echo the CSRF token on unsafe requests. The session cookie alone would
  * let another site act as the signed-in person, so the backend rejects those
  * requests without this header.
@@ -63,13 +78,13 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
     // No session: ask auth quietly first, so a person still signed in there is
-    // renewed without seeing a page they did not ask for. /report is public and
-    // must never send anyone to sign in.
+    // renewed without seeing a page they did not ask for. /report and the
+    // public certificate pages are public and must never send anyone to sign in.
     if (
       isSsoEnabled() &&
       axios.isAxiosError(error) &&
       error.response?.status === 401 &&
-      window.location.pathname !== "/report"
+      !isPublicPage()
     ) {
       if (isDemoLoginEnabled()) {
         // The demo sign-in has its own form; there is no auth page to ask.

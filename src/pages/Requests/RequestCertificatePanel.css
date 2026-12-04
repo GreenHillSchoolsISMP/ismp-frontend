@@ -1,0 +1,40 @@
+/* The certificate strip on a request's own page. */
+
+.req-cert .detail-card__head {
+  align-items: center;
+}
+
+.req-cert .detail-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.req-cert__line {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: #16233d;
+}
+
+.req-cert__flag {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+}
+
+.req-cert__flag--altered {
+  background: #fdeceb;
+  color: #96261c;
+}
+
+.req-cert__flag--reopened {
+  background: #fdf3e0;
+  color: #8a5a10;
+}
+
+.req-cert__actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}

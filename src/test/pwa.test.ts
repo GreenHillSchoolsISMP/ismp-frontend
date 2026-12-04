@@ -173,4 +173,34 @@ describe('public/sw.js route decisions', () => {
       )
     ).toBe('bypass');
   });
+
+  it('never caches the public certificate pages or their API', () => {
+    const paths = [
+      '/verify/abc123',
+      '/verify/abc123/',
+      '/verify/abc123/photos',
+      '/verify/abc123/photos/',
+      '/verify/abc123/signatures/officer/image/',
+      '/api/v1/public/certificates/abc123/',
+      '/api/v1/public/certificates/abc123/photos/',
+    ];
+
+    // A certificate link has to be read fresh every time: one switched off, or
+    // one whose certificate changed, must never be answered from a cache.
+    const requests: SwRequest[] = [
+      { mode: 'navigate', credentials: 'include' },
+      { mode: 'cors', credentials: 'same-origin' },
+      { mode: 'no-cors', credentials: 'omit' },
+    ];
+
+    for (const path of paths) {
+      expect(sw.isNeverCachedPath(path), `${path} must be on the never-cache list`).toBe(true);
+      for (const request of requests) {
+        expect(
+          sw.routeFor(request, `https://ismp.example.test${path}`),
+          `${request.mode} ${path} must not be cached`
+        ).toBe('bypass');
+      }
+    }
+  });
 });

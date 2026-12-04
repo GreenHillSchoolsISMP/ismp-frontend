@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
+  Award,
   BarChart3,
   Bell,
   BookOpen,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 import {
   ADMIN_PAGE_ROLES,
+  CERTIFICATE_PAGE_ROLES,
   DASHBOARD_PAGE_ROLES,
   ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
@@ -125,6 +127,10 @@ const WORKSPACE_ITEMS: { roles: string[]; item: NavItemConfig }[] = [
   {
     roles: RESOURCE_PAGE_ROLES,
     item: { to: '/work-orders', label: 'Work orders', icon: Wrench, end: false },
+  },
+  {
+    roles: CERTIFICATE_PAGE_ROLES,
+    item: { to: '/certificates', label: 'Certificates', icon: Award, end: false },
   },
   {
     roles: ADMIN_PAGE_ROLES,

@@ -36,6 +36,7 @@ import { AttachmentList } from "./components/AttachmentList";
 import { ErrorState } from "./components/ErrorState";
 import { StatusPill } from "./components/StatusPill";
 import { TicketRating } from "./components/TicketRating";
+import { RequestCertificatePanel } from "./RequestCertificatePanel";
 import { TypeBadge } from "./components/TypeBadge";
 import { AppHeader } from "../../components/AppHeader";
 import { BottomNav } from "../../components/BottomNav";
@@ -572,6 +573,8 @@ export function RequestDetail() {
               {record.status === "completed" && (
                 <TicketRating ticketId={record.id} />
               )}
+
+              <RequestCertificatePanel requestNumber={record.id} />
 
               <div className="detail-grid">
                 <section className="detail-card detail-card--assignee">
