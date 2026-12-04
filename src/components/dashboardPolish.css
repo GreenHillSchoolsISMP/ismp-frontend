@@ -438,7 +438,7 @@
 /* Shared incident-ticket detail typography.
    Administrator, supervisor, department and action-officer views use the same
    regular-weight title and label treatment, without changing existing sizes or
-   colors. */
+   colors, and with no background behind the text. */
 .gh-dashboard .co-dashboard-ticket-detail h2,
 .gh-dashboard .co-dashboard-ticket-detail h3,
 .gh-dashboard .co-dashboard-ticket-detail h4,
@@ -458,7 +458,6 @@
 .gh-dashboard .co-ticket-page .gh-modal-title,
 .gh-dashboard .co-ticket-page .co-ticket-card-title {
   font-weight: 400;
-  background: linear-gradient(135deg, rgba(38, 71, 200, 0.06), rgba(30, 155, 215, 0.03));
 }
 
 .gh-dashboard .gh-detail-actions .gh-btn-outline.selected {
