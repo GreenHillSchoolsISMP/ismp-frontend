@@ -19,6 +19,7 @@ import {
 import { PageBanner } from '../../components/PageBanner';
 import { PageBackButton } from '../../components/PageBackButton';
 import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useOptionalUser } from '../../context/UserContext';
 import { dashboardPathForRole } from '../../api/sso';
 import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
@@ -223,7 +224,8 @@ export const TeamWorkload: React.FC = () => {
       />
 
       {summary && (
-        <section className="tw-cards" aria-label="Summary">
+        <section aria-label="Summary">
+          <StatGrid className="tw-cards">
           <StatCard
             label="Officers"
             value={summary.officers}
@@ -285,6 +287,7 @@ export const TeamWorkload: React.FC = () => {
             selected={card === 'completed'}
             testId="tw-stat-completed"
           />
+        </StatGrid>
         </section>
       )}
 

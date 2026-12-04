@@ -560,6 +560,14 @@ button.photo-thumb:focus-visible {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
+.attachment-viewer-frame {
+  width: min(90vw, 1100px);
+  height: calc(100vh - 140px);
+  border: 0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
 .photo-viewer-caption {
   max-width: 90vw;
   overflow: hidden;
@@ -569,6 +577,17 @@ button.photo-thumb:focus-visible {
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
+}
+
+.staff-review-attachment {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-600, #2456c4);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .photo-viewer-close {

@@ -254,6 +254,8 @@ export function EditResourceDialog({ resource, onClose, onSave }: EditProps) {
   const [type, setType] = useState<ResourceType>(resource.resource_type);
   const [bookable, setBookable] = useState(resource.is_bookable);
   const [location, setLocation] = useState(resource.storage_location);
+  const [numberPlate, setNumberPlate] = useState(resource.number_plate ?? '');
+  const [serialNumber, setSerialNumber] = useState(resource.serial_number ?? '');
   const [notes, setNotes] = useState(resource.notes);
   const [custodian, setCustodian] = useState(resource.custodian_id ? String(resource.custodian_id) : '');
   const [before, setBefore] = useState(resource.buffer_before_minutes === null ? '' : String(resource.buffer_before_minutes));
@@ -284,6 +286,10 @@ export function EditResourceDialog({ resource, onClose, onSave }: EditProps) {
         resource_type: type,
         is_bookable: bookable,
         storage_location: location.trim(),
+        ...(type === 'VEHICLE' ? { number_plate: numberPlate.trim() } : {}),
+        ...(['FURNITURE', 'IT_EQUIPMENT'].includes(type)
+          ? { serial_number: serialNumber.trim() }
+          : {}),
         notes: notes.trim(),
         custodian: custodian ? Number(custodian) : null,
         ...(mayChangeSetup && bookable
@@ -294,7 +300,7 @@ export function EditResourceDialog({ resource, onClose, onSave }: EditProps) {
           : {}),
       });
     } catch (cause) {
-      setError(problemText(cause, ['name', 'resource_type', 'custodian']));
+      setError(problemText(cause, ['name', 'resource_type', 'custodian', 'number_plate', 'serial_number']));
       setBusy(false);
     }
   };
@@ -323,6 +329,28 @@ export function EditResourceDialog({ resource, onClose, onSave }: EditProps) {
           <span>Where it is kept</span>
           <input type="text" value={location} onChange={(event) => setLocation(event.target.value)} maxLength={150} />
         </label>
+        {type === 'VEHICLE' && (
+          <label className="rr-field">
+            <span>Number plate</span>
+            <input
+              type="text"
+              value={numberPlate}
+              onChange={(event) => setNumberPlate(event.target.value)}
+              maxLength={30}
+            />
+          </label>
+        )}
+        {['FURNITURE', 'IT_EQUIPMENT'].includes(type) && (
+          <label className="rr-field">
+            <span>Serial number</span>
+            <input
+              type="text"
+              value={serialNumber}
+              onChange={(event) => setSerialNumber(event.target.value)}
+              maxLength={100}
+            />
+          </label>
+        )}
         <CustodianSelect
           department={resource.department_id}
           campus={resource.campus_id}
@@ -400,7 +428,7 @@ const REASON_EXAMPLE: Record<AdjustKind, string> = {
 };
 
 export function AdjustResourceDialog({ resource, onClose, onSave }: AdjustProps) {
-  const kinds = resource.adjust_kinds;
+  const kinds = resource.adjust_kinds.filter((kind) => kind !== 'add' && kind !== 'correct');
   const [kind, setKind] = useState<AdjustKind>(kinds[0]);
   const [quantity, setQuantity] = useState('');
   const [reason, setReason] = useState('');

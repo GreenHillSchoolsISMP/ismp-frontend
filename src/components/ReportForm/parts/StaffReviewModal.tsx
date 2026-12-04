@@ -1,6 +1,87 @@
-import { ArrowLeft, Send } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, Send, X } from 'lucide-react';
 import { Modal } from '../../Modal';
 import { PhotoThumb } from './PhotoThumb';
+
+function DocumentAttachment({ file }: { file: File }) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setPreviewUrl(null), []);
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    const opener = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      URL.revokeObjectURL(previewUrl);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [close, previewUrl]);
+
+  const handleBackdrop = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget) close();
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="staff-review-attachment"
+        onClick={() => setPreviewUrl(URL.createObjectURL(file))}
+      >
+        {file.name}
+      </button>
+      {previewUrl &&
+        createPortal(
+          <div
+            className="photo-viewer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Attachment: ${file.name}`}
+            onClick={handleBackdrop}
+          >
+            <button
+              type="button"
+              className="photo-viewer-close"
+              ref={closeRef}
+              onClick={close}
+              aria-label="Close attachment"
+              title="Close"
+            >
+              <X size={22} aria-hidden="true" />
+            </button>
+            <figure className="photo-viewer-figure">
+              <iframe
+                src={previewUrl}
+                title={file.name}
+                className="attachment-viewer-frame"
+              />
+              <figcaption className="photo-viewer-caption">
+                {file.name}
+              </figcaption>
+            </figure>
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
 
 export interface StaffReviewRow {
   label: string;
@@ -113,7 +194,9 @@ export function StaffReviewModal({
             {documents.length > 0 && (
               <ul aria-label="Attached documents">
                 {documents.map((file, index) => (
-                  <li key={`${file.name}-${index}`}>{file.name}</li>
+                  <li key={`${file.name}-${index}`}>
+                    <DocumentAttachment file={file} />
+                  </li>
                 ))}
               </ul>
             )}

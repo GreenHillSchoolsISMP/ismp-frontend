@@ -497,6 +497,14 @@ describe('Resource register — one resource', () => {
     expect(screen.queryByRole('button', { name: /change the count/i })).not.toBeInTheDocument();
   });
 
+  it('does not offer count changes when only hidden adjustment kinds are allowed', async () => {
+    detail = { ...detail, adjust_kinds: ['add', 'correct'] };
+    renderAt('/resources/1');
+    await screen.findByRole('heading', { name: 'Classroom chairs' });
+
+    expect(screen.queryByRole('button', { name: /change the count/i })).not.toBeInTheDocument();
+  });
+
   it('only lets an officer pick a repair, and still asks for a reason', async () => {
     const user = userEvent.setup();
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: row(1, 'Classroom chairs') } as never);
@@ -521,12 +529,17 @@ describe('Resource register — one resource', () => {
     );
   });
 
-  it('needs a reason before a total changes', async () => {
+  it('hides Add stock and Correct the count and needs a reason before removal', async () => {
     const user = userEvent.setup();
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: row(1, 'Classroom chairs') } as never);
     renderAt('/resources/1');
     await user.click(await screen.findByRole('button', { name: /change the count/i }));
     const dialog = await screen.findByRole('dialog');
+    const happened = within(dialog).getByLabelText('What happened');
+
+    expect(within(happened).queryByRole('option', { name: 'Add stock' })).not.toBeInTheDocument();
+    expect(within(happened).queryByRole('option', { name: 'Correct the count' })).not.toBeInTheDocument();
+    await user.selectOptions(happened, 'remove');
 
     await user.type(within(dialog).getByLabelText('Number of units'), '20');
     await user.click(within(dialog).getByRole('button', { name: /save the change/i }));
@@ -537,7 +550,7 @@ describe('Resource register — one resource', () => {
     await user.click(within(dialog).getByRole('button', { name: /save the change/i }));
 
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/resources/1/adjust/', { kind: 'add', quantity: 20, reason: 'Bought 20 chairs' })
+      expect(post).toHaveBeenCalledWith('/resources/1/adjust/', { kind: 'remove', quantity: 20, reason: 'Bought 20 chairs' })
     );
     expect(await screen.findByRole('status')).toHaveTextContent('Count updated. The reason is saved in the history.');
   });
@@ -577,6 +590,40 @@ describe('Resource register — one resource', () => {
     expect(patch.mock.calls[0][0]).toBe('/resources/1/');
     expect(patch.mock.calls[0][1]).toMatchObject({ storage_location: 'Store 2', name: 'Classroom chairs' });
     expect(patch.mock.calls[0][1]).not.toHaveProperty('total_quantity');
+  });
+
+  it('edits a serial number for furniture and IT equipment', async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: row(1, 'Classroom chairs') } as never);
+    renderAt('/resources/1');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByLabelText('Serial number')).toBeInTheDocument();
+    await user.selectOptions(within(dialog).getByLabelText('Type'), 'IT_EQUIPMENT');
+    await user.type(within(dialog).getByLabelText('Serial number'), 'SN-IT-104');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toMatchObject({
+      resource_type: 'IT_EQUIPMENT',
+      serial_number: 'SN-IT-104',
+    });
+  });
+
+  it('edits a vehicle number plate', async () => {
+    const user = userEvent.setup();
+    detail = { ...detail, resource_type: 'VEHICLE', type_label: 'Vehicle' };
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: row(1, 'School van') } as never);
+    renderAt('/resources/1');
+    await user.click(await screen.findByRole('button', { name: /edit details/i }));
+    const dialog = await screen.findByRole('dialog');
+
+    await user.type(within(dialog).getByLabelText('Number plate'), 'UAX 123A');
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toMatchObject({ number_plate: 'UAX 123A' });
   });
 
   it('sets and clears who looks after it', async () => {

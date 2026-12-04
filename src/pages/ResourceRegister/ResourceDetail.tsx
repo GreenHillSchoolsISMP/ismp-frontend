@@ -6,6 +6,7 @@ import { Archive, ArchiveRestore, Check, Pencil, SlidersHorizontal } from 'lucid
 import { PageBanner } from '../../components/PageBanner';
 import { PageBackButton } from '../../components/PageBackButton';
 import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import {
   adjustResource,
   fetchResource,
@@ -93,7 +94,7 @@ export const ResourceDetail: React.FC = () => {
             <Pencil size={15} aria-hidden="true" /> Edit details
           </button>
         )}
-        {detail.adjust_kinds.length > 0 && detail.is_active && (
+        {detail.adjust_kinds.some((kind) => kind !== 'add' && kind !== 'correct') && detail.is_active && (
           <button type="button" className="rr-btn rr-btn--primary" onClick={() => setOpen('adjust')}>
             <SlidersHorizontal size={15} aria-hidden="true" /> Change the count
           </button>
@@ -125,11 +126,13 @@ export const ResourceDetail: React.FC = () => {
         </p>
       )}
 
-      <section className="rr-summary" aria-label="Numbers">
-        <StatCard label="Total" value={detail.total} subtitle="Units registered" icon={SlidersHorizontal} tone="purple" testId="rd-total" />
+      <section aria-label="Numbers">
+        <StatGrid className="rr-summary">
+          <StatCard label="Total" value={detail.total} subtitle="Units registered" icon={SlidersHorizontal} tone="purple" testId="rd-total" />
         <StatCard label="Allocated" value={detail.allocated} subtitle="Out on loan or in use" icon={SlidersHorizontal} tone="amber" testId="rd-allocated" />
         <StatCard label="Available" value={detail.available} subtitle={`Net ${detail.net_available} after pending`} icon={Check} tone="green" testId="rd-available" />
         <StatCard label="Under repair" value={detail.under_repair} subtitle="Out of use" icon={Pencil} tone="rose" testId="rd-repair" />
+        </StatGrid>
       </section>
 
       <div className={`rr-bar rr-bar--${barTone(detail)} rr-bar--wide`} role="img" aria-label={`${detail.utilisation_percent}% utilised`}>

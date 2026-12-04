@@ -65,6 +65,8 @@ export interface ResourceRow {
   custodian_id: number | null;
   custodian: string;
   storage_location: string;
+  number_plate?: string;
+  serial_number?: string;
   notes: string;
   /** This venue's own setup time; null means the department's rule. */
   buffer_before_minutes: number | null;
@@ -163,7 +165,10 @@ export interface NewResource {
 }
 
 export type ResourceEdit = Partial<
-  Pick<NewResource, "name" | "resource_type" | "is_bookable" | "storage_location" | "notes" | "custodian">
+  Pick<NewResource, "name" | "resource_type" | "is_bookable" | "storage_location" | "notes" | "custodian"> & {
+    number_plate: string;
+    serial_number: string;
+  }
 > & {
   /** Setup time around a booking. null clears it, so the department's rule applies. */
   buffer_before_minutes?: number | null;

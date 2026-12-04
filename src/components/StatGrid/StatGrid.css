@@ -1,0 +1,29 @@
+/* One grid for every group of dashboard numbers. Tiles keep their own look;
+   only the columns and gaps live here. Four across a laptop, two on a tablet,
+   one stacked column once the screen is phone-sized. */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+/* Shared grids that used to draw their own columns keep the same rhythm. */
+.stat-grid > * {
+  min-width: 0;
+  height: 100%;
+}
+
+@media (max-width: 900px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

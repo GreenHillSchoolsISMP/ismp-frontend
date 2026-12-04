@@ -1,17 +1,16 @@
 import React from 'react';
+import { ExternalLink } from 'lucide-react';
 import {
-  Calendar,
-  ExternalLink,
-  Flag,
-  Folder,
-  GraduationCap,
-  Grid3x3,
-  Mail,
-  UserRound,
-  Video,
-  type LucideIcon,
-} from 'lucide-react';
-import { useUser } from '../context/UserContext';
+  AccountAppIcon,
+  AppsGridIcon,
+  CalendarAppIcon,
+  ClassroomAppIcon,
+  DriveAppIcon,
+  EmailAppIcon,
+  MeetAppIcon,
+  ReportIssueAppIcon,
+} from '../assets/icons/apps';
+import { useOptionalUser } from '../context/UserContext';
 import { authWorkspaceUrl } from '../api/workspace';
 import {
   GOOGLE_APPS,
@@ -28,13 +27,13 @@ import './AppSwitcher.css';
 /** Width of the panel on a pointer-sized screen; phones get the full width. */
 const PANEL_WIDTH = 340;
 
-/** Generic line icons, tinted with ISMP's own colours. None is a Google mark. */
-const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
-  mail: Mail,
-  calendar: Calendar,
-  folder: Folder,
-  video: Video,
-  cap: GraduationCap,
+/** Multicolour, self-drawn icons. None is a Google mark. */
+const GOOGLE_ICONS: Record<GoogleAppIcon, React.ComponentType<{ className?: string }>> = {
+  mail: EmailAppIcon,
+  calendar: CalendarAppIcon,
+  folder: DriveAppIcon,
+  video: MeetAppIcon,
+  cap: ClassroomAppIcon,
 };
 
 /**
@@ -47,7 +46,11 @@ const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
  * while it is open, and turns into a full-width sheet on a phone.
  */
 export const AppSwitcher: React.FC = () => {
-  const { isLoggedIn, systems, profile, dto } = useUser();
+  const user = useOptionalUser();
+  const isLoggedIn = user?.isLoggedIn ?? false;
+  const systems = user?.systems ?? [];
+  const profile = user?.profile ?? null;
+  const dto = user?.dto ?? null;
   const { open, toggle, placement, buttonRef, panelRef, panelId, buttonProps } =
     useHeaderPanel(PANEL_WIDTH);
 
@@ -78,7 +81,7 @@ export const AppSwitcher: React.FC = () => {
         {...buttonProps}
         onClick={toggle}
       >
-        <Grid3x3 size={20} aria-hidden="true" />
+        <AppsGridIcon className="app-switcher__dots" />
       </button>
 
       {open && (
@@ -160,7 +163,7 @@ export const AppSwitcher: React.FC = () => {
                         title={app.name}
                       >
                         <span className="app-switcher__glyph" aria-hidden="true">
-                          <Icon size={22} />
+                          <Icon />
                         </span>
                         <span className="app-switcher__name">{app.name}</span>
                       </a>
@@ -180,7 +183,7 @@ export const AppSwitcher: React.FC = () => {
                 <li>
                   <a className="app-switcher__tool" href={accountHref}>
                     <span className="app-switcher__glyph" aria-hidden="true">
-                      <UserRound size={18} />
+                      <AccountAppIcon />
                     </span>
                     <span className="app-switcher__name">My Account</span>
                   </a>
@@ -189,7 +192,7 @@ export const AppSwitcher: React.FC = () => {
               <li>
                 <a className="app-switcher__tool" href={REPORT_ISSUE_PATH}>
                   <span className="app-switcher__glyph" aria-hidden="true">
-                    <Flag size={18} />
+                    <ReportIssueAppIcon />
                   </span>
                   <span className="app-switcher__name">Report an issue</span>
                 </a>

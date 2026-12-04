@@ -98,7 +98,7 @@ display: inline;
   letter-spacing: 0.02em;
 }
 
-.ticket-detail-page .detail-head h1 {
+.ticket-detail-page .detail-head__title {
 margin-top: 6px;
   font-size: 22px;
   font-weight: 700;
@@ -918,7 +918,7 @@ grid-auto-columns: minmax(118px, 1fr);
 display: none;
 }
 
-.ticket-detail-page .detail-head h1 {
+.ticket-detail-page .detail-head__title {
 font-size: 19px;
 }
 
@@ -1019,6 +1019,51 @@ padding-left: 13px;
   border-radius: 13px;
   background: #fffbea;
   color: #5b4a00;
+}
+
+.ticket-detail-page--admin .detail-page {
+  gap: 20px;
+}
+
+.ticket-detail-page--admin .detail-sheet {
+  padding: 24px;
+}
+
+.ticket-detail-page--admin .detail-steps {
+  margin: 24px 0 8px;
+}
+
+.ticket-detail-page--admin .detail-tabs {
+  margin-top: 20px;
+}
+
+.ticket-detail-page--admin .detail-panel {
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.ticket-detail-page--admin .detail-grid {
+  gap: 16px;
+}
+
+.ticket-detail-page--admin .detail-card {
+  padding: 20px;
+}
+
+@media (max-width: 860px) {
+  .ticket-detail-page--admin .detail-sheet {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .ticket-detail-page--admin .detail-sheet {
+    padding: 16px;
+  }
+
+  .ticket-detail-page--admin .detail-card {
+    padding: 16px;
+  }
 }
 
 .ticket-detail-page .detail-rating p {

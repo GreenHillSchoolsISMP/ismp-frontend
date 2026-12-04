@@ -1,16 +1,6 @@
 /* Only what the shared gh-* dashboard styles do not already cover. */
 
-/* Five filter cards: evenly spread on desktop, never narrower than a number. */
-.co-metrics {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
-}
-
-@media (max-width: 1180px) {
-  .co-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
+/* Five filter cards in the shared StatGrid; only the phone rules differ. */
 .co-hint {
   margin: 0;
   color: var(--text-muted);
@@ -275,8 +265,6 @@
   .gh-dashboard:has(.co-page) .gh-topbar-actions { width: 100%; flex-wrap: wrap; gap: 10px; }
   .gh-dashboard:has(.co-page) .gh-search { flex: 1 1 140px; width: auto; min-width: 0; }
 
-  .gh-dashboard:has(.co-page) .co-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-
   .gh-dashboard:has(.co-page) .gh-card { padding: 16px; }
   .co-queue-filters { margin: 0 -16px 14px; }
   .gh-dashboard:has(.co-page) .gh-toolbar-row > .gh-select { flex: 1 1 130px; min-width: 0; }
@@ -322,7 +310,6 @@
 @media (max-width: 520px) {
   .gh-dashboard:has(.co-page) .gh-card { padding: 12px; }
   .co-queue-filters { margin: 0 -12px 14px; }
-  .gh-dashboard:has(.co-page) .co-metrics { gap: 8px; }
   .gh-dashboard:has(.co-page) .gh-table tbody tr { grid-template-columns: 1fr; }
   .gh-dashboard:has(.co-page) .gh-user-text { display: none; }
   .co-back { padding: 7px 12px 7px 10px; }
@@ -905,18 +892,18 @@
 .gh-dashboard:has(.co-page) .co-ticket-page {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   align-items: start;
-  gap: 14px;
+  gap: 20px;
 }
 
 .co-ticket-main,
 .co-ticket-side {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-card {
-  padding: 16px 18px;
+  padding: 20px;
   border-radius: 16px;
 }
 
@@ -940,13 +927,13 @@
 
 /* Fields are plain label and value pairs, not boxed tiles. */
 .gh-dashboard:has(.co-page) .co-ticket-summary-grid {
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 10px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
 }
 
 .gh-dashboard:has(.co-page) .co-ticket-fields {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 16px;
+  gap: 12px 16px;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
@@ -1466,6 +1453,41 @@
   font-weight: 400;
 }
 
+/* Service-request values use regular black text across the full details page.
+   Labels and colored status badges keep their stronger visual treatment. */
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-title-text,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dd,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd,
+.co-ticket-page--service .co-asked dd,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-status-message,
+.co-ticket-page--service .co-steps__list,
+.co-ticket-page--service .co-steps__list .is-done,
+.co-ticket-page--service .co-steps__hint,
+.co-ticket-page--service .co-steps__stock,
+.co-ticket-page--service .co-steps__stock.is-over,
+.co-ticket-page--service .co-steps .wo-list,
+.co-ticket-page--service .co-steps .wo-list strong,
+.co-ticket-page--service .co-steps .wo-list a,
+.co-ticket-page--service .co-steps__stock a,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd a,
+.co-ticket-page--service .co-declined p,
+.co-ticket-page--service .co-resolution p,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card.co-notes .co-note-list strong,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card.co-notes .co-note-list p,
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-card.co-notes .co-note-list time,
+.co-ticket-page--service .co-ticket-history-list p,
+.co-ticket-page--service .co-ticket-history-list p strong,
+.co-ticket-page--service .co-ticket-attachments .detail-file__name {
+  color: #000000;
+  font-weight: 400;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-summary-grid dd > :not(.co-routing-state):not(.td-chip):not(.gh-badge):not(.co-stage):not(.gh-status),
+.gh-dashboard:has(.co-page) .co-ticket-page--service .co-ticket-fields dd > :not(.co-routing-state):not(.td-chip):not(.gh-badge):not(.co-stage):not(.gh-status) {
+  color: #000000;
+  font-weight: 400;
+}
+
 .co-declined {
   padding: 12px 14px;
   border: 1px solid #fca5a5;
@@ -1579,4 +1601,11 @@
 .co-stock-waiting ul {
   margin: 6px 0;
   padding-left: 18px;
+}
+
+.gh-dashboard:has(.co-page) .co-ticket-page:not(.co-ticket-page--service) .co-ticket-summary-grid dt,
+.gh-dashboard:has(.co-page) .co-ticket-page:not(.co-ticket-page--service) .co-ticket-fields dt,
+.gh-dashboard:has(.co-page) .co-ticket-page:not(.co-ticket-page--service) .co-ticket-title-label {
+  color: #000000;
+  font-weight: 400;
 }

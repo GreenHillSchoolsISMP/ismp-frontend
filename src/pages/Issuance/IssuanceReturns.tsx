@@ -6,6 +6,7 @@ import { AlertTriangle, Boxes, CalendarClock, Clock3, Download, Plus } from 'luc
 import { PageBanner } from '../../components/PageBanner';
 import { PageBackButton } from '../../components/PageBackButton';
 import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useOptionalUser } from '../../context/UserContext';
 import { dashboardPathForRole } from '../../api/sso';
 import { useCampuses } from '../../hooks/useCatalogue';
@@ -142,8 +143,9 @@ export const IssuanceReturns: React.FC = () => {
       />
       <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
 
-      <section className="op-summary" aria-label="Summary">
-        <StatCard
+      <section aria-label="Summary">
+        <StatGrid className="op-summary">
+          <StatCard
           label="Items out"
           value={summary?.units_out ?? 0}
           subtitle={`${summary?.out ?? 0} ${summary?.out === 1 ? 'issue' : 'issues'} on loan`}
@@ -154,6 +156,7 @@ export const IssuanceReturns: React.FC = () => {
         <StatCard label="Due today" value={summary?.due_today ?? 0} subtitle="To come back by tonight" icon={CalendarClock} tone="amber" testId="iss-stat-today" />
         <StatCard label="Overdue" value={summary?.overdue ?? 0} subtitle="Past the day it was due" icon={AlertTriangle} tone="rose" testId="iss-stat-overdue" />
         <StatCard label="Reserved" value={summary?.reserved ?? 0} subtitle="Set aside, not yet handed over" icon={Clock3} tone="purple" testId="iss-stat-reserved" />
+        </StatGrid>
       </section>
 
       <div className="op-filters">
