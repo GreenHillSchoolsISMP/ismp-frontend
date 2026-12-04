@@ -33,7 +33,7 @@
   content: '';
   flex: 1;
   height: 2px;
-  margin-right: 8px;
+  margin: 0 8px;
   border-radius: 2px;
   background: var(--border, rgba(16, 24, 40, 0.12));
 }

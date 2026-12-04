@@ -1,7 +1,7 @@
 import { TicketKindBadge } from '../../components/TicketKindBadge/TicketKindBadge';
 import type { RequestLifecycleAction, ReturnCondition } from '../../api/officer';
 import type { ApprovalOffer } from './ReviewWizard';
-import { RequestActions } from './RequestActions';
+import { RequestActions, isBorrowed } from './RequestActions';
 import { RequestStageBadge } from './RequestStageBadge';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -385,9 +385,11 @@ export const TicketWorkPage = ({
                   <li className={ticket.approvedAt ? 'is-done' : ''}>
                     Approved{ticket.approvedAt ? ` · ${formatDate(ticket.approvedAt)}` : ''}
                   </li>
+                  {(ticket.providedAt || ticket.allocation || isBorrowed(ticket)) && (
                   <li className={ticket.providedAt ? 'is-done' : ''}>
-                    Provided{ticket.providedAt ? ` · ${formatDate(ticket.providedAt)}` : ''}
+                      Provided{ticket.providedAt ? ` · ${formatDate(ticket.providedAt)}` : ''}
                   </li>
+                  )}
                   <li className={ticket.lifecycle === 'completed' ? 'is-done' : ''}>Completed</li>
                 </ol>
                 {ticket.allocation && (

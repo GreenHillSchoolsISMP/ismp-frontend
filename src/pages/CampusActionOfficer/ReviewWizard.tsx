@@ -105,6 +105,11 @@ function Meter({ free, asked }: { free: number; asked: number | null }) {
  * Nothing is saved until the last button, so closing the window changes
  * nothing.
  */
+const NOTE_EXAMPLE: Record<string, string> = {
+  stock: 'For example: only six are charged, the rest come on Monday.',
+  booking: 'For example: the hall is free from 2 pm, not 9 am.',
+  task: 'For example: your account will be ready by Friday morning.',
+};
 export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: ReviewWizardProps) {
   const { kind, options, asked, provider, schedule } = review;
   const resources = options?.resources ?? [];
@@ -171,7 +176,17 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
       add('Until', formatWhen(asked.ends_at), formatWhen(fromInputValue(endsAt)));
     }
     if (kind === 'task') {
-      add('When', formatWhen(asked.starts_at) || formatWhen(asked.needed_by), formatWhen(taskStartIso));
+      const askedWhen = formatWhen(asked.starts_at) || formatWhen(asked.needed_by);
+      const offeredEnd = fromInputValue(taskEnd);
+      const offeredWhen = taskStartIso
+        ? `${formatWhen(taskStartIso)}${offeredEnd ? ` to ${formatWhen(offeredEnd)}` : ''}`
+        : '';
+      out.push({
+        label: 'When',
+        asked: askedWhen || 'Not given',
+        offering: offeredWhen || 'Not given',
+        changed: Boolean(askedWhen) && askedWhen !== formatWhen(taskStartIso),
+      });
     }
     return out.filter((row) => !(row.asked === 'Not given' && row.offering === 'Not given'));
   })();
@@ -303,7 +318,7 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
           <section className="rv-card">
             <header className="rv-card__head">
               <h3>What was asked</h3>
-              <Chip tone="info">{kind === 'stock' ? 'Borrow or issue' : kind === 'booking' ? 'Booking' : 'Do something'}</Chip>
+              <Chip tone="info">{kind === 'stock' ? 'Borrow or issue' : kind === 'booking' ? 'Booking' : 'Task'}</Chip>
             </header>
             <p className="rv-lead">
               <strong>{ticket.id}</strong> · {ticket.title} · asked by {ticket.reportedBy}
@@ -584,7 +599,7 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
               </header>
               <div className="rv-two">
                 <label className="co-act-dialog__field" htmlFor="rv-task-start">
-                  Start
+                  <span>Start</span>
                   <input
                     id="rv-task-start"
                     type="datetime-local"
@@ -596,7 +611,7 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
                   />
                 </label>
                 <label className="co-act-dialog__field" htmlFor="rv-task-end">
-                  End <span className="rv-muted">(optional)</span>
+                  <span>End <span className="rv-muted">(optional)</span></span>
                   <input
                     id="rv-task-end"
                     type="datetime-local"
@@ -636,12 +651,12 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
             </header>
             <ComparisonTable rows={rows} />
             <label className="co-act-dialog__field" htmlFor="rv-message">
-              A note for the requester <span className="rv-muted">(optional)</span>
+              <span>A note for the requester <span className="rv-muted">(optional)</span></span>
               <textarea
                 id="rv-message"
                 rows={3}
                 maxLength={1000}
-                placeholder="For example: only six are charged, the rest come on Monday."
+                placeholder={NOTE_EXAMPLE[kind] ?? NOTE_EXAMPLE.stock}
                 value={message}
                 onChange={(event) => setMessage(event.currentTarget.value)}
               />
@@ -661,7 +676,7 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
             </p>
             <h3>Your request has been approved.</h3>
             <p>
-              The {provider.department || 'team'} has approved your request. What you asked for and what is being
+              {provider.department ? `The ${provider.department} team` : 'The team'} has approved your request. What you asked for and what is being
               provided are below, with the person to contact if you need to.
             </p>
             <div className="rv-person rv-person--card">
@@ -684,7 +699,7 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
                     <Phone size={12} aria-hidden="true" /> {provider.phone}
                   </span>
                 )}
-                {!provider.phone && <span className="rv-muted">No phone number on your profile yet.</span>}
+            
               </div>
             </div>
             <ComparisonTable rows={rows} />
