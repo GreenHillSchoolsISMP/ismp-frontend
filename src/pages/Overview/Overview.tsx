@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeftRight, ArrowUpRight, Boxes, ClipboardList, Plus, Wrench } from 'lucide-react';
 import { PageBanner } from '../../components/PageBanner';
 import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useOptionalUser } from '../../context/UserContext';
 import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
 import { fetchOverview, type ActivityPoint, type OverviewAlert } from '../../api/overview';
@@ -164,8 +165,9 @@ export default function Overview() {
         </p>
       )}
 
-      <section className="op-summary" aria-label="Summary">
-        <StatCard
+      <section aria-label="Summary">
+        <StatGrid className="op-summary">
+          <StatCard
           label="Awaiting action"
           value={number(cards?.awaiting.count)}
           subtitle={`${cards?.awaiting.soon ?? 0} needed within 2 days`}
@@ -205,6 +207,7 @@ export default function Overview() {
           testId="ov-stat-returns"
           onClick={() => navigate('/issuance')}
         />
+        </StatGrid>
       </section>
 
       <div className="ov-columns">

@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, ClipboardList, Download, Flame, Hammer, Pl
 import { PageBanner } from '../../components/PageBanner';
 import { PageBackButton } from '../../components/PageBackButton';
 import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useOptionalUser } from '../../context/UserContext';
 import { dashboardPathForRole } from '../../api/sso';
 import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
@@ -132,11 +133,13 @@ export const WorkOrders: React.FC = () => {
       />
       <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
 
-      <section className="op-summary" aria-label="Summary">
-        <StatCard label="Open" value={summary?.open ?? 0} subtitle="Waiting to be started" icon={ClipboardList} tone="blue" testId="wo-stat-open" />
+      <section aria-label="Summary">
+        <StatGrid className="op-summary">
+          <StatCard label="Open" value={summary?.open ?? 0} subtitle="Waiting to be started" icon={ClipboardList} tone="blue" testId="wo-stat-open" />
         <StatCard label="In progress" value={summary?.in_progress ?? 0} subtitle="Being worked on" icon={Hammer} tone="purple" testId="wo-stat-progress" />
         <StatCard label="Urgent or high" value={summary?.urgent ?? 0} subtitle="Still to be done" icon={Flame} tone="rose" testId="wo-stat-urgent" />
         <StatCard label="Completed" value={summary?.completed ?? 0} subtitle="Finished in the last 30 days" icon={CheckCircle2} tone="green" testId="wo-stat-done" />
+        </StatGrid>
       </section>
 
       <div className="op-filters">

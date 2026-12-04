@@ -84,7 +84,7 @@ describe('TicketDetailPage', () => {
 
     expect(
       screen.getByRole('heading', {
-        level: 1,
+        level: 2,
         name: /projector will not power on/i,
       })
     ).toBeInTheDocument();

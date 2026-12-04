@@ -707,13 +707,9 @@
 
 /* =========================================================
    METRICS GRID
-   The cards themselves are the shared StatCard component.
+   The cards themselves and their columns are the shared
+   StatCard component inside the shared StatGrid.
    ========================================================= */
-.admin-metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 16px;
-}
 
 /* =========================================================
    ADMINISTRATIVE CONTROLS STRIP

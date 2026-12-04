@@ -3,14 +3,15 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { useNotifications } from '../context/AppDataContext';
-import { useUser } from '../context/UserContext';
+import { useOptionalNotifications } from '../context/AppDataContext';
+import { useOptionalUser } from '../context/UserContext';
 import { sideNavGroupsForRole } from './navItems';
 import { StaffLogo } from './StaffLogo';
 import './SideNav.css';
@@ -34,13 +35,92 @@ export const useSideNav = (): SideNavState => useContext(SideNavContext);
 
 const SideNav: React.FC = () => {
   const { isOpen, close } = useSideNav();
-  const { unreadCount } = useNotifications();
-  const { profile } = useUser();
+  // The rail is chrome, so it can render in stories and tests without a session.
+  const unreadCount = useOptionalNotifications()?.unreadCount ?? 0;
+  const role = useOptionalUser()?.profile?.role ?? 'Staff';
   const closeRef = useRef<HTMLButtonElement>(null);
-  const groups = useMemo(
-    () => sideNavGroupsForRole(profile.role),
-    [profile.role]
+  const groups = useMemo(() => sideNavGroupsForRole(role), [role]);
+  const { pathname } = useLocation();
+  const items = useMemo(() => groups.flatMap((group) => group.items), [groups]);
+  const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const navRef = useRef<HTMLElement>(null);
+  const activeIndex = useMemo(() => {
+    const index = items.findIndex(({ to, end }) =>
+      end ? pathname === to : pathname.startsWith(to)
+    );
+    return index === -1 ? 0 : index;
+  }, [items, pathname]);
+  const [focusIndex, setFocusIndex] = useState(activeIndex);
+  const [highlight, setHighlight] = useState<{ top: number; height: number } | null>(
+    null
   );
+
+  // The route owns the white pill; the keyboard only moves which link is next
+  // in the tab order, so tabbing back into the rail lands on the current page.
+  useEffect(() => {
+    setFocusIndex(activeIndex);
+  }, [activeIndex]);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const link = linkRefs.current[activeIndex];
+    if (!nav || !link) {
+      setHighlight(null);
+      return;
+    }
+    setHighlight({ top: link.offsetTop, height: link.offsetHeight });
+  }, [activeIndex, groups]);
+
+  useEffect(() => {
+    const onResize = () => {
+      const link = linkRefs.current[activeIndex];
+      if (link) {
+        setHighlight({ top: link.offsetTop, height: link.offsetHeight });
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [activeIndex]);
+
+  const moveFocus = (index: number) => {
+    const count = items.length;
+    if (count === 0) return;
+    const next = ((index % count) + count) % count;
+    setFocusIndex(next);
+    const link = linkRefs.current[next];
+    link?.focus();
+    link?.scrollIntoView?.({
+      block: 'nearest',
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+    });
+  };
+
+  const onNavKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    const focusedIndex = linkRefs.current.indexOf(
+      document.activeElement as HTMLAnchorElement
+    );
+    const index = focusedIndex === -1 ? focusIndex : focusedIndex;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      moveFocus(index + 1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      moveFocus(index - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      moveFocus(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      moveFocus(items.length - 1);
+    } else if (event.key === ' ') {
+      // A link does not activate on Space by itself.
+      event.preventDefault();
+      linkRefs.current[index]?.click();
+    }
+  };
 
   // On phones the drawer covers the page, so opening it moves focus inside.
   // The permanent desktop rail must never steal focus.
@@ -79,32 +159,52 @@ const SideNav: React.FC = () => {
           </div>
         </div>
 
-        <nav className="side-nav__nav" aria-label="Sections">
+        <nav
+          className="side-nav__nav"
+          aria-label="Sections"
+          ref={navRef}
+          onKeyDown={onNavKeyDown}
+        >
+          {highlight && (
+            <span
+              className="side-nav__highlight"
+              aria-hidden="true"
+              style={{ transform: `translateY(${highlight.top}px)`, height: highlight.height }}
+            />
+          )}
           {groups.map((group) => (
             <div className="side-nav__group" key={group.label}>
               <p className="side-nav__group-label">{group.label}</p>
 
-              {group.items.map(({ to, label, icon: Icon, end }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={end}
-                  onClick={close}
-                  className={({ isActive }) =>
-                    `side-nav__item${isActive ? ' is-active' : ''}`
-                  }
-                >
-                  <span className="side-nav__icon">
-                    <Icon size={18} />
-                    {label === 'Notifications' && unreadCount > 0 && (
-                      <span className="side-nav__badge" aria-hidden="true">
-                        {unreadCount > 9 ? '9+' : unreadCount}
-                      </span>
-                    )}
-                  </span>
-                  <span className="side-nav__label">{label}</span>
-                </NavLink>
-              ))}
+              {group.items.map(({ to, label, icon: Icon, end }) => {
+                const index = items.findIndex((item) => item.to === to);
+                return (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    ref={(node) => {
+                      linkRefs.current[index] = node;
+                    }}
+                    tabIndex={index === focusIndex ? 0 : -1}
+                    onFocus={() => setFocusIndex(index)}
+                    onClick={close}
+                    className={({ isActive }) =>
+                      `side-nav__item${isActive ? ' is-active' : ''}`
+                    }
+                  >
+                    <span className="side-nav__icon">
+                      <Icon size={18} />
+                      {label === 'Notifications' && unreadCount > 0 && (
+                        <span className="side-nav__badge" aria-hidden="true">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      )}
+                    </span>
+                    <span className="side-nav__label">{label}</span>
+                  </NavLink>
+                );
+              })}
             </div>
           ))}
         </nav>

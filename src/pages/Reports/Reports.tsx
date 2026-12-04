@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronDown, ClipboardList, Download, FileText, Gauge, Timer, CheckCircle2 } from 'lucide-react';
 import { PageBanner } from '../../components/PageBanner';
 import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
 import { fetchOperationsReport } from '../../api/operationsReport';
 import { downloadText } from '../TeamWorkload/workloadFormat';
@@ -146,8 +147,9 @@ export default function Reports() {
         </p>
       )}
 
-      <section className="op-summary" aria-label="Report summary">
-        <StatCard
+      <section aria-label="Report summary">
+        <StatGrid className="op-summary">
+          <StatCard
           label="Requests received"
           value={text(cards?.received)}
           subtitle={`${report?.period.label ?? 'This month'} · all categories`}
@@ -183,6 +185,7 @@ export default function Reports() {
           tone="amber"
           testId="rp-stat-utilisation"
         />
+        </StatGrid>
       </section>
 
       <div className="rp-grid">

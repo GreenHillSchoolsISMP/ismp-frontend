@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { endLegacySession, endSession, forgetSignInState, isSsoEnabled } from '../api/sso';
 import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from '../api/demoLogin';
 import { queryClient } from '../api/queryClient';
-import { useUser } from '../context/UserContext';
+import { useOptionalUser } from '../context/UserContext';
 import { clearAccountData } from '../utils/accountStorage';
 
 export interface SignOutState {
@@ -14,6 +14,8 @@ export interface SignOutState {
 
 /** Where a deployment without the GreenHill sign-out page sends people. */
 const SIGN_IN_PATH = '/login';
+
+const noop = () => undefined;
 
 /**
  * The one sign-out flow for the whole app: the sidebar account menu and the
@@ -30,7 +32,11 @@ const SIGN_IN_PATH = '/login';
  *    entry keeps the sign-out out of history: Back cannot return to it.
  */
 export function useSignOut(): SignOutState {
-  const { resetProfile, signOut: markSignedOut } = useUser();
+  // The header also renders outside a session (public pages, tests); there is
+  // then nothing in memory to forget, so the local steps become no-ops.
+  const user = useOptionalUser();
+  const resetProfile = user?.resetProfile ?? noop;
+  const markSignedOut = user?.signOut ?? noop;
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
 
