@@ -422,7 +422,7 @@
   border: 1px solid #b7e6cd;
   border-left: 4px solid #1fa855;
   border-radius: 14px;
-  background: linear-gradient(135deg, #ecfdf5, #f6fffa);
+  background: #f0fdf6;
 }
 
 .gh-dashboard:has(.co-page) .co-resolution h4 {
