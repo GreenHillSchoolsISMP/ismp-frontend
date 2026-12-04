@@ -199,12 +199,12 @@ export function RequestDetail() {
       : from === "/admin"
         ? "Dashboard"
         : "All requests";
-  const pageClassName = `page-shell ticket-detail-page${
-    from === "/admin" ? " ticket-detail-page--admin" : ""
-  }`;
 
   // Fall back to the list row while the detail request is in flight.
   const record = detail ?? summary;
+  const pageClassName = `page-shell ticket-detail-page${
+    from === "/admin" ? " ticket-detail-page--admin" : ""
+  }${record?.kind === "service" ? " ticket-detail-page--service" : ""}`;
 
   const steps = useMemo(() => (record ? stepsFor(record) : []), [record]);
   const currentStep = record ? currentStepIndex(steps, record.status) : 0;

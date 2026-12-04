@@ -1060,7 +1060,7 @@
 .gh-dashboard:has(.co-page) .co-ticket-page .co-ticket-card-title {
   color: #182846;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.35;
 }
 
@@ -1377,7 +1377,8 @@
 }
 
 .co-ticket-page--service .co-asked h4 {
-  font-size: 12px;
+  margin: 0 0 10px;
+  font-size: 14px;
 }
 
 .co-ticket-page--service .co-steps h4 {
@@ -1507,6 +1508,7 @@
 
 .co-steps h4 {
   margin: 0 0 8px;
+  font-weight: 400;
 }
 
 .co-steps__list {

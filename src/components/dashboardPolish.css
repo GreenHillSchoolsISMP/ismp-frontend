@@ -433,6 +433,31 @@
   padding: 18px;
   border: 1px solid #dfe7f8;
   border-radius: 16px;
+}
+
+/* Shared incident-ticket detail typography.
+   Administrator, supervisor, department and action-officer views use the same
+   regular-weight title and label treatment, without changing existing sizes or
+   colors. */
+.gh-dashboard .co-dashboard-ticket-detail h2,
+.gh-dashboard .co-dashboard-ticket-detail h3,
+.gh-dashboard .co-dashboard-ticket-detail h4,
+.gh-dashboard .co-dashboard-ticket-detail h5,
+.gh-dashboard .co-dashboard-ticket-detail dt,
+.gh-dashboard .co-dashboard-ticket-detail dd,
+.gh-dashboard .co-dashboard-ticket-detail strong,
+.gh-dashboard .co-dashboard-ticket-detail .gh-modal-title,
+.gh-dashboard .co-dashboard-ticket-detail .co-ticket-card-title,
+.gh-dashboard .co-ticket-page h2,
+.gh-dashboard .co-ticket-page h3,
+.gh-dashboard .co-ticket-page h4,
+.gh-dashboard .co-ticket-page h5,
+.gh-dashboard .co-ticket-page dt,
+.gh-dashboard .co-ticket-page dd,
+.gh-dashboard .co-ticket-page strong,
+.gh-dashboard .co-ticket-page .gh-modal-title,
+.gh-dashboard .co-ticket-page .co-ticket-card-title {
+  font-weight: 400;
   background: linear-gradient(135deg, rgba(38, 71, 200, 0.06), rgba(30, 155, 215, 0.03));
 }
 
