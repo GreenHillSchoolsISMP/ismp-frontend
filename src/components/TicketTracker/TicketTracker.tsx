@@ -397,7 +397,7 @@ export function TicketTracker({
   }
 
   return (
-    <article className={`tt gh-brand tt--${variant}`} aria-labelledby={`${baseId}-title`}>
+    <article className={`tt gh-brand tt--${variant}${ticket.kind === 'service' ? ' tt--service' : ''}`} aria-labelledby={`${baseId}-title`}>
       <header className="tt-head">
         <div className="tt-head-top">
           <p className="tt-number">
