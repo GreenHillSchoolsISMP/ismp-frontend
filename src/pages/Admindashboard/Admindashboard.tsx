@@ -17,6 +17,7 @@ import {
 import './Admindashboard.css';
 import { NavMenuButton } from '../../components/NavMenuButton';
 import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useIdentity } from '../../hooks/useIdentity';
 import { useActiveEscalations } from './activeEscalations';
 import { fetchAdminRecentTickets } from '../Requests/requestsApi';
@@ -277,7 +278,7 @@ export const Admindashboard: React.FC = () => {
             </p>
           )}
 
-          <div className="admin-metrics-grid">
+          <StatGrid className="admin-metrics-grid">
             <StatCard
               label="SLA COMPLIANCE"
               value={summaryValue(
@@ -332,7 +333,7 @@ export const Admindashboard: React.FC = () => {
               tone="blue"
               testId="admin-stat-customer-satisfaction"
             />
-          </div>
+          </StatGrid>
         </section>
 
              <section className="admin-table-card" aria-labelledby="active-escalations-title">

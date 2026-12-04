@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { KeyRound } from 'lucide-react';
 import type { Department } from '../../data/departments';
 import { queryClient } from '../../api/queryClient';
 import { persistCatalogue } from '../../api/catalogueCache';
@@ -89,14 +88,6 @@ export default function PublicReport() {
             <br />
             SCHOOLS
           </b>
-          <button
-            type="button"
-            className="pr-btn pr-btn-staff pr-topbar-staff"
-            onClick={beginStaffSignIn}
-          >
-            <KeyRound className="pr-ico" aria-hidden="true" />
-            Are you staff? Sign in
-          </button>
         </div>
 
         {staffError ? (

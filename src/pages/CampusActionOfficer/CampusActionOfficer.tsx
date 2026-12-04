@@ -17,6 +17,7 @@ import './campusActionOfficer.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ApiNotice } from '../../components/ApiNotice';
 import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { TicketKindBadge } from '../../components/TicketKindBadge/TicketKindBadge';
 import { ToastStack } from '../../components/ToastStack';
 import { useToasts } from '../../hooks/useToasts';
@@ -561,7 +562,7 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
         {side.blurb}
       </p>
 
-      <div className="co-metrics">
+      <StatGrid className="co-metrics">
         <StatCard
           label="UNASSIGNED"
           value={count('unassigned')}
@@ -607,7 +608,7 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
           selected={cardSelected('closed')}
           testId="officer-stat-completed"
         />
-      </div>
+      </StatGrid>
 
       <div className={`gh-card co-side co-side--${kind}`}>
         <div className="gh-table-head">

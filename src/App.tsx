@@ -27,6 +27,7 @@ import {
 import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from './api/demoLogin';
 import {
   ADMIN_PAGE_ROLES,
+  CERTIFICATE_PAGE_ROLES,
   DASHBOARD_PAGE_ROLES,
   ESCALATION_PAGE_ROLES,
   OFFICER_PAGE_ROLES,
@@ -113,6 +114,10 @@ const Reports = lazy(() => import('./pages/Reports/Reports'));
 const AuditLog = lazy(() =>
   import('./pages/AuditLog/AuditLog').then((m) => ({ default: m.AuditLog }))
 );
+const CertificatesPage = lazy(() => import('./pages/Certificates/CertificatesPage'));
+const CertificatePage = lazy(() => import('./pages/Certificate/CertificatePage'));
+const VerifyCertificate = lazy(() => import('./pages/PublicVerify/VerifyCertificate'));
+const VerifyPhotos = lazy(() => import('./pages/PublicVerify/VerifyPhotos'));
 
 export default function App() {
   return (
@@ -163,6 +168,14 @@ export default function App() {
       )}
       <Route path="/callback" element={<Callback />} />
 
+      {/*
+        A printed certificate's QR points here. It must open for anyone, signed
+        in or not, so it sits above the staff catch-all and never reaches the
+        sign-in gate.
+      */}
+      <Route path="/verify/:token" element={<VerifyRoute />} />
+      <Route path="/verify/:token/photos" element={<VerifyRoute photos />} />
+
       <Route path="*" element={<StaffApp />} />
     </Routes>
   );
@@ -172,6 +185,17 @@ function PublicReportRoute() {
   return (
     <QueryClientProvider client={queryClient}>
       <PublicReport />
+    </QueryClientProvider>
+  );
+}
+
+/** The certificate behind a public link: read only, no session needed. */
+function VerifyRoute({ photos = false }: { photos?: boolean }) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>
+        {photos ? <VerifyPhotos /> : <VerifyCertificate />}
+      </Suspense>
     </QueryClientProvider>
   );
 }
@@ -429,6 +453,23 @@ function StaffApp() {
             {/* Account */}
             <Route path="/requests" element={<Requests />} />
             <Route path="/requests/:ticketId" element={<RequestDetail />} />
+
+            <Route
+              path="/certificates"
+              element={
+                <RoleGuard roles={CERTIFICATE_PAGE_ROLES} page="the certificates">
+                  <CertificatesPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/certificates/:certificateNo"
+              element={
+                <RoleGuard roles={CERTIFICATE_PAGE_ROLES} page="the certificates">
+                  <CertificatePage />
+                </RoleGuard>
+              }
+            />
             <Route
               path="/reporterFeedback/:ticketId"
               element={<ReporterFeedback />}

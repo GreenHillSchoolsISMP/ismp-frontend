@@ -2,8 +2,9 @@
  * Hand-written, no build step, no dependencies.
  *
  * Rules:
- *  - Never cache authenticated traffic: /api/*, /callback, /signin, /o/* and
- *    anything carrying credentials always go straight to the network.
+ *  - Never cache authenticated traffic: /api/*, /callback, /signin, /o/*, the
+ *    public certificate pages under /verify/* and anything carrying credentials
+ *    always go straight to the network.
  *  - Page navigations are network-first and are never written to a cache, so a
  *    signed-out browser keeps nothing from a staff session. When the network is
  *    unavailable we serve a tiny inline "offline" page instead.
@@ -28,8 +29,11 @@ var OFFLINE_HTML =
   '</style></head><body><p><strong>You&rsquo;re offline.</strong>' +
   '<span>Check your connection and try again.</span></p></body></html>';
 
-/* Paths that must never be read from, or written to, a cache. */
-var NEVER_CACHE_PATHS = ['/api', '/callback', '/signin', '/o'];
+/* Paths that must never be read from, or written to, a cache.
+ * /verify is a certificate behind a public link: it must always come from the
+ * network so a link switched off, or an altered certificate, is never served
+ * from a stale copy. /api covers the public certificate API below it. */
+var NEVER_CACHE_PATHS = ['/api', '/callback', '/signin', '/verify', '/o'];
 
 /* Decisions returned by routeFor(). */
 var BYPASS = 'bypass';

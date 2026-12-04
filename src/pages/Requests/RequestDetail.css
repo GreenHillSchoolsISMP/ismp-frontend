@@ -98,7 +98,7 @@ display: inline;
   letter-spacing: 0.02em;
 }
 
-.ticket-detail-page .detail-head h1 {
+.ticket-detail-page .detail-head__title {
 margin-top: 6px;
   font-size: 22px;
   font-weight: 700;
@@ -918,7 +918,7 @@ grid-auto-columns: minmax(118px, 1fr);
 display: none;
 }
 
-.ticket-detail-page .detail-head h1 {
+.ticket-detail-page .detail-head__title {
 font-size: 19px;
 }
 
@@ -1057,4 +1057,14 @@ padding-left: 13px;
     width: 100%;
     margin-left: 0;
   }
+}
+
+/* Detail pages opened from the administrator dashboard use the dashboard
+   frame while retaining the request-detail layout. */
+.ticket-detail-page--admin .detail-page {
+  max-width: 1440px;
+}
+
+.ticket-detail-page--service .detail-page * {
+  font-weight: 400;
 }

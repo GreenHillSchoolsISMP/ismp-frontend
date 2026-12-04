@@ -36,6 +36,7 @@ import { AttachmentList } from "./components/AttachmentList";
 import { ErrorState } from "./components/ErrorState";
 import { StatusPill } from "./components/StatusPill";
 import { TicketRating } from "./components/TicketRating";
+import { RequestCertificatePanel } from "./RequestCertificatePanel";
 import { TypeBadge } from "./components/TypeBadge";
 import { AppHeader } from "../../components/AppHeader";
 import { BottomNav } from "../../components/BottomNav";
@@ -201,6 +202,9 @@ export function RequestDetail() {
 
   // Fall back to the list row while the detail request is in flight.
   const record = detail ?? summary;
+  const pageClassName = `page-shell ticket-detail-page${
+    from === "/admin" ? " ticket-detail-page--admin" : ""
+  }${record?.kind === "service" ? " ticket-detail-page--service" : ""}`;
 
   const steps = useMemo(() => (record ? stepsFor(record) : []), [record]);
   const currentStep = record ? currentStepIndex(steps, record.status) : 0;
@@ -245,8 +249,8 @@ export function RequestDetail() {
 
   if (!record) {
     return (
-      <div className="page-shell ticket-detail-page">
-        <AppHeader />
+      <div className={pageClassName}>
+        <AppHeader title="Ticket details" subtitle="Loading ticket…" />
         <main className="detail-page">
           <button
             ref={backRef}
@@ -283,8 +287,11 @@ export function RequestDetail() {
       : (record.attachmentCount ?? 0));
 
   return (
-    <div className="page-shell ticket-detail-page">
-      <AppHeader />
+    <div className={pageClassName}>
+      <AppHeader
+        title="Ticket details"
+        subtitle={`${record.id} · ${record.status}`}
+      />
       <div className="detail-page">
         <div className="detail-bar">
           <button
@@ -335,7 +342,7 @@ export function RequestDetail() {
                   <span className="detail-head__id">{record.id}</span>
                 </>
               )}
-              <h1>{record.title}</h1>
+              <h2 className="detail-head__title">{record.title}</h2>
 
               <ul className="detail-head__meta">
                 <li>
@@ -566,6 +573,8 @@ export function RequestDetail() {
               {record.status === "completed" && (
                 <TicketRating ticketId={record.id} />
               )}
+
+              <RequestCertificatePanel requestNumber={record.id} />
 
               <div className="detail-grid">
                 <section className="detail-card detail-card--assignee">

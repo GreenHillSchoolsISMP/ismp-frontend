@@ -154,10 +154,26 @@
    -------------------------------------------------------------------------- */
 
 .side-nav__nav {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
   gap: var(--rail-group-gap);
+}
+
+/* The one white pill travels between links instead of every link painting its
+   own background, so the eye follows the current page. */
+.side-nav__highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 22px rgba(4, 14, 34, 0.3);
+  pointer-events: none;
+  transition: transform 0.18s ease, height 0.18s ease;
 }
 
 .side-nav__group {
@@ -178,6 +194,8 @@
 }
 
 .side-nav__item {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -187,19 +205,16 @@
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
-  transition: background 0.18s ease, color 0.18s ease;
+  transition: color 0.18s ease;
 }
 
 .side-nav__item:hover {
-  background: rgba(255, 255, 255, 0.09);
   color: #fff;
 }
 
 .side-nav__item.is-active {
-  background: #fff;
   color: #16305c;
   font-weight: 600;
-  box-shadow: 0 10px 22px rgba(4, 14, 34, 0.3);
 }
 
 .side-nav__item.is-active .side-nav__icon svg {
@@ -395,4 +410,13 @@
   .side-nav__backdrop {
     transition: none;
   }
+
+  .side-nav__highlight {
+    transition: none;
+  }
+}
+
+.side-nav__item:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }

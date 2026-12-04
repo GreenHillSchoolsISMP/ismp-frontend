@@ -38,6 +38,9 @@ export interface RawIncident {
   reporter_name?: string;
   reporter_email?: string;
   reporter_phone?: string;
+  assigned_to_id?: number | null;
+  assigned_to_name?: string | null;
+  is_assigned?: boolean | null;
   attachment_count?: number;
   updated_at?: string;
   resolution?: string | null;
@@ -149,6 +152,7 @@ function approvalFrom(
 export function normalizeIncident(raw: RawIncident): Ticket {
   const status = mapStatus(raw.status);
   const reporter = raw.reporter_name?.trim() || 'You';
+  const officer = raw.assigned_to_name?.trim();
   const createdAt = raw.created_at;
   const updatedAt = raw.updated_at ?? createdAt;
 
@@ -164,6 +168,15 @@ export function normalizeIncident(raw: RawIncident): Ticket {
     requestedAt: createdAt,
     lastUpdatedAt: updatedAt,
     requiredBy: raw.required_by ?? undefined,
+    assignee: officer
+      ? { name: officer, initials: initialsOf(officer) }
+      : undefined,
+    isAssigned:
+      typeof raw.is_assigned === 'boolean'
+        ? raw.is_assigned
+        : raw.assigned_to_id != null || Boolean(officer)
+          ? true
+          : undefined,
     requester: {
       name: reporter,
       email: raw.reporter_email ?? '',

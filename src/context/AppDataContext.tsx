@@ -531,3 +531,8 @@ export function useNotifications(): NotificationsContextValue {
   }
   return context;
 }
+
+/** For chrome that may also be rendered outside the provider, such as the rail. */
+export function useOptionalNotifications(): NotificationsContextValue | null {
+  return useContext(NotificationsContext) ?? null;
+}

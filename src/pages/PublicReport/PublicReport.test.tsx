@@ -391,7 +391,7 @@ describe('Public report route', () => {
 });
 
 describe('Staff entry from the public page', () => {
-  it('starts the normal, visible sign-in when a member of staff asks for it', async () => {
+  it('offers one staff sign-in and starts the normal, visible flow', async () => {
     vi.stubEnv('VITE_SSO_ENABLED', 'true');
     vi.mocked(startSignIn).mockResolvedValue();
     vi.mocked(startSignIn).mockClear();
@@ -399,19 +399,17 @@ describe('Staff entry from the public page', () => {
 
     renderPublicReport();
 
-    // The header button and the one beside the main action both lead in.
+    // One way in, not two: the sign-in beside the main action is the only one.
     const buttons = screen.getAllByRole('button', {
       name: /Are you staff\? Sign in/,
     });
-    expect(buttons.length).toBeGreaterThan(1);
+    expect(buttons).toHaveLength(1);
 
-    for (const button of buttons) {
-      await user.click(button);
-    }
+    await user.click(buttons[0]);
 
     // No arguments: `prompt=none` is never used here, so auth's own sign-in
     // page is what the browser is sent to.
-    expect(startSignIn).toHaveBeenCalledTimes(buttons.length);
+    expect(startSignIn).toHaveBeenCalledTimes(1);
     expect(vi.mocked(startSignIn).mock.calls[0]).toEqual([]);
   });
 });

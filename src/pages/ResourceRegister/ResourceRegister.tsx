@@ -24,6 +24,7 @@ import type { LucideIcon } from 'lucide-react';
 import { PageBanner } from '../../components/PageBanner';
 import { PageBackButton } from '../../components/PageBackButton';
 import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useOptionalUser } from '../../context/UserContext';
 import { dashboardPathForRole } from '../../api/sso';
 import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
@@ -195,7 +196,8 @@ export const ResourceRegister: React.FC = () => {
       )}
 
       {summary && (
-        <section className="rr-summary" aria-label="Summary">
+        <section aria-label="Summary">
+          <StatGrid className="rr-summary">
           <StatCard
             label="Registered resources"
             value={summary.resources}
@@ -228,6 +230,7 @@ export const ResourceRegister: React.FC = () => {
             tone="green"
             testId="rr-stat-available"
           />
+        </StatGrid>
         </section>
       )}
 
