@@ -1027,7 +1027,7 @@
 .co-dashboard-ticket-detail .co-ticket-summary-grid dt {
   color: var(--text-muted);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
