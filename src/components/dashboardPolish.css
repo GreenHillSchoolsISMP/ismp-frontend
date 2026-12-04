@@ -556,3 +556,11 @@ tr[data-row-open]:focus-visible {
   filter: brightness(0.97);
 }
 
+/* ---- Ticket details pages: flat backgrounds behind the text ---------------
+   The soft blue glows that tint the other dashboard pages are left off the
+   pages that show one ticket, so the text sits on a plain background. */
+
+.gh-dashboard:has(.co-title-row),
+.gh-dashboard:has(.gh-incident-detail-page) {
+  background: #f5f7fc;
+}
