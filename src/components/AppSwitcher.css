@@ -44,6 +44,8 @@
   color: var(--text-3);
 }
 
+/* One track set for every section, so the Google tiles keep exactly the width
+   of the system tiles above them and line up in the same columns. */
 .app-switcher__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

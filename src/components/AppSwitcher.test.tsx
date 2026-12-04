@@ -57,6 +57,22 @@ function drawnSystems(panel: HTMLElement): (string | undefined)[] {
   );
 }
 
+/** The Google app tiles drawn, in panel order. */
+function drawnGoogleApps(panel: HTMLElement): (string | undefined)[] {
+  const grid = panel.querySelector('ul[aria-labelledby$="-google"]');
+  return Array.from(grid?.querySelectorAll('.app-switcher__name') ?? []).map(
+    (node) => node.textContent?.trim()
+  );
+}
+
+/** Google's account chooser for one app, as the switcher must build it. */
+function chooserUrl(email: string, app: string): string {
+  return (
+    'https://accounts.google.com/AccountChooser' +
+    `?Email=${encodeURIComponent(email)}&continue=${encodeURIComponent(app)}`
+  );
+}
+
 describe('AppSwitcher', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_AUTH_WORKSPACE_URL', WORKSPACE);
@@ -155,27 +171,30 @@ describe('AppSwitcher', () => {
       .getAllByRole('heading')
       .map((heading) => heading.textContent);
 
-    expect(headings).toEqual(['GreenHill systems', 'School Google apps', 'Tools']);
+    expect(headings).toEqual(['GreenHill systems', 'Google apps', 'Tools']);
   });
 
-  it('opens the school Google apps in a new tab through the account chooser', () => {
+  it('offers exactly Email and Calendar, in that order', () => {
+    renderSwitcherFor(EMAIL);
+    const panel = openPanel();
+
+    expect(drawnGoogleApps(panel)).toEqual(['Email', 'Calendar']);
+  });
+
+  it('opens each Google app in a new tab through the account chooser', () => {
     renderSwitcherFor(EMAIL);
     const panel = openPanel();
 
     // Both values are escaped: the `@` in the address and the `:` and `/` in
     // the app address must not change the meaning of the query.
-    const account = encodeURIComponent(EMAIL);
-    expect(account).toBe('ama.mensah%40greenhillacademy.ac.ug');
-    const chooser = (app: string) =>
-      'https://accounts.google.com/AccountChooser' +
-      `?Email=${account}&continue=${encodeURIComponent(app)}`;
+    expect(encodeURIComponent(EMAIL)).toBe('ama.mensah%40greenhillacademy.ac.ug');
+    expect(encodeURIComponent('https://mail.google.com/mail/')).toBe(
+      'https%3A%2F%2Fmail.google.com%2Fmail%2F'
+    );
 
     const expected: [RegExp, string][] = [
-      [/^Email$/, chooser('https://mail.google.com/mail/')],
-      [/^Calendar$/, chooser('https://calendar.google.com/calendar/')],
-      [/^Drive$/, chooser('https://drive.google.com/drive/')],
-      [/^Meet$/, chooser('https://meet.google.com/')],
-      [/^Classroom$/, chooser('https://classroom.google.com/')],
+      [/^Email$/, chooserUrl(EMAIL, 'https://mail.google.com/mail/')],
+      [/^Calendar$/, chooserUrl(EMAIL, 'https://calendar.google.com/calendar/')],
     ];
 
     for (const [name, href] of expected) {
@@ -187,18 +206,64 @@ describe('AppSwitcher', () => {
     }
   });
 
-  it('continues to Classroom through the account chooser', () => {
+  it('spells out the chooser address for each app', () => {
     renderSwitcherFor(EMAIL);
     const panel = openPanel();
 
-    // Spelled out, so a change to the chooser address cannot pass unnoticed.
+    // Written out, so a change to the chooser address cannot pass unnoticed.
+    expect(within(panel).getByRole('link', { name: /^Email$/ })).toHaveAttribute(
+      'href',
+      'https://accounts.google.com/AccountChooser' +
+        '?Email=ama.mensah%40greenhillacademy.ac.ug' +
+        '&continue=https%3A%2F%2Fmail.google.com%2Fmail%2F'
+    );
     expect(
-      within(panel).getByRole('link', { name: /^Classroom$/ })
+      within(panel).getByRole('link', { name: /^Calendar$/ })
     ).toHaveAttribute(
       'href',
       'https://accounts.google.com/AccountChooser' +
         '?Email=ama.mensah%40greenhillacademy.ac.ug' +
-        '&continue=https%3A%2F%2Fclassroom.google.com%2F'
+        '&continue=https%3A%2F%2Fcalendar.google.com%2Fcalendar%2F'
+    );
+  });
+
+  it('gives each signed-in account its own links', () => {
+    const other = 'otieno.juma@greenhillacademy.ac.ug';
+
+    renderSwitcherFor(EMAIL);
+    let panel = openPanel();
+    const mine = within(panel)
+      .getByRole('link', { name: /^Email$/ })
+      .getAttribute('href');
+    expect(mine).toBe(chooserUrl(EMAIL, 'https://mail.google.com/mail/'));
+
+    // A second account in a fresh panel: nothing is cached between them.
+    cleanup();
+    renderSwitcherFor(other);
+    panel = openPanel();
+    const theirs = within(panel)
+      .getByRole('link', { name: /^Email$/ })
+      .getAttribute('href');
+    expect(theirs).toBe(chooserUrl(other, 'https://mail.google.com/mail/'));
+    expect(theirs).not.toBe(mine);
+    expect(
+      within(panel).getByRole('link', { name: /^Calendar$/ })
+    ).toHaveAttribute(
+      'href',
+      chooserUrl(other, 'https://calendar.google.com/calendar/')
+    );
+  });
+
+  it('offers the Google apps to any address, a personal one included', () => {
+    const personal = 'someone@gmail.com';
+    renderSwitcherFor(personal);
+    const panel = openPanel();
+
+    // No domain test: an address outside the school is still an address.
+    expect(drawnGoogleApps(panel)).toEqual(['Email', 'Calendar']);
+    expect(within(panel).getByRole('link', { name: /^Email$/ })).toHaveAttribute(
+      'href',
+      chooserUrl(personal, 'https://mail.google.com/mail/')
     );
   });
 
@@ -207,10 +272,10 @@ describe('AppSwitcher', () => {
     renderSwitcherFor(EMAIL);
     const panel = openPanel();
 
-    expect(within(panel).queryByText(/School Google apps/i)).not.toBeInTheDocument();
     expect(
-      within(panel).queryByRole('link', { name: /^Email$/ })
+      within(panel).queryByRole('heading', { name: /^Google apps$/ })
     ).not.toBeInTheDocument();
+    expect(drawnGoogleApps(panel)).toEqual([]);
     // The rest of the switcher is untouched.
     expect(within(panel).getByText(/GreenHill systems/i)).toBeInTheDocument();
     expect(
@@ -222,11 +287,27 @@ describe('AppSwitcher', () => {
     renderSwitcher({ systems: ['ISMP'] });
     const panel = openPanel();
 
-    // Without an address the chooser cannot be aimed at the school account.
-    expect(within(panel).queryByText(/School Google apps/i)).not.toBeInTheDocument();
+    // Without an address the chooser cannot be aimed at this account.
     expect(
-      within(panel).queryByRole('link', { name: /^Email$/ })
+      within(panel).queryByRole('heading', { name: /^Google apps$/ })
     ).not.toBeInTheDocument();
+    expect(drawnGoogleApps(panel)).toEqual([]);
+  });
+
+  it('never offers Drive, Meet or Classroom', () => {
+    renderSwitcherFor(EMAIL, ['ISMP', 'PMS', 'EID']);
+    const panel = openPanel();
+
+    for (const gone of [/^Drive$/, /^Meet$/, /^Classroom$/]) {
+      expect(within(panel).queryByRole('link', { name: gone })).not.toBeInTheDocument();
+    }
+    // Nor can they reach the grid through a tile caption or a link address.
+    expect(panel.textContent).not.toMatch(/Drive|Meet|Classroom/);
+    for (const link of within(panel).getAllByRole('link')) {
+      expect(link.getAttribute('href')).not.toMatch(
+        /drive\.google|meet\.google|classroom\.google/
+      );
+    }
   });
 
   it('sends My Account to the auth account page in this tab', () => {

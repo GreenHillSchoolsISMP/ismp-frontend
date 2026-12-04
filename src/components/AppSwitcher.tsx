@@ -3,12 +3,9 @@ import {
   Calendar,
   ExternalLink,
   Flag,
-  Folder,
-  GraduationCap,
   Grid3x3,
   Mail,
   UserRound,
-  Video,
   type LucideIcon,
 } from 'lucide-react';
 import { useUser } from '../context/UserContext';
@@ -32,19 +29,18 @@ const PANEL_WIDTH = 340;
 const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
   mail: Mail,
   calendar: Calendar,
-  folder: Folder,
-  video: Video,
-  cap: GraduationCap,
 };
 
 /**
- * The app switcher: the GreenHill systems this account may open, the school
- * Google apps for staff, and the account tools.
+ * The app switcher: the GreenHill systems this account may open, the Google
+ * apps, and the account tools.
  *
  * The Google apps open in a new tab through Google's account chooser, so the
- * school account is the one Google uses; the tools and the workspace stay in
- * this tab. The panel closes on Escape and on a click outside it, keeps Tab
- * inside while it is open, and turns into a full-width sheet on a phone.
+ * account the person signed in with is the one Google uses; the tools and the
+ * workspace stay in this tab. They are offered to any signed-in account with
+ * an address, whatever its domain. The panel closes on Escape and on a click
+ * outside it, keeps Tab inside while it is open, and turns into a full-width
+ * sheet on a phone.
  */
 export const AppSwitcher: React.FC = () => {
   const { isLoggedIn, systems, profile, dto } = useUser();
@@ -53,9 +49,9 @@ export const AppSwitcher: React.FC = () => {
 
   const tiles = availableSystems(systems);
   const email = (dto?.email || profile?.email || '').trim();
-  // Without an address the chooser cannot be pointed at the school account,
-  // and the tile would open whichever Google account the browser used last, so
-  // none is offered.
+  // Without an address the chooser cannot be aimed at this account, and the
+  // tile would open whichever Google account the browser used last, so none is
+  // offered. Any address will do: there is no domain test.
   const googleApps = googleAppsEnabled() && email !== '' ? GOOGLE_APPS : [];
   const accountHref = authAccountUrl();
 
@@ -143,7 +139,7 @@ export const AppSwitcher: React.FC = () => {
           {googleApps.length > 0 && (
             <section className="app-switcher__section app-switcher__section--divided">
               <h2 className="app-switcher__heading" id={`${panelId}-google`}>
-                School Google apps
+                Google apps
               </h2>
               <ul
                 className="app-switcher__grid"

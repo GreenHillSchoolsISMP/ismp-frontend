@@ -110,8 +110,8 @@ export function availableSystems(names: readonly string[]): SystemTile[] {
   );
 }
 
-/** Which generic line icon stands for a school Google app. */
-export type GoogleAppIcon = 'mail' | 'calendar' | 'folder' | 'video' | 'cap';
+/** Which generic line icon stands for a Google app. */
+export type GoogleAppIcon = 'mail' | 'calendar';
 
 export interface GoogleApp {
   id: string;
@@ -123,7 +123,7 @@ export interface GoogleApp {
 }
 
 /**
- * The school Google apps offered to staff.
+ * The Google apps offered in the switcher, in the order they are shown.
  *
  * These are the app roots, without Google's `…/u/` account path: that path
  * answers the bare address with a page Google does not have (a 404), so the
@@ -137,9 +137,6 @@ export const GOOGLE_APPS: GoogleApp[] = [
     url: 'https://calendar.google.com/calendar/',
     icon: 'calendar',
   },
-  { id: 'drive', name: 'Drive', url: 'https://drive.google.com/drive/', icon: 'folder' },
-  { id: 'meet', name: 'Meet', url: 'https://meet.google.com/', icon: 'video' },
-  { id: 'classroom', name: 'Classroom', url: 'https://classroom.google.com/', icon: 'cap' },
 ];
 
 /** Google's account chooser: pick the account here, then continue to the app. */
@@ -161,10 +158,11 @@ export function googleAppUrl(app: GoogleApp, email: string): string {
 }
 
 /**
- * Whether the school Google apps are offered.
+ * Whether the Google apps are offered.
  *
  * `VITE_SHOW_GOOGLE_APPS` turns them off for a deployment that does not use
- * Google Workspace; unset or blank means on, which is the normal case.
+ * Google Workspace; unset or blank means on, which is the normal case. Any
+ * account with an address sees them -- there is no domain test.
  */
 export function googleAppsEnabled(): boolean {
   const value = String(import.meta.env.VITE_SHOW_GOOGLE_APPS ?? '')
