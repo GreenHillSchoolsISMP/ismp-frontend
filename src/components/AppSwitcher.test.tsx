@@ -204,41 +204,6 @@ describe('AppSwitcher', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('opens with a self-drawn nine-dot grid, not an image', () => {
-    renderSwitcher();
-
-    const trigger = screen.getByRole('button', { name: 'Open app switcher' });
-    const grid = trigger.querySelector('svg.app-switcher__dots');
-
-    expect(grid).not.toBeNull();
-    expect(trigger.querySelector('img')).toBeNull();
-    expect(grid?.querySelectorAll('circle')).toHaveLength(9);
-  });
-
-  it('draws every Google app in its own colours', () => {
-    renderSwitcherFor(EMAIL);
-    const panel = openPanel();
-
-    // Only the Google grid: the tools list below it reuses the glyph class.
-    const googleGrid = panel.querySelector(
-      '[aria-labelledby$="-google"]'
-    ) as HTMLElement;
-    const glyphs = Array.from(googleGrid.querySelectorAll('.app-switcher__glyph svg'));
-    expect(glyphs).toHaveLength(5);
-
-    for (const glyph of glyphs) {
-      // Each glyph is a picture rather than a line icon: at least two fills,
-      // and one of them is not the current text colour.
-      const fills = new Set(
-        Array.from(glyph.querySelectorAll('[fill]'))
-          .map((shape) => shape.getAttribute('fill'))
-          .filter((fill): fill is string => Boolean(fill))
-      );
-      expect(fills.size).toBeGreaterThan(1);
-      expect(Array.from(fills).some((fill) => fill !== 'currentColor')).toBe(true);
-    }
-  });
-
   it('closes on Escape and hands the focus back to its button', () => {
     renderSwitcher();
     openPanel();

@@ -1,16 +1,12 @@
 /* The navy header band: the same one the dashboards wear. */
 .page-banner {
-  position: sticky;
-  top: 0;
-  z-index: 60;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 84px;
-  margin: 0;
-  padding: 14px 24px;
-  padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  margin: 0 0 24px;
+  padding: 22px 28px;
   overflow: hidden;
   border-radius: 22px;
   background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
@@ -40,67 +36,23 @@
   background: radial-gradient(circle, rgba(30, 155, 215, 0.28), transparent 65%);
 }
 
-.page-banner__brand,
 .page-banner__lead,
-.page-banner__actions,
-.page-banner__controls {
+.page-banner__actions {
   position: relative;
   z-index: 1;
 }
 
 .page-banner__actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .page-banner__lead {
   display: flex;
-  flex: 1 1 auto;
   align-items: center;
   gap: 14px;
   min-width: 0;
-}
-
-/* The school wordmark, so the band keeps the branding the old top bar had. */
-.page-banner__brand {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 10px;
-  padding-right: 14px;
-  border-right: 1px solid rgba(255, 255, 255, 0.22);
-}
-
-.page-banner__logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  object-fit: contain;
-  background: #ffffff;
-}
-
-.page-banner__brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-
-.page-banner__brand-name {
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-.page-banner__brand-sub {
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .page-banner__text {
@@ -122,107 +74,6 @@
   color: rgba(255, 255, 255, 0.78);
   font-size: 14px;
   line-height: 1.45;
-}
-
-/* ---- The control cluster -------------------------------------------------
-   One order on every page: notifications, settings, the app grid, the menu
-   (phones only) and the avatar. */
-
-.page-banner__controls {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-}
-
-.page-banner__icon-btn,
-.page-banner__controls .app-header__icon-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.92);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.page-banner__icon-btn:hover,
-.page-banner__controls .app-header__icon-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-}
-
-.page-banner__icon-btn:focus-visible,
-.page-banner__controls .app-header__icon-btn:focus-visible,
-.page-banner__controls .app-header__account:focus-within {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
-}
-
-.page-banner__dot {
-  position: absolute;
-  top: 9px;
-  right: 9px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #f5c518;
-  box-shadow: 0 0 0 2px #1e3468;
-}
-
-.page-banner__controls .app-header__avatar {
-  width: 36px;
-  height: 36px;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
-}
-
-.page-banner__controls .app-switcher__dots {
-  width: 22px;
-  height: 22px;
-}
-
-.page-banner__search {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  max-width: 340px;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.page-banner__search:focus-within {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
-}
-
-.page-banner__search input {
-  width: 100%;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  color: #ffffff;
-  font: inherit;
-  font-size: 13.5px;
-}
-
-.page-banner__search input::placeholder {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.page-banner__search input:focus {
-  outline: none;
 }
 
 .page-banner .nav-menu-btn {
@@ -263,78 +114,14 @@
   background: rgba(255, 255, 255, 0.26);
 }
 
-/* The menu is only needed while the rail is a drawer. */
-.page-banner__menu {
-  display: none;
-}
-
-@media (max-width: 1023px) {
-  .page-banner__menu {
-    display: inline-flex;
-  }
-}
-
 @media (max-width: 720px) {
   .page-banner {
     flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    padding: 12px 16px;
-    padding-top: calc(12px + env(safe-area-inset-top, 0px));
-  }
-
-  /* Thumbs first: the cluster sits above the title on a phone. */
-  .page-banner__controls {
-    order: -1;
-    justify-content: flex-end;
-  }
-
-  .page-banner__lead {
-    flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
-  }
-
-  .page-banner__brand {
-    align-self: stretch;
-    padding-right: 0;
-    padding-bottom: 10px;
-    border-right: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
-  }
-
-  .page-banner__search {
-    max-width: none;
-    width: 100%;
+    padding: 18px 18px;
   }
 
   .page-banner__actions {
-    align-self: stretch;
-  }
-
-  .page-banner__actions > * {
-    flex: 1 1 auto;
-  }
-
-  /* Every thumb target in the cluster is at least 44px on a phone. */
-  .page-banner__icon-btn,
-  .page-banner__controls .app-header__icon-btn {
-    width: 44px;
-    height: 44px;
-  }
-
-  .page-banner__controls {
-    gap: 2px;
-  }
-
-  .page-banner__controls .app-header__account {
-    padding: 4px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-banner__icon-btn,
-  .page-banner__controls .app-header__icon-btn {
-    transition: none;
+    align-self: flex-end;
   }
 }

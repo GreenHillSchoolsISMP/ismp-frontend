@@ -191,9 +191,7 @@ describe("ReportFlow service submission", () => {
         name: "Close success message",
       })
     ).toBeInTheDocument();
-    // The heaviest test in the file: on a loaded machine the whole flow,
-    // from the first combobox to the success dialog, can pass ten seconds.
-  }, 30_000);
+  }, 10_000);
 });
 
 const FORM_PAGES = [
@@ -345,7 +343,7 @@ describe("Staff form page chrome", () => {
     }
   );
 
-  it("gives the other staff pages the shared banner and its controls", async () => {
+  it("leaves the full staff top bar on the other staff pages", async () => {
     render(
       <MemoryRouter initialEntries={["/staff"]}>
         <App />
@@ -355,19 +353,15 @@ describe("Staff form page chrome", () => {
     // The staff pages are code-split, so wait for the lazy route to land.
     expect(await screen.findByText("GreenHill Schools")).toBeInTheDocument();
 
-    const header = screen.getByTestId("page-banner");
-    // The old top bar is gone: the band is the header everywhere now.
-    expect(document.querySelector(".app-header")).toBeNull();
-    expect(header.querySelector(".page-banner__logo")).not.toBeNull();
+    const header = document.querySelector(".app-header") as HTMLElement;
+    expect(header).not.toBeNull();
+    expect(
+      within(header).getByRole("button", { name: "Open navigation" })
+    ).toBeInTheDocument();
+    expect(header.querySelector(".app-header__logo")).not.toBeNull();
     expect(within(header).getByText("GreenHill Schools")).toBeInTheDocument();
     expect(within(header).getByText("ISMP")).toBeInTheDocument();
-    // The same control cluster as every other page, menu button included.
-    expect(
-      within(screen.getByTestId("page-banner-controls")).getByTestId(
-        "nav-menu-btn"
-      )
-    ).toBeInTheDocument();
-    // The only account menu is the banner's.
+    // The only account menu is the sidebar's, so the bar has no ⋮ of its own.
     expect(
       within(header).queryByRole("button", { name: "More options" })
     ).not.toBeInTheDocument();

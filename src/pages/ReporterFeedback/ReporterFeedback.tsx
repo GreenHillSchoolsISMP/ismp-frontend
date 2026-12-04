@@ -93,7 +93,7 @@ export default function ReporterFeedback() {
 
   return (
     <div className="page-shell reporter-feedback-page">
-      <AppHeader title="Feedback" subtitle="Tell us how we handled your ticket." />
+      <AppHeader />
 
       <main className="reporter-feedback">
         <FeedbackCard labelledBy="feedback-title">
@@ -112,9 +112,9 @@ export default function ReporterFeedback() {
             />
           ) : (
             <>
-              <h2 id="feedback-title" className="reporter-feedback__title">
+              <h1 id="feedback-title" className="reporter-feedback__title">
                 How did we do?
-              </h2>
+              </h1>
 
               {ticket && (
                 <TicketChip number={ticket.ticket_number} title={ticket.title} />
