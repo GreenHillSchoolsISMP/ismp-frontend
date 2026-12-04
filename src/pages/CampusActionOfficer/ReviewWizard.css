@@ -534,3 +534,14 @@
   border-color: #c7d2fe;
   color: #3730a3;
 }
+
+.rv-error {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(180, 35, 24, 0.25);
+  background: rgba(180, 35, 24, 0.08);
+  color: var(--danger, #b42318);
+  font-size: 14px;
+  font-weight: 600;
+}

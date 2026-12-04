@@ -190,6 +190,8 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
     }
     return out.filter((row) => !(row.asked === 'Not given' && row.offering === 'Not given'));
   })();
+  // A quantity that cannot be entered (nothing set aside in the register) is not a different offer.
+  const noteRequired = rows.some((row) => row.changed && !(row.label === 'Quantity' && row.offering === 'Not given'));
 
   const validateConfirm = (): string => {
     if (kind !== 'task' && options?.needs_resource) {
@@ -208,7 +210,9 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
       const until = fromInputValue(taskEnd);
       if (from && until && new Date(until) <= new Date(from)) return 'The end must be after the start.';
     }
+    if (noteRequired && !message.trim()) return 'Write a note telling the requester why the offer is different.';
     return '';
+    
   };
 
   const next = () => {
@@ -651,7 +655,7 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
             </header>
             <ComparisonTable rows={rows} />
             <label className="co-act-dialog__field" htmlFor="rv-message">
-              <span>A note for the requester <span className="rv-muted">(optional)</span></span>
+              <span>A note for the requester <span className="rv-muted">{noteRequired ? '(required)' : '(optional)'}</span></span>
               <textarea
                 id="rv-message"
                 rows={3}
@@ -713,7 +717,7 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
       )}
 
       {error && (
-        <p className="co-error" role="alert">
+        <p className="co-error rv-error" role="alert">
           {error}
         </p>
       )}
