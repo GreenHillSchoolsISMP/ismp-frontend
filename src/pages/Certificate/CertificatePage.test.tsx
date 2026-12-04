@@ -19,7 +19,9 @@ const SIGNED = [
   certificateSignature({
     role: 'supervisor',
     label: 'Verified by: Supervisor/Head',
-    name: 'Peter Wanyama',
+    signer_name: 'Peter Wanyama',
+    signed_as: 'Department Supervisor',
+    typed_text: 'P. Wanyama',
     signed_at: '2026-03-12T10:05:00Z',
   }),
 ];
@@ -179,7 +181,7 @@ describe('CertificatePage', () => {
           certificateSignature({
             role: 'supervisor',
             label: 'Verified by: Supervisor/Head',
-            name: 'Grace Nabirye',
+            signer_name: 'Grace Nabirye',
             signed_as: 'Administrator',
           }),
         ],
@@ -187,8 +189,32 @@ describe('CertificatePage', () => {
     );
     renderPage();
 
-    expect(await screen.findByTestId('signature-role-officer')).toHaveTextContent('Action Officer');
+    expect(await screen.findByTestId('signature-role-officer')).toHaveTextContent(
+      'Campus Action Officer'
+    );
     expect(screen.getByTestId('signature-role-supervisor')).toHaveTextContent('Administrator');
+    // The real name is under the mark, not the role and not the box's caption.
+    expect(screen.getByTestId('signature-name-supervisor')).toHaveTextContent('Grace Nabirye');
+  });
+
+  it('draws the typed text but prints the real name below it', async () => {
+    serve(
+      staffCertificate({
+        status: 'approved',
+        is_approved: true,
+        signatures: [
+          certificateSignature({ typed_text: 'A. Okello' }),
+          certificateSignature({ role: 'supervisor', signed_as: 'Department Supervisor' }),
+        ],
+      })
+    );
+    renderPage();
+
+    const officerMark = await screen.findByTestId('signature-mark-officer');
+    expect(officerMark).toHaveTextContent('A. Okello');
+    expect(officerMark.className).toContain('cert-sign__typed');
+    expect(screen.getByTestId('signature-name-officer')).toHaveTextContent('Amina Okello');
+    expect(screen.getByTestId('signature-name-officer')).not.toHaveTextContent('A. Okello');
   });
 
   it('falls back to the box caption when the API sends no role of its own', async () => {
@@ -196,7 +222,14 @@ describe('CertificatePage', () => {
       staffCertificate({
         status: 'approved',
         is_approved: true,
-        signatures: SIGNED,
+        signatures: [
+          certificateSignature({ signed_as: '' }),
+          certificateSignature({
+            role: 'supervisor',
+            label: 'Verified by: Supervisor/Head',
+            signed_as: '',
+          }),
+        ],
       })
     );
     renderPage();

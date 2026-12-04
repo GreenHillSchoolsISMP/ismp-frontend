@@ -16,11 +16,11 @@ import type { CertificateSignature } from "../../api/certificates";
 import "./certificate.css";
 
 /**
- * The signature box's second line: who the person is, in their own role.
+ * The signature box's second line: the role the signer really holds.
  *
- * The API labels the box ("Completed by: Action Officer"); when it also sends
- * the signer's own role it wins, so an Administrator who signed in place of
- * the supervisor is named as one.
+ * The API always sends `signed_as` now, so an Administrator who signed in
+ * place of the supervisor is named as one. Only a record saved before that
+ * field existed falls back to the box's own caption.
  */
 function signerRole(signature: CertificateSignature, fallback: string): string {
   const label = signature.label ?? "";
@@ -212,13 +212,17 @@ export function CertificateSheetView({ sheet }: { sheet: CertificateSheet }) {
                         <img
                           className="cert-sign__image"
                           src={resolveApiUrl(signature.image_url)}
-                          alt={`Signature of ${signature.name}`}
+                          alt={`Signature of ${signature.signer_name}`}
                         />
                       ) : (
-                        <span className="cert-sign__typed">{signature.name}</span>
+                        <span className="cert-sign__typed" data-testid={`signature-mark-${slot.role}`}>
+                          {signature.typed_text || signature.signer_name}
+                        </span>
                       )}
                     </div>
-                    <p className="cert-sign__name">{signature.name}</p>
+                    <p className="cert-sign__name" data-testid={`signature-name-${slot.role}`}>
+                      {signature.signer_name}
+                    </p>
                     <p className="cert-sign__when">Signed {formatStamp(signature.signed_at)}</p>
                   </>
                 ) : (

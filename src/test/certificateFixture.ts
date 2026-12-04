@@ -20,12 +20,13 @@ export function certificateSignature(
   return {
     role: "officer",
     label: "Completed by: Action Officer",
-    name: "Amina Okello",
+    signer_name: "Amina Okello",
     method: "typed",
     signed_at: "2026-03-11T09:15:00Z",
-    typed_name: "Amina Okello",
+    typed_text: "Amina Okello",
     has_image: false,
     image_url: null,
+    signed_as: "Campus Action Officer",
     ...overrides,
   };
 }
@@ -115,7 +116,9 @@ export function publicCertificate(
       certificateSignature({
         role: "supervisor",
         label: "Verified by: Supervisor/Head",
-        name: "Peter Wanyama",
+        signer_name: "Peter Wanyama",
+        signed_as: "Department Supervisor",
+        typed_text: "Peter Wanyama",
         signed_at: "2026-03-12T10:05:00Z",
       }),
     ],

@@ -42,16 +42,18 @@ export interface CertificateSignature {
   role: CertificateSignatureRole;
   /** The box's caption, e.g. "Verified by: Supervisor/Head". */
   label: string;
-  name: string;
+  /** The signer's real account name, whatever method they used. */
+  signer_name: string;
   method: CertificateSignatureMethod;
   signed_at: string | null;
-  typed_name?: string | null;
+  /** The typed text, which is drawn in the handwriting font. */
+  typed_text?: string | null;
   has_image: boolean;
   image_url: string | null;
   /**
-   * The role the person actually holds, when the API sends one. The backend
-   * keeps only the box a signature fills, so this is normally absent and the
-   * box falls back to the box's own caption.
+   * The ISMP role the signer actually holds, e.g. "Administrator" when an
+   * administrator signed in place of the supervisor. Blank on old records, so
+   * the box falls back to its own caption.
    */
   signed_as?: string | null;
 }
