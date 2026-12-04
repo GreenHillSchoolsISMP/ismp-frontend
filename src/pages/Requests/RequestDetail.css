@@ -1068,3 +1068,35 @@ padding-left: 13px;
 .ticket-detail-page--service .detail-page * {
   font-weight: 400;
 }
+
+/* ---- Service requests: room to read ----------------------------------------
+   The same cards in the same places, with more space inside them and between
+   the label and value pairs. Spacing and sizes only. */
+
+.ticket-detail-page--service .detail-card {
+  padding: 18px 20px;
+}
+
+.ticket-detail-page--service .detail-card .detail-card__title {
+  margin-bottom: 14px;
+}
+
+.ticket-detail-page--service .detail-grid {
+  gap: 16px;
+}
+
+.ticket-detail-page--service .detail-pairs {
+  gap: 20px 28px;
+}
+
+.ticket-detail-page--service .detail-pairs dt {
+  line-height: 1.3;
+}
+
+.ticket-detail-page--service .detail-pairs dd {
+  margin-top: 5px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
