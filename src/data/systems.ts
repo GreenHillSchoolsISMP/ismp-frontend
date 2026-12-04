@@ -117,7 +117,7 @@ export interface GoogleApp {
   id: string;
   /** The tile's caption, e.g. `Email`. */
   name: string;
-  /** Everything up to the account, which is appended as `?authuser=`. */
+  /** The app's own address; the account chooser continues to it. */
   url: string;
   icon: GoogleAppIcon;
 }
@@ -125,32 +125,39 @@ export interface GoogleApp {
 /**
  * The school Google apps offered to staff.
  *
- * `https://…/u/` is Google's account chooser path: with `?authuser=<address>`
- * the school account opens even when a personal Google account is also signed
- * in on the same browser. Without the hint Google would open whichever account
- * it used last, which for staff is often the wrong one.
+ * These are the app roots, without Google's `…/u/` account path: that path
+ * answers the bare address with a page Google does not have (a 404), so the
+ * account is chosen first and Google then continues on to the app root.
  */
 export const GOOGLE_APPS: GoogleApp[] = [
-  { id: 'mail', name: 'Email', url: 'https://mail.google.com/mail/u/', icon: 'mail' },
+  { id: 'mail', name: 'Email', url: 'https://mail.google.com/mail/', icon: 'mail' },
   {
     id: 'calendar',
     name: 'Calendar',
-    url: 'https://calendar.google.com/calendar/u/',
+    url: 'https://calendar.google.com/calendar/',
     icon: 'calendar',
   },
-  { id: 'drive', name: 'Drive', url: 'https://drive.google.com/drive/u/', icon: 'folder' },
+  { id: 'drive', name: 'Drive', url: 'https://drive.google.com/drive/', icon: 'folder' },
   { id: 'meet', name: 'Meet', url: 'https://meet.google.com/', icon: 'video' },
-  {
-    id: 'classroom',
-    name: 'Classroom',
-    url: 'https://classroom.google.com/u/',
-    icon: 'cap',
-  },
+  { id: 'classroom', name: 'Classroom', url: 'https://classroom.google.com/', icon: 'cap' },
 ];
 
-/** One app's address for this account; the address is escaped, never trusted. */
+/** Google's account chooser: pick the account here, then continue to the app. */
+const GOOGLE_ACCOUNT_CHOOSER = 'https://accounts.google.com/AccountChooser';
+
+/**
+ * One app's address for this account.
+ *
+ * The chooser is asked for the school address and sent on to the app
+ * afterwards, so the right account opens whether or not it is already signed
+ * in on this device. Both values are escaped: the address comes from the
+ * session and the app address contains characters that would otherwise end
+ * the query early.
+ */
 export function googleAppUrl(app: GoogleApp, email: string): string {
-  return `${app.url}?authuser=${encodeURIComponent(email.trim())}`;
+  const account = encodeURIComponent(email.trim());
+  const continueTo = encodeURIComponent(app.url);
+  return `${GOOGLE_ACCOUNT_CHOOSER}?Email=${account}&continue=${continueTo}`;
 }
 
 /**

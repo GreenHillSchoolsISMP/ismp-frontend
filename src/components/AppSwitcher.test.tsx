@@ -28,7 +28,7 @@ function renderSwitcher(overrides: Partial<UserContextValue> = {}) {
   );
 }
 
-/** A signed-in account whose email is known, so `authuser` can be checked. */
+/** A signed-in account whose email is known, so the chooser link can be checked. */
 function renderSwitcherFor(
   email: string,
   systems: UserContextValue['systems'] = ['ISMP']
@@ -158,20 +158,24 @@ describe('AppSwitcher', () => {
     expect(headings).toEqual(['GreenHill systems', 'School Google apps', 'Tools']);
   });
 
-  it('opens the school Google apps in a new tab as the signed-in account', () => {
+  it('opens the school Google apps in a new tab through the account chooser', () => {
     renderSwitcherFor(EMAIL);
     const panel = openPanel();
 
-    // The address is escaped, so `@` cannot change the meaning of the query.
-    const authuser = encodeURIComponent(EMAIL);
-    expect(authuser).toBe('ama.mensah%40greenhillacademy.ac.ug');
+    // Both values are escaped: the `@` in the address and the `:` and `/` in
+    // the app address must not change the meaning of the query.
+    const account = encodeURIComponent(EMAIL);
+    expect(account).toBe('ama.mensah%40greenhillacademy.ac.ug');
+    const chooser = (app: string) =>
+      'https://accounts.google.com/AccountChooser' +
+      `?Email=${account}&continue=${encodeURIComponent(app)}`;
 
     const expected: [RegExp, string][] = [
-      [/^Email$/, `https://mail.google.com/mail/u/?authuser=${authuser}`],
-      [/^Calendar$/, `https://calendar.google.com/calendar/u/?authuser=${authuser}`],
-      [/^Drive$/, `https://drive.google.com/drive/u/?authuser=${authuser}`],
-      [/^Meet$/, `https://meet.google.com/?authuser=${authuser}`],
-      [/^Classroom$/, `https://classroom.google.com/u/?authuser=${authuser}`],
+      [/^Email$/, chooser('https://mail.google.com/mail/')],
+      [/^Calendar$/, chooser('https://calendar.google.com/calendar/')],
+      [/^Drive$/, chooser('https://drive.google.com/drive/')],
+      [/^Meet$/, chooser('https://meet.google.com/')],
+      [/^Classroom$/, chooser('https://classroom.google.com/')],
     ];
 
     for (const [name, href] of expected) {
@@ -181,6 +185,21 @@ describe('AppSwitcher', () => {
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }
+  });
+
+  it('continues to Classroom through the account chooser', () => {
+    renderSwitcherFor(EMAIL);
+    const panel = openPanel();
+
+    // Spelled out, so a change to the chooser address cannot pass unnoticed.
+    expect(
+      within(panel).getByRole('link', { name: /^Classroom$/ })
+    ).toHaveAttribute(
+      'href',
+      'https://accounts.google.com/AccountChooser' +
+        '?Email=ama.mensah%40greenhillacademy.ac.ug' +
+        '&continue=https%3A%2F%2Fclassroom.google.com%2F'
+    );
   });
 
   it('hides the Google apps when the deployment turns them off', () => {
@@ -203,7 +222,8 @@ describe('AppSwitcher', () => {
     renderSwitcher({ systems: ['ISMP'] });
     const panel = openPanel();
 
-    // Without `authuser` Google would open whichever account was used last.
+    // Without an address the chooser cannot be aimed at the school account.
+    expect(within(panel).queryByText(/School Google apps/i)).not.toBeInTheDocument();
     expect(
       within(panel).queryByRole('link', { name: /^Email$/ })
     ).not.toBeInTheDocument();

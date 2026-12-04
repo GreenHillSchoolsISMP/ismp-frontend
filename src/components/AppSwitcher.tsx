@@ -41,10 +41,10 @@ const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
  * The app switcher: the GreenHill systems this account may open, the school
  * Google apps for staff, and the account tools.
  *
- * The Google apps open in a new tab with `?authuser=<address>` so the school
- * account is the one Google uses; the tools and the workspace stay in this
- * tab. The panel closes on Escape and on a click outside it, keeps Tab inside
- * while it is open, and turns into a full-width sheet on a phone.
+ * The Google apps open in a new tab through Google's account chooser, so the
+ * school account is the one Google uses; the tools and the workspace stay in
+ * this tab. The panel closes on Escape and on a click outside it, keeps Tab
+ * inside while it is open, and turns into a full-width sheet on a phone.
  */
 export const AppSwitcher: React.FC = () => {
   const { isLoggedIn, systems, profile, dto } = useUser();
@@ -53,8 +53,9 @@ export const AppSwitcher: React.FC = () => {
 
   const tiles = availableSystems(systems);
   const email = (dto?.email || profile?.email || '').trim();
-  // Without an address there is no `authuser` hint, and the tile would open
-  // whichever Google account the browser used last, so none is offered.
+  // Without an address the chooser cannot be pointed at the school account,
+  // and the tile would open whichever Google account the browser used last, so
+  // none is offered.
   const googleApps = googleAppsEnabled() && email !== '' ? GOOGLE_APPS : [];
   const accountHref = authAccountUrl();
 
