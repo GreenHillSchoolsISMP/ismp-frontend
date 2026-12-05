@@ -390,7 +390,12 @@ export const TicketWorkPage = ({
                       Provided{ticket.providedAt ? ` · ${formatDate(ticket.providedAt)}` : ''}
                   </li>
                   )}
-                  <li className={ticket.lifecycle === 'completed' ? 'is-done' : ''}>Completed</li>
+                  <li className={ticket.lifecycle === 'completed' ? 'is-done' : ''}>
+                    Completed
+                    {ticket.lifecycle === 'completed' && details?.resolved_at
+                      ? ` · ${formatDate(details.resolved_at)}`
+                      : ''}
+                  </li>
                 </ol>
                 {ticket.allocation && (
                   <p
