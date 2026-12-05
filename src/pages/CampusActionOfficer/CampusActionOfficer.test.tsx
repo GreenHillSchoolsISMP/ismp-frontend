@@ -1868,13 +1868,26 @@ describe('Review, Confirm, Approve: something from stock', () => {
 
     fireEvent.change(within(dialog).getByLabelText(/how many you will provide/i), { target: { value: '3' } });
     expect(within(dialog).getByTestId('review-compare')).toHaveTextContent('Changed');
+        // A different offer cannot go on without a note.
+    goNext(dialog);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/write a note/i);
+    expect(within(dialog).queryByTestId('review-step-approve')).not.toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText(/note for the requester/i), {
+      target: { value: 'Only 3 are charged.' },
+    });
     goNext(dialog);
     expect(within(dialog).getByTestId('review-step-approve')).toHaveTextContent('You asked for');
     expect(within(dialog).getByTestId('review-step-approve')).toHaveTextContent('Changed');
     approveNow(dialog);
 
     await waitFor(() =>
-      expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, { action: 'approve', resource: 4, quantity: 3 })
+      expect(applyRequestLifecycle).toHaveBeenCalledWith(REQ, {
+        action: 'approve',
+        resource: 4,
+        quantity: 3,
+        message: 'Only 3 are charged.',
+      })
     );
   });
 
@@ -2052,6 +2065,9 @@ describe('Review, Confirm, Approve: a booking', () => {
     fireEvent.change(within(dialog).getByLabelText(/^from/i), { target: { value: '2026-12-03T13:00' } });
     fireEvent.change(within(dialog).getByLabelText(/^until/i), { target: { value: '2026-12-03T15:00' } });
     expect(within(dialog).getByText(/whether they are free is checked when you approve/i)).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/note for the requester/i), {
+      target: { value: 'The hall is free from 1 pm.' },
+    });
     goNext(dialog);
     expect(within(dialog).getByTestId('review-step-approve')).toHaveTextContent('Changed');
     approveNow(dialog);
