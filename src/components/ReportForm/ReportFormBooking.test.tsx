@@ -78,7 +78,7 @@ async function reachBusQuestions(user: ReturnType<typeof userEvent.setup>) {
 async function fillBus(user: ReturnType<typeof userEvent.setup>) {
   await user.selectOptions(await screen.findByLabelText(/which bus/i), "Large bus");
   fireEvent.change(screen.getByLabelText("Departure: date"), { target: { value: "2099-12-04" } });
-  fireEvent.change(screen.getByLabelText("Return: date"), { target: { value: "2099-12-04" } });
+  fireEvent.change(screen.getByLabelText("Return: date"), { target: { value: "2099-12-05" } });
 }
 
 function renderService() {
@@ -116,7 +116,7 @@ describe("Booking a bus on the request form", () => {
       expect.objectContaining({
         service: 301,
         campus: 1,
-        details: expect.objectContaining({ which_bus: "Large bus", departure: "2099-12-04T09:00", return: "2099-12-04T09:00" }),
+        details: expect.objectContaining({ which_bus: "Large bus", departure: "2099-12-04T09:00", return: "2099-12-05T09:00" }),
       }),
       expect.anything()
     );

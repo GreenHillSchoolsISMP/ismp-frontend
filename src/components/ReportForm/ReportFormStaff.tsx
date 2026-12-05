@@ -66,7 +66,8 @@ import {
   OTHER_SERVICE,
   OTHER_SUBCATEGORY,
   paginateServiceFields,
-  type ServiceDetailValue,
+  type ServiceDetailValue, 
+  collectWindowErrors,
 } from "./serviceFields";
 
 export type { FormMode };
@@ -651,10 +652,10 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
     // A page of service questions checks its own questions.
     const page = questionPageAt(step);
     if (page) {
-      const pageErrors = collectServiceFieldErrors(
-        page,
-        formData.service_details ?? {}
-      );
+        const pageErrors = {
+        ...collectWindowErrors(page, formData.service_details ?? {}),
+        ...collectServiceFieldErrors(page, formData.service_details ?? {}),
+      };
       setServiceFieldErrors(pageErrors);
       const firstBad = page.find((field) => pageErrors[field.key]);
       if (firstBad) {
@@ -708,12 +709,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       return;
     }
 
-    const fieldErrors =
+    const fieldErrors: Record<string, string> =
       mode === "service"
-        ? collectServiceFieldErrors(
-            serviceFields,
-            formData.service_details ?? {}
-          )
+        ? {
+            ...collectWindowErrors(serviceFields, formData.service_details ?? {}),
+            ...collectServiceFieldErrors(serviceFields, formData.service_details ?? {}),
+          }
         : {};
     setServiceFieldErrors(fieldErrors);
     const firstServiceFieldError = serviceFields.find(
