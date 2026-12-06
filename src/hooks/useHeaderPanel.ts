@@ -17,9 +17,10 @@ export interface PanelPlacement {
 /**
  * Where a panel anchored to a header button goes.
  *
- * The panels live in the header band, which clips its own overflow, so each is
- * fixed to the viewport and placed from the button's box instead of being
- * nested inside it. On a phone the panel is the full width of the screen.
+ * The panels are portalled to `<body>` and fixed to the viewport, so none of
+ * them is ever clipped by the band it was opened from; each is placed from its
+ * button's box instead. On a phone the panel ignores this and fills the screen
+ * (see `HeaderPanel.css`).
  */
 export function placePanel(anchor: HTMLElement, maxWidth: number): PanelPlacement {
   const rect = anchor.getBoundingClientRect();
@@ -34,6 +35,83 @@ export function placePanel(anchor: HTMLElement, maxWidth: number): PanelPlacemen
     viewport - width - PANEL_MARGIN
   );
   return { top, left, width };
+}
+
+/**
+ * The panels that are open right now, each with the way to close it.
+ *
+ * Two panels must never be open together: one would sit on the other's
+ * backdrop, and the page behind would be frozen twice. A panel registers
+ * itself while it is open, and opening any panel closes all the others.
+ */
+const openPanels = new Set<() => void>();
+
+interface FrozenPage {
+  scrollY: number;
+  position: string;
+  top: string;
+  left: string;
+  right: string;
+  width: string;
+  overflow: string;
+}
+
+let freezeCount = 0;
+let frozenPage: FrozenPage | null = null;
+
+/**
+ * Stops the page behind a panel from scrolling, and puts it back exactly where
+ * it was.
+ *
+ * `overflow: hidden` on its own does not hold on iOS Safari: the page still
+ * scrolls under the overlay. Fixing the body at its current offset does hold,
+ * so the offset is remembered, applied as a negative `top`, and restored on
+ * release. A count lets overlapping overlays share one lock instead of one of
+ * them unfixing the body under the other.
+ */
+export function lockPageScroll(): () => void {
+  if (typeof document === 'undefined') return () => undefined;
+
+  const { body } = document;
+  if (freezeCount === 0) {
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    frozenPage = {
+      scrollY,
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    };
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+  }
+  freezeCount += 1;
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    freezeCount = Math.max(0, freezeCount - 1);
+    if (freezeCount > 0 || !frozenPage) return;
+
+    const frozen = frozenPage;
+    frozenPage = null;
+    body.style.position = frozen.position;
+    body.style.top = frozen.top;
+    body.style.left = frozen.left;
+    body.style.right = frozen.right;
+    body.style.width = frozen.width;
+    body.style.overflow = frozen.overflow;
+    // Unfixing the body puts the page back at the top; return to where the
+    // reader was before the panel opened.
+    window.scrollTo(0, frozen.scrollY);
+  };
 }
 
 export interface HeaderPanel {
@@ -55,8 +133,12 @@ export interface HeaderPanel {
 
 /**
  * The behaviour every header panel shares: a button that opens it, placement
- * that follows the button, focus moved into the panel, Escape and an outside
- * click to close, and Tab kept inside while it is open.
+ * that follows the button, a page frozen behind it, focus moved into the panel
+ * and handed back to the button when it closes, Escape and a click outside to
+ * close, Tab kept inside, and one panel open at a time.
+ *
+ * Painting the panel is `HeaderPanel`'s job; this only decides where it goes
+ * and what it does.
  *
  * @param maxWidth the panel's width on a pointer-sized screen.
  */
@@ -65,14 +147,13 @@ export function useHeaderPanel(maxWidth: number): HeaderPanel {
   const [placement, setPlacement] = useState<PanelPlacement | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  // Whether this panel was open a moment ago, so the focus is handed back when
+  // it closes and not on the first render.
+  const wasOpen = useRef(false);
   const panelId = useId();
 
   const toggle = useCallback(() => setOpen((current) => !current), []);
-  const dismiss = useCallback(() => setOpen(false), []);
-  const close = useCallback(() => {
-    setOpen(false);
-    buttonRef.current?.focus();
-  }, []);
+  const close = useCallback(() => setOpen(false), []);
 
   // Place the panel, and follow the button while the page scrolls or resizes.
   useEffect(() => {
@@ -89,12 +170,43 @@ export function useHeaderPanel(maxWidth: number): HeaderPanel {
     };
   }, [open, maxWidth]);
 
+  // Only one panel at a time: opening this one closes every other.
   useEffect(() => {
     if (!open) return undefined;
-    const panel = panelRef.current;
-    const first = panel?.querySelector<HTMLElement>(FOCUSABLE);
-    (first ?? panel)?.focus();
+    for (const other of Array.from(openPanels)) other();
+    openPanels.add(close);
+    return () => {
+      openPanels.delete(close);
+    };
+  }, [open, close]);
 
+  // The page behind the panel must not scroll while it is open.
+  useEffect(() => {
+    if (!open) return undefined;
+    return lockPageScroll();
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+      const panel = panelRef.current;
+      const first = panel?.querySelector<HTMLElement>(FOCUSABLE);
+      (first ?? panel)?.focus();
+    } else if (wasOpen.current) {
+      wasOpen.current = false;
+      // Give the focus back to the button, unless something else has already
+      // claimed it — opening another panel closes this one, and that panel's
+      // own first control must keep the focus.
+      const active = document.activeElement;
+      const claimed =
+        active !== null &&
+        active !== document.body &&
+        !buttonRef.current?.contains(active);      if (!claimed && buttonRef.current?.isConnected) buttonRef.current.focus();
+    }
+
+    if (!open) return undefined;
+
+    const panel = panelRef.current;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -115,12 +227,13 @@ export function useHeaderPanel(maxWidth: number): HeaderPanel {
       }
     };
 
-    // A click outside closes it but leaves the focus where the person put it.
+    // A press anywhere on the page closes the panel too. The backdrop under
+    // the panel catches most of them; this covers the rest.
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
       if (panelRef.current?.contains(target)) return;
       if (buttonRef.current?.contains(target)) return;
-      dismiss();
+      close();
     };
 
     document.addEventListener('keydown', onKeyDown);
@@ -129,7 +242,7 @@ export function useHeaderPanel(maxWidth: number): HeaderPanel {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onPointerDown);
     };
-  }, [open, close, dismiss]);
+  }, [open, close]);
 
   return {
     open,

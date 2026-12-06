@@ -3,6 +3,7 @@ import { LogOut, UserRound } from 'lucide-react';
 import { useUser } from '../context/UserContext';
 import { useSignOut } from '../hooks/useSignOut';
 import { useHeaderPanel } from '../hooks/useHeaderPanel';
+import { HeaderPanel } from './HeaderPanel';
 import { authAccountUrl } from '../data/systems';
 import './AppHeader.css';
 import './AccountMenu.css';
@@ -21,7 +22,7 @@ const PANEL_WIDTH = 300;
 export const AccountMenu: React.FC = () => {
   const { profile, dto, initials, isLoggedIn } = useUser();
   const { signOut, signingOut, error } = useSignOut();
-  const { open, toggle, placement, buttonRef, panelRef, panelId, buttonProps } =
+  const { open, toggle, close, placement, buttonRef, panelRef, panelId, buttonProps } =
     useHeaderPanel(PANEL_WIDTH);
 
   const name = (dto?.full_name || profile?.fullName || '').trim();
@@ -72,69 +73,60 @@ export const AccountMenu: React.FC = () => {
         )}
       </button>
 
-      {open && (
-        <div
-          ref={panelRef}
-          id={panelId}
-          className="account-menu__panel"
-          role="dialog"
-          aria-label="Your account"
-          tabIndex={-1}
-          style={
-            placement
-              ? {
-                  top: placement.top,
-                  left: placement.left,
-                  width: placement.width,
-                }
-              : undefined
-          }
-        >
-          <div className="account-menu__identity">
-            <span className="account-menu__avatar" aria-hidden="true">
-              {avatar ? (
-                <img src={avatar} alt="" />
-              ) : (
-                <span>{initials}</span>
-              )}
-            </span>
-            <span className="account-menu__meta">
-              {name && <span className="account-menu__name">{name}</span>}
-              {email && <span className="account-menu__email">{email}</span>}
-              {role && <span className="account-menu__role">{role}</span>}
-              {campus && <span className="account-menu__campus">{campus}</span>}
-            </span>
-          </div>
-
-          <ul className="account-menu__actions">
-            {accountHref && (
-              <li>
-                <a className="account-menu__action" href={accountHref}>
-                  <UserRound size={18} aria-hidden="true" />
-                  Manage your GreenHill Account
-                </a>
-              </li>
+      <HeaderPanel
+        open={open}
+        onClose={close}
+        panelRef={panelRef}
+        panelId={panelId}
+        title="Your account"
+        label="Your account"
+        placement={placement}
+        className="account-menu__panel"
+      >
+        <div className="account-menu__identity">
+          <span className="account-menu__avatar" aria-hidden="true">
+            {avatar ? (
+              <img src={avatar} alt="" />
+            ) : (
+              <span>{initials}</span>
             )}
-            <li>
-              <button
-                type="button"
-                className="account-menu__action account-menu__action--signout"
-                onClick={() => void signOut()}
-                disabled={signingOut}
-              >
-                <LogOut size={18} aria-hidden="true" />
-                {signingOut ? 'Signing out…' : 'Sign out of all GreenHill systems'}
-              </button>
-            </li>
-          </ul>
-
-          {error && (
-            <p className="account-menu__error" role="alert">
-              {error}
-            </p>
-          )}
+          </span>
+          <span className="account-menu__meta">
+            {name && <span className="account-menu__name">{name}</span>}
+            {email && <span className="account-menu__email">{email}</span>}
+            {role && <span className="account-menu__role">{role}</span>}
+            {campus && <span className="account-menu__campus">{campus}</span>}
+          </span>
         </div>
-      )}
+
+        <ul className="account-menu__actions">
+          {accountHref && (
+            <li>
+              <a className="account-menu__action" href={accountHref}>
+                <UserRound size={18} aria-hidden="true" />
+                Manage your GreenHill Account
+              </a>
+            </li>
+          )}
+          <li>
+            <button
+              type="button"
+              className="account-menu__action account-menu__action--signout"
+              onClick={() => void signOut()}
+              disabled={signingOut}
+            >
+              <LogOut size={18} aria-hidden="true" />
+              {signingOut ? 'Signing out…' : 'Sign out of all GreenHill systems'}
+            </button>
+          </li>
+        </ul>
+
+        {error && (
+          <p className="account-menu__error" role="alert">
+            {error}
+          </p>
+        )}
+      </HeaderPanel>
     </div>
   );
 };

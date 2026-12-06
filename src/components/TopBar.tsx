@@ -1,10 +1,10 @@
-﻿import React from 'react';
-import { BellRing, Menu } from 'lucide-react';
+import React from 'react';
+import { Menu } from 'lucide-react';
 import { useIdentity } from '../hooks/useIdentity';
 import { withRole } from '../utils/identity';
 import { useSideNav } from './SideNav';
-import { useNavigate } from 'react-router-dom';
 import { UserChip } from './UserChip';
+import { NotificationsBell } from './NotificationsBell';
 
 interface TopBarProps {
   title?: string;
@@ -24,7 +24,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenNotifications,
 }) => {
   const { isOpen, toggle } = useSideNav();
-  const navigate = useNavigate();
   const identity = useIdentity();
   const line = subtitle ?? (note ? withRole(identity, note) : identity.line);
 
@@ -44,17 +43,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           placeholder="Search incidents, services, or anything..."
           onChange={(e) => onSearch?.(e.target.value)}
         />
-        <button
-          type="button"
-          data-testid="notifications-btn"
-          className="gh-bell"
-          aria-label="Open notifications"
-          onClick={onOpenNotifications ?? (() => navigate('/notifications'))}
-        >
-          <BellRing size={20} aria-hidden="true" />
-          <span className="gh-bell-dot" />
-        </button>
-          <UserChip onNavy />
+        <NotificationsBell onOpen={onOpenNotifications} />
+        <UserChip onNavy />
         <button
           type="button"
           data-testid="menu-btn"
