@@ -728,4 +728,18 @@ describe('Team workload — the cards open into tickets', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('INC-9')).toBeInTheDocument();
   });
+
+  it('puts its five summary cards in the shared two-per-row grid', async () => {
+    renderPage();
+    await screen.findByText('Olivia Officer');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('tw-cards');
+
+    const tiles = Array.from(grids[0].querySelectorAll('.stat-tile'));
+    expect(tiles).toHaveLength(6);
+    expect(tiles[0]).toHaveTextContent('Officers');
+    expect(tiles[5]).toHaveTextContent('Completed');
+  });
 });

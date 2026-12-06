@@ -340,3 +340,24 @@ describe('Overview — when the server cannot answer', () => {
     expect(await screen.findByTestId('attention-REQ-20261201-0014')).toBeInTheDocument();
   });
 });
+
+describe('Overview — the summary cards', () => {
+  it('keeps its four numbers in the shared two-per-row grid', async () => {
+    renderPage();
+    await screen.findByTestId('ov-stat-awaiting');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('op-summary');
+    expect(
+      Array.from(grids[0].querySelectorAll('.stat-tile')).map((tile) =>
+        tile.getAttribute('data-testid')
+      )
+    ).toEqual([
+      'ov-stat-awaiting',
+      'ov-stat-orders',
+      'ov-stat-utilisation',
+      'ov-stat-returns',
+    ]);
+  });
+});

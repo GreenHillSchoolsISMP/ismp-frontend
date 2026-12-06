@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import type { OfficerQueueState, TicketKind } from '../../api/officer';
 import { fetchQueueSummary } from '../../api/queueSummary';
-import './QueueStateCards.css';
+import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 
 export type CardKey = 'ALL' | OfficerQueueState;
 
@@ -57,25 +58,20 @@ export function QueueStateCards({ kind, active, onSelect }: Props) {
   ];
 
   return (
-    <section className="qs-cards" aria-label="Ticket summary">
+    <StatGrid className="qs-cards" label="Ticket summary">
       {cards.map(({ key, label, hint, tone, Icon }) => (
-        <button
+        <StatCard
           key={key}
-          type="button"
-          className={`qs-card qs-card--${tone}${active === key ? ' is-active' : ''}`}
-          aria-pressed={active === key}
+          label={label}
+          value={counts?.[key] ?? '—'}
+          subtitle={hint}
+          tone={tone}
+          icon={Icon}
+          selected={active === key}
           onClick={() => onSelect(key)}
-        >
-          <span className="qs-card__top">
-            <span className="qs-card__label">{label}</span>
-            <span className="qs-card__icon">
-              <Icon size={18} aria-hidden="true" />
-            </span>
-          </span>
-          <strong className="qs-card__count">{counts?.[key] ?? '—'}</strong>
-          <small>{hint}</small>
-        </button>
+          testId={`queue-card-${key.toLowerCase().replace(/_/g, '-')}`}
+        />
       ))}
-    </section>
+    </StatGrid>
   );
 }

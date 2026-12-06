@@ -331,3 +331,18 @@ describe('Issuance & returns', () => {
     expect(lines[2]).toContain('Damaged');
   });
 });
+
+describe('Issuance & returns — the summary cards', () => {
+  it('keeps its four numbers in the shared two-per-row grid', async () => {
+    renderPage();
+    await screen.findByTestId('iss-stat-out');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(
+      Array.from(grids[0].querySelectorAll('.stat-tile')).map((tile) =>
+        tile.getAttribute('data-testid')
+      )
+    ).toEqual(['iss-stat-out', 'iss-stat-today', 'iss-stat-overdue', 'iss-stat-reserved']);
+  });
+});

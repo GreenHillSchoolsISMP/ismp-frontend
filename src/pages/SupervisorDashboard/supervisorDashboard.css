@@ -259,69 +259,8 @@
 }
 
 /* ============================== METRICS ============================== */
-.gh-metrics { 
-  display: grid; 
-  grid-template-columns: repeat(4, 1fr); 
-  gap: 16px; 
-}
-
-.gh-metric {
-  background: var(--card); 
-  border: 1px solid var(--border);
-  border-radius: 10px; 
-  padding: 20px;
-  display: flex; 
-  justify-content: space-between; 
-  align-items: flex-start;
-  box-shadow: var(--shadow);
-}
-
-.gh-metric-title {
-  font-size: 11px; 
-  color: var(--text-muted);
-  text-transform: uppercase; 
-  letter-spacing: 0.5px;
-  font-weight: 600; 
-  margin: 0;
-}
-
-.gh-metric-value { 
-  font-size: 30px; 
-  font-weight: 700; 
-  margin: 8px 0 4px; 
-}
-
-.gh-metric-value.danger { 
-  color: var(--red); 
-}
-
-.gh-metric-trend { 
-  font-size: 11px; 
-  margin: 0; 
-}
-
-.gh-metric-trend.up { 
-  color: var(--red); 
-}
-
-.gh-metric-trend.down { 
-  color: var(--green-dark); 
-}
-
-.gh-metric-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  border-radius: 8px;
-}
-
-.gh-metric-icon.blue  { background: #E8EEFA; color: #2F6FE4; }
-.gh-metric-icon.rose  { background: #FCE8EE; color: #E11D48; }
-.gh-metric-icon.amber { background: #FDF0DC; color: #F0A115; }
-.gh-metric-icon.green { background: #E6F6EC; color: #1FA855; }
+/* The numbers sit in the shared StatGrid (components/StatGrid): two per row on
+   a phone, three on a tablet, four on a laptop. */
 
 /* ============================== BANNER ============================== */
 .gh-banner {
@@ -1180,18 +1119,12 @@
 
 /* ============================== RESPONSIVE ============================== */
 @media (max-width: 1024px) {
-  .gh-metrics { 
-    grid-template-columns: repeat(2, 1fr); 
-  }
   .gh-search { 
     width: 180px; 
   }
 }
 
 @media (max-width: 768px) {
-  .gh-metrics { 
-    grid-template-columns: 1fr; 
-  }
   .gh-banner { 
     flex-direction: column; 
     gap: 12px; 
@@ -1606,9 +1539,4 @@
   border: 1px solid #e8edf7;
   border-radius: 14px;
   background: #fbfcfe;
-}
-.gh-metric-caption {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: #64748b;
 }

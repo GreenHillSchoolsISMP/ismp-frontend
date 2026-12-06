@@ -8,7 +8,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CircleCheck, Clock, Tickets, Timer } from 'lucide-react';
 import './supervisorDashboard.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
-import { MetricCard } from '../../components/metricCard';
+import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { ActionBanner } from '../../components/ActionBanner';
 import { ActiveIncidentsTable } from '../../components/ActiveIncidentTable';
 import { ToastStack } from '../../components/ToastStack';
@@ -459,12 +460,40 @@ export const SupervisorDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="gh-metrics">
-            <MetricCard title="Active Tickets" value={cards?.active ?? '—'} caption={cardNote ?? 'Open and in progress'} icon={Tickets} tone="blue" />
-            <MetricCard title="SLA Breached" value={cards?.breached ?? '—'} caption={cardNote ?? 'Past their deadline'} icon={Timer} tone="rose" />
-            <MetricCard title="SLA At Risk" value={cards?.atRisk ?? '—'} caption={cardNote ?? 'Used 75% of their time'} icon={Clock} tone="amber" />
-            <MetricCard title="Resolved Today" value={cards?.resolvedToday ?? '—'} caption={cardNote ?? 'Since midnight'} icon={CircleCheck} tone="green" />
-          </div>
+          <StatGrid className="gh-metrics">
+            <StatCard
+              label="Active Tickets"
+              value={cards?.active ?? '—'}
+              subtitle={cardNote ?? 'Open and in progress'}
+              icon={Tickets}
+              tone="blue"
+              testId="metric-active-tickets"
+            />
+            <StatCard
+              label="SLA Breached"
+              value={cards?.breached ?? '—'}
+              subtitle={cardNote ?? 'Past their deadline'}
+              icon={Timer}
+              tone="rose"
+              testId="metric-sla-breached"
+            />
+            <StatCard
+              label="SLA At Risk"
+              value={cards?.atRisk ?? '—'}
+              subtitle={cardNote ?? 'Used 75% of their time'}
+              icon={Clock}
+              tone="amber"
+              testId="metric-sla-at-risk"
+            />
+            <StatCard
+              label="Resolved Today"
+              value={cards?.resolvedToday ?? '—'}
+              subtitle={cardNote ?? 'Since midnight'}
+              icon={CircleCheck}
+              tone="green"
+              testId="metric-resolved-today"
+            />
+          </StatGrid>
           {activeLoad.loading && !activeLoad.items && (
             <p className="gh-muted" role="status">Loading tickets…</p>
           )}

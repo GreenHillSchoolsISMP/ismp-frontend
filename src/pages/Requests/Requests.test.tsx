@@ -511,3 +511,26 @@ describe('A declined service request, opened by the person who made it', () => {
     expect(screen.queryByTestId('decline-reason')).not.toBeInTheDocument();
   });
 });
+
+describe('The request summary cards', () => {
+  test('sit in the shared two-per-row grid', async () => {
+    renderRequests();
+    await screen.findByRole('button', { name: /all requests/i });
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('requests-summary');
+    expect(grids[0]).toHaveAttribute('aria-label', 'Request summary');
+    expect(
+      Array.from(grids[0].querySelectorAll('.stat-tile')).map((tile) =>
+        tile.getAttribute('data-testid')
+      )
+    ).toEqual([
+      'stat-all-requests',
+      'stat-open',
+      'stat-in-progress',
+      'stat-resolved',
+      'stat-completed',
+    ]);
+  });
+});

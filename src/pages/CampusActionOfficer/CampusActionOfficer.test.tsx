@@ -2235,3 +2235,24 @@ describe('Forward to Procurement', () => {
     );
   });
 });
+describe('The action queue summary cards', () => {
+  it('keeps its five numbers in the shared two-per-row grid', async () => {
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('co-metrics');
+    expect(
+      Array.from(grids[0].querySelectorAll('.stat-tile')).map((tile) =>
+        tile.getAttribute('data-testid')
+      )
+    ).toEqual([
+      'officer-stat-unassigned',
+      'officer-stat-in-progress',
+      'officer-stat-pending',
+      'officer-stat-resolved',
+      'officer-stat-completed',
+    ]);
+  });
+});

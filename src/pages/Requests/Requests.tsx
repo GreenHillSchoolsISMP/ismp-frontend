@@ -24,10 +24,11 @@ import type {
 import { useRequests } from './useRequests';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { PageBanner } from '../../components/PageBanner';
+import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { BottomNav } from '../../components/BottomNav';import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
 import { Pagination } from './components/Pagination';
-import { StatCard } from './components/StatCard';
 import { TableSkeleton } from './components/TableSkeleton';
 import { TicketPreview } from './components/TicketPreview';
 import { TicketTable } from './components/TicketTable';
@@ -243,53 +244,53 @@ export function RequestsPage() {
         </div>
       </div>
 
-        <section className="stats" aria-label="Request summary">
+        <StatGrid className="requests-summary" label="Request summary">
           <StatCard
             label="All requests"
             value={counts.all}
-            hint="Incidents and service requests"
+            subtitle="Incidents and service requests"
             tone="blue"
-            active={!hasActiveFilters}
+            selected={!hasActiveFilters}
             onClick={clearFilters}
-            icon={<ClipboardList size={20} strokeWidth={1.9} />}
+            icon={ClipboardList}
           />
           <StatCard
             label="Open"
             value={counts.awaiting}
-            hint="Submitted, not yet picked up"
+            subtitle="Submitted, not yet picked up"
             tone="amber"
-            active={status === 'submitted'}
+            selected={status === 'submitted'}
             onClick={() => focusStatus('submitted')}
-            icon={<Inbox size={20} strokeWidth={1.9} />}
+            icon={Inbox}
           />
           <StatCard
             label="In progress"
             value={counts.inProgress}
-            hint="Being worked on"
+            subtitle="Being worked on"
             tone="purple"
-            active={status === 'in-progress'}
+            selected={status === 'in-progress'}
             onClick={() => focusStatus('in-progress')}
-            icon={<Clock3 size={20} strokeWidth={1.9} />}
+            icon={Clock3}
           />
-            <StatCard
+          <StatCard
             label="Resolved"
             value={counts.completed}
-            hint="Fixed, waiting for confirmation"
+            subtitle="Fixed, waiting for confirmation"
             tone="green"
-            active={status === 'completed'}
+            selected={status === 'completed'}
             onClick={() => focusStatus('completed')}
-            icon={<CheckCircle2 size={20} strokeWidth={1.9} />}
+            icon={CheckCircle2}
           />
           <StatCard
             label="Completed"
             value={counts.closed}
-            hint="Closed, nothing more to do"
+            subtitle="Closed, nothing more to do"
             tone="slate"
-            active={status === 'closed'}
+            selected={status === 'closed'}
             onClick={() => focusStatus('closed')}
-            icon={<CheckCheck size={20} strokeWidth={1.9} />}
+            icon={CheckCheck}
           />
-        </section>
+        </StatGrid>
 
         {counts.needsAction > 0 && !onlyAction && (
           <div className="action-banner" role="status">
