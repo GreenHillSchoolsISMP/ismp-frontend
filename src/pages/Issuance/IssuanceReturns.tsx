@@ -139,7 +139,7 @@ export const IssuanceReturns: React.FC = () => {
     <main className="admin-main-content admin-sla-page op-page">
       <PageBanner
         title="Issuance & returns"
-        subtitle="Track what has been handed out, who holds it and when it is due back."
+        subtitle="What is out, and when it is due."
       />
       <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
 

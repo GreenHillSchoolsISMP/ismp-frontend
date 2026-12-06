@@ -9,7 +9,7 @@ import {
   Ticket as TicketIcon,
   Trash2,
 } from 'lucide-react';
-import { AppHeader } from '../../components/AppHeader';
+import { PageBanner } from '../../components/PageBanner';
 import { BottomNav } from '../../components/BottomNav';
 import { useNotifications } from '../../context/AppDataContext';
 import type { NotificationKind } from '../../context/AppDataContext';
@@ -44,7 +44,7 @@ export const Notifications: React.FC = () => {
 
   return (
     <div className="page-shell notifications-page">
-      <AppHeader
+      <PageBanner
         title="Notifications"
         subtitle={
           unreadCount === 0
@@ -53,25 +53,23 @@ export const Notifications: React.FC = () => {
         }
       />
 
-      <header className="notifications-head">
-        {notifications.length > 0 && (
-          <div className="notifications-actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={markAllAsRead}
-              disabled={unreadCount === 0}
-            >
-              <CheckCheck size={16} aria-hidden="true" />
-              Mark all as read
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={clearAll}>
-              <Trash2 size={16} aria-hidden="true" />
-              Clear all
-            </button>
-          </div>
-        )}
-      </header>
+      {notifications.length > 0 && (
+        <div className="notifications-actions">
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={markAllAsRead}
+            disabled={unreadCount === 0}
+          >
+            <CheckCheck size={16} aria-hidden="true" />
+            Mark all as read
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={clearAll}>
+            <Trash2 size={16} aria-hidden="true" />
+            Clear all
+          </button>
+        </div>
+      )}
 
       {notifications.length === 0 ? (
         <div className="empty-state">

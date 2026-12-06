@@ -816,3 +816,28 @@ describe('Resource register — setup time of a venue', () => {
     expect(patch).not.toHaveBeenCalled();
   });
 });
+
+describe('Resource register — the summary cards', () => {
+  it('keeps its four numbers in the shared two-per-row grid', async () => {
+    renderAt('/resources');
+    await screen.findByTestId('rr-stat-resources');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('rr-summary');
+    expect(
+      Array.from(grids[0].querySelectorAll('.stat-tile')).map((tile) =>
+        tile.getAttribute('data-testid')
+      )
+    ).toEqual(['rr-stat-resources', 'rr-stat-total', 'rr-stat-allocated', 'rr-stat-available']);
+  });
+
+  it('keeps the detail page numbers in the same grid', async () => {
+    renderAt('/resources/7');
+    await screen.findByTestId('rd-total');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0].querySelectorAll('.stat-tile')).toHaveLength(4);
+  });
+});

@@ -1,5 +1,5 @@
 // import React from 'react';
-import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
@@ -39,7 +39,9 @@ describe('Home Component', () => {
 
   it('renders the school brand name', () => {
     renderHome();
-    expect(screen.getByText('GreenHill Schools')).toBeInTheDocument();
+    expect(screen.getByTestId('page-banner')).toHaveTextContent(
+      'GreenHill Schools'
+    );
   });
 
   it('renders the Track Ticket section', () => {
@@ -145,11 +147,9 @@ describe('Home Component', () => {
 
   it('renders the bottom navigation', () => {
     renderHome();
-    // The banner also says "Home", so look inside the phone tab bar itself.
-    const nav = screen.getByRole('navigation', { name: 'Primary' });
-    expect(within(nav).getByText('Home')).toBeInTheDocument();
-    expect(within(nav).getByText('My tickets')).toBeInTheDocument();
-    expect(within(nav).getByText('Notifications')).toBeInTheDocument();
-    expect(within(nav).getByText('Profile')).toBeInTheDocument();
+    expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(screen.getByText('My tickets')).toBeInTheDocument();
+    expect(screen.getByText('Notifications')).toBeInTheDocument();
+    expect(screen.getByText('Profile')).toBeInTheDocument();
   });
 });

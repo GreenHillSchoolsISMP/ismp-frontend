@@ -129,7 +129,7 @@ export const WorkOrders: React.FC = () => {
     <main className="admin-main-content admin-sla-page op-page">
       <PageBanner
         title="Work orders"
-        subtitle="Assign, track and close maintenance and facilities work across campuses."
+        subtitle="Assign, track and close maintenance work."
       />
       <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
 

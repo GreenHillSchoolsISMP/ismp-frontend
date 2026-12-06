@@ -9,7 +9,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { AppHeader } from '../../components/AppHeader';
+import { PageBanner } from '../../components/PageBanner';
 import { BottomNav } from '../../components/BottomNav';
 import type { Faq } from '../../data/departments';
 import { LOAD_ERROR_MESSAGE, useDepartments } from '../../hooks/useCatalogue';
@@ -100,33 +100,28 @@ export const FaqsIndex: React.FC = () => {
 
   return (
     <div className="page-shell faqs-page">
-      <AppHeader
-        title="FAQs"
-        subtitle="Answers straight from each department."
-      />
+      <PageBanner title="FAQs" subtitle="Answers straight from each department." />
 
-      <header className="faqs-head">
-        <div className="faqs-search">
-          <Search size={18} aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            placeholder="Search all questions..."
-            aria-label="Search all questions"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          {query && (
-            <button
-              type="button"
-              className="faqs-search__clear"
-              aria-label="Clear search"
-              onClick={() => setQuery('')}
-            >
-              <X size={16} />
-            </button>
-          )}
-        </div>
-      </header>
+      <div className="faqs-search">
+        <Search size={18} aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          placeholder="Search all questions..."
+          aria-label="Search all questions"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {query && (
+          <button
+            type="button"
+            className="faqs-search__clear"
+            aria-label="Clear search"
+            onClick={() => setQuery('')}
+          >
+            <X size={16} />
+          </button>
+        )}
+      </div>
 
       {isLoading && (
         <div className="empty-state" role="status">
@@ -287,7 +282,7 @@ export const FaqDetail: React.FC = () => {
   if (isLoading) {
     return (
       <div className="page-shell faqs-page">
-        <AppHeader title="FAQs" subtitle="Loading department…" />
+        <PageBanner title="FAQs" subtitle="Loading this department…" />
         <div className="empty-state" role="status">
           <HelpCircle size={26} aria-hidden="true" />
           <h3>Loading department…</h3>
@@ -301,7 +296,10 @@ export const FaqDetail: React.FC = () => {
   if (!department) {
     return (
       <div className="page-shell faqs-page">
-        <AppHeader title="FAQs" subtitle="Department answers" />
+        <PageBanner
+          title="FAQs"
+          subtitle={isError ? 'FAQs are unavailable.' : 'Department not found.'}
+        />
         <div className="empty-state" role={isError ? 'alert' : undefined}>
           <HelpCircle size={26} aria-hidden="true" />
           <h3>
@@ -330,7 +328,7 @@ export const FaqDetail: React.FC = () => {
 
   return (
     <div className="page-shell faqs-page">
-      <AppHeader title="FAQs" subtitle={department.shortName} />
+      <PageBanner title="FAQs" subtitle="Answers from this department." />
 
       <section className="faq-hero">
         <img src={department.image} alt="" className="faq-hero__image" />

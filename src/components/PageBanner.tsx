@@ -1,107 +1,85 @@
 import type { ReactNode } from 'react';
-import { BellRing, Search, Settings } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useInRouterContext } from 'react-router-dom';
+import { Settings } from 'lucide-react';
 import { AccountMenu } from './AccountMenu';
 import { AppSwitcher } from './AppSwitcher';
 import { NavMenuButton } from './NavMenuButton';
-import { StaffLogo } from './StaffLogo';
+import { NotificationsBell } from './NotificationsBell';
 import './PageBanner.css';
 
 interface PageBannerProps {
+  /** Three words at most, so it stays on one line. */
   title: string;
-  /** One line under the title: what the page is for, or who is looking at it. */
+  /** One short line: what the page is for. Clamped, never wrapped. */
   subtitle?: string;
-  /** Page buttons, such as "Back to dashboard". They sit before the controls. */
+  /** Page buttons, shown in a row just below the banner. */
   actions?: ReactNode;
-  /** Show the site search field beside the title. */
-  showSearch?: boolean;
-  onSearch?: (value: string) => void;
-  onOpenNotifications?: () => void;
 }
 
 /**
- * The one navy band every staff page wears.
+ * The navy band every staff page wears, so no two pages start differently.
  *
- * It is sticky, so the title and the controls stay reachable while a long list
- * scrolls, and it owns the same control cluster on every page, in the same
- * order: notifications, settings, the app grid, the menu (phones only) and the
- * avatar. Pages pass their own buttons through `actions`.
+ * The same things are on every page, in the same order: the brand line, the
+ * title, one line about the page, and the controls (notifications, settings,
+ * the app grid, the menu on a phone and the account). The controls live here
+ * and not in each page so they cannot drift apart, and the band keeps one
+ * height everywhere, so moving between pages does not make it jump.
+ *
+ * A page's own buttons go through `actions`, which are painted under the band:
+ * a phone then shows only the controls, the brand, the title and the line.
  */
-export function PageBanner({
-  title,
-  subtitle,
-  actions,
-  showSearch = false,
-  onSearch,
-  onOpenNotifications,
-}: PageBannerProps) {
-  const navigate = useNavigate();
+export function PageBanner({ title, subtitle, actions }: PageBannerProps) {
+  const inRouter = useInRouterContext();
+  const settingsClass = 'page-banner__icon-btn';
+  const settingsIcon = <Settings size={20} aria-hidden="true" />;
 
   return (
-    <header className="page-banner" data-testid="page-banner">
-      <span className="page-banner__orb page-banner__orb--one" aria-hidden="true" />
-      <span className="page-banner__orb page-banner__orb--two" aria-hidden="true" />
+    <>
+      <header className="page-banner" data-testid="page-banner">
+        <span className="page-banner__orb page-banner__orb--one" aria-hidden="true" />
+        <span className="page-banner__orb page-banner__orb--two" aria-hidden="true" />
 
-      <div className="page-banner__lead">
-        <span className="page-banner__brand">
-          <StaffLogo alt="" className="page-banner__logo" />
-          <span className="page-banner__brand-text">
-            <span className="page-banner__brand-name">GreenHill Schools</span>
-            <span className="page-banner__brand-sub">ISMP</span>
-          </span>
-        </span>
+        <div className="page-banner__row">
+          <span className="page-banner__brand">GreenHill Schools · ISMP</span>
+          <div
+            className="page-banner__controls"
+            data-testid="page-banner-controls"
+            role="group"
+            aria-label="Page controls"
+          >
+            <NotificationsBell />
+            {inRouter ? (
+              <Link
+                to="/settings"
+                className={settingsClass}
+                aria-label="Settings"
+                title="Settings"
+              >
+                {settingsIcon}
+              </Link>
+            ) : (
+              <a
+                href="/settings"
+                className={settingsClass}
+                aria-label="Settings"
+                title="Settings"
+              >
+                {settingsIcon}
+              </a>
+            )}
+            <AppSwitcher />
+            <NavMenuButton />
+            <AccountMenu />
+          </div>
+        </div>
 
         <div className="page-banner__text">
           <h1>{title}</h1>
-          {subtitle && <p>{subtitle}</p>}
+          {subtitle && <p className="page-banner__subtitle">{subtitle}</p>}
         </div>
+      </header>
 
-        {showSearch && (
-          <label className="page-banner__search">
-            <Search size={16} aria-hidden="true" />
-            <input
-              data-testid="global-search"
-              type="search"
-              aria-label="Search incidents, services, or anything"
-              placeholder="Search incidents, services, or anything..."
-              autoComplete="off"
-              onChange={(event) => onSearch?.(event.target.value)}
-            />
-          </label>
-        )}
-      </div>
-
-      {actions && <div className="page-banner__actions">{actions}</div>}
-
-      <div className="page-banner__controls" data-testid="page-banner-controls">
-        <button
-          type="button"
-          data-testid="notifications-btn"
-          className="page-banner__icon-btn"
-          aria-label="Open notifications"
-          onClick={onOpenNotifications ?? (() => navigate('/notifications'))}
-        >
-          <BellRing size={20} aria-hidden="true" />
-          <span className="page-banner__dot" />
-        </button>
-
-        <Link
-          to="/settings"
-          data-testid="settings-btn"
-          className="page-banner__icon-btn"
-          aria-label="Settings"
-        >
-          <Settings size={20} aria-hidden="true" />
-        </Link>
-
-        <AppSwitcher />
-
-        <span className="page-banner__menu">
-          <NavMenuButton />
-        </span>
-
-        <AccountMenu />
-      </div>
-    </header>
+      {actions && <div className="page-banner__below">{actions}</div>}
+    </>
   );
 }

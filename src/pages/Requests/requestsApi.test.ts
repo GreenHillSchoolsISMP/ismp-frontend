@@ -29,12 +29,18 @@ describe('fetchRequestDetail from a notification', () => {
         ticket_number: 'INC-20261112-0033',
         title: 'Core switch failure',
         status: 'OPEN',
+        assigned_to_id: 17,
+        assigned_to_name: 'Grace K.',
       },
     } as never);
 
     const ticket = await fetchRequestDetail({ id: 'INC-20261112-0033' });
 
     expect(ticket.id).toBe('INC-20261112-0033');
+    expect(ticket.assignee).toMatchObject({
+      name: 'Grace K.',
+      initials: 'GK',
+    });
     // One request, to the incident endpoint: no service request guessed first.
     expect(get).toHaveBeenCalledTimes(1);
     expect(String(get.mock.calls[0][0])).toContain('INC-20261112-0033');

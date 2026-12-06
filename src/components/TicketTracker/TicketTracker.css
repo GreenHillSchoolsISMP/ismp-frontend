@@ -40,7 +40,7 @@
 
 .tt-number-label {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -133,7 +133,7 @@
 
 .tt-fact-label {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -326,7 +326,7 @@
 
 .tt-eyebrow {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -408,7 +408,7 @@
 
 .tt-card-title {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -760,3 +760,33 @@
     font-size: 0.72rem;
   }
 }
+
+/* ---- Service requests: room to read ----------------------------------------
+   Same layout, more space between the facts and rows, and the label set a
+   little apart from its value. Spacing and sizes only. */
+
+.tt--service .tt-facts {
+  gap: 1.05rem;
+}
+
+.tt--service .tt-fact-body {
+  gap: 0.22rem;
+}
+
+.tt--service .tt-fact-label {
+  line-height: 1.3;
+}
+
+.tt--service .tt-fact-value {
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.tt--service .tt-card {
+  padding: 1.2rem;
+}
+
+.tt--service .tt-row {
+  padding: 0.62rem 0;
+}
+

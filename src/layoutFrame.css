@@ -100,8 +100,6 @@ html body .page-subtitle:last-child {
 
 /* ---- Rows and grids of blocks use the same gap -------------------------- */
 
-html body .gh-metrics,
-html body .admin-main-content .admin-metrics-grid,
 html body .stats,
 html body .action-cards,
 html body .faqs-grid,

@@ -1,0 +1,113 @@
+/* The bell and the list it opens. The panel frame — placement, backdrop,
+   opaque background, the sheet on a phone — is `HeaderPanel.css`. */
+
+.notifications-panel__count {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.notifications-panel__empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.notifications-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notifications-panel__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  /* A row, not a chip: comfortably tappable on a phone. */
+  min-height: 44px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.notifications-panel__item:hover {
+  background: var(--surface-alt);
+}
+
+.notifications-panel__item:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Unread items keep a brand edge, as the notifications page does. */
+.notifications-panel__item--unread {
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+.notifications-panel__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.notifications-panel__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.notifications-panel__title {
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.notifications-panel__message {
+  font-size: 12px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.notifications-panel__time {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.notifications-panel__all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.notifications-panel__all:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* --brand is a dark navy, which disappears into the dark theme's surface. */
+html[data-theme='dark'] .notifications-panel__icon {
+  color: var(--text);
+}
+
+html[data-theme='dark'] .notifications-panel__all {
+  color: var(--text);
+}

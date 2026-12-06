@@ -53,7 +53,7 @@ describe('Request details opened from a notification', () => {
 
     expect(
       await screen.findByRole('heading', {
-        level: 2,
+        level: 1,
         name: 'Projector will not power on',
       })
     ).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe('Request details opened from a notification', () => {
 
   test('closes with an X and goes back to the notifications', async () => {
     renderDetailFrom('/notifications');
-    await screen.findByRole('heading', { level: 2, name: 'Projector will not power on' });
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Close ticket details' }));
 
@@ -70,7 +70,7 @@ describe('Request details opened from a notification', () => {
 
   test('the back button names where it goes', async () => {
     renderDetailFrom('/notifications');
-    await screen.findByRole('heading', { level: 2, name: 'Projector will not power on' });
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
 
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'All requests' })).toBeNull();
@@ -78,14 +78,14 @@ describe('Request details opened from a notification', () => {
 
   test('applies dashboard spacing when opened from the admin dashboard', async () => {
     const { container } = renderDetailFrom('/admin');
-    await screen.findByRole('heading', { level: 2, name: 'Projector will not power on' });
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
 
     expect(container.querySelector('.ticket-detail-page--admin')).toBeInTheDocument();
   });
 
   test('the X goes to the requests list when nothing sent the person here', async () => {
     renderDetailFrom();
-    await screen.findByRole('heading', { level: 2, name: 'Projector will not power on' });
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Close ticket details' }));
 
@@ -94,7 +94,7 @@ describe('Request details opened from a notification', () => {
 
   test('does not offer an attachment button in the message composer', async () => {
     renderDetailFrom('/notifications');
-    await screen.findByRole('heading', { level: 2, name: 'Projector will not power on' });
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
 
     expect(screen.queryByRole('button', { name: 'Attach a file' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument();
@@ -179,7 +179,7 @@ describe('Requests list', () => {
 
     expect(
       await screen.findByRole('heading', {
-        level: 2,
+        level: 1,
         name: 'Projector will not power on',
       })
     ).toBeInTheDocument();
@@ -195,7 +195,7 @@ describe('Requests list', () => {
     fireEvent.click((await screen.findAllByText('New ID Badge'))[0]);
 
     const title = await screen.findByRole('heading', {
-      level: 2,
+      level: 1,
       name: 'New ID Badge',
     });
     expect(title).toBeInTheDocument();
@@ -330,7 +330,7 @@ describe('Requests data mapping', () => {
 
     fireEvent.click(within(incidentRow).getByText('Projector will not power on'));
 
-    await screen.findByRole('heading', { level: 2, name: 'Projector will not power on' });
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
 
     expect(screen.queryByText('Facilities desk')).not.toBeInTheDocument();
     expect(screen.queryByText('FD')).not.toBeInTheDocument();
@@ -347,7 +347,7 @@ describe('Requests data mapping', () => {
 
     fireEvent.click((await screen.findAllByText('New ID Badge'))[0]);
 
-    await screen.findByRole('heading', { level: 2, name: 'New ID Badge' });
+    await screen.findByRole('heading', { level: 1, name: 'New ID Badge' });
 
     expect(screen.queryByText('Service desk')).not.toBeInTheDocument();
     expect(screen.queryByText('SD')).not.toBeInTheDocument();
@@ -392,7 +392,7 @@ describe('Requests data mapping', () => {
 
     fireEvent.click((await screen.findAllByText('New ID Badge'))[0]);
 
-    await screen.findByRole('heading', { level: 2, name: 'New ID Badge' });
+    await screen.findByRole('heading', { level: 1, name: 'New ID Badge' });
 
     expect(await screen.findByText('receipt.pdf')).toBeInTheDocument();
     expect(screen.getByText('photo.png')).toBeInTheDocument();
@@ -416,7 +416,7 @@ describe('Requests data mapping', () => {
 
     fireEvent.click(await screen.findByText('Projector will not power on'));
 
-    await screen.findByRole('heading', { level: 2, name: 'Projector will not power on' });
+    await screen.findByRole('heading', { level: 1, name: 'Projector will not power on' });
 
     expect(await screen.findByText('Grace K.')).toBeInTheDocument();
     expect(screen.getByText('GK')).toBeInTheDocument();
@@ -509,5 +509,28 @@ describe('A declined service request, opened by the person who made it', () => {
     await screen.findByRole('heading', { level: 1 });
 
     expect(screen.queryByTestId('decline-reason')).not.toBeInTheDocument();
+  });
+});
+
+describe('The request summary cards', () => {
+  test('sit in the shared two-per-row grid', async () => {
+    renderRequests();
+    await screen.findByRole('button', { name: /all requests/i });
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('requests-summary');
+    expect(grids[0]).toHaveAttribute('aria-label', 'Request summary');
+    expect(
+      Array.from(grids[0].querySelectorAll('.stat-tile')).map((tile) =>
+        tile.getAttribute('data-testid')
+      )
+    ).toEqual([
+      'stat-all-requests',
+      'stat-open',
+      'stat-in-progress',
+      'stat-resolved',
+      'stat-completed',
+    ]);
   });
 });

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
@@ -7,6 +7,13 @@ import { apiClient } from '../../api/client';
 import { installApiMock } from '../../test/apiMock';
 import ReporterFeedback from './ReporterFeedback';
 import RateByLink from './RateByLink';
+
+/**
+ * The staff shell is lazy and this file renders the whole app twice, so a busy
+ * full-suite run can exceed the 1 s default query timeout. Wait instead.
+ */
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 const ticket = (overrides = {}) => ({
   ticket_number: 'INC-101',

@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { UserChip } from '../../components/UserChip';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
-  Bell,
   CirclePlus,
   Download,
   Search,
@@ -15,10 +13,9 @@ import {
   Tags,
 } from 'lucide-react';
 import './Admindashboard.css';
-import { NavMenuButton } from '../../components/NavMenuButton';
+import { PageBanner } from '../../components/PageBanner';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
-import { useIdentity } from '../../hooks/useIdentity';
 import { useActiveEscalations } from './activeEscalations';
 import { fetchAdminRecentTickets } from '../Requests/requestsApi';
 import { errorMessage, isApiError } from '../Requests/apiErrors';
@@ -134,7 +131,6 @@ function toAdminRecentRow(ticket: Ticket): AdminRecentRow {
 
 export const Admindashboard: React.FC = () => {
   const navigate = useNavigate();
-  const identity = useIdentity();
   const [incidentFilter, setIncidentFilter] = useState<AdminPriorityFilter>('All');
   const [serviceFilter, setServiceFilter] = useState<AdminPriorityFilter>('All');
   const [incidentDateFilter, setIncidentDateFilter] =
@@ -231,25 +227,11 @@ export const Admindashboard: React.FC = () => {
       {/* MAIN CONTENT AREA */}
       <main className="admin-main-content">
         
-        {/* TOP BAR */}
-        <header className="admin-topbar">
-          <div className="nav-lead">
-            <NavMenuButton />
-            <div className="admin-topbar-heading">
-              <h1 className="admin-topbar-title">ISMP Admin Dashboard</h1>
-              <p className="admin-topbar-sub">{identity.line}</p>
-            </div>
-          </div>
-          <div className="admin-topbar-right">
-            <Bell size={18} className="admin-topbar-bell" onClick={() => navigate('/notifications')} />
-             <UserChip onNavy />
-          </div>
-        </header>
-
-        {/* EXECUTIVE OVERVIEW SECTION */}
-        <section className="admin-section-card">
-          <div className="admin-section-header">
-            <h3>Executive Overview</h3>
+        {/* PAGE BANNER: the same band, controls and order as every staff page */}
+        <PageBanner
+          title="Admin dashboard"
+          subtitle="School-wide service oversight and controls."
+          actions={
             <div className="admin-overview-actions">
               <button className="admin-btn-secondary" onClick={() => navigate('/sla-configuration')}>
                 <SlidersHorizontal size={14} /> Configure SLA Timers
@@ -271,6 +253,13 @@ export const Admindashboard: React.FC = () => {
                 <Download size={14} /> {exporting ? 'Exporting…' : 'Export Report'}
               </button>
             </div>
+          }
+        />
+
+        {/* EXECUTIVE OVERVIEW SECTION */}
+        <section className="admin-section-card">
+          <div className="admin-section-header">
+            <h3>Executive Overview</h3>
           </div>
           {exportError && (
             <p className="sla-field-error" role="alert">

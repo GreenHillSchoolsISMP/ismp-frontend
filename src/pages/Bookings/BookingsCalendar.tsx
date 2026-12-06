@@ -114,7 +114,7 @@ export const BookingsCalendar: React.FC = () => {
     <main className="admin-main-content admin-sla-page bk-page">
       <PageBanner
         title="Bookings & calendar"
-        subtitle="See venue and equipment reservations together to prevent clashes and double-booking."
+        subtitle="Venues and equipment, without clashes."
       />
       <PageBackButton onClick={() => navigate(backPath)} />
 

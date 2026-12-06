@@ -38,7 +38,7 @@ import { StatusPill } from "./components/StatusPill";
 import { TicketRating } from "./components/TicketRating";
 import { RequestCertificatePanel } from "./RequestCertificatePanel";
 import { TypeBadge } from "./components/TypeBadge";
-import { AppHeader } from "../../components/AppHeader";
+import { PageBanner } from "../../components/PageBanner";
 import { BottomNav } from "../../components/BottomNav";
 import "./RequestsShared.css";
 import "./RequestDetail.css";
@@ -199,12 +199,12 @@ export function RequestDetail() {
       : from === "/admin"
         ? "Dashboard"
         : "All requests";
-  const pageClassName = `page-shell ticket-detail-page${
-    from === "/admin" ? " ticket-detail-page--admin" : ""
-  }`;
 
   // Fall back to the list row while the detail request is in flight.
   const record = detail ?? summary;
+  const pageClassName = `page-shell ticket-detail-page${
+    from === "/admin" ? " ticket-detail-page--admin" : ""
+  }${record?.kind === "service" ? " ticket-detail-page--service" : ""}`;
 
   const steps = useMemo(() => (record ? stepsFor(record) : []), [record]);
   const currentStep = record ? currentStepIndex(steps, record.status) : 0;
@@ -250,7 +250,7 @@ export function RequestDetail() {
   if (!record) {
     return (
       <div className={pageClassName}>
-        <AppHeader title="Ticket details" subtitle="Loading ticket…" />
+        <PageBanner title="Your ticket" subtitle="What happened, and where it stands." />
         <main className="detail-page">
           <button
             ref={backRef}
@@ -288,10 +288,7 @@ export function RequestDetail() {
 
   return (
     <div className={pageClassName}>
-      <AppHeader
-        title="Ticket details"
-        subtitle={`${record.id} · ${record.status}`}
-      />
+      <PageBanner title="Your ticket" subtitle="What happened, and where it stands." />
       <div className="detail-page">
         <div className="detail-bar">
           <button
@@ -342,7 +339,7 @@ export function RequestDetail() {
                   <span className="detail-head__id">{record.id}</span>
                 </>
               )}
-              <h2 className="detail-head__title">{record.title}</h2>
+              <h1>{record.title}</h1>
 
               <ul className="detail-head__meta">
                 <li>

@@ -33,7 +33,7 @@
   content: '';
   flex: 1;
   height: 2px;
-  margin-right: 8px;
+  margin: 0 8px;
   border-radius: 2px;
   background: var(--border, rgba(16, 24, 40, 0.12));
 }
@@ -533,4 +533,20 @@
 .co-act--forward {
   border-color: #c7d2fe;
   color: #3730a3;
+}
+
+.rv-error {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(180, 35, 24, 0.25);
+  background: rgba(180, 35, 24, 0.08);
+  color: var(--danger, #b42318);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Side by side fields start level; the grid gap already spaces them when stacked. */
+.rv-dialog .rv-two > .co-act-dialog__field + .co-act-dialog__field {
+  margin-top: 0;
 }

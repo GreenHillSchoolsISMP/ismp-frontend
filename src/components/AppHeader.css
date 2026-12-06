@@ -43,13 +43,6 @@
   outline-offset: 2px;
 }
 
-/* The profile pill is a wrapper around a button now, so the ring follows the
-   button rather than sitting on the wrapper itself. */
-.app-header__account:focus-within {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
 .app-header__center {
   display: flex;
   align-items: center;
@@ -88,8 +81,8 @@
 }
 
 .app-header__avatar {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   overflow: hidden;
   display: inline-flex;
@@ -103,18 +96,19 @@
   box-shadow: var(--shadow-1);
 }
 
-/* A plain circle: the name and role live in the menu it opens. */
+/* The profile is reached by name, not by a bare icon. */
 .app-header__account {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
+  max-width: 190px;
   min-width: 0;
-  padding: 0;
-  border-radius: 50%;
-  background: transparent;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--text);
   text-decoration: none;
+  box-shadow: var(--shadow-1);
 }
 
 .app-header__account:hover {

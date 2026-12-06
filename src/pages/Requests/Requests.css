@@ -1,5 +1,5 @@
 /* ==========================================================================
-   My Requests — request history, filters, table and phone preview.
+   My Requests â€” request history, filters, table and phone preview.
 
    Ported from the design prototype and scoped to `.requests-page` so none of
    these rules can affect the rest of the app.
@@ -694,6 +694,7 @@ justify-content: center;
     background-position: 420px 0;
   }
 }
+
 
 /* ==========================================================================
    Overview: the newest few incidents and service requests, each with

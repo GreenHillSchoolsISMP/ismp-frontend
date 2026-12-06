@@ -23,12 +23,12 @@ import type {
 } from './requestTypes';
 import { useRequests } from './useRequests';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { AppHeader } from '../../components/AppHeader';
+import { PageBanner } from '../../components/PageBanner';
+import { StatCard } from '../../components/StatCard/StatCard';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { BottomNav } from '../../components/BottomNav';import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
 import { Pagination } from './components/Pagination';
-import { StatCard } from '../../components/StatCard/StatCard';
-import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { TableSkeleton } from './components/TableSkeleton';
 import { TicketPreview } from './components/TicketPreview';
 import { TicketTable } from './components/TicketTable';
@@ -214,38 +214,37 @@ export function RequestsPage() {
 
   return (
     <div className="page-shell requests-page">
-      <AppHeader
+      <PageBanner
         title={showingAll ? 'All tickets' : 'My tickets'}
         subtitle={
           showingAll
-            ? 'Every ticket across the school, newest first.'
-            : 'Your incidents and service requests.'
+            ? 'Every ticket in the school, newest first.'
+            : 'What you reported, and where it stands.'
         }
       />
 
       <div className="page-head">
-          <div className="page-head__meta">
-            <span>
-              {loading && data ? 'Updating…' : `Last updated ${lastUpdatedLabel}`}
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={handleRefresh}
-              disabled={loading}
-            >
-              <RefreshCw
-                size={14}
-                className={loading ? 'is-spinning' : undefined}
-                aria-hidden="true"
-              />
-              {loading ? 'Refreshing…' : 'Refresh status'}
-            </button>
-          </div>
+        <div className="page-head__meta">
+          <span>
+            {loading && data ? 'Updating…' : `Last updated ${lastUpdatedLabel}`}
+          </span>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={handleRefresh}
+            disabled={loading}
+          >
+            <RefreshCw
+              size={14}
+              className={loading ? 'is-spinning' : undefined}
+              aria-hidden="true"
+            />
+            {loading ? 'Refreshing…' : 'Refresh status'}
+          </button>
         </div>
+      </div>
 
-        <section aria-label="Request summary">
-          <StatGrid>
+        <StatGrid className="requests-summary" label="Request summary">
           <StatCard
             label="All requests"
             value={counts.all}
@@ -273,7 +272,7 @@ export function RequestsPage() {
             onClick={() => focusStatus('in-progress')}
             icon={Clock3}
           />
-            <StatCard
+          <StatCard
             label="Resolved"
             value={counts.completed}
             subtitle="Fixed, waiting for confirmation"
@@ -291,8 +290,7 @@ export function RequestsPage() {
             onClick={() => focusStatus('closed')}
             icon={CheckCheck}
           />
-          </StatGrid>
-        </section>
+        </StatGrid>
 
         {counts.needsAction > 0 && !onlyAction && (
           <div className="action-banner" role="status">

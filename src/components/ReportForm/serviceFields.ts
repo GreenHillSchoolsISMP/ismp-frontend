@@ -377,3 +377,29 @@ export function serviceFieldValue(
   }
   return rawValue;
 }
+
+/** The same start and end pairs the server reads (WINDOW_KEYS). */
+const WINDOW_KEYS = [
+  ["needed_from", "return_by"],
+  ["start", "end"],
+  ["from", "until"],
+  ["departure", "return"],
+] as const;
+
+/** An error under each end time that is not after its start. */
+export function collectWindowErrors(
+  fields: ServiceFormField[],
+  answers: Record<string, unknown>
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const [startKey, endKey] of WINDOW_KEYS) {
+    const end = fields.find((field) => field.key === endKey);
+    if (!end || !["datetime", "datetime-local"].includes(end.type)) continue;
+    const from = Date.parse(String(answers[startKey] ?? ""));
+    const until = Date.parse(String(answers[endKey] ?? ""));
+    if (until <= from) {
+      errors[endKey] = "This must be after the start time. Check AM and PM.";
+    }
+  }
+  return errors;
+}

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
-import { AppHeader } from '../../components/AppHeader';
+import { PageBanner } from '../../components/PageBanner';
 import { BottomNav } from '../../components/BottomNav';
 import {
   LOAD_ERROR_MESSAGE,
@@ -21,13 +21,13 @@ interface IncidentCategoriesProps {
 const COPY = {
   incident: {
     title: 'Incident Categories',
-    subtitle: 'Choose the category the issue belongs to.',
+    subtitle: 'Pick the category it belongs to.',
     searchPlaceholder: 'Search incident categories by department…',
     basePath: '/report-incident',
   },
   service: {
     title: 'Service Categories',
-    subtitle: 'Select the department responsible for providing the service.',
+    subtitle: 'Which department handles it.',
     searchPlaceholder: 'Search service categories by department…',
     basePath: '/request-service',
   },
@@ -100,9 +100,9 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
 
   return (
     <div className="page-shell categories-page">
-      <AppHeader title={copy.title} subtitle={copy.subtitle} />
+      <PageBanner title={copy.title} subtitle={copy.subtitle} />
 
-      <header className="categories-head">
+      <div className="categories-tools">
         <form
           className="categories-search"
           role="search"
@@ -139,7 +139,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
             “{trimmedQuery}”.
           </p>
         ) : null}
-      </header>
+      </div>
 
       {isLoading && (
         <div className="empty-state" role="status">

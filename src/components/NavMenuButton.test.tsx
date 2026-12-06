@@ -50,10 +50,10 @@ describe('NavMenuButton', () => {
     expect(drawer()).not.toHaveClass('is-open');
   });
 
-  it('is available on the admin dashboard, which has no app header', () => {
+  it('is available on the admin dashboard, which wears the shared page banner', () => {
     renderWithDrawer(<Admindashboard />);
 
-    expect(screen.getByRole('heading', { name: 'ISMP Admin Dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Admin dashboard' })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('nav-menu-btn'));
 
     expect(drawer()).toHaveClass('is-open');

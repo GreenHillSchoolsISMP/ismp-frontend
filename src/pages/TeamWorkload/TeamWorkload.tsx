@@ -211,10 +211,10 @@ export const TeamWorkload: React.FC = () => {
         title={isAllOfficersPage ? "All officers' workload" : 'Team workload'}
         subtitle={
           isAllOfficersPage
-            ? 'All officers in your scope and their current and completed workload.'
+            ? 'Every officer in your scope and their desks.'
             : headDepartment
-              ? `The officers of ${headDepartment}, on every campus, and what is on their desks.`
-              : 'Every campus action officer, on every campus and department, and what is on their desks.'
+              ? `The officers of ${headDepartment}, on every campus.`
+              : 'Every campus action officer, and their desks.'
         }
       />
 
