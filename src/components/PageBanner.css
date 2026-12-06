@@ -1,12 +1,15 @@
-/* The navy header band: the same one the dashboards wear. */
+/* The navy band every staff page wears: the same height, the same controls. */
 .page-banner {
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 0 0 24px;
-  padding: 22px 28px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  box-sizing: border-box;
+  /* One height everywhere: the title and the line never wrap. */
+  min-height: 154px;
+  margin: 0 0 16px;
+  padding: 18px 24px 20px;
   overflow: hidden;
   border-radius: 22px;
   background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
@@ -36,92 +39,190 @@
   background: radial-gradient(circle, rgba(30, 155, 215, 0.28), transparent 65%);
 }
 
-.page-banner__lead,
-.page-banner__actions {
+.page-banner__row,
+.page-banner__text {
   position: relative;
   z-index: 1;
+  min-width: 0;
 }
 
-.page-banner__actions {
+.page-banner__row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
+  min-height: 38px;
 }
 
-.page-banner__lead {
+.page-banner__brand {
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Notifications, settings, app grid, menu (phones) and the account, in order. */
+.page-banner__controls {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.page-banner__text {
-  min-width: 0;
+  gap: 8px;
 }
 
 .page-banner h1 {
   margin: 0;
+  overflow: hidden;
   color: #ffffff;
   font-size: clamp(20px, 2.4vw, 26px);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.page-banner p {
+/* One line, always: the band may not grow because a line ran on. */
+.page-banner__subtitle {
+  display: block;
+  max-width: 100%;
   margin: 4px 0 0;
-  max-width: 62ch;
+  overflow: hidden;
   color: rgba(255, 255, 255, 0.78);
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The controls are white on navy: frosted, never a plain white chip. */
+.page-banner .page-banner__icon-btn,
+.page-banner .app-header__icon-btn,
+.page-banner .gh-bell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  text-decoration: none;
+  box-shadow: none;
+  cursor: pointer;
 }
 
 .page-banner .nav-menu-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
   border-color: rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
 }
 
+.page-banner .page-banner__icon-btn:hover,
+.page-banner .app-header__icon-btn:hover,
+.page-banner .gh-bell:hover,
 .page-banner .nav-menu-btn:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
 }
 
-/* The buttons on the right: frosted, like the search and bell on a dashboard. */
-.page-banner__btn,
-.page-banner .admin-btn-secondary,
-.page-banner .catalogue-btn {
+.page-banner .gh-bell {
+  color: #ffffff;
+}
+
+.page-banner .app-header__account {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.page-banner .app-header__account:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.page-banner .app-header__account-role {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.page-banner .app-header__avatar {
+  background: #f5c518;
+  color: #0e1f4d;
+  box-shadow: none;
+}
+
+/* A page's own buttons, under the band rather than inside it. */
+.page-banner__below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+
+.page-banner__below .page-banner__btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 42px;
-  padding: 0 18px;
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  padding: 0 16px;
+  border: 1px solid var(--border, #e2e8f0);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  background: var(--surface, #ffffff);
+  color: var(--text, #0f172a);
   font: inherit;
   font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease;
 }
 
-.page-banner__btn:hover,
-.page-banner .admin-btn-secondary:hover,
-.page-banner .catalogue-btn:hover {
-  background: rgba(255, 255, 255, 0.26);
+.page-banner__below .page-banner__btn:hover {
+  background: var(--surface-alt, #f1f5f9);
 }
 
+/*
+ * Phones: only the controls, the brand line, the title and its one line. The
+ * page's own buttons stay where `actions` puts them, under the band.
+ */
 @media (max-width: 720px) {
   .page-banner {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 18px 18px;
+    gap: 12px;
+    min-height: 178px;
+    padding: 16px 16px 18px;
+    border-radius: 18px;
   }
 
-  .page-banner__actions {
-    align-self: flex-end;
+  .page-banner__row {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .page-banner__brand {
+    flex: 1 1 100%;
+    font-size: 11px;
+  }
+
+  .page-banner__controls {
+    flex: 1 1 100%;
+    gap: 6px;
+  }
+
+  .page-banner h1 {
+    font-size: 20px;
+  }
+
+  .page-banner__subtitle {
+    font-size: 12.5px;
   }
 }

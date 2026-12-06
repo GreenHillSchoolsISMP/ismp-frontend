@@ -121,7 +121,7 @@ export const CertificatesPage: React.FC = () => {
     <main className="admin-main-content admin-sla-page op-page cert-list-page">
       <PageBanner
         title="Certificates"
-        subtitle="Service completion certificates waiting for a signature, and the ones already approved."
+        subtitle="Sign off completed service work."
       />
       <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
 

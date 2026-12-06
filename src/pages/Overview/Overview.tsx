@@ -115,8 +115,8 @@ export default function Overview() {
         title={`${greeting()}, ${firstName(user?.profile.fullName)}`}
         subtitle={
           data
-            ? `Here is the current service position for ${scopeLabel(data.scope)}.`
-            : 'Here is the current service position for your department.'
+            ? `Today's position for ${scopeLabel(data.scope)}.`
+            : "Today's position for your department."
         }
       />
 

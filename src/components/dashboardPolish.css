@@ -563,3 +563,29 @@ tr[data-row-open]:focus-visible {
 .gh-dashboard:has(.gh-incident-detail-page) {
   background: #f5f7fc;
 }
+
+/* ---- The shared page banner, in place of the old header band ---- */
+
+.gh-dashboard .gh-main > .page-banner {
+  margin: 16px 20px 0;
+}
+
+/* A page-wide search sits under the band, never inside it. */
+.gh-dashboard .gh-banner-search {
+  margin: 14px 20px 0;
+}
+
+.gh-dashboard .gh-banner-search .gh-search {
+  width: 100%;
+  min-height: 44px;
+}
+
+@media (max-width: 768px) {
+  .gh-dashboard .gh-main > .page-banner {
+    margin: 12px 12px 0;
+  }
+
+  .gh-dashboard .gh-banner-search {
+    margin: 10px 12px 0;
+  }
+}

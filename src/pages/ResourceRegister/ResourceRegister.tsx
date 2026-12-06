@@ -174,7 +174,7 @@ export const ResourceRegister: React.FC = () => {
     <main className="admin-main-content admin-sla-page rr-page">
       <PageBanner
         title="Resource register"
-        subtitle="Maintain the school's shared assets, venues and service capacity across campuses."
+        subtitle="Shared assets, venues and capacity."
       />
       <PageBackButton onClick={() => navigate(backPath)} />
 

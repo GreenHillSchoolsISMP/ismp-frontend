@@ -400,7 +400,7 @@ describe('Team workload — who it is for', () => {
     await screen.findByText('Olivia Officer');
 
     expect(screen.getByLabelText('Department')).toBeInTheDocument();
-    expect(screen.getByText(/on every campus and department/i)).toBeInTheDocument();
+    expect(screen.getByText('Every campus action officer, and their desks.')).toBeInTheDocument();
   });
 
   it('shows a department head only their department, with no department filter', async () => {

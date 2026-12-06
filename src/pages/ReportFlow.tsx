@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AppHeader } from '../components/AppHeader';
+import { PageBanner } from '../components/PageBanner';
 import { BottomNav } from '../components/BottomNav';
 import { ReportForm } from '../components/ReportForm/ReportForm';
 import type { FormMode } from '../components/ReportForm/ReportForm';
@@ -188,12 +188,11 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
 
   return (
     <div className="form-route">
-      {/*
-        The staff top bar, trimmed to the ⋮ menu: the form card keeps its own
-        header (back arrow, logo, reporter avatar), so this bar only carries the
-        account menu, exactly like the one on the staff home.
-      */}
-      <AppHeader hideBrand hideLeading showAvatar={false} plain />
+      {/* The same banner as every other staff page; the card keeps its own back header. */}
+      <PageBanner
+        title={mode === 'incident' ? 'Report an incident' : 'Request a service'}
+        subtitle="A few quick steps."
+      />
 
       <ReportForm
         mode={mode}

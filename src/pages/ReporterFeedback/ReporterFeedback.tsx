@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { AppHeader } from '../../components/AppHeader';
+import { PageBanner } from '../../components/PageBanner';
 import { BottomNav } from '../../components/BottomNav';
 import { useTicketRefresh } from '../../context/AppDataContext';
 import {
@@ -93,7 +93,7 @@ export default function ReporterFeedback() {
 
   return (
     <div className="page-shell reporter-feedback-page">
-      <AppHeader />
+      <PageBanner title="Your feedback" subtitle="Tell us how we handled it." />
 
       <main className="reporter-feedback">
         <FeedbackCard labelledBy="feedback-title">

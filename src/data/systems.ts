@@ -97,10 +97,13 @@ export const SYSTEM_TILES: SystemTile[] = [
  * claims any name in its row of `SYSTEM_NAMES`. An empty list means auth
  * reported no systems, and the panel then offers only the workspace link.
  */
-export function availableSystems(names: readonly string[]): SystemTile[] {
+export function availableSystems(
+  names: readonly string[] | null | undefined
+): SystemTile[] {
+  // A page test may hand in a partial session, where the list is missing.
   const offered = new Set(
-    names
-      .filter((name) => typeof name === 'string')
+    (Array.isArray(names) ? names : [])
+      .filter((name): name is string => typeof name === 'string')
       .map(normaliseSystemName)
       .filter((name) => name !== '')
   );

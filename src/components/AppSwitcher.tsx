@@ -8,7 +8,7 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
-import { useUser } from '../context/UserContext';
+import { useOptionalUser } from '../context/UserContext';
 import { authWorkspaceUrl } from '../api/workspace';
 import {
   GOOGLE_APPS,
@@ -44,7 +44,14 @@ const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
  * sheet on a phone.
  */
 export const AppSwitcher: React.FC = () => {
-  const { isLoggedIn, systems, profile, dto } = useUser();
+  // The banner is shared chrome: outside a session provider it simply offers nothing.
+  const user = useOptionalUser();
+  const { isLoggedIn, systems, profile, dto } = user ?? {
+    isLoggedIn: false,
+    systems: [],
+    profile: undefined,
+    dto: undefined,
+  };
   const { open, toggle, close, placement, buttonRef, panelRef, panelId, buttonProps } =
     useHeaderPanel(PANEL_WIDTH);
 

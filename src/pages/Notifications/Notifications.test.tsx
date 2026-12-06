@@ -8,15 +8,16 @@ import { Notifications } from './Notifications';
 const markAsRead = vi.fn();
 let items: AppNotification[] = [];
 
-vi.mock('../../context/AppDataContext', () => ({
-  useNotifications: () => ({
+vi.mock('../../context/AppDataContext', () => {
+  const value = () => ({
     notifications: items,
     unreadCount: items.filter((item) => !item.read).length,
     markAsRead,
     markAllAsRead: vi.fn(),
     clearAll: vi.fn(),
-  }),
-}));
+  });
+  return { useNotifications: value, useOptionalNotifications: value };
+});
 vi.mock('../../components/AppHeader', () => ({ AppHeader: () => null }));
 vi.mock('../../components/BottomNav', () => ({ BottomNav: () => null }));
 

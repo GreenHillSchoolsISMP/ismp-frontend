@@ -39,7 +39,9 @@ describe('Home Component', () => {
 
   it('renders the school brand name', () => {
     renderHome();
-    expect(screen.getByText('GreenHill Schools')).toBeInTheDocument();
+    expect(screen.getByTestId('page-banner')).toHaveTextContent(
+      'GreenHill Schools'
+    );
   });
 
   it('renders the Track Ticket section', () => {

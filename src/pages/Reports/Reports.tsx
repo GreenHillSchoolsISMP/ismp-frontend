@@ -72,7 +72,7 @@ export default function Reports() {
     <main className="admin-main-content admin-sla-page op-page rp-page">
       <PageBanner
         title="Reports & analytics"
-        subtitle="Understand demand, utilisation, fulfilment performance and maintenance trends."
+        subtitle="Demand, utilisation and performance trends."
       />
 
       <h2 className="rp-print-title">

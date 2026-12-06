@@ -2221,4 +2221,17 @@ describe('Forward to Procurement', () => {
       })
     );
   });
+
+  it('keeps the queue search below the page banner, not inside it', async () => {
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    const banner = screen.getByTestId('page-banner');
+
+    expect(banner).not.toContainElement(screen.getByTestId('queue-filter-search'));
+    expect(within(banner).getByRole('heading', { level: 1 })).toHaveTextContent('Action queue');
+    expect(banner.querySelector('.page-banner__subtitle')).toHaveTextContent(
+      'Your tickets, and where they stand.'
+    );
+  });
 });

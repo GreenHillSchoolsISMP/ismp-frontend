@@ -1,6 +1,6 @@
 import React from 'react';
 import { LogOut, UserRound } from 'lucide-react';
-import { useUser } from '../context/UserContext';
+import { useOptionalUser } from '../context/UserContext';
 import { useSignOut } from '../hooks/useSignOut';
 import { useHeaderPanel } from '../hooks/useHeaderPanel';
 import { HeaderPanel } from './HeaderPanel';
@@ -20,7 +20,14 @@ const PANEL_WIDTH = 300;
  * does. On a phone it is a full-width sheet.
  */
 export const AccountMenu: React.FC = () => {
-  const { profile, dto, initials, isLoggedIn } = useUser();
+  // The banner is shared chrome: outside a session provider there is no account.
+  const user = useOptionalUser();
+  const { profile, dto, initials, isLoggedIn } = user ?? {
+    profile: undefined,
+    dto: undefined,
+    initials: '',
+    isLoggedIn: false,
+  };
   const { signOut, signingOut, error } = useSignOut();
   const { open, toggle, close, placement, buttonRef, panelRef, panelId, buttonProps } =
     useHeaderPanel(PANEL_WIDTH);

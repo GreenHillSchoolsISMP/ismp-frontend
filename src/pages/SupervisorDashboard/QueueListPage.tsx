@@ -244,7 +244,7 @@ export const QueueListPage: React.FC<{ kind: ListKind }> = ({ kind }) => {
         });
 
   return (
-    <DashboardLayout title="Manage tickets" note="Newest first">
+    <DashboardLayout title="Manage tickets" subtitle="Every ticket, newest first.">
       <div className="sd-page" />
       <div className="gh-section-head">
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>

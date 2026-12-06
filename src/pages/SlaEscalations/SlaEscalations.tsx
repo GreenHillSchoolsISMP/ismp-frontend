@@ -20,8 +20,7 @@ export const SlaEscalations: React.FC = () => {
   return (
     <DashboardLayout
       title="SLA Escalations"
-      note="Breach Queue"
-      
+      subtitle="Tickets past their SLA."
     >
       <div className="gh-section-head">
         <h2>SLA Escalation Queue</h2>

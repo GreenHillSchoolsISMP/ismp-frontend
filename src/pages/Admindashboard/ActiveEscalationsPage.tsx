@@ -16,7 +16,7 @@ export function ActiveEscalationsPage() {
   };
 
   return (
-    <DashboardLayout title="Active Escalations">
+    <DashboardLayout title="Active Escalations" subtitle="Breaches still open.">
       <div className="admin-escalations-back">
         <button
           type="button"

@@ -446,7 +446,7 @@ describe('App routes', () => {
     renderAt('/');
 
     expect(
-      await screen.findByRole('heading', { name: 'Action Queue' })
+      await screen.findByRole('heading', { name: 'Action queue' })
     ).toBeInTheDocument();
   });
 
@@ -473,7 +473,7 @@ describe('App routes', () => {
     renderAt('/staff');
 
     expect(
-      await screen.findByRole('heading', { name: 'Action Queue' })
+      await screen.findByRole('heading', { name: 'Action queue' })
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/What do you need help with today/i)
@@ -485,7 +485,7 @@ describe('App routes', () => {
     renderAt('/officer');
 
     expect(
-      await screen.findByRole('heading', { name: 'Action Queue' })
+      await screen.findByRole('heading', { name: 'Action queue' })
     ).toBeInTheDocument();
   });
 

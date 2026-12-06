@@ -141,7 +141,7 @@ export const AdminFaqManagement: React.FC = () => {
     <main className="admin-main-content admin-sla-page admin-faq-page">
       <PageBanner
         title="Manage FAQs"
-        subtitle="Pick a department, then add, edit, or remove its questions."
+        subtitle="Add, edit or remove department FAQs."
       />
 
       <PageBackButton onClick={() => navigate('/admin')} />
