@@ -12,7 +12,7 @@ import {
   Ticket as TicketIcon,
   Wrench,
 } from 'lucide-react';
-import { AppHeader } from '../../components/AppHeader';
+import { PageBanner } from '../../components/PageBanner';
 import { BottomNav } from '../../components/BottomNav';
 import { Modal } from '../../components/Modal';
 import {
@@ -88,7 +88,7 @@ const Home: React.FC = () => {
 
   return (
     <div className="home-wrapper">
-      <AppHeader />
+      <PageBanner title="Help desk" subtitle="Report an issue or track a ticket." />
 
       <h2 className="greeting">What do you need help with today?</h2>
 

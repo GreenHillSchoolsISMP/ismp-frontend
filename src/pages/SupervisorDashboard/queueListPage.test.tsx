@@ -167,3 +167,27 @@ describe('QueueListPage', () => {
     );
   });
 });
+describe('QueueListPage — the state cards', () => {
+  it('keeps its five cards in the shared two-per-row grid', async () => {
+    mockQueue(() => queueAnswer([queueItem({ ticket_number: 'INC-P1' })]));
+    renderPage('incident');
+
+    await screen.findByTestId('all-incident-open-INC-P1');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('qs-cards');
+    expect(grids[0]).toHaveAttribute('aria-label', 'Ticket summary');
+    expect(
+      Array.from(grids[0].querySelectorAll('.stat-tile')).map((tile) =>
+        tile.getAttribute('data-testid')
+      )
+    ).toEqual([
+      'queue-card-all',
+      'queue-card-open',
+      'queue-card-in-progress',
+      'queue-card-resolved',
+      'queue-card-closed',
+    ]);
+  });
+});

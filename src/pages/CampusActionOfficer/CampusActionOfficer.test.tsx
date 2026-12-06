@@ -2221,4 +2221,38 @@ describe('Forward to Procurement', () => {
       })
     );
   });
+
+  it('keeps the queue search below the page banner, not inside it', async () => {
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    const banner = screen.getByTestId('page-banner');
+
+    expect(banner).not.toContainElement(screen.getByTestId('queue-filter-search'));
+    expect(within(banner).getByRole('heading', { level: 1 })).toHaveTextContent('Action queue');
+    expect(banner.querySelector('.page-banner__subtitle')).toHaveTextContent(
+      'Your tickets, and where they stand.'
+    );
+  });
+});
+describe('The action queue summary cards', () => {
+  it('keeps its five numbers in the shared two-per-row grid', async () => {
+    renderAt();
+    await screen.findByTestId('officer-row-INC-20261104-0014');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('co-metrics');
+    expect(
+      Array.from(grids[0].querySelectorAll('.stat-tile')).map((tile) =>
+        tile.getAttribute('data-testid')
+      )
+    ).toEqual([
+      'officer-stat-unassigned',
+      'officer-stat-in-progress',
+      'officer-stat-pending',
+      'officer-stat-resolved',
+      'officer-stat-completed',
+    ]);
+  });
 });

@@ -24,26 +24,8 @@
   outline: none;
 }
 
-.account-menu__panel {
-  position: fixed;
-  z-index: 70;
-  box-sizing: border-box;
-  max-height: min(76vh, 560px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-2);
-  color: var(--text);
-}
-
-.account-menu__panel:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
+/* The menu's own contents. The panel frame — placement, backdrop, opaque
+   background, the sheet on a phone — is `HeaderPanel.css`. */
 
 .account-menu__identity {
   display: flex;
@@ -155,16 +137,8 @@
   color: var(--danger);
 }
 
-/* On a phone the menu is a full-width sheet under the header. */
+/* On a phone the frame is a sheet; the rows stay comfortably tappable. */
 @media (max-width: 599px) {
-  .account-menu__panel {
-    max-height: min(80vh, 640px);
-    padding: 12px;
-    border-left: none;
-    border-right: none;
-    border-radius: 0 0 var(--radius) var(--radius);
-  }
-
   .account-menu__action {
     min-height: 48px;
   }

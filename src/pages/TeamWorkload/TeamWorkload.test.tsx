@@ -400,7 +400,7 @@ describe('Team workload — who it is for', () => {
     await screen.findByText('Olivia Officer');
 
     expect(screen.getByLabelText('Department')).toBeInTheDocument();
-    expect(screen.getByText(/on every campus and department/i)).toBeInTheDocument();
+    expect(screen.getByText('Every campus action officer, and their desks.')).toBeInTheDocument();
   });
 
   it('shows a department head only their department, with no department filter', async () => {
@@ -727,5 +727,19 @@ describe('Team workload — the cards open into tickets', () => {
     failMetric = false;
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('INC-9')).toBeInTheDocument();
+  });
+
+  it('puts its five summary cards in the shared two-per-row grid', async () => {
+    renderPage();
+    await screen.findByText('Olivia Officer');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('tw-cards');
+
+    const tiles = Array.from(grids[0].querySelectorAll('.stat-tile'));
+    expect(tiles).toHaveLength(6);
+    expect(tiles[0]).toHaveTextContent('Officers');
+    expect(tiles[5]).toHaveTextContent('Completed');
   });
 });

@@ -20,9 +20,43 @@ export interface SystemTile {
   current: boolean;
   url: string;
   logo: string;
-  /** Lower-case names auth may use for this system in `authorized_systems`. */
-  aliases: string[];
 }
+
+/**
+ * Every name Auth may use for a system in `authorized_systems`, in one table.
+ *
+ * Auth sends the system's `name` verbatim: the short code for the systems it
+ * was migrated to, and an older full name wherever a rename left one behind.
+ * A tile is matched against its own names only, so adding a name is a change
+ * here and nowhere else.
+ */
+export const SYSTEM_NAMES: Record<SystemId, readonly string[]> = {
+  ISMP: [
+    'ISMP',
+    'Incident & Service Management Platform',
+    'Incident Service Management',
+    'Incident and Service Management',
+    'Incident Management System',
+  ],
+  PMS: ['PMS', 'Procurement Management System', 'Procurement'],
+  EID: ['EID', 'Executive Intelligence Dashboard', 'Executive Intelligence'],
+};
+
+/**
+ * How a name from Auth is compared: surrounding space and any run of inner
+ * space dropped, and letter case ignored, so `" PMS"`, `"pms"` and `"P M S"`'s
+ * neighbours all agree.
+ */
+export function normaliseSystemName(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** The names of every tile, already normalised, built once. */
+const MATCH_NAMES: Record<SystemId, readonly string[]> = {
+  ISMP: SYSTEM_NAMES.ISMP.map(normaliseSystemName),
+  PMS: SYSTEM_NAMES.PMS.map(normaliseSystemName),
+  EID: SYSTEM_NAMES.EID.map(normaliseSystemName),
+};
 
 const pmsUrl = 'https://167-99-103-237.sslip.io/';
 const eidUrl = 'https://138.197.193.101';
@@ -39,12 +73,6 @@ export const SYSTEM_TILES: SystemTile[] = [
     current: true,
     url: override(import.meta.env.VITE_ISMP_URL, ismpUrl),
     logo: ismpLogo,
-    aliases: [
-      'ismp',
-      'incident service management',
-      'incident and service management',
-      'incident management system',
-    ],
   },
   {
     id: 'PMS',
@@ -52,7 +80,6 @@ export const SYSTEM_TILES: SystemTile[] = [
     current: false,
     url: override(import.meta.env.VITE_PMS_URL, pmsUrl),
     logo: pmsLogo,
-    aliases: ['pms', 'procurement management system', 'procurement'],
   },
   {
     id: 'EID',
@@ -60,74 +87,85 @@ export const SYSTEM_TILES: SystemTile[] = [
     current: false,
     url: override(import.meta.env.VITE_EID_URL, eidUrl),
     logo: eidLogo,
-    aliases: ['eid', 'executive intelligence dashboard', 'executive intelligence'],
   },
 ];
 
 /**
  * The tiles this account may open, in switch order.
  *
- * Auth lists system *names*, and a system has been renamed before, so a tile
- * claims any name in its alias list. An empty list means auth reported no
- * systems, and the panel then offers only the workspace link.
+ * Auth lists system names, and a system has been renamed before, so a tile
+ * claims any name in its row of `SYSTEM_NAMES`. An empty list means auth
+ * reported no systems, and the panel then offers only the workspace link.
  */
-export function availableSystems(names: readonly string[]): SystemTile[] {
-  const offered = names
-    .filter((name) => typeof name === 'string')
-    .map((name) => name.trim().toLowerCase())
-    .filter((name) => name !== '');
-  if (offered.length === 0) return [];
-  return SYSTEM_TILES.filter((tile) => tile.aliases.some((alias) => offered.includes(alias)));
+export function availableSystems(
+  names: readonly string[] | null | undefined
+): SystemTile[] {
+  // A page test may hand in a partial session, where the list is missing.
+  const offered = new Set(
+    (Array.isArray(names) ? names : [])
+      .filter((name): name is string => typeof name === 'string')
+      .map(normaliseSystemName)
+      .filter((name) => name !== '')
+  );
+  if (offered.size === 0) return [];
+  return SYSTEM_TILES.filter((tile) =>
+    MATCH_NAMES[tile.id].some((name) => offered.has(name))
+  );
 }
 
-/** Which generic line icon stands for a school Google app. */
-export type GoogleAppIcon = 'mail' | 'calendar' | 'folder' | 'video' | 'cap';
+/** Which generic line icon stands for a Google app. */
+export type GoogleAppIcon = 'mail' | 'calendar';
 
 export interface GoogleApp {
   id: string;
   /** The tile's caption, e.g. `Email`. */
   name: string;
-  /** Everything up to the account, which is appended as `?authuser=`. */
+  /** The app's own address; the account chooser continues to it. */
   url: string;
   icon: GoogleAppIcon;
 }
 
 /**
- * The school Google apps offered to staff.
+ * The Google apps offered in the switcher, in the order they are shown.
  *
- * `https://…/u/` is Google's account chooser path: with `?authuser=<address>`
- * the school account opens even when a personal Google account is also signed
- * in on the same browser. Without the hint Google would open whichever account
- * it used last, which for staff is often the wrong one.
+ * These are the app roots, without Google's `…/u/` account path: that path
+ * answers the bare address with a page Google does not have (a 404), so the
+ * account is chosen first and Google then continues on to the app root.
  */
 export const GOOGLE_APPS: GoogleApp[] = [
-  { id: 'mail', name: 'Email', url: 'https://mail.google.com/mail/u/', icon: 'mail' },
+  { id: 'mail', name: 'Email', url: 'https://mail.google.com/mail/', icon: 'mail' },
   {
     id: 'calendar',
     name: 'Calendar',
-    url: 'https://calendar.google.com/calendar/u/',
+    url: 'https://calendar.google.com/calendar/',
     icon: 'calendar',
-  },
-  { id: 'drive', name: 'Drive', url: 'https://drive.google.com/drive/u/', icon: 'folder' },
-  { id: 'meet', name: 'Meet', url: 'https://meet.google.com/', icon: 'video' },
-  {
-    id: 'classroom',
-    name: 'Classroom',
-    url: 'https://classroom.google.com/u/',
-    icon: 'cap',
   },
 ];
 
-/** One app's address for this account; the address is escaped, never trusted. */
+/** Google's account chooser: pick the account here, then continue to the app. */
+const GOOGLE_ACCOUNT_CHOOSER = 'https://accounts.google.com/AccountChooser';
+
+/**
+ * One app's address for this account.
+ *
+ * The chooser is asked for the school address and sent on to the app
+ * afterwards, so the right account opens whether or not it is already signed
+ * in on this device. Both values are escaped: the address comes from the
+ * session and the app address contains characters that would otherwise end
+ * the query early.
+ */
 export function googleAppUrl(app: GoogleApp, email: string): string {
-  return `${app.url}?authuser=${encodeURIComponent(email.trim())}`;
+  const account = encodeURIComponent(email.trim());
+  const continueTo = encodeURIComponent(app.url);
+  return `${GOOGLE_ACCOUNT_CHOOSER}?Email=${account}&continue=${continueTo}`;
 }
 
 /**
- * Whether the school Google apps are offered.
+ * Whether the Google apps are offered.
  *
  * `VITE_SHOW_GOOGLE_APPS` turns them off for a deployment that does not use
- * Google Workspace; unset or blank means on, which is the normal case.
+ * Google Workspace; unset or blank means on, which is the normal case. Any
+ * account with an address sees them -- there is no domain test.
  */
 export function googleAppsEnabled(): boolean {
   const value = String(import.meta.env.VITE_SHOW_GOOGLE_APPS ?? '')

@@ -1,0 +1,121 @@
+/* The frame every header panel is drawn in: the app grid, the account menu and
+   the notifications panel.
+
+   The frame is portalled to <body>, so no header band can clip it, and it is
+   fixed to the viewport with a z-index above the sticky banner, the drawer, the
+   bottom navigation and the page. Its background is the opaque surface colour,
+   never a translucent one: on a phone a see-through menu is unreadable. */
+
+.header-panel {
+  position: fixed;
+  /* Above the banner, the drawer and the bottom bar; below the app's own
+     full-screen overlays. */
+  z-index: 1201;
+  top: 64px;
+  left: 12px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 24px));
+  /* Taller than the screen and it scrolls inside itself. */
+  max-height: min(76vh, 560px);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  color: var(--text);
+  isolation: isolate;
+}
+
+.header-panel:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Dimmed, so a panel is unmistakably on top of the page. */
+.header-panel__backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  background: rgba(16, 24, 40, 0.45);
+}
+
+html[data-theme='dark'] .header-panel__backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* Only rendered on a phone, where the panel is a sheet. */
+.header-panel__head {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 6px 6px 6px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header-panel__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.header-panel__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.header-panel__close:hover {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.header-panel__close:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* The panel's own scrolling: the page behind is frozen, so this is the only
+   thing that moves. */
+.header-panel__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px;
+}
+
+/* On a phone the panel is a full-screen sheet with its own header row, clear of
+   the notch and the home bar. */
+@media (max-width: 599px) {
+  .header-panel {
+    inset: 0;
+    width: auto;
+    max-height: none;
+    height: 100%;
+    border: none;
+    border-radius: 0;
+  }
+
+  .header-panel__head {
+    display: flex;
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+  }
+
+  .header-panel__body {
+    padding: 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}

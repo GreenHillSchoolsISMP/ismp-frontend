@@ -38,7 +38,7 @@ import { StatusPill } from "./components/StatusPill";
 import { TicketRating } from "./components/TicketRating";
 import { RequestCertificatePanel } from "./RequestCertificatePanel";
 import { TypeBadge } from "./components/TypeBadge";
-import { AppHeader } from "../../components/AppHeader";
+import { PageBanner } from "../../components/PageBanner";
 import { BottomNav } from "../../components/BottomNav";
 import "./RequestsShared.css";
 import "./RequestDetail.css";
@@ -250,7 +250,7 @@ export function RequestDetail() {
   if (!record) {
     return (
       <div className={pageClassName}>
-        <AppHeader />
+        <PageBanner title="Your ticket" subtitle="What happened, and where it stands." />
         <main className="detail-page">
           <button
             ref={backRef}
@@ -288,7 +288,7 @@ export function RequestDetail() {
 
   return (
     <div className={pageClassName}>
-      <AppHeader />
+      <PageBanner title="Your ticket" subtitle="What happened, and where it stands." />
       <div className="detail-page">
         <div className="detail-bar">
           <button

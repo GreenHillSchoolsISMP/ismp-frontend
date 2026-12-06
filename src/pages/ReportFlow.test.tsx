@@ -255,7 +255,7 @@ describe("Staff form page chrome", () => {
   });
 
   it.each(FORM_PAGES)(
-    "keeps the staff top bar bare on the $mode page",
+    "wears the shared page banner on the $mode page",
     async ({ mode, heading }) => {
       renderFlowPage(mode);
 
@@ -263,15 +263,21 @@ describe("Staff form page chrome", () => {
         await screen.findByRole("heading", { level: 1, name: heading })
       ).toBeInTheDocument();
 
-      const header = document.querySelector(".app-header") as HTMLElement;
-      expect(header).not.toBeNull();
-      // The account menu now lives in the sidebar, so nothing is left in the
-      // trimmed bar on these two pages.
-      expect(within(header).queryAllByRole("button")).toHaveLength(0);
-      expect(header.querySelector(".staff-logo")).toBeNull();
-      expect(within(header).queryByText("GreenHill Schools")).toBeNull();
-      expect(within(header).queryByText("ISMP")).toBeNull();
-      expect(within(header).queryByRole("link")).toBeNull();
+      // The forms are staff pages too, so they wear the same banner as every
+      // other staff page instead of a page-level bar of their own.
+      const banners = document.querySelectorAll(".page-banner");
+      expect(banners).toHaveLength(1);
+      const banner = banners[0] as HTMLElement;
+      expect(banner).toHaveTextContent("GreenHill Schools");
+      expect(
+        within(banner).getByRole("group", { name: "Page controls" })
+      ).toBeInTheDocument();
+      expect(
+        within(banner).getByRole("link", { name: "Settings" })
+      ).toBeInTheDocument();
+      expect(
+        within(banner).getByRole("button", { name: "Open navigation" })
+      ).toBeInTheDocument();
     }
   );
 
@@ -337,13 +343,16 @@ describe("Staff form page chrome", () => {
         "page"
       );
 
-      // Inside the staff shell the trimmed top bar has nothing left in it.
-      const header = document.querySelector(".app-header") as HTMLElement;
-      expect(within(header).queryAllByRole("button")).toHaveLength(0);
+      // Inside the staff shell the banner carries the page controls.
+      const banner = document.querySelector(".page-banner") as HTMLElement;
+      expect(banner).not.toBeNull();
+      expect(
+        within(banner).getByRole("button", { name: "Open navigation" })
+      ).toBeInTheDocument();
     }
   );
 
-  it("leaves the full staff top bar on the other staff pages", async () => {
+  it("gives the other staff pages the same banner", async () => {
     render(
       <MemoryRouter initialEntries={["/staff"]}>
         <App />
@@ -351,19 +360,14 @@ describe("Staff form page chrome", () => {
     );
 
     // The staff pages are code-split, so wait for the lazy route to land.
-    expect(await screen.findByText("GreenHill Schools")).toBeInTheDocument();
-
-    const header = document.querySelector(".app-header") as HTMLElement;
-    expect(header).not.toBeNull();
+    const banner = await screen.findByTestId("page-banner");
+    expect(banner).toHaveTextContent("GreenHill Schools");
+    expect(document.querySelectorAll(".page-banner")).toHaveLength(1);
     expect(
-      within(header).getByRole("button", { name: "Open navigation" })
+      within(banner).getByRole("button", { name: "Open navigation" })
     ).toBeInTheDocument();
-    expect(header.querySelector(".app-header__logo")).not.toBeNull();
-    expect(within(header).getByText("GreenHill Schools")).toBeInTheDocument();
-    expect(within(header).getByText("ISMP")).toBeInTheDocument();
-    // The only account menu is the sidebar's, so the bar has no ⋮ of its own.
     expect(
-      within(header).queryByRole("button", { name: "More options" })
-    ).not.toBeInTheDocument();
+      within(banner).getByRole("link", { name: "Settings" })
+    ).toBeInTheDocument();
   });
 });

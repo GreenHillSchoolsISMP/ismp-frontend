@@ -199,7 +199,7 @@ export const SlaConfigurationPage: React.FC = () => {
     <main className="admin-main-content admin-sla-page">
       <PageBanner
         title="SLA Configuration"
-        subtitle="Set response targets, school working hours, and holidays."
+        subtitle="Targets, working hours and holidays."
         actions={
           <button className="page-banner__btn" onClick={() => navigate('/admin')}>
             Back to dashboard

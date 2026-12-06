@@ -59,7 +59,7 @@ export const AdminCatalogue: React.FC = () => {
     <main className="catalogue-page">
       <PageBanner
         title="Catalogue management"
-        subtitle="Add departments with a picture, then the categories, subcategories, services and titles people choose from."
+        subtitle="Departments, categories and services."
       />
 
       <PageBackButton onClick={() => navigate('/admin')} />

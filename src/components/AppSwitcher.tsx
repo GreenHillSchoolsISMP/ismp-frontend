@@ -3,15 +3,12 @@ import {
   Calendar,
   ExternalLink,
   Flag,
-  Folder,
-  GraduationCap,
   Grid3x3,
   Mail,
   UserRound,
-  Video,
   type LucideIcon,
 } from 'lucide-react';
-import { useUser } from '../context/UserContext';
+import { useOptionalUser } from '../context/UserContext';
 import { authWorkspaceUrl } from '../api/workspace';
 import {
   GOOGLE_APPS,
@@ -23,6 +20,7 @@ import {
   type GoogleAppIcon,
 } from '../data/systems';
 import { useHeaderPanel } from '../hooks/useHeaderPanel';
+import { HeaderPanel } from './HeaderPanel';
 import './AppSwitcher.css';
 
 /** Width of the panel on a pointer-sized screen; phones get the full width. */
@@ -32,29 +30,36 @@ const PANEL_WIDTH = 340;
 const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
   mail: Mail,
   calendar: Calendar,
-  folder: Folder,
-  video: Video,
-  cap: GraduationCap,
 };
 
 /**
- * The app switcher: the GreenHill systems this account may open, the school
- * Google apps for staff, and the account tools.
+ * The app switcher: the GreenHill systems this account may open, the Google
+ * apps, and the account tools.
  *
- * The Google apps open in a new tab with `?authuser=<address>` so the school
- * account is the one Google uses; the tools and the workspace stay in this
- * tab. The panel closes on Escape and on a click outside it, keeps Tab inside
- * while it is open, and turns into a full-width sheet on a phone.
+ * The Google apps open in a new tab through Google's account chooser, so the
+ * account the person signed in with is the one Google uses; the tools and the
+ * workspace stay in this tab. They are offered to any signed-in account with
+ * an address, whatever its domain. The panel closes on Escape and on a click
+ * outside it, keeps Tab inside while it is open, and turns into a full-width
+ * sheet on a phone.
  */
 export const AppSwitcher: React.FC = () => {
-  const { isLoggedIn, systems, profile, dto } = useUser();
-  const { open, toggle, placement, buttonRef, panelRef, panelId, buttonProps } =
+  // The banner is shared chrome: outside a session provider it simply offers nothing.
+  const user = useOptionalUser();
+  const { isLoggedIn, systems, profile, dto } = user ?? {
+    isLoggedIn: false,
+    systems: [],
+    profile: undefined,
+    dto: undefined,
+  };
+  const { open, toggle, close, placement, buttonRef, panelRef, panelId, buttonProps } =
     useHeaderPanel(PANEL_WIDTH);
 
   const tiles = availableSystems(systems);
   const email = (dto?.email || profile?.email || '').trim();
-  // Without an address there is no `authuser` hint, and the tile would open
-  // whichever Google account the browser used last, so none is offered.
+  // Without an address the chooser cannot be aimed at this account, and the
+  // tile would open whichever Google account the browser used last, so none is
+  // offered. Any address will do: there is no domain test.
   const googleApps = googleAppsEnabled() && email !== '' ? GOOGLE_APPS : [];
   const accountHref = authAccountUrl();
 
@@ -81,130 +86,130 @@ export const AppSwitcher: React.FC = () => {
         <Grid3x3 size={20} aria-hidden="true" />
       </button>
 
-      {open && (
-        <div
-          ref={panelRef}
-          id={panelId}
-          className="app-switcher__panel"
-          role="dialog"
-          aria-label="GreenHill apps"
-          tabIndex={-1}
-          style={
-            placement
-              ? {
-                  top: placement.top,
-                  left: placement.left,
-                  width: placement.width,
-                }
-              : undefined
-          }
-        >
-          {tiles.length > 0 && (
-            <section className="app-switcher__section">
-              <h2 className="app-switcher__heading" id={`${panelId}-systems`}>
-                GreenHill systems
-              </h2>
-              <ul
-                className="app-switcher__grid"
-                aria-labelledby={`${panelId}-systems`}
-              >
-                {tiles.map((tile) =>
-                  tile.current ? (
-                    <li key={tile.id}>
-                      <div
-                        className="app-switcher__tile app-switcher__tile--current"
-                        aria-current="page"
-                        title={tile.name}
-                      >
-                        <img className="app-switcher__logo" src={tile.logo} alt="" />
-                        <span className="app-switcher__name">{tile.id}</span>
-                        <span className="app-switcher__here">You&rsquo;re here</span>
-                      </div>
-                    </li>
-                  ) : (
-                    <li key={tile.id}>
-                      <a
-                        className="app-switcher__tile"
-                        href={tile.url}
-                        title={tile.name}
-                        aria-label={`${tile.name} (${tile.id})`}
-                      >
-                        <img className="app-switcher__logo" src={tile.logo} alt="" />
-                        <span className="app-switcher__name">{tile.id}</span>
-                      </a>
-                    </li>
-                  )
-                )}
-              </ul>
-            </section>
-          )}
-
-          {googleApps.length > 0 && (
-            <section className="app-switcher__section app-switcher__section--divided">
-              <h2 className="app-switcher__heading" id={`${panelId}-google`}>
-                School Google apps
-              </h2>
-              <ul
-                className="app-switcher__grid"
-                aria-labelledby={`${panelId}-google`}
-              >
-                {googleApps.map((app) => {
-                  const Icon = GOOGLE_ICONS[app.icon];
-                  return (
-                    <li key={app.id}>
-                      <a
-                        className="app-switcher__tile"
-                        href={googleAppUrl(app, email)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={app.name}
-                      >
-                        <span className="app-switcher__glyph" aria-hidden="true">
-                          <Icon size={22} />
-                        </span>
-                        <span className="app-switcher__name">{app.name}</span>
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
-          <section className="app-switcher__section app-switcher__section--divided">
-            <h2 className="app-switcher__heading" id={`${panelId}-tools`}>
-              Tools
+      <HeaderPanel
+        open={open}
+        onClose={close}
+        panelRef={panelRef}
+        panelId={panelId}
+        title="GreenHill apps"
+        label="GreenHill apps"
+        placement={placement}
+        className="app-switcher__panel"
+      >
+        {tiles.length > 0 && (
+          <section className="app-switcher__section">
+            <h2 className="app-switcher__heading" id={`${panelId}-systems`}>
+              GreenHill systems
             </h2>
-            <ul className="app-switcher__tools" aria-labelledby={`${panelId}-tools`}>
-              {accountHref && (
-                <li>
-                  <a className="app-switcher__tool" href={accountHref}>
-                    <span className="app-switcher__glyph" aria-hidden="true">
-                      <UserRound size={18} />
-                    </span>
-                    <span className="app-switcher__name">My Account</span>
-                  </a>
-                </li>
+            <ul
+              className="app-switcher__grid"
+              aria-labelledby={`${panelId}-systems`}
+            >
+              {tiles.map((tile) =>
+                tile.current ? (
+                  <li key={tile.id}>
+                    <div
+                      className="app-switcher__tile app-switcher__tile--current"
+                      aria-current="page"
+                      title={tile.name}
+                    >
+                      <img className="app-switcher__logo" src={tile.logo} alt="" />
+                      <span className="app-switcher__name">{tile.id}</span>
+                      <span className="app-switcher__here">You&rsquo;re here</span>
+                    </div>
+                  </li>
+                ) : (
+                  <li key={tile.id}>
+                    <a
+                      className="app-switcher__tile"
+                      href={tile.url}
+                      title={tile.name}
+                      aria-label={`${tile.name} (${tile.id})`}
+                    >
+                      <img className="app-switcher__logo" src={tile.logo} alt="" />
+                      <span className="app-switcher__name">{tile.id}</span>
+                    </a>
+                  </li>
+                )
               )}
-              <li>
-                <a className="app-switcher__tool" href={REPORT_ISSUE_PATH}>
-                  <span className="app-switcher__glyph" aria-hidden="true">
-                    <Flag size={18} />
-                  </span>
-                  <span className="app-switcher__name">Report an issue</span>
-                </a>
-              </li>
             </ul>
           </section>
+        )}
 
-          {workspaceHref && (
-            <a className="app-switcher__workspace" href={workspaceHref}>
-              <ExternalLink size={15} aria-hidden="true" />
-              GreenHill Workspace
-            </a>
-          )}
-        </div>
-      )}
+        {googleApps.length > 0 && (
+          <section className="app-switcher__section app-switcher__section--divided">
+            <h2 className="app-switcher__heading" id={`${panelId}-google`}>
+              Google apps
+            </h2>
+            <ul
+              className="app-switcher__grid"
+              aria-labelledby={`${panelId}-google`}
+            >
+              {googleApps.map((app) => {
+                const Icon = GOOGLE_ICONS[app.icon];
+                return (
+                  <li key={app.id}>
+                    <a
+                      className="app-switcher__tile"
+                      href={googleAppUrl(app, email)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={app.name}
+                    >
+                      <span
+                        className={`app-switcher__glyph app-switcher__glyph--${app.icon}`}
+                        aria-hidden="true"
+                      >
+                        <Icon size={22} />
+                      </span>
+                      <span className="app-switcher__name">{app.name}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        <section className="app-switcher__section app-switcher__section--divided">
+          <h2 className="app-switcher__heading" id={`${panelId}-tools`}>
+            Tools
+          </h2>
+          <ul className="app-switcher__tools" aria-labelledby={`${panelId}-tools`}>
+            {accountHref && (
+              <li>
+                <a className="app-switcher__tool" href={accountHref}>
+                  <span
+                    className="app-switcher__glyph app-switcher__glyph--tool"
+                    aria-hidden="true"
+                  >
+                    <UserRound size={18} />
+                  </span>
+                  <span className="app-switcher__name">My Account</span>
+                </a>
+              </li>
+            )}
+            <li>
+              <a className="app-switcher__tool" href={REPORT_ISSUE_PATH}>
+                <span
+                  className="app-switcher__glyph app-switcher__glyph--tool"
+                  aria-hidden="true"
+                >
+                  <Flag size={18} />
+                </span>
+                <span className="app-switcher__name">Report an issue</span>
+              </a>
+            </li>
+          </ul>
+        </section>
+
+        {workspaceHref && (
+          <a className="app-switcher__workspace" href={workspaceHref}>
+            <ExternalLink size={15} aria-hidden="true" />
+            GreenHill Workspace
+          </a>
+        )}
+      </HeaderPanel>
     </div>
   );
 };

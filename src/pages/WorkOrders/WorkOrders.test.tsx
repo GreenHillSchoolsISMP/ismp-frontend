@@ -415,3 +415,19 @@ describe('Work orders — details, history and editing', () => {
     expect(await within(dialog).findByText('Choose a due date from today on.')).toBeInTheDocument();
   });
 });
+
+describe('Work orders — the summary cards', () => {
+  it('keeps its four numbers in the shared two-per-row grid', async () => {
+    renderPage();
+    await screen.findByTestId('wo-stat-open');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('op-summary');
+    expect(
+      Array.from(grids[0].querySelectorAll('.stat-tile')).map((tile) =>
+        tile.getAttribute('data-testid')
+      )
+    ).toEqual(['wo-stat-open', 'wo-stat-progress', 'wo-stat-urgent', 'wo-stat-done']);
+  });
+});

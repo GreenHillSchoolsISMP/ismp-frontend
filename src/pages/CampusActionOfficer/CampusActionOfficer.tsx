@@ -381,7 +381,7 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
 
   if (notices) {
     return (
-      <DashboardLayout title="Action Queue">
+      <DashboardLayout title="Action queue" subtitle="Your tickets, and where they stand.">
         <div className="co-page" />
         {notices}
         <ToastStack toasts={toasts} />
@@ -391,7 +391,7 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
 
   if (queue.loading) {
     return (
-      <DashboardLayout title="Action Queue">
+      <DashboardLayout title="Action queue" subtitle="Your tickets, and where they stand.">
         <div className="co-page" />
         <p className="gh-empty" data-testid="officer-queue-loading">
           Loading your queue...
@@ -531,7 +531,7 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
   );
 
   return (
-    <DashboardLayout title="Action Queue">
+    <DashboardLayout title="Action queue" subtitle="Your tickets, and where they stand.">
       <div className="co-page" />
       <div className="gh-section-head">
         <h2>

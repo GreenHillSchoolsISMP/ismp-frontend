@@ -1,30 +1,8 @@
-/* The grid button and the panel it opens. The panel is fixed to the viewport
-   because the header band clips its own overflow. */
+/* The grid button and what it opens. The panel frame itself — placement,
+   backdrop, opaque background, the sheet on a phone — is `HeaderPanel.css`. */
 .app-switcher {
   display: inline-flex;
   align-items: center;
-}
-
-.app-switcher__panel {
-  position: fixed;
-  z-index: 70;
-  box-sizing: border-box;
-  /* Taller than the screen and it scrolls inside itself, like Google's. */
-  max-height: min(76vh, 560px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-2);
-  color: var(--text);
-}
-
-.app-switcher__panel:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
 }
 
 /* A section after the first is set off by a hairline, as in Google's grid. */
@@ -44,6 +22,8 @@
   color: var(--text-3);
 }
 
+/* One track set for every section, so the Google tiles keep exactly the width
+   of the system tiles above them and line up in the same columns. */
 .app-switcher__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -103,6 +83,18 @@
   color: var(--brand);
 }
 
+/* The Google apps keep their own colours, so they read as apps rather than as
+   grey tools: they are drawn in Google's palette but by our own icons. */
+.app-switcher__glyph--mail {
+  background: #e8f0fe;
+  color: #1a73e8;
+}
+
+.app-switcher__glyph--calendar {
+  background: #e6f4ea;
+  color: #137333;
+}
+
 .app-switcher__name {
   font-size: 12.5px;
   font-weight: 700;
@@ -151,8 +143,19 @@
 }
 
 /* --brand is a dark navy, which disappears into the dark theme's surface. */
-html[data-theme='dark'] .app-switcher__glyph {
+html[data-theme='dark'] .app-switcher__glyph--tool {
   color: var(--text);
+}
+
+/* On a dark surface the tints darken and the letters lighten, as Google does. */
+html[data-theme='dark'] .app-switcher__glyph--mail {
+  background: rgba(138, 180, 248, 0.18);
+  color: #8ab4f8;
+}
+
+html[data-theme='dark'] .app-switcher__glyph--calendar {
+  background: rgba(129, 201, 149, 0.18);
+  color: #81c995;
 }
 
 .app-switcher__workspace {
@@ -180,19 +183,12 @@ html[data-theme='dark'] .app-switcher__glyph {
   outline-offset: 2px;
 }
 
-/* On a phone the panel is a full-width sheet under the header. */
+/* On a phone the frame is a full-screen sheet (see `HeaderPanel.css`); the
+   tiles only need to stay comfortably tappable and the grid readable. */
 @media (max-width: 599px) {
-  .app-switcher__panel {
-    max-height: min(80vh, 640px);
-    padding: 12px;
-    border-left: none;
-    border-right: none;
-    border-radius: 0 0 var(--radius) var(--radius);
-  }
-
   .app-switcher__tile {
-    min-height: 76px;
-    padding: 12px 4px 10px;
+    min-height: 88px;
+    padding: 14px 4px 12px;
   }
 
   .app-switcher__tool {

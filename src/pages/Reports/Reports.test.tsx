@@ -315,3 +315,24 @@ describe('Reports & analytics — when the server cannot answer', () => {
     await waitFor(() => expect(screen.getByTestId('rp-stat-received')).toHaveTextContent('86'));
   });
 });
+
+describe('Reports & analytics — the summary cards', () => {
+  it('keeps its four numbers in the shared two-per-row grid', async () => {
+    renderPage();
+    await screen.findByTestId('rp-stat-received');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('op-summary');
+    expect(
+      Array.from(grids[0].querySelectorAll('.stat-tile')).map((tile) =>
+        tile.getAttribute('data-testid')
+      )
+    ).toEqual([
+      'rp-stat-received',
+      'rp-stat-fulfilment',
+      'rp-stat-response',
+      'rp-stat-utilisation',
+    ]);
+  });
+});

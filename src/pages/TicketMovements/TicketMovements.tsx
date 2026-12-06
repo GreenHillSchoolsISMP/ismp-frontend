@@ -26,7 +26,7 @@ export const TicketMovements: React.FC = () => {
     .reverse();
 
   return (
-    <DashboardLayout title="Ticket Movements" note="Transfers and reassignments">
+    <DashboardLayout title="Ticket Movements" subtitle="Transfers and reassignments.">
       <div className="gh-section-head">
         <h2>Ticket Movements</h2>
         <span className="gh-muted">{rows.length} recorded</span>

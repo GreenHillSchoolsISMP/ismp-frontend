@@ -318,13 +318,14 @@ describe('TicketDetailPage', () => {
     expect(button).toBeDisabled();
   });
 
-  test('uses the shared GreenHill branded header', () => {
+  test('uses the shared GreenHill banner', () => {
     renderTicket();
 
+    const banner = screen.getByTestId('page-banner');
+    expect(banner).toHaveTextContent('GreenHill Schools');
     expect(
       screen.queryByRole('link', { name: 'GreenHill ISMP home' })
     ).not.toBeInTheDocument();
-    expect(screen.getByText('GreenHill Schools')).toBeInTheDocument();
   });
 
   test('shows an empty state when the ticket cannot be found', () => {

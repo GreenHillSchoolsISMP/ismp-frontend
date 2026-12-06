@@ -83,7 +83,7 @@ export const ResourceDetail: React.FC = () => {
     <main className="admin-main-content admin-sla-page rr-page">
       <PageBanner
         title={detail.name}
-        subtitle={`${detail.code} · ${detail.type_label} · ${detail.department} · ${detail.campus}`}
+        subtitle={`${detail.code} · ${detail.type_label}`}
       />
       <PageBackButton onClick={back} label="Back to the register" />
 

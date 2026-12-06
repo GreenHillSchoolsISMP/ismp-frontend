@@ -13,7 +13,7 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react';
-import { AppHeader } from '../../components/AppHeader';
+import { PageBanner } from '../../components/PageBanner';
 import { BottomNav } from '../../components/BottomNav';
 import { EmailText } from '../../components/EmailText';
 import { Modal } from '../../components/Modal';
@@ -272,14 +272,7 @@ export const Settings: React.FC = () => {
 
   return (
     <div className="page-shell settings-page">
-      <AppHeader />
-
-      <header className="settings-hero">
-        <h1 className="page-title">Settings</h1>
-        <p className="page-subtitle">
-          Manage your account, notifications and preferences.
-        </p>
-      </header>
+      <PageBanner title="Settings" subtitle="Account, notifications and preferences." />
 
       {notice && (
         <div className="settings-notice" role="status">

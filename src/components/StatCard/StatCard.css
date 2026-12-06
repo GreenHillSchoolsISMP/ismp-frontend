@@ -177,6 +177,52 @@
   }
 }
 
+/* ---- Phones: two compact tiles per row, from 320px upwards -------------- */
+
+@media (max-width: 599px) {
+  .stat-tile {
+    gap: 8px;
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .stat-tile__label {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.25;
+    letter-spacing: 0.3px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .stat-tile__value {
+    margin-top: 6px;
+    font-size: 26px;
+  }
+
+  .stat-tile__subtitle {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .stat-tile__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  .stat-tile__icon svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stat-tile {
     animation: none;

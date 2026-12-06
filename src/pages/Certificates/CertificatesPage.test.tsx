@@ -126,3 +126,15 @@ describe('CertificatesPage', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('Completion certificates — the summary cards', () => {
+  it('keeps its three numbers in the shared grid', async () => {
+    renderPage();
+    await screen.findByTestId('cert-stat-awaiting');
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0].querySelectorAll('.stat-tile')).toHaveLength(3);
+    expect(grids[0].querySelector('.stat-tile')).toHaveTextContent('Awaiting my signature');
+  });
+});

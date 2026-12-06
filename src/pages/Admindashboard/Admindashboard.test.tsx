@@ -253,5 +253,25 @@ describe('Admindashboard', () => {
     expect(servicesTable).toHaveTextContent('SRV-DASH-1');
   });
 
- 
+  it('lays its summary cards out in the shared grid, not one long column', async () => {
+    render(
+      <MemoryRouter>
+        <Admindashboard />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('INC-DASH-2')).toBeInTheDocument();
+
+    const grids = document.querySelectorAll('.stat-grid');
+    expect(grids).toHaveLength(1);
+    expect(grids[0]).toHaveClass('admin-metrics-grid');
+
+    const tiles = grids[0].querySelectorAll('.stat-tile');
+    expect(Array.from(tiles).map((tile) => tile.getAttribute('data-testid'))).toEqual([
+      'admin-stat-sla-compliance',
+      'admin-stat-sla-breaches',
+      'admin-stat-active-escalations',
+      'admin-stat-customer-satisfaction',
+    ]);
+  });
 });

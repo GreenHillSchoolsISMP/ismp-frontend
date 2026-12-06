@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, Paperclip, Ticket as TicketIcon, X } from 'lucide-react';
-import { AppHeader } from '../components/AppHeader';
+import { PageBanner } from '../components/PageBanner';
 import { BottomNav } from '../components/BottomNav';
 import { TicketTracker } from '../components/TicketTracker/TicketTracker';
 import { fromStaffTicket } from '../components/TicketTracker/adapters';
@@ -40,7 +40,7 @@ export default function TicketDetailPage() {
   if (!ticket) {
     return (
       <div className="page-shell ticket-page">
-        <AppHeader />
+        <PageBanner title="Your ticket" subtitle="We could not find this ticket." />
 
         <div className="empty-state">
           <TicketIcon size={26} aria-hidden="true" />
@@ -97,7 +97,7 @@ export default function TicketDetailPage() {
 
   return (
     <div className="page-shell ticket-page">
-      <AppHeader />
+      <PageBanner title="Your ticket" subtitle="Progress, updates and feedback." />
 
       <div className="ticket-close-row">
         <button
