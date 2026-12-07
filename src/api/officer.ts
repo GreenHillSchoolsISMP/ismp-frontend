@@ -65,6 +65,8 @@ export interface OfficerAllocationDto {
   ends_at: string | null;
   condition: string;
   over_capacity: boolean;
+  /** The resource is a room or vehicle booked by time, not an item lent out. */
+  bookable?: boolean;
 }
 
 /** What a borrowed item can be reserved from, and how much is free for its dates. */

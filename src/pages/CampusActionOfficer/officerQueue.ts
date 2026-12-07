@@ -224,12 +224,12 @@ export const stockLine = (allocation: OfficerAllocationDto): string => {
   const what = `${allocation.quantity} × ${allocation.resource} (${allocation.code})`;
   const state = {
     RESERVED: 'Reserved',
-    ISSUED: 'Out on loan',
-    RETURNED: 'Returned',
+    ISSUED: allocation.bookable ? 'Booked' : 'Out on loan',
+    RETURNED: allocation.bookable ? 'Finished' : 'Returned',
     RELEASED: 'Released',
   }[allocation.status];
   const condition =
-    allocation.status === 'RETURNED' && allocation.condition
+    allocation.status === 'RETURNED' && allocation.condition && !allocation.bookable
       ? ` · ${{ GOOD: 'came back good', DAMAGED: 'came back damaged', LOST: 'lost' }[allocation.condition] ?? ''}`
       : '';
   const over = allocation.over_capacity ? ' · approved over capacity' : '';

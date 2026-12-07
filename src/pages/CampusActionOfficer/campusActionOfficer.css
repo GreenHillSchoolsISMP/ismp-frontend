@@ -1687,3 +1687,16 @@
   }
 }
 
+/* Looks like the "View resource →" link in the register, so it is clearly clickable. */
+.co-ticket-page--service .co-steps__stock a.co-steps__link {
+  display: inline-block;
+  margin-left: 6px;
+  color: #1d4ed8;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.co-ticket-page--service .co-steps__stock a.co-steps__link:hover {
+  color: #1e3a8a;
+}
