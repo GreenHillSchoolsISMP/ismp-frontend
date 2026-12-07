@@ -1550,7 +1550,7 @@ describe('Who may take the steps', () => {
 
     const stock = await screen.findByTestId('request-stock');
     expect(stock).toHaveTextContent('Reserved: 5 × Projectors (AST-004)');
-    expect(within(stock).getByRole('link', { name: 'View resource' })).toHaveAttribute('href', '/resources/4');
+    expect(within(stock).getByRole('link',{ name: /view resource/i })).toHaveAttribute('href', '/resources/4');
   });
 });
 

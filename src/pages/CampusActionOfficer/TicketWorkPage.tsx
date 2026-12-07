@@ -403,7 +403,9 @@ export const TicketWorkPage = ({
                     data-testid="request-stock"
                   >
                     {stockLine(ticket.allocation)}{' '}
-                    <Link to={`/resources/${ticket.allocation.resource_id}`}>View resource</Link>
+                    <Link className="co-steps__link" to={`/resources/${ticket.allocation.resource_id}`}>
+                      View resource &rarr;
+                    </Link>
                   </p>
                 )}
                 <RequestActions
