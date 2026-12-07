@@ -84,6 +84,9 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
   const holdsUnits =
     ticket.allocation?.status === 'RESERVED' || ticket.allocation?.status === 'ISSUED';
 
+      /** A room or vehicle booked by time: nothing comes back, so no condition is asked. */
+  const isRoom = Boolean(ticket.allocation?.bookable);
+
   const close = () => {
     setAsking(null);
     setText('');
@@ -122,13 +125,13 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
       return;
     }
 
-    if (asking === 'complete' && holdsUnits && !condition) {
+    if (asking === 'complete' && holdsUnits && !isRoom && !condition) {
       setError('Say what condition it came back in.');
       return;
     }
     if (asking === 'complete' && value.length < MIN_RESOLUTION_SUMMARY) {
       setError(
-        borrowed
+        borrowed && !isRoom
           ? `Say what came back and its condition (at least ${MIN_RESOLUTION_SUMMARY} characters).`
           : `Say what was done (at least ${MIN_RESOLUTION_SUMMARY} characters).`
       );
@@ -137,7 +140,7 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
     await send(
       asking === 'decline' ? 'decline' : 'complete',
       value,
-      asking === 'complete' && holdsUnits && condition ? { condition } : undefined
+      asking === 'complete' && holdsUnits && !isRoom && condition ? { condition } : undefined
     );
   };
 
@@ -274,7 +277,7 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
                   ? 'Decline request'
                   : asking === 'forward'
                     ? 'Forward and close'
-                    : borrowed
+                    : borrowed && !isRoom
                       ? 'Confirm return'
                       : 'Complete request'}
             </button>
@@ -286,11 +289,11 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
             ? `${ticket.id} will be closed and the requester will be told why.`
             : asking === 'forward'
               ? `${ticket.id} needs something to be bought. The requester is emailed the link to the procurement system, and this request is resolved and closed.`
-              : borrowed
+              : borrowed && !isRoom
               ? `${ticket.id} is back. Say what came back and its condition. The requester then confirms it.`
-              : `${ticket.id} is done. Say what was done. The requester then confirms it.`}
+              : `${ticket.id} is done. Say what was done.${holdsUnits ? '' : ' The requester then confirms it.'}`}
         </p>
-        {asking === 'complete' && holdsUnits && (
+        {asking === 'complete' && holdsUnits && !isRoom && (
           <label className="co-act-dialog__field" htmlFor={`act-condition-${ticket.id}`}>
             Condition it came back in
             <select
@@ -315,7 +318,7 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
             ? 'Reason'
             : asking === 'forward'
                 ? 'Note for the record'
-              : borrowed
+              : borrowed && !isRoom
                 ? 'What came back, and its condition'
                 : 'What was done'}
           <textarea
