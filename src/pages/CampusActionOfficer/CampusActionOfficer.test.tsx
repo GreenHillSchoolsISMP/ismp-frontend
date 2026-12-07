@@ -1496,6 +1496,27 @@ describe('Taking a loan back', () => {
     expect(await screen.findByTestId('officer-stock-REQ-20261205-0001')).toHaveTextContent('Returned');
     expect(screen.getByTestId('officer-stock-REQ-20261205-0001')).toHaveTextContent('came back damaged');
   });
+  it('does not ask a booked room for a condition, or say the requester confirms', async () => {
+    fetchOfficerQueue.mockResolvedValue(
+      queueOf(step({ lifecycle: 'provided', provided_at: hoursAgo(1), allocation: { ...reserved, status: 'ISSUED', bookable: true } }))
+    );
+    applyRequestLifecycle.mockResolvedValue(step({ lifecycle: 'completed', status: 'CLOSED', state: 'CLOSED' }));
+    renderAt('/officer/service-requests');
+
+    fireEvent.click(await screen.findByTestId('act-complete-REQ-20261205-0001'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText(/condition it came back in/i)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/requester then confirms/i)).not.toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText(/what was done/i), {
+      target: { value: 'The lab was used for the class.' },
+    });
+    fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
+
+    await waitFor(() => expect(applyRequestLifecycle).toHaveBeenCalled());
+    const [, payload] = applyRequestLifecycle.mock.calls[0];
+    expect(payload.condition).toBeUndefined();
+  });
 
   it('offers good, damaged and lost', async () => {
     fetchOfficerQueue.mockResolvedValue(queueOf(out()));
@@ -1550,7 +1571,7 @@ describe('Who may take the steps', () => {
 
     const stock = await screen.findByTestId('request-stock');
     expect(stock).toHaveTextContent('Reserved: 5 × Projectors (AST-004)');
-    expect(within(stock).getByRole('link', { name: 'View resource' })).toHaveAttribute('href', '/resources/4');
+    expect(within(stock).getByRole('link',{ name: /view resource/i })).toHaveAttribute('href', '/resources/4');
   });
 });
 
