@@ -29,6 +29,7 @@ export function SelectField({
     <span
       className={[
         "select-field",
+        "field-box",
         icon ? "select-field--icon" : "",
         wrapperClassName ?? "",
       ]

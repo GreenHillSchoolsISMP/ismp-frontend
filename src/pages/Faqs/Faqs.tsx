@@ -102,7 +102,7 @@ export const FaqsIndex: React.FC = () => {
     <div className="page-shell faqs-page">
       <PageHeader title="FAQs" />
 
-      <div className="faqs-search">
+      <div className="faqs-search field-box">
         <Search size={18} aria-hidden="true" />
         <input
           type="search"

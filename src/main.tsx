@@ -8,6 +8,7 @@ import { UpdateBar } from './components/UpdateBar/UpdateBar';
 import './index.css';
 import './layoutFrame.css';
 import './darkTheme.css';
+import './styles/fieldBox.css';
 
 logApiBaseUrl();
 

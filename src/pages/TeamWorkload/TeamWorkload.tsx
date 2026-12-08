@@ -285,7 +285,7 @@ export const TeamWorkload: React.FC = () => {
       )}
 
       <section className="tw-toolbar" aria-label="Filters">
-        <label className="tw-search">
+        <label className="tw-search field-box">
           <Search size={16} aria-hidden="true" />
           <input
             type="search"

@@ -1,0 +1,49 @@
+/*
+ * One focus ring per field.
+ *
+ * A field is either a plain control, which draws its own frame and takes the
+ * global :focus-visible ring, or a "field box": a wrapper that holds the input
+ * plus an icon, a clear button or a submit button (the ticket tracker, the
+ * search bars, the report form fields). In a field box the wrapper draws the
+ * frame and the ring; the control inside draws nothing. Without that split the
+ * browser ring, the global :focus-visible rule and the wrapper each paint
+ * something, and a clicked field shows two highlighted borders.
+ *
+ * Usage: add `field-box` to the wrapper that already carries the border.
+ */
+
+.field-box {
+  /* A page with its own accent can set this; the dark theme overrides it. */
+  --field-ring: var(--brand);
+}
+
+html[data-theme='dark'] .field-box {
+  /* Navy is invisible on a dark card, so the ring goes light. */
+  --field-ring: #8fb0ff;
+}
+
+/*
+ * The control inside a field box: no frame, no ring, no fill, in any state.
+ * `outline` covers the browser's own -webkit-focus-ring, and `box-shadow`
+ * cancels the global :focus-visible ring that used to land on the input.
+ */
+.field-box :is(input, select, textarea) {
+  border: 0;
+  outline: 0;
+  outline-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.field-box :is(input, select, textarea):focus,
+.field-box :is(input, select, textarea):focus-visible {
+  border: 0;
+  outline: 0;
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+/* The one ring: the wrapper, whenever anything inside it has focus. */
+.field-box:focus-within {
+  box-shadow: 0 0 0 2px var(--field-ring);
+}

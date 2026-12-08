@@ -234,7 +234,7 @@ export const ResourceRegister: React.FC = () => {
       )}
 
       <section className="rr-filters" aria-label="Filters">
-        <label className="rr-search">
+        <label className="rr-search field-box">
           <Search size={16} aria-hidden="true" />
           <input
             type="search"

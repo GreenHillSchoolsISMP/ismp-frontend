@@ -98,7 +98,7 @@ const Home: React.FC = () => {
           Track Ticket
         </label>
 
-        <form className="track-input-group" onSubmit={handleTrack}>
+        <form className="track-input-group field-box" onSubmit={handleTrack}>
           <TicketIcon size={20} className="ticket-icon" aria-hidden="true" />
           <input
             id="track-input"

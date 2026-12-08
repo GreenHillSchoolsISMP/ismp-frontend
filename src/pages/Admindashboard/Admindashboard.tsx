@@ -587,7 +587,7 @@ const SearchField: React.FC<{
   value: string;
   onChange: (value: string) => void;
 }> = ({ label, value, onChange }) => (
-  <div className="admin-search-box">
+  <div className="admin-search-box field-box">
     <Search size={14} aria-hidden="true" />
     <input
       type="search"

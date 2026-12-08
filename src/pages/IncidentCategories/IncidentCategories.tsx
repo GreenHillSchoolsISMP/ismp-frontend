@@ -104,7 +104,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
 
       <div className="categories-tools">
         <form
-          className="categories-search"
+          className="categories-search field-box"
           role="search"
           onSubmit={(event) => event.preventDefault()}
         >

@@ -1165,7 +1165,6 @@
 
 .admin-search-box:focus-within {
   border-color: #2647c8;
-  box-shadow: 0 0 0 3px rgba(38, 71, 200, 0.14);
 }
 
 .admin-btn-secondary,

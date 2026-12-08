@@ -388,6 +388,7 @@
 }
 
 
+/* The frame is shared; the ring comes from .field-box in styles/fieldBox.css. */
 .input-wrapper {
   position: relative;
   display: flex;
@@ -397,11 +398,12 @@
   border: 1.5px solid var(--line);
   border-radius: var(--radius-field);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  /* The report form's accent, so the shared ring matches its blue frame. */
+  --field-ring: #315efb;
 }
 
 .input-wrapper:focus-within {
   border-color: var(--blue-500);
-  box-shadow: 0 0 0 4px rgba(44, 91, 224, 0.15);
 }
 
 /* Keep every report form field free of the browser's yellow hover/focus tint. */
@@ -414,28 +416,12 @@
 .form-page .select-field:hover {
   border-color: #315efb;
   background: var(--surface);
-  box-shadow: 0 0 0 4px rgba(49, 94, 251, 0.14);
 }
 
 .form-page .input-wrapper:focus-within,
 .form-page .select-field:focus-within {
   border-color: #315efb;
   background: var(--surface);
-  box-shadow: 0 0 0 4px rgba(49, 94, 251, 0.14);
-}
-
-.form-page .input-wrapper .form-input:hover,
-.form-page .input-wrapper .form-input:focus,
-.form-page .input-wrapper .form-input:focus-visible,
-.form-page .input-wrapper .form-textarea:hover,
-.form-page .input-wrapper .form-textarea:focus,
-.form-page .input-wrapper .form-textarea:focus-visible,
-.form-page .select-field__input:hover,
-.form-page .select-field__input:focus,
-.form-page .select-field__input:focus-visible {
-  outline: none;
-  box-shadow: none;
-  background: transparent;
 }
 
 .form-page .form-group > .form-input:hover,

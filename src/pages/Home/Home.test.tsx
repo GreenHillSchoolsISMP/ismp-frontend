@@ -51,6 +51,16 @@ describe('Home Component', () => {
     expect(screen.getByRole('button', { name: /Track/i })).toBeInTheDocument();
   });
 
+  it('draws the tracker as one field box around the input and the button', () => {
+    renderHome();
+    const input = screen.getByPlaceholderText('Enter ticket number...');
+    const box = input.closest('.field-box');
+    expect(box).not.toBeNull();
+    expect(box).toHaveClass('track-input-group');
+    // The wrapper owns the ring, so both the icon and the button sit inside it.
+    expect(box).toContainElement(screen.getByRole('button', { name: /Track/i }));
+  });
+
   it('updates the track ticket input value on change', () => {
     renderHome();
     const input = screen.getByPlaceholderText('Enter ticket number...') as HTMLInputElement;

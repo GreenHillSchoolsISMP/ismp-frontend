@@ -780,7 +780,7 @@ export function RequestDetail() {
             </div>
           )}
 
-          <form className="detail-composer" onSubmit={handleSend}>
+          <form className="detail-composer field-box" onSubmit={handleSend}>
             <label className="sr-only" htmlFor="detail-message">
               Add an update or message
             </label>
