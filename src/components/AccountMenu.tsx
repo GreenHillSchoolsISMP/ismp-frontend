@@ -4,6 +4,7 @@ import { useOptionalUser } from '../context/UserContext';
 import { useSignOut } from '../hooks/useSignOut';
 import { useHeaderPanel } from '../hooks/useHeaderPanel';
 import { HeaderPanel } from './HeaderPanel';
+import { AwayControl } from './AwayControl';
 import { authAccountUrl } from '../data/systems';
 import './AppHeader.css';
 import './AccountMenu.css';
@@ -117,6 +118,11 @@ export const AccountMenu: React.FC = () => {
             {role && <span className="account-menu__role">{role}</span>}
             {campus && <span className="account-menu__campus">{campus}</span>}
           </span>
+        </div>
+
+        {/* A signing officer can step away from here; nobody else sees it. */}
+        <div className="account-menu__away">
+          <AwayControl role={role} compact />
         </div>
 
         <ul className="account-menu__actions">

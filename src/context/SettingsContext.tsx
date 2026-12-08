@@ -46,6 +46,14 @@ interface SettingsContextValue {
   updateSettings: (patch: Partial<AppSettings>) => void;
   /** Awaits the backend write — use when the caller needs confirmation. */
   saveSettings: (patch: Partial<AppSettings>) => Promise<boolean>;
+  /**
+   * Away state is not a device preference: it belongs to the person and the
+   * server reads it when a signature is called for, so it is kept apart from
+   * the cached settings and written on its own.
+   */
+  isAway: boolean;
+  awayUntil: string | null;
+  saveAway: (isAway: boolean, awayUntil?: string | null) => Promise<boolean>;
   resetSettings: () => void;
   refresh: () => Promise<void>;
 }
@@ -194,6 +202,34 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
     void saveSettings(DEFAULT_SETTINGS);
   }, [saveSettings]);
 
+  /**
+   * Nobody keeps a return date without being away, so turning the switch off
+   * clears it: the backend enforces the same rule.
+   */
+  const saveAway = useCallback(
+    async (away: boolean, until: string | null = null) => {
+      setIsSaving(true);
+      try {
+        const nextDto = await updateProfileSettings({
+          is_away: away,
+          away_until: away ? until || null : null,
+        });
+        setDto(nextDto);
+        setSyncError(null);
+        return true;
+      } catch (error) {
+        setSyncError(messageFor(error, 'Could not save your availability.'));
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    []
+  );
+
+  const isAway = Boolean(dto?.is_away);
+  const awayUntil = dto?.away_until ?? null;
+
   const value = useMemo(
     () => ({
       settings,
@@ -203,6 +239,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       syncError,
       updateSettings,
       saveSettings,
+      isAway,
+      awayUntil,
+      saveAway,
       resetSettings,
       refresh,
     }),
@@ -214,6 +253,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       syncError,
       updateSettings,
       saveSettings,
+      isAway,
+      awayUntil,
+      saveAway,
       resetSettings,
       refresh,
     ]
@@ -232,4 +274,13 @@ export function useSettings(): SettingsContextValue {
     throw new Error('useSettings must be used inside a <SettingsProvider>');
   }
   return context;
+}
+
+/**
+ * For shared chrome that is also drawn outside the provider (the header's
+ * account menu in a bare test render): no provider means no preferences, and
+ * the caller leaves those controls out rather than failing.
+ */
+export function useOptionalSettings(): SettingsContextValue | null {
+  return useContext(SettingsContext) ?? null;
 }

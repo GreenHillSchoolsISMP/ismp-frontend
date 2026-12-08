@@ -293,6 +293,11 @@ export function RequestActions({ ticket, busy = false, enabled, compact = false,
               ? `${ticket.id} is back. Say what came back and its condition. The requester then confirms it.`
               : `${ticket.id} is done. Say what was done.${holdsUnits ? '' : ' The requester then confirms it.'}`}
         </p>
+        {(asking === 'decline' || asking === 'forward') && (
+          <p className="co-act-dialog__note">
+            No completion certificate will be issued.
+          </p>
+        )}
         {asking === 'complete' && holdsUnits && !isRoom && (
           <label className="co-act-dialog__field" htmlFor={`act-condition-${ticket.id}`}>
             Condition it came back in

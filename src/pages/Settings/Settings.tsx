@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
+  CalendarClock,
   ChevronRight,
   Info,
   Monitor,
@@ -17,11 +18,13 @@ import { PageHeader } from '../../components/PageHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { EmailText } from '../../components/EmailText';
 import { Modal } from '../../components/Modal';
+import { AwayControl } from '../../components/AwayControl';
 import { DEFAULT_THEME, useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import { useSettings } from '../../context/SettingsContext';
 import { useTickets } from '../../context/AppDataContext';
 import { useAppInfo } from '../../hooks/useCatalogue';
+import { AWAY_ROLES } from '../../utils/roleAccess';
 import { BUILD_LABEL } from '../../utils/buildInfo';
 import { formatRelative } from '../../utils/format';
 import { authAccountUrl } from '../../data/systems';
@@ -61,7 +64,7 @@ const Toggle: React.FC<ToggleProps> = ({ label, checked, onChange }) => (
   </button>
 );
 
-type Panel = 'appearance' | 'notifications' | 'bin' | 'about' | 'catalogue';
+type Panel = 'appearance' | 'notifications' | 'away' | 'bin' | 'about' | 'catalogue';
 
 /**
  * One card of the settings grid: a tinted icon on the left, the name and one
@@ -111,7 +114,7 @@ export const Settings: React.FC = () => {
     refresh: refreshUser,
     syncIdentity,
   } = useUser();
-  const { settings, updateSettings, resetSettings } = useSettings();
+  const { settings, updateSettings, resetSettings, isAway, awayUntil } = useSettings();
   // The bin is restore-only: the API has no permanent-delete endpoint.
   const { tickets, deletedTickets, restoreTicket, syncError } = useTickets();
   // Version, build, support address and the legal links live on the API.
@@ -123,7 +126,10 @@ export const Settings: React.FC = () => {
   const closePanel = () => setPanel(null);
   // Catalogue maintenance is an administrator-only surface; the backend still
   // enforces its own permissions on the write endpoints.
-  const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
+  const role = (dto?.role || profile.role || '').trim();
+  const isAdministrator = /admin/i.test(role);
+  // Only a signing officer can be away from a certificate.
+  const canBeAway = AWAY_ROLES.includes(role);
   // Auth owns the name and photo, so opening this screen is one of the two
   // moments (the other is returning to the tab) the copy is refreshed.
   useEffect(() => {
@@ -216,6 +222,24 @@ export const Settings: React.FC = () => {
           hint={`${notificationsOn} of 2 on`}
           onClick={() => setPanel('notifications')}
         />,
+        ...(canBeAway
+          ? [
+              <SettingsTile
+                key="away"
+                icon={<CalendarClock size={20} />}
+                label="Away"
+                about="Hand your certificate signature to a backup."
+                hint={
+                  !isAway
+                    ? 'Not away'
+                    : awayUntil
+                      ? `Back on ${new Date(awayUntil).toLocaleDateString()}`
+                      : 'Away'
+                }
+                onClick={() => setPanel('away')}
+              />,
+            ]
+          : []),
       ],
     },
     {
@@ -460,6 +484,18 @@ export const Settings: React.FC = () => {
               Open notifications
             </button>
           </div>
+        </div>
+      </Modal>
+
+      <Modal open={panel === 'away'} onClose={closePanel} title="Away" variant="center">
+        <div className="settings-panel">
+          <AwayControl role={role} />
+          <p className="settings-row__desc settings-theme-note">
+            While you are away the certificate step that waits for you goes to a
+            backup: another administrator, or a deputy when you are the only
+            one. The day you are back is optional and only tells people when to
+            stop covering for you.
+          </p>
         </div>
       </Modal>
 

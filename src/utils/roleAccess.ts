@@ -82,6 +82,17 @@ export const CERTIFICATE_PAGE_ROLES: string[] = [
 ];
 
 /**
+ * Who may mark themselves away. Absence only matters where a signature is
+ * called for — the backend hands that pen to a backup (`step_recipients` in
+ * `ismp/certificates.py`) — so the switch is offered to the roles that sign.
+ */
+export const AWAY_ROLES: string[] = [
+  'Department Supervisor',
+  'Department Head',
+  'Administrator',
+];
+
+/**
  * Who may open the "Escalated to me" view. Only a Department Supervisor may
  * call the backend escalation queue (`/technician/sla-escalations/`); a
  * Department Head and an Administrator read the same escalations from the

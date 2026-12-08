@@ -212,6 +212,8 @@ export const FIXTURES = {
     notify_email_digest: false,
     theme: "light",
     reduce_motion: false,
+    is_away: false,
+    away_until: null,
     last_login_at: new Date().toISOString(),
     password_changed_at: new Date().toISOString(),
   } as ProfileDto,

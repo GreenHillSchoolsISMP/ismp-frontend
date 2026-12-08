@@ -194,7 +194,7 @@ describe('SignDialog', () => {
     expect(screen.getByLabelText('Work completed satisfactorily')).toBeChecked();
 
     await userEvent.click(screen.getByTestId('sign-needs-follow-up'));
-    expect(submit).toHaveTextContent('Send back for follow-up');
+    expect(submit).toHaveTextContent('Return for changes');
     // A return needs no signature, but it does need a reason.
     expect(submit).toBeDisabled();
 
@@ -215,6 +215,8 @@ describe('SignDialog', () => {
     renderDialog('supervisor');
 
     await userEvent.click(screen.getByRole('tab', { name: 'Type' }));
+    // A reviewer must say something about the work before the pen is offered.
+    await userEvent.type(screen.getByTestId('sign-comment'), 'Checked the gutter.');
     await userEvent.click(screen.getByTestId('sign-confirm'));
     await userEvent.click(screen.getByTestId('sign-submit'));
 

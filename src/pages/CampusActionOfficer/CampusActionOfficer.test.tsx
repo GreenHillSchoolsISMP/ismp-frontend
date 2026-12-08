@@ -1261,6 +1261,9 @@ describe('Service request steps', () => {
 
     fireEvent.click(await screen.findByTestId('act-decline-REQ-20261205-0001'));
     const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByText('No completion certificate will be issued.')
+    ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
     expect(await within(dialog).findByText(/say why it is declined/i)).toBeInTheDocument();
     expect(applyRequestLifecycle).not.toHaveBeenCalled();
@@ -2204,6 +2207,9 @@ describe('Forward to Procurement', () => {
     fireEvent.click(await screen.findByTestId(`act-forward-${REQ}`));
     const dialog = await screen.findByRole('dialog', { name: /forward to procurement/i });
     expect(within(dialog).getByText(/emailed the link to the procurement system/i)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('No completion certificate will be issued.')
+    ).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText(/note for the record/i), { target: { value: 'Needs a quotation first.' } });
     fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
 

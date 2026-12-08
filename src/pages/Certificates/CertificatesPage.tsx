@@ -24,8 +24,9 @@ import "../Issuance/Issuance.css";
 const STATUS_CHOICES: { value: CertificateStatus; label: string }[] = [
   { value: "awaiting_officer", label: "Awaiting officer" },
   { value: "awaiting_supervisor", label: "Awaiting supervisor" },
+  { value: "awaiting_head", label: "Awaiting head of department" },
   { value: "returned_for_changes", label: "Returned for changes" },
-  { value: "approved", label: "Approved" },
+  { value: "approved", label: "Issued" },
 ];
 
 /**
@@ -64,7 +65,7 @@ export const CertificatesPage: React.FC = () => {
 
   const toneFor = (value: CertificateStatus) => {
     if (value === "approved") return "green";
-    if (value === "awaiting_supervisor") return "amber";
+    if (value === "awaiting_supervisor" || value === "awaiting_head") return "amber";
     if (value === "returned_for_changes") return "rose";
     return "blue";
   };

@@ -83,7 +83,7 @@ describe('the public certificate page', () => {
     renderPublic('/verify/tok-1234');
 
     expect(await screen.findByTestId('certificate-sheet')).toBeInTheDocument();
-    expect(screen.getByTestId('certificate-status')).toHaveTextContent('Approved · 2 of 2 signed');
+    expect(screen.getByTestId('certificate-status')).toHaveTextContent('Issued · 3 of 3 signed');
     expect(screen.queryByText('Sign in page')).toBeNull();
     expect(screen.queryByText('Home page')).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();

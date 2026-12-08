@@ -137,6 +137,12 @@
   color: var(--danger);
 }
 
+/* The away switch sits between the identity block and the actions. */
+.account-menu__away:not(:empty) {
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
 /* On a phone the frame is still a card; the rows stay comfortably tappable. */
 @media (max-width: 599px) {
   .account-menu__action {
