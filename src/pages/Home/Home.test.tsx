@@ -37,11 +37,11 @@ describe('Home Component', () => {
     expect(greetingElement).toBeInTheDocument();
   });
 
-  it('renders the school brand name', () => {
+  it('heads the page without the school brand line', () => {
     renderHome();
-    expect(screen.getByTestId('page-banner')).toHaveTextContent(
-      'GreenHill Schools'
-    );
+    const header = screen.getByTestId('page-header');
+    expect(header).toHaveTextContent('Help desk');
+    expect(header).not.toHaveTextContent('GreenHill Schools');
   });
 
   it('renders the Track Ticket section', () => {

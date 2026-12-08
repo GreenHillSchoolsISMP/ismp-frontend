@@ -147,7 +147,6 @@ export const AuditLog: React.FC = () => {
   return (
     <DashboardLayout
       title="Audit Log"
-      subtitle="Every ticket change, newest first."
     >
       <div className="audit-back">
         <button

@@ -11,7 +11,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppProviders } from '../context/AppProviders';
 import { installApiMock } from '../test/apiMock';
 import { RoleProvider } from '../test/RoleProvider';
-import { PageBanner } from './PageBanner';
+import { PageHeader } from './PageHeader';
 import { SideNavProvider } from './SideNav';
 import { readFileSync } from 'node:fs';
 
@@ -32,7 +32,7 @@ function renderNav(path = '/requests', role = 'Staff') {
       <AppProviders>
         <RoleProvider role={role}>
           <SideNavProvider>
-            <PageBanner title="Requests" subtitle="Every ticket, newest first." />
+            <PageHeader title="Requests" />
             <Routes>
               <Route path="/staff" element={<p>landing page</p>} />
               <Route path="/staff/home" element={<p>home page</p>} />
@@ -506,16 +506,20 @@ describe('phone drawer', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
-  test('the menu button follows the profile control in the page banner', () => {
+  test('the header leads with the menu button and ends with the profile control', () => {
     renderNav();
 
+    const bar = document.querySelector('.page-header__bar') as HTMLElement;
+    expect(bar).not.toBeNull();
+    expect(bar.firstElementChild).toBe(menuButton());
+
     const controls = document.querySelector(
-      '.page-banner__controls'
+      '.page-header__controls'
     ) as HTMLElement;
     expect(controls).not.toBeNull();
     const account = controls.querySelector('.app-header__account');
     expect(account).not.toBeNull();
-    expect(account?.previousElementSibling).toBe(menuButton());
+    expect(account?.nextElementSibling).toBeNull();
   });
 
   test('scrolls its own content on a narrow viewport instead of clipping', () => {

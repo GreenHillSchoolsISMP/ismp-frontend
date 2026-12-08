@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Pencil, Plus } from 'lucide-react';
 import { fetchDepartments } from '../../api/ismp';
 import { useDepartments } from '../../hooks/useCatalogue';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { PageBackButton } from '../../components/PageBackButton';
 import { CatalogueEditor, type EditorTarget } from './CatalogueEditor';
 import { DepartmentModal } from './DepartmentModal';
@@ -57,9 +57,8 @@ export const AdminCatalogue: React.FC = () => {
 
   return (
     <main className="catalogue-page">
-      <PageBanner
+      <PageHeader
         title="Catalogue management"
-        subtitle="Departments, categories and services."
       />
 
       <PageBackButton onClick={() => navigate('/admin')} />

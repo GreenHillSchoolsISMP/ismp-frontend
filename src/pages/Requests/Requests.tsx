@@ -23,7 +23,7 @@ import type {
 } from './requestTypes';
 import { useRequests } from './useRequests';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { BottomNav } from '../../components/BottomNav';import { EmptyState } from './components/EmptyState';
@@ -214,13 +214,8 @@ export function RequestsPage() {
 
   return (
     <div className="page-shell requests-page">
-      <PageBanner
+      <PageHeader
         title={showingAll ? 'All tickets' : 'My tickets'}
-        subtitle={
-          showingAll
-            ? 'Every ticket in the school, newest first.'
-            : 'What you reported, and where it stands.'
-        }
       />
 
       <div className="page-head">

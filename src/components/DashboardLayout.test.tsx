@@ -7,13 +7,13 @@ import { RoleProvider } from '../test/RoleProvider';
 import { DashboardLayout } from './DashboardLayout';
 import { SideNavProvider } from './SideNav';
 
-const renderLayout = (subtitle?: string, onSearch?: (value: string) => void) =>
+const renderLayout = (onSearch?: (value: string) => void) =>
   render(
     <MemoryRouter initialEntries={['/dashboard']}>
       <AppProviders>
         <RoleProvider role="Department Supervisor">
           <SideNavProvider>
-            <DashboardLayout title="Dashboard" subtitle={subtitle} onSearch={onSearch}>
+            <DashboardLayout title="Dashboard" onSearch={onSearch}>
               <p>content</p>
             </DashboardLayout>
           </SideNavProvider>
@@ -60,7 +60,7 @@ describe('DashboardLayout', () => {
     document.body.style.overflow = '';
   });
 
-  it('keeps its own banner and content but draws no second sidebar', () => {
+  it('keeps its own header and content but draws no second sidebar', () => {
     renderLayout();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
@@ -77,15 +77,18 @@ describe('DashboardLayout', () => {
     expect(sharedDrawer()).toContainElement(navs[0]);
   });
 
-  it('opens and closes the shared drawer from the banner menu button', async () => {
+  it('opens and closes the shared drawer from the header menu button', async () => {
     renderLayout();
     // The full controls row only appears once the session is known.
     await screen.findByRole('button', { name: 'Open app switcher' });
 
     const button = screen.getByTestId('nav-menu-btn');
-    const controls = screen.getByTestId('page-banner-controls');
+    const controls = screen.getByTestId('page-header-controls');
     expect(button).toHaveAttribute('aria-controls', 'side-nav');
-    expect(Array.from(controls.children).indexOf(button)).toBe(3);
+    // The drawer button leads the header row on its own, left of the title,
+    // so a phone reaches it with the left thumb.
+    expect(controls).not.toContainElement(button);
+    expect(button.parentElement).toHaveClass('page-header__bar');
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveAttribute('aria-label', 'Open navigation');
 
@@ -99,34 +102,25 @@ describe('DashboardLayout', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('shows the signed-in user in the banner instead of a placeholder person', async () => {
+  it('shows the signed-in user in the header instead of a placeholder person', async () => {
     renderLayout();
-    const banner = screen.getByTestId('page-banner');
+    const header = screen.getByTestId('page-header');
 
     await waitFor(() =>
-      expect(within(banner).getByText('Grace Nabwire')).toBeInTheDocument()
+      expect(within(header).getByText('GN')).toBeInTheDocument()
     );
 
-    expect(within(banner).getByText('Department Supervisor')).toBeInTheDocument();
-    expect(within(banner).getByText('GN')).toBeInTheDocument();
-    expect(banner).not.toHaveTextContent('Campus Lead');
-    expect(banner).not.toHaveTextContent('Tier 2 Dispatcher');
+    expect(header).not.toHaveTextContent('Campus Lead');
+    expect(header).not.toHaveTextContent('Tier 2 Dispatcher');
   });
 
-  it('writes the page subtitle on one clamped line', () => {
-    renderLayout('Every ticket, newest first.');
-
-    const subtitle = screen.getByText('Every ticket, newest first.');
-    expect(subtitle).toHaveClass('page-banner__subtitle');
-  });
-
-  it('keeps the page search below the banner, at full width', () => {
-    renderLayout(undefined, () => {});
+  it('keeps the page search below the header, at full width', () => {
+    renderLayout(() => {});
 
     const search = screen.getByTestId('global-search');
-    const banner = screen.getByTestId('page-banner');
-    expect(banner).not.toContainElement(search);
-    expect(search.parentElement).toHaveClass('gh-banner-search');
+    const header = screen.getByTestId('page-header');
+    expect(header).not.toContainElement(search);
+    expect(search.parentElement).toHaveClass('gh-page-search');
   });
 
   it('omits the signed-in user panel and help card from the shared sidebar', () => {

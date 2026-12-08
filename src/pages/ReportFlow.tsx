@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { PageBanner } from '../components/PageBanner';
+import { PageHeader } from '../components/PageHeader';
 import { BottomNav } from '../components/BottomNav';
 import { ReportForm } from '../components/ReportForm/ReportForm';
 import type { FormMode } from '../components/ReportForm/ReportForm';
@@ -189,9 +189,8 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
   return (
     <div className="form-route">
       {/* The same banner as every other staff page; the card keeps its own back header. */}
-      <PageBanner
+      <PageHeader
         title={mode === 'incident' ? 'Report an incident' : 'Request a service'}
-        subtitle="A few quick steps."
       />
 
       <ReportForm

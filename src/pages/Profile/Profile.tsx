@@ -18,7 +18,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { EmailText } from '../../components/EmailText';
 import { useUser } from '../../context/UserContext';
@@ -166,7 +166,7 @@ export const Profile: React.FC = () => {
   if (isBooting && !blockedMessage) {
     return (
       <div className="page-shell profile-page">
-        <PageBanner title="Profile" subtitle="Your details, photo and account." />
+        <PageHeader title="Profile" />
 
         <p className="profile-status" role="status">
           Loading your profile…
@@ -180,7 +180,7 @@ export const Profile: React.FC = () => {
   if (blockedMessage) {
     return (
       <div className="page-shell profile-page">
-        <PageBanner title="Profile" />
+        <PageHeader title="Profile" />
 
         <div className="profile-status profile-status--error" role="alert">
           <span>{blockedMessage}</span>
@@ -197,7 +197,7 @@ export const Profile: React.FC = () => {
 
   return (
     <div className="page-shell profile-page">
-      <PageBanner title="Profile" subtitle="Your details, photo and account." />
+      <PageHeader title="Profile" />
 
       <section className="profile-hero">
         <div className="profile-avatar">

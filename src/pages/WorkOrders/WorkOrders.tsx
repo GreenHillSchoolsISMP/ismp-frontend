@@ -3,7 +3,7 @@ import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ClipboardList, Download, Flame, Hammer, Plus } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { PageBackButton } from '../../components/PageBackButton';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
@@ -127,9 +127,8 @@ export const WorkOrders: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page op-page">
-      <PageBanner
+      <PageHeader
         title="Work orders"
-        subtitle="Assign, track and close maintenance work."
       />
       <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
 

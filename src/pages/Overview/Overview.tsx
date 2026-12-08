@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeftRight, ArrowUpRight, Boxes, ClipboardList, Plus, Wrench } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useOptionalUser } from '../../context/UserContext';
@@ -20,7 +20,6 @@ import {
   linePoints,
   niceMax,
   plot,
-  scopeLabel,
   shortDate,
   shortTime,
 } from './overviewFormat';
@@ -111,13 +110,8 @@ export default function Overview() {
 
   return (
     <main className="admin-main-content admin-sla-page op-page ov-page">
-      <PageBanner
+      <PageHeader
         title={`${greeting()}, ${firstName(user?.profile.fullName)}`}
-        subtitle={
-          data
-            ? `Today's position for ${scopeLabel(data.scope)}.`
-            : "Today's position for your department."
-        }
       />
 
       <div className="op-filters ov-actions">

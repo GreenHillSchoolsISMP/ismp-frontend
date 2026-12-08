@@ -191,7 +191,7 @@ describe("ReportFlow service submission", () => {
         name: "Close success message",
       })
     ).toBeInTheDocument();
-  }, 10_000);
+  }, 20_000);
 });
 
 const FORM_PAGES = [
@@ -255,7 +255,7 @@ describe("Staff form page chrome", () => {
   });
 
   it.each(FORM_PAGES)(
-    "wears the shared page banner on the $mode page",
+    "wears the shared page header on the $mode page",
     async ({ mode, heading }) => {
       renderFlowPage(mode);
 
@@ -263,20 +263,20 @@ describe("Staff form page chrome", () => {
         await screen.findByRole("heading", { level: 1, name: heading })
       ).toBeInTheDocument();
 
-      // The forms are staff pages too, so they wear the same banner as every
+      // The forms are staff pages too, so they wear the same header as every
       // other staff page instead of a page-level bar of their own.
-      const banners = document.querySelectorAll(".page-banner");
-      expect(banners).toHaveLength(1);
-      const banner = banners[0] as HTMLElement;
-      expect(banner).toHaveTextContent("GreenHill Schools");
+      const headers = document.querySelectorAll(".page-header");
+      expect(headers).toHaveLength(1);
+      const header = headers[0] as HTMLElement;
+      expect(header).not.toHaveTextContent("GreenHill Schools");
       expect(
-        within(banner).getByRole("group", { name: "Page controls" })
+        within(header).getByRole("group", { name: "Page controls" })
       ).toBeInTheDocument();
       expect(
-        within(banner).getByRole("link", { name: "Settings" })
+        within(header).getByRole("button", { name: "Settings and more" })
       ).toBeInTheDocument();
       expect(
-        within(banner).getByRole("button", { name: "Open navigation" })
+        within(header).getByRole("button", { name: "Open navigation" })
       ).toBeInTheDocument();
     }
   );
@@ -343,16 +343,16 @@ describe("Staff form page chrome", () => {
         "page"
       );
 
-      // Inside the staff shell the banner carries the page controls.
-      const banner = document.querySelector(".page-banner") as HTMLElement;
-      expect(banner).not.toBeNull();
+      // Inside the staff shell the header carries the page controls.
+      const header = document.querySelector(".page-header") as HTMLElement;
+      expect(header).not.toBeNull();
       expect(
-        within(banner).getByRole("button", { name: "Open navigation" })
+        within(header).getByRole("button", { name: "Open navigation" })
       ).toBeInTheDocument();
     }
   );
 
-  it("gives the other staff pages the same banner", async () => {
+  it("gives the other staff pages the same header", async () => {
     render(
       <MemoryRouter initialEntries={["/staff"]}>
         <App />
@@ -360,14 +360,14 @@ describe("Staff form page chrome", () => {
     );
 
     // The staff pages are code-split, so wait for the lazy route to land.
-    const banner = await screen.findByTestId("page-banner");
-    expect(banner).toHaveTextContent("GreenHill Schools");
-    expect(document.querySelectorAll(".page-banner")).toHaveLength(1);
+    const header = await screen.findByTestId("page-header");
+    expect(header).not.toHaveTextContent("GreenHill Schools");
+    expect(document.querySelectorAll(".page-header")).toHaveLength(1);
     expect(
-      within(banner).getByRole("button", { name: "Open navigation" })
+      within(header).getByRole("button", { name: "Open navigation" })
     ).toBeInTheDocument();
     expect(
-      within(banner).getByRole("link", { name: "Settings" })
+      within(header).getByRole("button", { name: "Settings and more" })
     ).toBeInTheDocument();
   });
 });

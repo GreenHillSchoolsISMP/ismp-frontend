@@ -861,7 +861,7 @@
   }
 
   /* Everything the app wraps a page in disappears; only the sheet prints. */
-  .page-banner,
+  .page-header,
   .side-nav,
   .side-nav-scrim,
   .bottom-nav,

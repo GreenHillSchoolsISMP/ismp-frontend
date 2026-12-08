@@ -11,7 +11,7 @@ import type { DepartmentFaqDto } from '../../api/ismp';
 import { toApiError } from '../../api/client';
 import { useDepartments } from '../../hooks/useCatalogue';
 import { Modal } from '../../components/Modal';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { PageBackButton } from '../../components/PageBackButton';
 import './Admindashboard.css';
 
@@ -139,9 +139,8 @@ export const AdminFaqManagement: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page admin-faq-page">
-      <PageBanner
+      <PageHeader
         title="Manage FAQs"
-        subtitle="Add, edit or remove department FAQs."
       />
 
       <PageBackButton onClick={() => navigate('/admin')} />

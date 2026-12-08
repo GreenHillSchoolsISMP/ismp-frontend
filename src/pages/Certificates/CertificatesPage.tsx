@@ -9,7 +9,7 @@ import {
   type CertificateStatus,
   type CertificateSummary,
 } from "../../api/certificates";
-import { PageBanner } from "../../components/PageBanner";
+import { PageHeader } from "../../components/PageHeader";
 import { PageBackButton } from "../../components/PageBackButton";
 import { StatCard } from "../../components/StatCard/StatCard";
 import { StatGrid } from "../../components/StatGrid/StatGrid";
@@ -119,9 +119,8 @@ export const CertificatesPage: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page op-page cert-list-page">
-      <PageBanner
+      <PageHeader
         title="Certificates"
-        subtitle="Sign off completed service work."
       />
       <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
 

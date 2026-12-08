@@ -10,12 +10,11 @@ import { SlaConfigurationPage } from '../pages/Admindashboard/SlaConfigurationPa
 import { Settings } from '../pages/Settings/Settings';
 import { SideNavProvider } from './SideNav';
 
-/** The one row of controls every staff banner wears, in this order. */
+/** The one row of controls every staff header wears, in this order. */
 const CONTROL_LABELS = [
   'Open notifications',
-  'Settings',
   'Open app switcher',
-  'Open navigation',
+  'Settings and more',
   'Open account menu',
 ];
 
@@ -57,8 +56,8 @@ const renderPage = (page: React.ReactNode, path = '/admin') =>
   );
 
 const controlLabels = () => {
-  const controls = within(screen.getByTestId('page-banner')).getByTestId(
-    'page-banner-controls'
+  const controls = within(screen.getByTestId('page-header')).getByTestId(
+    'page-header-controls'
   );
   return Array.from(controls.querySelectorAll('button, a')).map(
     (element) => element.getAttribute('aria-label') ?? element.textContent?.trim()
@@ -72,7 +71,7 @@ const PAGES: Array<[string, React.ReactNode, string]> = [
   ['Audit log', <AuditLog />, '/admin/audit'],
 ];
 
-describe('staff page banner', () => {
+describe('staff page header', () => {
   beforeEach(() => {
     installApiMock();
     vi.stubEnv('VITE_SSO_ENABLED', 'true');
@@ -88,33 +87,32 @@ describe('staff page banner', () => {
     document.body.style.overflow = '';
   });
 
-  it.each(PAGES)('%s wears exactly one page banner with the shared controls', async (_name, page, path) => {
+  it.each(PAGES)('%s wears exactly one page header with the shared controls', async (_name, page, path) => {
     renderPage(page, path);
     await screen.findByRole('button', { name: 'Open account menu' });
 
-    expect(screen.getAllByTestId('page-banner')).toHaveLength(1);
+    expect(screen.getAllByTestId('page-header')).toHaveLength(1);
     expect(controlLabels()).toEqual(CONTROL_LABELS);
   });
 
-  it.each(PAGES)('%s keeps its title short and its line on one clamp', (_name, page, path) => {
+  it.each(PAGES)('%s keeps its title short and adds no second line', (_name, page, path) => {
     renderPage(page, path);
 
-    const banner = screen.getByTestId('page-banner');
-    const title = within(banner).getByRole('heading', { level: 1 });
-    const subtitle = banner.querySelector('.page-banner__subtitle') as HTMLElement;
+    const header = screen.getByTestId('page-header');
+    const title = within(header).getByRole('heading', { level: 1 });
 
     expect(title.textContent!.trim().split(/\s+/).length).toBeLessThanOrEqual(4);
-    expect(subtitle).not.toBeNull();
-    expect(subtitle.textContent!.trim().split(/\s+/).length).toBeLessThanOrEqual(9);
+    expect(header).not.toHaveTextContent('GreenHill Schools');
+    expect(header.querySelector('.page-header__subtitle')).toBeNull();
   });
 
-  it('keeps the admin actions below the banner, not inside it', () => {
+  it('keeps the admin actions below the header, not inside it', () => {
     renderPage(<Admindashboard />);
 
-    const banner = screen.getByTestId('page-banner');
+    const header = screen.getByTestId('page-header');
     const auditLog = screen.getByTestId('admin-audit-log');
 
-    expect(banner).not.toContainElement(auditLog);
+    expect(header).not.toContainElement(auditLog);
     expect(screen.getByRole('button', { name: 'Export Report' })).toBeInTheDocument();
   });
 });

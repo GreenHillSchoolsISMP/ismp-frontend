@@ -8,13 +8,13 @@ import {
   setPublicEnabled,
   tokenFromPublicUrl,
 } from "../../api/certificates";
-import { PageBanner } from "../../components/PageBanner";
+import { PageHeader } from "../../components/PageHeader";
 import { PageBackButton } from "../../components/PageBackButton";
 import { useTransientMessage } from "../../hooks/useTransientMessage";
 import { CertificateSheetView } from "./CertificateSheetView";
 import { SignDialog } from "./SignDialog";
 import { WorkDoneEditor } from "./WorkDoneEditor";
-import { sheetFromStaff, statusWords } from "./certificateInfo";
+import { sheetFromStaff } from "./certificateInfo";
 import "../../pages/Certificate/certificate.css";
 
 type SigningRole = "officer" | "supervisor";
@@ -64,7 +64,7 @@ export function CertificatePage() {
   if (query.isLoading) {
     return (
       <div className="cert-page">
-        <PageBanner title="Certificate" subtitle="Loading the certificate…" />
+        <PageHeader title="Certificate" />
         <p className="bk-muted cert-page__state">Loading the certificate…</p>
       </div>
     );
@@ -74,7 +74,7 @@ export function CertificatePage() {
     const message = query.error ? toApiError(query.error).message : "No such certificate.";
     return (
       <div className="cert-page">
-        <PageBanner title="Certificate" />
+        <PageHeader title="Certificate" />
         <PageBackButton onClick={() => navigate("/certificates")} label="Back to certificates" />
         <p className="sign-error" role="alert">
           {message}
@@ -90,9 +90,8 @@ export function CertificatePage() {
 
   return (
     <div className="cert-page">
-      <PageBanner
+      <PageHeader
         title={`Certificate ${certificate.certificate_no}`}
-        subtitle={`${certificate.request_number} · ${statusWords(certificate.status)}`}
         actions={
           <button type="button" className="bk-btn bk-btn--primary" onClick={() => window.print()}>
             <Download size={15} aria-hidden="true" />

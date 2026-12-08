@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { BottomNav } from '../../components/BottomNav';
 import {
   LOAD_ERROR_MESSAGE,
@@ -100,7 +100,7 @@ export const IncidentCategories: React.FC<IncidentCategoriesProps> = ({
 
   return (
     <div className="page-shell categories-page">
-      <PageBanner title={copy.title} subtitle={copy.subtitle} />
+      <PageHeader title={copy.title} />
 
       <div className="categories-tools">
         <form

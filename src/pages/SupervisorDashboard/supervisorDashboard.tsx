@@ -445,7 +445,6 @@ export const SupervisorDashboard: React.FC = () => {
   return (
     <DashboardLayout
       title="Manage incidents"
-      subtitle="Every incident across your scope."
       onSearch={(v: string) => v && pushToast(`Searching: ${v}`, 'info')}
       
     >

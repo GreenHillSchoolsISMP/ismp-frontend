@@ -131,6 +131,19 @@ export interface HeaderPanel {
   };
 }
 
+export interface HeaderPanelOptions {
+  /** Controlled open state; leave it out and the panel looks after itself. */
+  open?: boolean;
+  /** Told the state the panel wants, so a controlled caller can store it. */
+  onOpenChange?: (open: boolean) => void;
+  /**
+   * The control that opens the panel, when it is not a button of its own: the
+   * menu that opens the app grid on a phone passes its own button here, so the
+   * grid is placed under the control that was actually tapped.
+   */
+  anchorRef?: RefObject<HTMLButtonElement | null>;
+}
+
 /**
  * The behaviour every header panel shares: a button that opens it, placement
  * that follows the button, a page frozen behind it, focus moved into the panel
@@ -141,9 +154,13 @@ export interface HeaderPanel {
  * and what it does.
  *
  * @param maxWidth the panel's width on a pointer-sized screen.
+ * @param options controlled open state, or the button the panel hangs from.
  */
-export function useHeaderPanel(maxWidth: number): HeaderPanel {
-  const [open, setOpen] = useState(false);
+export function useHeaderPanel(
+  maxWidth: number,
+  options: HeaderPanelOptions = {}
+): HeaderPanel {
+  const [internalOpen, setInternalOpen] = useState(false);
   const [placement, setPlacement] = useState<PanelPlacement | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -152,13 +169,30 @@ export function useHeaderPanel(maxWidth: number): HeaderPanel {
   const wasOpen = useRef(false);
   const panelId = useId();
 
-  const toggle = useCallback(() => setOpen((current) => !current), []);
-  const close = useCallback(() => setOpen(false), []);
+  // A panel opened from another control hangs from that control's button.
+  const anchorRef = options.anchorRef ?? buttonRef;
+  // The refs keep the setters stable, so a caller passing an inline
+  // `onOpenChange` cannot re-run the effects on every render.
+  const controlled = useRef(options.open);
+  controlled.current = options.open;
+  const onOpenChange = useRef(options.onOpenChange);
+  onOpenChange.current = options.onOpenChange;
+
+  const open = options.open ?? internalOpen;
+  const openRef = useRef(open);
+  openRef.current = open;
+
+  const apply = useCallback((next: boolean) => {
+    if (controlled.current === undefined) setInternalOpen(next);
+    onOpenChange.current?.(next);
+  }, []);
+  const toggle = useCallback(() => apply(!openRef.current), [apply]);
+  const close = useCallback(() => apply(false), [apply]);
 
   // Place the panel, and follow the button while the page scrolls or resizes.
   useEffect(() => {
     if (!open) return undefined;
-    const button = buttonRef.current;
+    const button = anchorRef.current;
     if (!button) return undefined;
     const update = () => setPlacement(placePanel(button, maxWidth));
     update();
@@ -168,7 +202,7 @@ export function useHeaderPanel(maxWidth: number): HeaderPanel {
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
     };
-  }, [open, maxWidth]);
+  }, [open, maxWidth, anchorRef]);
 
   // Only one panel at a time: opening this one closes every other.
   useEffect(() => {
@@ -201,7 +235,7 @@ export function useHeaderPanel(maxWidth: number): HeaderPanel {
       const claimed =
         active !== null &&
         active !== document.body &&
-        !buttonRef.current?.contains(active);      if (!claimed && buttonRef.current?.isConnected) buttonRef.current.focus();
+        !anchorRef.current?.contains(active);      if (!claimed && anchorRef.current?.isConnected) anchorRef.current.focus();
     }
 
     if (!open) return undefined;
@@ -232,7 +266,7 @@ export function useHeaderPanel(maxWidth: number): HeaderPanel {
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
       if (panelRef.current?.contains(target)) return;
-      if (buttonRef.current?.contains(target)) return;
+      if (anchorRef.current?.contains(target)) return;
       close();
     };
 

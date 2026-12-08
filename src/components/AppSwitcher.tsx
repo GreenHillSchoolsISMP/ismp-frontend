@@ -3,7 +3,7 @@ import {
   Calendar,
   ExternalLink,
   Flag,
-  Grid3x3,
+  Grip,
   Mail,
   UserRound,
   type LucideIcon,
@@ -32,6 +32,19 @@ const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
   calendar: Calendar,
 };
 
+interface AppSwitcherProps {
+  /**
+   * Draws only the panel, for a header that opens it from another control
+   * (the ⋮ menu on a phone, where the row has no room for a fifth button).
+   */
+  hideTrigger?: boolean;
+  /** Controlled open state, used with `hideTrigger`. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** The control the panel hangs from, when it is not this component's own. */
+  anchorRef?: React.RefObject<HTMLButtonElement | null>;
+}
+
 /**
  * The app switcher: the GreenHill systems this account may open, the Google
  * apps, and the account tools.
@@ -43,7 +56,12 @@ const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
  * outside it, keeps Tab inside while it is open, and turns into a full-width
  * sheet on a phone.
  */
-export const AppSwitcher: React.FC = () => {
+export const AppSwitcher: React.FC<AppSwitcherProps> = ({
+  hideTrigger = false,
+  open: controlledOpen,
+  onOpenChange,
+  anchorRef,
+}) => {
   // The banner is shared chrome: outside a session provider it simply offers nothing.
   const user = useOptionalUser();
   const { isLoggedIn, systems, profile, dto } = user ?? {
@@ -53,7 +71,11 @@ export const AppSwitcher: React.FC = () => {
     dto: undefined,
   };
   const { open, toggle, close, placement, buttonRef, panelRef, panelId, buttonProps } =
-    useHeaderPanel(PANEL_WIDTH);
+    useHeaderPanel(PANEL_WIDTH, {
+      open: controlledOpen,
+      onOpenChange,
+      anchorRef,
+    });
 
   const tiles = availableSystems(systems);
   const email = (dto?.email || profile?.email || '').trim();
@@ -75,16 +97,18 @@ export const AppSwitcher: React.FC = () => {
 
   return (
     <div className="app-switcher">
-      <button
-        ref={buttonRef}
-        type="button"
-        className="app-header__icon-btn app-switcher__btn"
-        aria-label={open ? 'Close app switcher' : 'Open app switcher'}
-        {...buttonProps}
-        onClick={toggle}
-      >
-        <Grid3x3 size={20} aria-hidden="true" />
-      </button>
+      {!hideTrigger && (
+        <button
+          ref={buttonRef}
+          type="button"
+          className="app-header__icon-btn app-switcher__btn"
+          aria-label={open ? 'Close app switcher' : 'Open app switcher'}
+          {...buttonProps}
+          onClick={toggle}
+        >
+          <Grip size={20} aria-hidden="true" />
+        </button>
+      )}
 
       <HeaderPanel
         open={open}

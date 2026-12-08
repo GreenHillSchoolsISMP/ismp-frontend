@@ -21,7 +21,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { PageBackButton } from '../../components/PageBackButton';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
@@ -172,9 +172,8 @@ export const ResourceRegister: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page rr-page">
-      <PageBanner
+      <PageHeader
         title="Resource register"
-        subtitle="Shared assets, venues and capacity."
       />
       <PageBackButton onClick={() => navigate(backPath)} />
 

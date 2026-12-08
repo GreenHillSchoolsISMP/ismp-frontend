@@ -177,7 +177,7 @@ export const EscalatedToMe = () => {
   })();
 
   const shell = (body: ReactNode) => (
-    <DashboardLayout title="Escalated to me" subtitle="Escalations addressed to you.">
+    <DashboardLayout title="Escalated to me">
       <div className="etm-page">{body}</div>
       <ToastStack toasts={toasts} />
     </DashboardLayout>

@@ -133,7 +133,7 @@ export const IncidentDetailsPage = ({
 
   if (!incident && loading) {
     return (
-      <DashboardLayout title="Incident details" subtitle="Overview and actions.">
+      <DashboardLayout title="Incident details">
         <p className="gh-empty" role="status">
           Loading the incident…
         </p>
@@ -143,7 +143,7 @@ export const IncidentDetailsPage = ({
 
   if (!incident) {
     return (
-      <DashboardLayout title="Incident not found" subtitle="We could not find this incident.">
+      <DashboardLayout title="Incident not found">
         <div className="gh-card">
           <p className="gh-empty">This incident could not be found.</p>
           <button type="button" className="gh-btn-outline" onClick={onBack}>
@@ -211,7 +211,6 @@ export const IncidentDetailsPage = ({
   return (
     <DashboardLayout
       title="Incident details"
-      subtitle="Overview and actions."
     >
       <div className="sd-page" />
       <div className="gh-section-head">
