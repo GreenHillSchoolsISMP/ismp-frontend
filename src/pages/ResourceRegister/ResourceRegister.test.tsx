@@ -457,6 +457,12 @@ describe('Resource register — how a card reads', () => {
     expect(resourceStatus(row(1, 'x', { allocated: 500, total: 400 })).label).toBe('Over-allocated');
   });
 
+  it('says a resource is under repair when nothing usable is left', () => {
+    expect(resourceStatus({ ...HALL, total: 1, under_repair: 1, allocated: 0, available: 0 }).label).toBe(
+      'Under repair'
+    );
+  });
+
   it('writes the utilisation line', () => {
     expect(utilisationText(CHAIRS)).toBe('68% utilised · Good');
     expect(utilisationText(PROJECTORS)).toBe('64% utilised · Good · 1 under repair');
