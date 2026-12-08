@@ -9,6 +9,9 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
+    // vite.config.ts imports the build helpers in src/ with their extension, so
+    // Vite's upcoming native config loader can resolve them.
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "strict": true,
     "noUnusedLocals": true,

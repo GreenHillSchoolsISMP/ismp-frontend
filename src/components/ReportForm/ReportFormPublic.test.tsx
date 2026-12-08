@@ -24,6 +24,7 @@ import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
 import { looksLikeTicket } from '../../pages/PublicReport/tracking';
 import { FALLBACK_ATTACHMENT_RULES } from '../../utils/attachmentRules';
+import { hasUnsavedInput, trackUnsavedInput } from '../../utils/unsavedInput';
 import { ReportForm } from './ReportForm';
 import { OTHER_INCIDENT_TITLE } from './incidentTitles';
 
@@ -1725,5 +1726,30 @@ describe('ReportForm dropdowns', () => {
     expect(chip).not.toHaveClass('select-field__input');
     expect(chip.closest('[data-testid="select-field"]')).toBeNull();
     expect(chip.querySelector('.cat-pick__chevron')).not.toBeNull();
+  });
+});
+
+describe('a report being written', () => {
+  let stopTracking: () => void = () => undefined;
+
+  beforeEach(() => {
+    stopTracking = trackUnsavedInput();
+  });
+
+  afterEach(() => {
+    stopTracking();
+    stopTracking = () => undefined;
+  });
+
+  it('counts as unsaved input as soon as the user types into it', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    reachStepTwo();
+
+    // A controlled field: React writes the state back into it as the user types,
+    // so only the recorded edit can tell that the page is now dirty.
+    await user.type(screen.getByLabelText('Location'), 'Block B');
+
+    expect(hasUnsavedInput()).toBe(true);
   });
 });

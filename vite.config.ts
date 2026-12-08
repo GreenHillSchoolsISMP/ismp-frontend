@@ -1,10 +1,14 @@
 // vite.config.ts
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { defineConfig } from "vitest/config";
+import type { Plugin } from "vite";
 import { loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { cacheVersion, stampServiceWorker } from "./src/utils/swBuild.ts";
+
+const SERVICE_WORKER_FILE = new URL("./dist/sw.js", import.meta.url);
 
 /**
  * The commit this bundle was built from.
@@ -48,8 +52,34 @@ function buildDate(now = new Date()): string {
   return `${day} ${time}`;
 }
 
+/**
+ * Rewrites the version line of the copied service worker with a value unique to
+ * this build. Without it a deploy that only changes the app would ship the same
+ * sw.js, the browser would see no change and the installed app would keep the
+ * old worker; with it, every deploy installs the new one.
+ */
+function stampServiceWorkerFile(version: string): Plugin {
+  return {
+    name: "ismp-service-worker-version",
+    apply: "build",
+    enforce: "post",
+    closeBundle() {
+      // `apply: "build"`, so this only ever touches the built copy in dist; the
+      // source in public/ keeps its own version for the service worker tests.
+      if (!existsSync(SERVICE_WORKER_FILE)) return;
+      const source = readFileSync(SERVICE_WORKER_FILE, "utf-8");
+      writeFileSync(SERVICE_WORKER_FILE, stampServiceWorker(source, version));
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
+  // Both stamps are read once, so the label in Settings and the service worker
+  // version describe the same build.
+  const startedAt = new Date();
+  const commit = gitCommit(env);
+  const date = buildDate(startedAt);
   // `npm run dev` forwards /api/* to this backend, so the page and the API
   // share one origin, exactly as Caddy does on the droplet. Point it at a
   // local backend with VITE_DEV_PROXY_TARGET=http://localhost:8000 in .env.local.
@@ -61,12 +91,13 @@ export default defineConfig(({ mode }) => {
   // is deployed without anyone remembering to update a number by hand.
   define: {
     __APP_VERSION__: JSON.stringify(packageVersion()),
-    __GIT_COMMIT__: JSON.stringify(gitCommit(env)),
-    __BUILD_DATE__: JSON.stringify(buildDate()),
+    __GIT_COMMIT__: JSON.stringify(commit),
+    __BUILD_DATE__: JSON.stringify(date),
   },
   plugins: [
     react(),
     tailwindcss(),
+    stampServiceWorkerFile(cacheVersion(startedAt, commit)),
   ],
   server: {
     proxy: {
