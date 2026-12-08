@@ -150,6 +150,5 @@ describe('Home Component', () => {
     expect(screen.getByText('Home')).toBeInTheDocument();
     expect(screen.getByText('My tickets')).toBeInTheDocument();
     expect(screen.getByText('Notifications')).toBeInTheDocument();
-    expect(screen.getByText('Profile')).toBeInTheDocument();
   });
 });

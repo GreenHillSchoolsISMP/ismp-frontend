@@ -12,6 +12,7 @@ import { OTHER_SERVICE, OTHER_SUBCATEGORY } from '../components/ReportForm/servi
 import { useTickets } from '../context/AppDataContext';
 import type { TicketKind } from '../context/AppDataContext';
 import { useUser } from '../context/UserContext';
+import { openAccountPage } from '../data/systems';
 import './ReportFlow.css';
 
 interface ReportFlowProps {
@@ -202,7 +203,7 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
         reporter={
           isLoggedIn ? { name: profile.fullName, avatar: profile.avatar } : undefined
         }
-        onOpenProfile={() => navigate('/profile')}
+        onOpenProfile={openAccountPage}
         onSubmit={handleSubmit}
         onBack={() => navigate(basePath)}
         onFinish={() => navigate('/requests')}

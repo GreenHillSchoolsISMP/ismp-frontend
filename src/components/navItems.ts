@@ -18,7 +18,6 @@ import {
   Settings,
   ShieldCheck,
   Tags,
-  User,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -56,7 +55,6 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
   { to: '/requests', label: 'My tickets', icon: ClipboardList, end: false },
   { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
-  { to: '/profile', label: 'Profile', icon: User, end: false },
 ];
 
 /** What only an administrator manages. Each page is already guarded in `App.tsx`. */
@@ -212,7 +210,6 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
     {
       label: 'Account',
       items: [
-        { to: '/profile', label: 'Profile', icon: User, end: false },
         { to: '/settings', label: 'Settings', icon: Settings, end: false },
         { to: '/faqs', label: 'Help & FAQs', icon: HelpCircle, end: false },
       ],
@@ -221,16 +218,15 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
 }
 
 /**
- * The bar along the bottom of a phone: the pages each role uses most, five at
- * most. Everyone keeps Home, Notifications and Profile; the rest is the role's
- * own workspace, so an officer reaches the queue and an administrator reaches
- * the dashboard without opening the menu. Everything else stays in the menu.
+ * The bar along the bottom of a phone: the pages each role uses most, four at
+ * most. Everyone keeps Home and Notifications, and the rest is the role's own
+ * workspace, so an officer reaches the queue and an administrator reaches the
+ * dashboard without opening the menu. Everything else stays in the menu.
  */
 export function bottomNavForRole(role: string): NavItemConfig[] {
   const home = NAV_ITEMS[0];
   const myTickets = NAV_ITEMS[1];
   const notifications = NAV_ITEMS[2];
-  const profile = NAV_ITEMS[3];
 
   const entry = (to: string, label?: string): NavItemConfig => {
     const found = WORKSPACE_ITEMS.find(
@@ -241,18 +237,17 @@ export function bottomNavForRole(role: string): NavItemConfig[] {
 
   switch (role) {
     case 'Campus Action Officer':
-      return [home, entry('/officer', 'Queue'), myTickets, notifications, profile];
+      return [home, entry('/officer', 'Queue'), myTickets, notifications];
     case 'Department Supervisor':
-      return [home, entry('/dashboard'), entry('/officer', 'Queue'), notifications, profile];
+      return [home, entry('/dashboard'), entry('/officer', 'Queue'), notifications];
     case 'Department Head':
-      return [home, entry('/dashboard'), entry('/escalations', 'Escalated'), notifications, profile];
+      return [home, entry('/dashboard'), entry('/escalations', 'Escalated'), notifications];
     case 'Administrator':
       return [
         home,
         entry('/admin'),
         { ...entry('/dashboard'), label: 'Tickets' },
         notifications,
-        profile,
       ];
     default:
       return NAV_ITEMS;

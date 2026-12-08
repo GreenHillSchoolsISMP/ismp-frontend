@@ -71,6 +71,12 @@ export interface SsoUser {
   role: string;
   is_staff: boolean;
   /**
+   * The photo auth holds for the account, as a full https link that changes
+   * when the photo changes. Absent when the account has no photo, which is what
+   * tells the header to draw initials instead.
+   */
+  picture?: string;
+  /**
    * The systems this account may open, by the names auth uses. Empty when the
    * deployment does not report them, which is why the header then offers the
    * workspace only.
@@ -393,8 +399,18 @@ function readUser(payload: unknown): SsoUser | null {
     name: typeof data.name === "string" ? data.name : data.email,
     role: typeof data.role === "string" ? data.role : "",
     is_staff: data.is_staff === true,
+    picture: readPicture(data.picture),
     systems: readSystems(data.authorized_systems),
   };
+}
+
+/** The photo link auth sent, or nothing when the account has no photo. */
+function readPicture(payload: unknown): string | undefined {
+  if (typeof payload !== "string") return undefined;
+  const picture = payload.trim();
+  // The value ends up in an <img src>, so only a full http(s) link is taken.
+  if (!/^https?:\/\//i.test(picture)) return undefined;
+  return picture;
 }
 
 /** The system names auth says this account may open, in the order it sent them. */

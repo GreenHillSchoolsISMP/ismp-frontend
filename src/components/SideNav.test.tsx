@@ -81,7 +81,6 @@ describe('Side navigation', () => {
       ['Notifications', '/notifications'],
       ['Report an incident', '/report-incident'],
       ['Request a service', '/request-service'],
-      ['Profile', '/profile'],
       ['Settings', '/settings'],
       ['Help & FAQs', '/faqs'],
     ];

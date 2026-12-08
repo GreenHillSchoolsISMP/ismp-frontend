@@ -8,11 +8,14 @@ import {
 } from '@testing-library/react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
 import { FIXTURES, installApiMock } from '../../test/apiMock';
 import { apiClient } from '../../api/client';
 import { Settings } from './Settings';
+
+/** Auth's account page, where the name and photo are edited. */
+const ACCOUNT_URL = 'https://auth.example.test/profile';
 
 function renderSettings() {
   return render(
@@ -32,11 +35,13 @@ function accountCard(): HTMLElement {
 describe('Settings — profile banner', () => {
   beforeEach(() => {
     installApiMock();
+    vi.stubEnv('VITE_AUTH_ACCOUNT_URL', ACCOUNT_URL);
   });
 
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     window.localStorage.clear();
   });
 
@@ -52,24 +57,19 @@ describe('Settings — profile banner', () => {
     // The role and place sit under the name as short tags.
     expect(card.getByText('Staff')).toBeInTheDocument();
     expect(card.getByText('Administration')).toBeInTheDocument();
-    expect(card.getByRole('button', { name: 'Edit profile' })).toBeInTheDocument();
+    expect(card.getByRole('link', { name: 'Edit profile' })).toHaveAttribute(
+      'href',
+      ACCOUNT_URL
+    );
   });
 
-  it('opens the profile page from Edit profile', async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={['/settings']}>
-        <AppProviders>
-          <Routes>
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/profile" element={<p>Profile page</p>} />
-          </Routes>
-        </AppProviders>
-      </MemoryRouter>
-    );
+  it('sends the browser to the GreenHill account page from Edit profile', async () => {
+    renderSettings();
 
-    await user.click(screen.getByRole('button', { name: 'Edit profile' }));
-    expect(screen.getByText('Profile page')).toBeInTheDocument();
+    // The name and photo are edited in Auth, so the button is a link there.
+    expect(
+      await screen.findByRole('link', { name: 'Edit profile' })
+    ).toHaveAttribute('href', ACCOUNT_URL);
   });
 
   it('shows a loading state while the user is being loaded', () => {

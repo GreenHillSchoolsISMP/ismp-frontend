@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { LogOut, UserRound } from 'lucide-react';
 import { useOptionalUser } from '../context/UserContext';
 import { useSignOut } from '../hooks/useSignOut';
@@ -10,6 +10,16 @@ import './AccountMenu.css';
 
 /** The panel's own width; the shared cap and the screen still apply. */
 const PANEL_WIDTH = 300;
+
+/**
+ * Whether the photo behind a link could not be drawn. A new link is a new
+ * attempt, so the initials only stay while the photo that replaced them fails.
+ */
+function useBrokenPhoto(picture: string): [boolean, () => void] {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [picture]);
+  return [broken, () => setBroken(true)];
+}
 
 /**
  * The header's profile pill and the menu it opens: who is signed in, the way to
@@ -38,6 +48,9 @@ export const AccountMenu: React.FC = () => {
   const role = (dto?.role || profile?.role || '').trim();
   const campus = (profile?.campus || '').trim() || (role === 'Administrator' ? 'All campuses' : '');
   const avatar = (profile?.avatar || '').trim();
+  // A photo that fails to load leaves the initials behind, never a broken image.
+  const [photoBroken, markPhotoBroken] = useBrokenPhoto(avatar);
+  const showPhoto = Boolean(avatar) && !photoBroken;
   const accountHref = authAccountUrl();
 
   // A visitor who is not signed in has no menu to open, only a plain mark.
@@ -63,8 +76,8 @@ export const AccountMenu: React.FC = () => {
         onClick={toggle}
       >
         <span className="app-header__avatar" aria-hidden="true">
-          {avatar ? (
-            <img src={avatar} alt="" />
+          {showPhoto ? (
+            <img src={avatar} alt="" onError={markPhotoBroken} />
           ) : (
             <span className="app-header__initials">{initials}</span>
           )}
@@ -92,8 +105,8 @@ export const AccountMenu: React.FC = () => {
       >
         <div className="account-menu__identity">
           <span className="account-menu__avatar" aria-hidden="true">
-            {avatar ? (
-              <img src={avatar} alt="" />
+            {showPhoto ? (
+              <img src={avatar} alt="" onError={markPhotoBroken} />
             ) : (
               <span>{initials}</span>
             )}
@@ -123,7 +136,7 @@ export const AccountMenu: React.FC = () => {
               disabled={signingOut}
             >
               <LogOut size={18} aria-hidden="true" />
-              {signingOut ? 'Signing out…' : 'Sign out of all GreenHill systems'}
+              {signingOut ? 'Signing out…' : 'Sign out'}
             </button>
           </li>
         </ul>

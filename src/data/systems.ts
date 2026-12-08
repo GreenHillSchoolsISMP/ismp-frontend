@@ -193,5 +193,14 @@ export function authAccountUrl(): string {
   return login ? `${login.replace(/\/$/, '')}${ACCOUNT_PATH}` : '';
 }
 
+/**
+ * Sends the browser to Auth's account page, where the name and photo live.
+ * Does nothing when the deployment names no auth front end.
+ */
+export function openAccountPage(): void {
+  const url = authAccountUrl();
+  if (url) window.location.assign(url);
+}
+
 /** ISMP's own public reporting page, which needs no sign-in. */
 export const REPORT_ISSUE_PATH = '/report';

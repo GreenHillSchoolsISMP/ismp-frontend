@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -25,6 +25,7 @@ import { useAppInfo } from '../../hooks/useCatalogue';
 import { useSignOut } from '../../hooks/useSignOut';
 import { formatRelative } from '../../utils/format';
 import { isSsoEnabled } from '../../api/sso';
+import { authAccountUrl } from '../../data/systems';
 import './Settings.css';
 
 /** `jane` becomes `@jane`; a username that is already an email address stays as it is. */
@@ -109,6 +110,7 @@ export const Settings: React.FC = () => {
     dto,
     isLoading: isUserLoading,
     refresh: refreshUser,
+    syncIdentity,
   } = useUser();
   const { settings, updateSettings, resetSettings } = useSettings();
   const { signOut, error: logoutError } = useSignOut();
@@ -125,6 +127,12 @@ export const Settings: React.FC = () => {
   // enforces its own permissions on the write endpoints.
   const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
   const [logoutStage, setLogoutStage] = useState<'confirm' | null>(null);
+  // Auth owns the name and photo, so opening this screen is one of the two
+  // moments (the other is returning to the tab) the copy is refreshed.
+  useEffect(() => {
+    void syncIdentity();
+  }, [syncIdentity]);
+  const accountUrl = authAccountUrl();
 
   const binSize = useMemo(
     () => formatBytes(JSON.stringify(deletedTickets).length),
@@ -333,14 +341,15 @@ export const Settings: React.FC = () => {
           )}
         </div>
 
-        <button
-          type="button"
-          className="settings-banner__edit"
-          onClick={() => navigate('/profile')}
-        >
-          <Pencil size={15} aria-hidden="true" />
-          Edit profile
-        </button>
+        {accountUrl && (
+          <a
+            className="settings-banner__edit"
+            href={accountUrl}
+          >
+            <Pencil size={15} aria-hidden="true" />
+            Edit profile
+          </a>
+        )}
       </section>
 
       <div className="settings-groups">
