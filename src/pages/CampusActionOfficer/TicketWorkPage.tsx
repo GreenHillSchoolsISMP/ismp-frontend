@@ -392,8 +392,8 @@ export const TicketWorkPage = ({
                   )}
                   <li className={ticket.lifecycle === 'completed' ? 'is-done' : ''}>
                     Completed
-                    {ticket.lifecycle === 'completed' && details?.resolved_at
-                      ? ` · ${formatDate(details.resolved_at)}`
+                    {ticket.lifecycle === 'completed' && (details?.resolved_at || details?.closed_at)
+                      ? ` · ${formatDate((details.resolved_at || details.closed_at) as string)}`
                       : ''}
                   </li>
                 </ol>
