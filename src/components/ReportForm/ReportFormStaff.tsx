@@ -1532,6 +1532,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
             last={lastStep}
             onBack={() => goToStep(step - 1)}
             onNext={handleNext}
+            nextBlocked={bookingTaken ? "This time is already booked. Choose another time." : undefined}
             submitLabel={copy.submitLabel}
             submitting={submitting}
           />
