@@ -84,16 +84,22 @@
   color: var(--brand);
 }
 
-/* The Google apps keep their own colours, so they read as apps rather than as
-   grey tools: they are drawn in Google's palette but by our own icons. */
+/* The Google apps read as apps rather than as grey tools: a white rounded
+   square, as Google tiles its own, with our own icon drawn in the colour Google
+   gives that app -- Gmail's red for mail, Calendar's blue for the calendar. */
+.app-switcher__glyph--mail,
+.app-switcher__glyph--calendar {
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
 .app-switcher__glyph--mail {
-  background: #e8f0fe;
-  color: #1a73e8;
+  color: #d93025;
 }
 
 .app-switcher__glyph--calendar {
-  background: #e6f4ea;
-  color: #137333;
+  color: #1a73e8;
 }
 
 .app-switcher__name {
@@ -148,15 +154,14 @@ html[data-theme='dark'] .app-switcher__glyph--tool {
   color: var(--text);
 }
 
-/* On a dark surface the tints darken and the letters lighten, as Google does. */
+/* On a dark surface the icon lightens, as Google does, and the white tile
+   becomes the panel's own surface. */
 html[data-theme='dark'] .app-switcher__glyph--mail {
-  background: rgba(138, 180, 248, 0.18);
-  color: #8ab4f8;
+  color: #f28b82;
 }
 
 html[data-theme='dark'] .app-switcher__glyph--calendar {
-  background: rgba(129, 201, 149, 0.18);
-  color: #81c995;
+  color: #8ab4f8;
 }
 
 .app-switcher__workspace {

@@ -26,7 +26,11 @@ import './AppSwitcher.css';
 /** The panel's own width; the shared cap and the screen still apply. */
 const PANEL_WIDTH = 340;
 
-/** Generic line icons, tinted with ISMP's own colours. None is a Google mark. */
+/**
+ * Generic line icons, one per Google app. They are drawn in the colour Google
+ * uses for that app so the tiles read at a glance, but they are our own marks
+ * and never Google's own.
+ */
 const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
   mail: Mail,
   calendar: Calendar,
@@ -122,7 +126,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
         {tiles.length > 0 && (
           <section className="app-switcher__section">
             <h2 className="app-switcher__heading" id={`${panelId}-systems`}>
-              GreenHill systems
+              GreenHill Systems
             </h2>
             <ul
               className="app-switcher__grid"
@@ -163,7 +167,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
         {googleApps.length > 0 && (
           <section className="app-switcher__section app-switcher__section--divided">
             <h2 className="app-switcher__heading" id={`${panelId}-google`}>
-              Google apps
+              School Google Apps
             </h2>
             <ul
               className="app-switcher__grid"
