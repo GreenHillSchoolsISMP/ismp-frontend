@@ -73,6 +73,13 @@ describe('StatGrid', () => {
     expect(gridCss).not.toContain('grid-column: 1 / -1');
   });
 
+  it('owns the columns, so no page stylesheet can force one column', () => {
+    // The review wizard used to stack its three numbers below 520px.
+    const review = readCss('../../pages/CampusActionOfficer/ReviewWizard.css');
+    expect(rule(review, '.rv-stats')).not.toContain('grid-template-columns');
+    expect(mediaBlock(review, '(max-width: 520px)')).not.toContain('.rv-stats');
+  });
+
   it('renders one group with the caller class and a shrinking tile rule', () => {
     const { container } = render(threeCards());
 
@@ -96,7 +103,7 @@ describe('StatGrid', () => {
 });
 
 describe('StatCard on phones', () => {
-  const phones = () => mediaBlock(cardCss, '(max-width: 599px)');
+  const phones = () => mediaBlock(cardCss, '(max-width: 639px)');
 
   it('uses the compact tile: 12px padding, 32px icon, coloured edge kept', () => {
     const body = phones();
@@ -110,12 +117,16 @@ describe('StatCard on phones', () => {
     expect(rule(cardCss, '.stat-tile::before')).toContain('background: var(--tone)');
   });
 
-  it('clamps the label to two lines and the detail line to two lines', () => {
+  it('lets the label and the hint wrap instead of cutting them off', () => {
     const body = phones();
     expect(body).toContain('font-size: 11px');
-    expect(body).toContain('-webkit-line-clamp: 2');
     expect(body).toContain('font-size: 12px');
-    expect(body).toContain('overflow: hidden');
+
+    // A clamp hides the end of a long label such as "CUSTOMER SATISFACTION"
+    // once the tile is half a phone wide.
+    expect(body).not.toContain('line-clamp');
+    expect(body).not.toContain('overflow: hidden');
+    expect(body).toContain('overflow-wrap: anywhere');
   });
 
   it('keeps a 26px number on the phone and leaves the laptop look alone', () => {

@@ -1698,6 +1698,11 @@ describe('Review, Confirm, Approve: a task', () => {
     expect(officer).toHaveTextContent('Grace Achieng');
     expect(officer).toHaveTextContent('4open tickets');
     expect(officer).toHaveTextContent('2waiting for review');
+    // The numbers sit in the shared stat grid, so a phone shows two across
+    // instead of stacking them one per row.
+    const stats = officer.querySelector('.stat-grid');
+    expect(stats).not.toBeNull();
+    expect(stats?.children).toHaveLength(3);
     expect(officer).toHaveTextContent('Set up the lab');
     expect(within(dialog).getByTestId('review-clash')).toHaveTextContent('One booking already overlap');
   });
