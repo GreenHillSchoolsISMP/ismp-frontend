@@ -1,5 +1,6 @@
 /* The grid button and what it opens. The panel frame itself — placement,
-   backdrop, opaque background, the sheet on a phone — is `HeaderPanel.css`. */
+   backdrop, opaque background, the card under the button — is
+   `HeaderPanel.css`. */
 .app-switcher {
   display: inline-flex;
   align-items: center;
@@ -40,7 +41,7 @@
   justify-content: flex-start;
   gap: 6px;
   height: 100%;
-  /* Comfortably tappable on a phone, even before the sheet rules below. */
+  /* Comfortably tappable on a phone, even before the phone rules below. */
   min-height: 72px;
   padding: 12px 6px 10px;
   border-radius: var(--radius-sm);
@@ -183,8 +184,8 @@ html[data-theme='dark'] .app-switcher__glyph--calendar {
   outline-offset: 2px;
 }
 
-/* On a phone the frame is a full-screen sheet (see `HeaderPanel.css`); the
-   tiles only need to stay comfortably tappable and the grid readable. */
+/* The frame stays a card on a phone (see `HeaderPanel.css`); the tiles only
+   need to stay comfortably tappable and the grid readable. */
 @media (max-width: 599px) {
   .app-switcher__tile {
     min-height: 88px;

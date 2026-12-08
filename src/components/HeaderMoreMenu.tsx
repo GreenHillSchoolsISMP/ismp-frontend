@@ -5,7 +5,7 @@ import { useHeaderPanel } from '../hooks/useHeaderPanel';
 import { HeaderPanel } from './HeaderPanel';
 import './HeaderMoreMenu.css';
 
-/** Width of the panel on a pointer-sized screen. */
+/** The panel's own width; the shared cap and the screen still apply. */
 const PANEL_WIDTH = 240;
 
 const SETTINGS_PATH = '/settings';
@@ -57,7 +57,6 @@ export const HeaderMoreMenu: React.FC<HeaderMoreMenuProps> = ({
         onClose={close}
         panelRef={panelRef}
         panelId={panelId}
-        title="Settings and more"
         label="Settings and more"
         placement={placement}
         className="header-more"

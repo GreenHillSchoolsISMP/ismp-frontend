@@ -380,6 +380,19 @@ describe('AppSwitcher', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('closes when an item in it is chosen', () => {
+    renderSwitcher({ systems: ['ISMP', 'PMS', 'EID'] });
+    const panel = openPanel();
+
+    const pms = within(panel).getByRole('link', { name: /PMS/ });
+    // The link still navigates; the panel simply stops being in the way.
+    fireEvent.click(pms);
+
+    expect(
+      screen.queryByRole('dialog', { name: 'GreenHill apps' })
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps the keyboard inside the panel while it is open', () => {
     renderSwitcher({ systems: ['ISMP', 'PMS', 'EID'] });
     const panel = openPanel();

@@ -8,7 +8,7 @@ import { authAccountUrl } from '../data/systems';
 import './AppHeader.css';
 import './AccountMenu.css';
 
-/** Width of the panel on a pointer-sized screen; phones get the full width. */
+/** The panel's own width; the shared cap and the screen still apply. */
 const PANEL_WIDTH = 300;
 
 /**
@@ -17,7 +17,8 @@ const PANEL_WIDTH = 300;
  *
  * Facts the session does not carry are left out rather than shown blank, and
  * the menu closes on Escape and on a click outside it, as the app switcher
- * does. On a phone it is a full-width sheet.
+ * does. Like every header panel it is a card under its button, a phone's
+ * included.
  */
 export const AccountMenu: React.FC = () => {
   // The banner is shared chrome: outside a session provider there is no account.
@@ -85,7 +86,6 @@ export const AccountMenu: React.FC = () => {
         onClose={close}
         panelRef={panelRef}
         panelId={panelId}
-        title="Your account"
         label="Your account"
         placement={placement}
         className="account-menu__panel"
@@ -109,7 +109,7 @@ export const AccountMenu: React.FC = () => {
         <ul className="account-menu__actions">
           {accountHref && (
             <li>
-              <a className="account-menu__action" href={accountHref}>
+              <a className="account-menu__action" href={accountHref} onClick={close}>
                 <UserRound size={18} aria-hidden="true" />
                 Manage your GreenHill Account
               </a>

@@ -1,5 +1,5 @@
 /* The bell and the list it opens. The panel frame — placement, backdrop,
-   opaque background, the sheet on a phone — is `HeaderPanel.css`. */
+   opaque background, the card under the button — is `HeaderPanel.css`. */
 
 .notifications-panel__count {
   margin: 0 0 10px;

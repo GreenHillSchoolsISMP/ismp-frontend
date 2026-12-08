@@ -3,15 +3,20 @@ import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 
 const FOCUSABLE =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const PANEL_MARGIN = 12;
+/** The closest a panel may come to the edge of the screen. */
+const PANEL_EDGE = 8;
+/** Between the button's lower edge and the panel's upper edge. */
 const PANEL_GAP = 10;
-/** Below this width a panel is a full-width sheet instead of a dropdown. */
-export const NARROW_VIEWPORT = 600;
+/** No panel is ever wider than this, whatever it holds. */
+export const PANEL_MAX_WIDTH = 360;
+/** And never taller than this share of the screen. */
+export const PANEL_MAX_HEIGHT = 0.7;
 
 export interface PanelPlacement {
   top: number;
   left: number;
   width: number;
+  height: number;
 }
 
 /**
@@ -19,22 +24,34 @@ export interface PanelPlacement {
  *
  * The panels are portalled to `<body>` and fixed to the viewport, so none of
  * them is ever clipped by the band it was opened from; each is placed from its
- * button's box instead. On a phone the panel ignores this and fills the screen
- * (see `HeaderPanel.css`).
+ * button's box instead. The rule is the same at every screen size: a card under
+ * the button, its right edge lined up with the button's, never wider than
+ * 360px, never more than 70% of the screen tall, and always at least 8px clear
+ * of the edges.
  */
 export function placePanel(anchor: HTMLElement, maxWidth: number): PanelPlacement {
   const rect = anchor.getBoundingClientRect();
   const viewport = window.innerWidth;
-  const top = rect.bottom + PANEL_GAP;
-  if (viewport < NARROW_VIEWPORT) {
-    return { top, left: 0, width: viewport };
-  }
-  const width = Math.min(maxWidth, viewport - PANEL_MARGIN * 2);
+  const screen = window.innerHeight;
+
+  // The width the screen can give, so the panel is never wider than the screen
+  // it sits on however narrow that is.
+  const width = Math.min(maxWidth, PANEL_MAX_WIDTH, viewport - PANEL_EDGE * 2);
+  // Right edges line up with the button unless that would cross an edge.
   const left = Math.min(
-    Math.max(PANEL_MARGIN, rect.right - width),
-    viewport - width - PANEL_MARGIN
+    Math.max(PANEL_EDGE, rect.right - width),
+    viewport - width - PANEL_EDGE
   );
-  return { top, left, width };
+
+  const top = rect.bottom + PANEL_GAP;
+  // Taller than 70% of the screen, or taller than the room under the button,
+  // and the panel would run off the bottom; it scrolls inside instead.
+  const height = Math.max(
+    0,
+    Math.min(screen * PANEL_MAX_HEIGHT, screen - top - PANEL_EDGE)
+  );
+
+  return { top, left, width, height };
 }
 
 /**
@@ -153,7 +170,7 @@ export interface HeaderPanelOptions {
  * Painting the panel is `HeaderPanel`'s job; this only decides where it goes
  * and what it does.
  *
- * @param maxWidth the panel's width on a pointer-sized screen.
+ * @param maxWidth the widest this panel may be, below the shared 360px cap.
  * @param options controlled open state, or the button the panel hangs from.
  */
 export function useHeaderPanel(
