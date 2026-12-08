@@ -7,6 +7,7 @@ export function resourceStatus(row: ResourceRow): { label: string; tone: 'ok' | 
   const usable = row.total - row.under_repair;
   if (row.total === 0) return { label: 'No stock', tone: 'muted' };
   if (row.allocated > usable) return { label: 'Over-allocated', tone: 'full' };
+  if (row.under_repair > 0 && usable <= 0) return { label: 'Under repair', tone: 'warn' };
   if (row.available === 0) return { label: 'Fully allocated', tone: 'full' };
   return { label: 'Available', tone: 'ok' };
 }
