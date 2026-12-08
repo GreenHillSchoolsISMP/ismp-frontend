@@ -1,12 +1,11 @@
+import React from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
-import { AppProviders } from '../../context/AppProviders';
-import { apiClient } from '../../api/client';
-import { installApiMock } from '../../test/apiMock';
-import { ACCOUNT_STORAGE_KEYS } from '../../utils/accountStorage';
-import { Settings } from './Settings';
+import { apiClient } from '../api/client';
+import { installApiMock } from '../test/apiMock';
+import { ACCOUNT_STORAGE_KEYS } from '../utils/accountStorage';
+import { useSignOut } from './useSignOut';
 
 const AUTH_API_URL = (
   import.meta.env.VITE_AUTH_API_URL || 'http://localhost:8000'
@@ -93,15 +92,21 @@ function spyOnRedirect() {
   };
 }
 
-function renderSettings() {
-  return render(
-    <MemoryRouter>
-      <AppProviders>
-        <Settings />
-      </AppProviders>
-    </MemoryRouter>
+/**
+ * The smallest screen that can end a session: the one button the header menu
+ * and the app both hang the flow on, plus the message when it fails.
+ */
+const SignOutHarness: React.FC = () => {
+  const { signOut, signingOut, error } = useSignOut();
+  return (
+    <>
+      <button type="button" disabled={signingOut} onClick={() => void signOut()}>
+        Sign out
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </>
   );
-}
+};
 
 /** Every value the page could read back out of both web storages. */
 function readableStorage(): string[] {
@@ -116,12 +121,11 @@ function readableStorage(): string[] {
 }
 
 async function logOut() {
-  renderSettings();
-  await userEvent.click(await screen.findByRole('button', { name: 'Log out' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Yes, log out' }));
+  render(<SignOutHarness />);
+  await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 }
 
-describe('Settings — sign out with SSO on', () => {
+describe('useSignOut — with SSO on', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_SSO_ENABLED', 'true');
     installApiMock();
@@ -228,24 +232,9 @@ describe('Settings — sign out with SSO on', () => {
     // Still signed in, so nothing of theirs is removed.
     expect(window.localStorage.getItem('ismp.work-notes')).toBe('[{"keep":"me"}]');
   });
-
-  it('does not leave when the person changes their mind', async () => {
-    installFetch();
-    spyOnRedirect();
-
-    renderSettings();
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Log out' })
-    );
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Stay signed in' })
-    );
-
-    expect(redirectTo).not.toHaveBeenCalled();
-  });
 });
 
-describe('Settings — sign out without the GreenHill sign-in flow', () => {
+describe('useSignOut — without the GreenHill sign-in flow', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_SSO_ENABLED', 'false');
     installApiMock();

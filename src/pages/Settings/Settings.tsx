@@ -4,7 +4,7 @@ import {
   Bell,
   ChevronRight,
   Info,
-  LogOut,
+  Monitor,
   Pencil,
   Moon,
   RotateCcw,
@@ -17,14 +17,13 @@ import { PageHeader } from '../../components/PageHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { EmailText } from '../../components/EmailText';
 import { Modal } from '../../components/Modal';
-import { useTheme } from '../../context/ThemeContext';
+import { DEFAULT_THEME, useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import { useSettings } from '../../context/SettingsContext';
 import { useTickets } from '../../context/AppDataContext';
 import { useAppInfo } from '../../hooks/useCatalogue';
-import { useSignOut } from '../../hooks/useSignOut';
+import { BUILD_LABEL } from '../../utils/buildInfo';
 import { formatRelative } from '../../utils/format';
-import { isSsoEnabled } from '../../api/sso';
 import { authAccountUrl } from '../../data/systems';
 import './Settings.css';
 
@@ -113,7 +112,6 @@ export const Settings: React.FC = () => {
     syncIdentity,
   } = useUser();
   const { settings, updateSettings, resetSettings } = useSettings();
-  const { signOut, error: logoutError } = useSignOut();
   // The bin is restore-only: the API has no permanent-delete endpoint.
   const { tickets, deletedTickets, restoreTicket, syncError } = useTickets();
   // Version, build, support address and the legal links live on the API.
@@ -126,7 +124,6 @@ export const Settings: React.FC = () => {
   // Catalogue maintenance is an administrator-only surface; the backend still
   // enforces its own permissions on the write endpoints.
   const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
-  const [logoutStage, setLogoutStage] = useState<'confirm' | null>(null);
   // Auth owns the name and photo, so opening this screen is one of the two
   // moments (the other is returning to the tab) the copy is refreshed.
   useEffect(() => {
@@ -169,7 +166,6 @@ export const Settings: React.FC = () => {
   const notificationsOn = [
     settings.notifyTicketUpdates,
     settings.notifyReminders,
-    settings.notifyAnnouncements,
   ].filter(Boolean).length;
 
   const displayName = profile.fullName || profile.username || 'your account';
@@ -182,12 +178,14 @@ export const Settings: React.FC = () => {
       .join('')
       .toUpperCase() || '?';
 
-  const handleLogout = async () => {
-    await signOut();
-  };
+  /** Light, Dark, or System — the word the appearance tile shows. */
+  const themeLabel =
+    theme === 'dark' ? 'Dark' : theme === 'system' ? 'System' : 'Light';
 
   const handleRestoreDefaults = () => {
     resetSettings();
+    // The theme is a device preference too, so restoring puts it back as well.
+    setTheme(DEFAULT_THEME);
     setNotice('Default settings restored.');
   };
 
@@ -207,7 +205,7 @@ export const Settings: React.FC = () => {
           icon={<Sun size={20} />}
           label="Appearance"
           about="Theme and motion on this device."
-          hint={theme === 'dark' ? 'Dark' : 'Light'}
+          hint={themeLabel}
           onClick={() => setPanel('appearance')}
         />,
         <SettingsTile
@@ -215,7 +213,7 @@ export const Settings: React.FC = () => {
           icon={<Bell size={20} />}
           label="Notifications"
           about="Choose what ISMP tells you about."
-          hint={`${notificationsOn} of 3 on`}
+          hint={`${notificationsOn} of 2 on`}
           onClick={() => setPanel('notifications')}
         />,
       ],
@@ -263,16 +261,6 @@ export const Settings: React.FC = () => {
           label="Restore default settings"
           about="Put every setting back the way it was."
           onClick={handleRestoreDefaults}
-        />,
-        <SettingsTile
-          key="logout"
-          icon={<LogOut size={20} />}
-          label="Log out"
-          about="End your session on this browser."
-          tone="danger"
-          onClick={() => {
-            setLogoutStage('confirm');
-          }}
         />,
       ],
     },
@@ -393,7 +381,22 @@ export const Settings: React.FC = () => {
               <Moon size={15} aria-hidden="true" />
               Dark
             </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={theme === 'system'}
+              className={`settings-segment${theme === 'system' ? ' is-active' : ''}`}
+              onClick={() => setTheme('system')}
+            >
+              <Monitor size={15} aria-hidden="true" />
+              System
+            </button>
           </div>
+
+          <p className="settings-row__desc settings-theme-note">
+            New devices open in Light. System follows this device&rsquo;s dark
+            mode; the choice is kept on this device only.
+          </p>
 
           <div className="settings-row">
             <span className="settings-row__text">
@@ -438,20 +441,6 @@ export const Settings: React.FC = () => {
               label="Service reminders"
               checked={settings.notifyReminders}
               onChange={(next) => updateSettings({ notifyReminders: next })}
-            />
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
-              <span className="settings-row__label">School announcements</span>
-              <span className="settings-row__desc">
-                Campus-wide notices and service-hour changes.
-              </span>
-            </span>
-            <Toggle
-              label="School announcements"
-              checked={settings.notifyAnnouncements}
-              onChange={(next) => updateSettings({ notifyAnnouncements: next })}
             />
           </div>
 
@@ -568,6 +557,10 @@ export const Settings: React.FC = () => {
               <dt>Campus</dt>
               <dd>{dto?.campus_name || profile.campus}</dd>
             </div>
+            <div>
+              <dt>Interface</dt>
+              <dd>{BUILD_LABEL}</dd>
+            </div>
           </dl>
         </div>
       </Modal>
@@ -615,42 +608,11 @@ export const Settings: React.FC = () => {
       )}
 
       {/* ------------------------------------------------------------ */}
-      {/* Log out confirmation                                          */}
+      {/* What is deployed, at the foot of the page.                    */}
       {/* ------------------------------------------------------------ */}
-      <Modal
-        open={logoutStage === 'confirm'}
-        onClose={() => setLogoutStage(null)}
-        title="Log out of ISMP?"
-        footer={
-          <>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setLogoutStage(null)}
-            >
-              Stay signed in
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={handleLogout}
-            >
-              <LogOut size={15} aria-hidden="true" />
-              Yes, log out
-            </button>
-          </>
-        }
-      >
-        {logoutError && <p role="alert">{logoutError}</p>}
-        <p className="settings-dialog-text">
-          {isSsoEnabled()
-            ? 'You will be signed out of ISMP on this browser. Your profile details go back to the defaults and your notification feed is cleared.'
-            : 'You will be signed out on this device. Your profile details go back to the defaults and your notification feed is cleared.'}
-        </p>
-        <p className="settings-dialog-text">
-          Tickets you already submitted stay on the school’s records.
-        </p>
-      </Modal>
+      <p className="settings-version" title="App version, commit and build date">
+        ISMP {BUILD_LABEL}
+      </p>
 
       <BottomNav />
     </div>

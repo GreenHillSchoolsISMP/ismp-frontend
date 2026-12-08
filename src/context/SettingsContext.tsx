@@ -17,7 +17,6 @@ export interface AppSettings {
   /** Notifications */
   notifyTicketUpdates: boolean;
   notifyReminders: boolean;
-  notifyAnnouncements: boolean;
   /** Appearance */
   reduceMotion: boolean;
 }
@@ -25,7 +24,6 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   notifyTicketUpdates: true,
   notifyReminders: true,
-  notifyAnnouncements: true,
   reduceMotion: false,
 };
 
@@ -33,7 +31,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
 const SETTINGS_TO_API: Record<keyof AppSettings, keyof SettingsUpdate> = {
   notifyTicketUpdates: 'notify_ticket_updates',
   notifyReminders: 'notify_reminders',
-  notifyAnnouncements: 'notify_announcements',
   reduceMotion: 'reduce_motion',
 };
 
@@ -80,7 +77,6 @@ export function dtoToSettings(dto: ProfileDto): AppSettings {
   return {
     notifyTicketUpdates: dto.notify_ticket_updates,
     notifyReminders: dto.notify_reminders,
-    notifyAnnouncements: dto.notify_announcements,
     reduceMotion: dto.reduce_motion,
   };
 }
@@ -119,6 +115,18 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       /* ignore storage failures */
     }
   }, [settings]);
+
+  /**
+   * "Reduce motion" is a promise the whole app has to keep, not one screen, so
+   * it marks <html> and index.css turns every animation and transition off.
+   * The operating system's own preference is honoured separately, in CSS.
+   */
+  useEffect(() => {
+    document.documentElement.classList.toggle(
+      'reduce-motion',
+      settings.reduceMotion
+    );
+  }, [settings.reduceMotion]);
 
   /**
    * Notification and appearance preferences live on the

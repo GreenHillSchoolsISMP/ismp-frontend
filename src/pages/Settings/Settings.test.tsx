@@ -164,10 +164,13 @@ describe('Settings — the list and its panels', () => {
       'Bin storage',
       'About the system',
       'Restore default settings',
-      'Log out',
     ]) {
       expect(item(new RegExp(`^${name}`))).toBeInTheDocument();
     }
+    // Signing out lives in the header account menu, not here.
+    expect(
+      screen.queryByRole('button', { name: /^Log out/ })
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByText('Application')).not.toBeInTheDocument();
   });
@@ -176,7 +179,7 @@ describe('Settings — the list and its panels', () => {
     renderSettings();
 
     expect(item(/^Appearance/)).toHaveTextContent('Light');
-    expect(item(/^Notifications/)).toHaveTextContent('3 of 3 on');
+    expect(item(/^Notifications/)).toHaveTextContent('2 of 2 on');
     expect(item(/^Bin storage/)).toHaveTextContent('0 deleted');
     expect(screen.queryByRole('button', { name: /^Security/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Two-factor off/i)).not.toBeInTheDocument();
@@ -219,7 +222,9 @@ describe('Settings — the list and its panels', () => {
     expect(
       account.getByRole('button', { name: /^Restore default settings/ })
     ).toBeInTheDocument();
-    expect(account.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    expect(account.queryByRole('button', { name: /^Log out/ })).not.toBeInTheDocument();
+    // The group keeps its heading with the one card left in it.
+    expect(account.getByRole('button')).toBeInTheDocument();
   });
 
   it('keeps the catalogue in the workspace group for an administrator', async () => {
@@ -247,6 +252,8 @@ describe('Settings — the list and its panels', () => {
     expect(panel.getByText('Build')).toBeInTheDocument();
     expect(panel.getByText('Environment')).toBeInTheDocument();
     expect(panel.getByText('Campus')).toBeInTheDocument();
+    // The bundle's own stamp sits with the server's facts.
+    expect(panel.getByText('Interface')).toBeInTheDocument();
 
     await user.click(panel.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -274,7 +281,7 @@ describe('Settings — the list and its panels', () => {
     await user.click(panel.getByRole('button', { name: 'Close' }));
 
     await waitFor(() =>
-      expect(item(/^Notifications/)).toHaveTextContent('2 of 3 on')
+      expect(item(/^Notifications/)).toHaveTextContent('1 of 2 on')
     );
   });
 
@@ -306,14 +313,130 @@ describe('Settings — the list and its panels', () => {
     );
     await user.keyboard('{Escape}');
     await waitFor(() =>
-      expect(item(/^Notifications/)).toHaveTextContent('2 of 3 on')
+      expect(item(/^Notifications/)).toHaveTextContent('1 of 2 on')
     );
 
     await user.click(item(/^Restore default settings/));
 
     await waitFor(() =>
-      expect(item(/^Notifications/)).toHaveTextContent('3 of 3 on')
+      expect(item(/^Notifications/)).toHaveTextContent('2 of 2 on')
     );
     expect(screen.getByRole('status')).toHaveTextContent('Default settings restored.');
+  });
+});
+
+describe('Settings — appearance, motion and the build stamp', () => {
+  beforeEach(() => {
+    installApiMock();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+    const root = document.documentElement;
+    root.removeAttribute('data-theme');
+    root.classList.remove('reduce-motion');
+  });
+
+  const item = (name: RegExp) => screen.getByRole('button', { name });
+
+  const appearancePanel = () =>
+    within(screen.getByRole('dialog', { name: 'Appearance' }));
+
+  /** A device that is (or is not) in dark mode, as the browser reports it. */
+  function stubDeviceDarkMode(dark: boolean) {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: dark && query.includes('prefers-color-scheme: dark'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+  }
+
+  it('opens in Light even on a device that is in dark mode', async () => {
+    stubDeviceDarkMode(true);
+    renderSettings();
+
+    expect(await screen.findByText('Grace Nabwire')).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(item(/^Appearance/)).toHaveTextContent('Light');
+  });
+
+  it('follows the device only while System is chosen, and remembers the choice', async () => {
+    stubDeviceDarkMode(true);
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.click(item(/^Appearance/));
+    await user.click(appearancePanel().getByRole('radio', { name: 'System' }));
+    await user.keyboard('{Escape}');
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(item(/^Appearance/)).toHaveTextContent('System');
+    // The choice is kept, so a reload still follows the device.
+    expect(window.localStorage.getItem('ismp.theme')).toBe('system');
+  });
+
+  it('turns animations off everywhere while Reduce motion is on', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.click(item(/^Appearance/));
+    const motion = appearancePanel().getByRole('switch', { name: 'Reduce motion' });
+
+    await user.click(motion);
+    expect(document.documentElement).toHaveClass('reduce-motion');
+
+    await user.click(motion);
+    expect(document.documentElement).not.toHaveClass('reduce-motion');
+  });
+
+  it('applies the reduce-motion choice saved on this device when the page opens', async () => {
+    // What a returning visitor has on the device, applied before the server answers.
+    window.localStorage.setItem(
+      'ismp.settings',
+      JSON.stringify({
+        notifyTicketUpdates: true,
+        notifyReminders: true,
+        reduceMotion: true,
+      })
+    );
+    renderSettings();
+
+    expect(document.documentElement).toHaveClass('reduce-motion');
+    expect(await screen.findByText('Grace Nabwire')).toBeInTheDocument();
+  });
+
+  it('puts the theme back when the defaults are restored', async () => {
+    stubDeviceDarkMode(false);
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.click(item(/^Appearance/));
+    await user.click(appearancePanel().getByRole('radio', { name: 'Dark' }));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(item(/^Appearance/)).toHaveTextContent('Dark'));
+
+    await user.click(item(/^Restore default settings/));
+
+    await waitFor(() => expect(item(/^Appearance/)).toHaveTextContent('Light'));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+  });
+
+  it('stamps the version, commit and build time at the foot of the page', async () => {
+    renderSettings();
+
+    // Written into the bundle by vite.config.ts, so it can never go stale.
+    expect(
+      await screen.findByText(
+        /^ISMP \d+\.\d+\.\d+ · \S+ · \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/
+      )
+    ).toBeInTheDocument();
   });
 });
