@@ -20,12 +20,15 @@ interface PageHeaderProps {
 /**
  * The one header every page wears.
  *
- * On a laptop it is one row: the page heading on the left, and the controls on
- * the right — notifications, the app grid, the ⋮ menu and the account. On a
- * phone it is two rows: the drawer button far left with notifications, ⋮ and
- * the account on the right, then the heading, lined up with the drawer button.
- * There is no brand line and no second line of text: the heading is the only
- * thing the header says.
+ * It is always one row. On a laptop and a desktop the row is the page heading on
+ * the left and, on the right, notifications, the app grid, the account and the
+ * ⋮ menu last. On a phone the drawer button takes the far left, the app grid's
+ * own button is dropped, and the right end is notifications, the account and the
+ * ⋮ menu, still last. There is no brand line and no second line of text: the
+ * heading is the only thing the header says.
+ *
+ * The drawer button only exists on a phone: the rail is always on screen from
+ * 768px up, so nothing there needs to open it.
  *
  * The controls live here and nowhere else, so they cannot drift apart from page
  * to page, and the header sticks to the top of the window, so scrolling a long
@@ -43,7 +46,7 @@ export function PageHeader({ title, actions }: PageHeaderProps) {
     <>
       <header className="page-header" data-testid="page-header">
         <div className="page-header__bar">
-          <NavMenuButton />
+          {isPhone && <NavMenuButton />}
 
           <h1 className="page-header__title">{title}</h1>
 
@@ -54,21 +57,19 @@ export function PageHeader({ title, actions }: PageHeaderProps) {
             aria-label="Page controls"
           >
             <NotificationsBell />
-            {isPhone ? (
-              <AppSwitcher
-                hideTrigger
-                open={appsOpen}
-                onOpenChange={setAppsOpen}
-                anchorRef={moreButtonRef}
-              />
-            ) : (
-              <AppSwitcher />
-            )}
+            {/* The app grid has no button of its own on a phone: the ⋮ menu
+                opens it, and its panel hangs from that button. */}
+            <AppSwitcher
+              hideTrigger={isPhone}
+              open={isPhone ? appsOpen : undefined}
+              onOpenChange={isPhone ? setAppsOpen : undefined}
+              anchorRef={isPhone ? moreButtonRef : undefined}
+            />
+            <AccountMenu />
             <HeaderMoreMenu
               buttonRef={moreButtonRef}
               onOpenApps={isPhone ? () => setAppsOpen(true) : undefined}
             />
-            <AccountMenu />
           </div>
         </div>
       </header>

@@ -59,6 +59,9 @@
 }
 
 .op-scroll {
+  /* Contain absolutely positioned descendants (e.g. .bk-sr) so a wide table
+     cannot stretch the document and add a page-level horizontal scrollbar. */
+  position: relative;
   margin-top: 10px;
   overflow-x: auto;
 }

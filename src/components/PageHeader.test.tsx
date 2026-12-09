@@ -37,6 +37,22 @@ beforeEach(() => {
   vi.stubEnv('VITE_SSO_ENABLED', 'true');
   signIn();
 });
+
+/** A phone: only the width the header calls a phone matches. */
+const stubPhone = () =>
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query.includes('max-width: 767.98px'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(() => false),
+    }))
+  );
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
@@ -81,7 +97,7 @@ describe('PageHeader', () => {
     expect(screen.getByRole('heading', { name: 'SLA Configuration' })).toBeInTheDocument();
   });
 
-  it('wears the shared controls in this order: bell, apps, more, account', async () => {
+  it('wears the shared controls in this order: bell, apps, account, then the ⋮', async () => {
     renderHeader(<PageHeader title="Audit log" />);
 
     const controls = screen.getByTestId('page-header-controls');
@@ -96,8 +112,36 @@ describe('PageHeader', () => {
     expect(labels).toEqual([
       'Open notifications',
       'Open app switcher',
-      'Settings and more',
       'Open account menu',
+      'Settings and more',
     ]);
+  });
+
+  it('has no drawer button once the rail is on screen, at 768px and up', async () => {
+    renderHeader(<PageHeader title="Audit log" />);
+
+    await screen.findByRole('button', { name: 'Open account menu' });
+
+    // The rail is always there from 768px up, so nothing has to open it.
+    expect(screen.queryByTestId('nav-menu-btn')).toBeNull();
+  });
+
+  it('puts the drawer button first on a phone, with bell, account and the ⋮ last', async () => {
+    stubPhone();
+    renderHeader(<PageHeader title="Audit log" />);
+
+    const controls = screen.getByTestId('page-header-controls');
+
+    // The drawer button is the first thing in the bar, outside the controls.
+    const bar = controls.parentElement as HTMLElement;
+    expect(bar.firstElementChild).toBe(await screen.findByTestId('nav-menu-btn'));
+
+    await screen.findByRole('button', { name: 'Open account menu' });
+
+    // The grid has no button of its own on a phone: the ⋮ menu opens it.
+    const labels = Array.from(controls.querySelectorAll('button, a')).map(
+      (element) => element.getAttribute('aria-label') ?? element.textContent?.trim()
+    );
+    expect(labels).toEqual(['Open notifications', 'Open account menu', 'Settings and more']);
   });
 });

@@ -275,9 +275,20 @@ describe("Staff form page chrome", () => {
       expect(
         within(header).getByRole("button", { name: "Settings and more" })
       ).toBeInTheDocument();
+      // At 768px and up the rail is permanently on screen, so the header has
+      // no drawer button and the ⋮ stays the last control in the row.
       expect(
-        within(header).getByRole("button", { name: "Open navigation" })
-      ).toBeInTheDocument();
+        within(header).queryByRole("button", { name: "Open navigation" })
+      ).toBeNull();
+
+      const controls = within(header).getByRole("group", {
+        name: "Page controls",
+      });
+      const labels = Array.from(controls.querySelectorAll("button, a")).map(
+        (element) =>
+          element.getAttribute("aria-label") ?? element.textContent?.trim()
+      );
+      expect(labels[labels.length - 1]).toBe("Settings and more");
     }
   );
 
@@ -343,11 +354,15 @@ describe("Staff form page chrome", () => {
         "page"
       );
 
-      // Inside the staff shell the header carries the page controls.
+      // Inside the staff shell the header carries the page controls, and no
+      // drawer button: at this width the rail is always on screen.
       const header = document.querySelector(".page-header") as HTMLElement;
       expect(header).not.toBeNull();
       expect(
-        within(header).getByRole("button", { name: "Open navigation" })
+        within(header).queryByRole("button", { name: "Open navigation" })
+      ).toBeNull();
+      expect(
+        within(header).getByRole("group", { name: "Page controls" })
       ).toBeInTheDocument();
     }
   );
@@ -363,9 +378,10 @@ describe("Staff form page chrome", () => {
     const header = await screen.findByTestId("page-header");
     expect(header).not.toHaveTextContent("GreenHill Schools");
     expect(document.querySelectorAll(".page-header")).toHaveLength(1);
+    // The rail is always on screen at this width, so nothing opens it.
     expect(
-      within(header).getByRole("button", { name: "Open navigation" })
-    ).toBeInTheDocument();
+      within(header).queryByRole("button", { name: "Open navigation" })
+    ).toBeNull();
     expect(
       within(header).getByRole("button", { name: "Settings and more" })
     ).toBeInTheDocument();
