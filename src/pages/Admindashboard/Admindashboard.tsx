@@ -13,7 +13,7 @@ import {
   Tags,
 } from 'lucide-react';
 import './Admindashboard.css';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useActiveEscalations } from './activeEscalations';
@@ -228,9 +228,8 @@ export const Admindashboard: React.FC = () => {
       <main className="admin-main-content">
         
         {/* PAGE BANNER: the same band, controls and order as every staff page */}
-        <PageBanner
+        <PageHeader
           title="Admin dashboard"
-          subtitle="School-wide service oversight and controls."
           actions={
             <div className="admin-overview-actions">
               <button className="admin-btn-secondary" onClick={() => navigate('/sla-configuration')}>
@@ -588,7 +587,7 @@ const SearchField: React.FC<{
   value: string;
   onChange: (value: string) => void;
 }> = ({ label, value, onChange }) => (
-  <div className="admin-search-box">
+  <div className="admin-search-box field-box">
     <Search size={14} aria-hidden="true" />
     <input
       type="search"

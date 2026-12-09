@@ -4,20 +4,21 @@ import { useQuery } from "@tanstack/react-query";
 import { Download, PenLine, Printer, ShieldCheck } from "lucide-react";
 import { toApiError } from "../../api/client";
 import {
+  certificatePdfUrl,
   fetchCertificate,
   setPublicEnabled,
   tokenFromPublicUrl,
 } from "../../api/certificates";
-import { PageBanner } from "../../components/PageBanner";
+import { PageHeader } from "../../components/PageHeader";
 import { PageBackButton } from "../../components/PageBackButton";
 import { useTransientMessage } from "../../hooks/useTransientMessage";
 import { CertificateSheetView } from "./CertificateSheetView";
 import { SignDialog } from "./SignDialog";
 import { WorkDoneEditor } from "./WorkDoneEditor";
-import { sheetFromStaff, statusWords } from "./certificateInfo";
+import { sheetFromStaff } from "./certificateInfo";
 import "../../pages/Certificate/certificate.css";
 
-type SigningRole = "officer" | "supervisor";
+type SigningRole = "officer" | "supervisor" | "head";
 
 export function CertificatePage() {
   const { certificateNo = "" } = useParams();
@@ -64,7 +65,7 @@ export function CertificatePage() {
   if (query.isLoading) {
     return (
       <div className="cert-page">
-        <PageBanner title="Certificate" subtitle="Loading the certificate…" />
+        <PageHeader title="Certificate" />
         <p className="bk-muted cert-page__state">Loading the certificate…</p>
       </div>
     );
@@ -74,7 +75,7 @@ export function CertificatePage() {
     const message = query.error ? toApiError(query.error).message : "No such certificate.";
     return (
       <div className="cert-page">
-        <PageBanner title="Certificate" />
+        <PageHeader title="Certificate" />
         <PageBackButton onClick={() => navigate("/certificates")} label="Back to certificates" />
         <p className="sign-error" role="alert">
           {message}
@@ -90,14 +91,19 @@ export function CertificatePage() {
 
   return (
     <div className="cert-page">
-      <PageBanner
+      <PageHeader
         title={`Certificate ${certificate.certificate_no}`}
-        subtitle={`${certificate.request_number} · ${statusWords(certificate.status)}`}
         actions={
-          <button type="button" className="bk-btn bk-btn--primary" onClick={() => window.print()}>
-            <Download size={15} aria-hidden="true" />
-            Download PDF
-          </button>
+          certificate.is_approved ? (
+            <a
+              className="bk-btn bk-btn--primary"
+              href={certificatePdfUrl(certificate.certificate_no)}
+              data-testid="certificate-download"
+            >
+              <Download size={15} aria-hidden="true" />
+              Download PDF
+            </a>
+          ) : undefined
         }
       />
       <PageBackButton onClick={() => navigate("/certificates")} label="Back to certificates" />
@@ -127,6 +133,17 @@ export function CertificatePage() {
           >
             <ShieldCheck size={15} aria-hidden="true" />
             Review and sign
+          </button>
+        )}
+
+        {can.sign_as_head && (
+          <button
+            type="button"
+            className="bk-btn bk-btn--primary"
+            onClick={() => setSigningRole("head")}
+          >
+            <ShieldCheck size={15} aria-hidden="true" />
+            Sign as Head of Department
           </button>
         )}
 

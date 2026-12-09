@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "../../components/Modal";
 import { useOptionalUser } from "../../context/UserContext";
 import { toApiError } from "../../api/client";
@@ -21,8 +21,8 @@ type TabKey = CertificateSignatureMethod;
 interface SignDialogProps {
   open: boolean;
   certificate: StaffCertificate;
-  /** Which box the person is filling: their own is decided by the API. */
-  as: "officer" | "supervisor";
+  /** Which step the person is filling: their own is decided by the API. */
+  as: "officer" | "supervisor" | "head";
   onClose: () => void;
   /** The certificate as it came back after signing. */
   onSigned: (certificate: StaffCertificate) => void;
@@ -97,15 +97,18 @@ export function SignDialog({ open, certificate, as, onClose, onSigned }: SignDia
     return previewUrl.current;
   }, [file]);
 
-  const followUp = as === "supervisor" && !satisfactory;
+  const reviewer = as === "supervisor" || as === "head";
+  const followUp = reviewer && !satisfactory;
 
   const hasSignature =
     (tab === "drawn" && Boolean(drawn)) ||
     (tab === "typed" && typed.trim().length > 0) ||
     (tab === "uploaded" && Boolean(file));
 
-  // A return needs a reason and nothing else; a signature needs the tick.
-  const canSubmit = followUp ? comment.trim().length > 0 : confirm && hasSignature;
+  // A return needs a reason and nothing else; a signature needs the tick, and
+  // the supervisor and the head must also say something about the work.
+  const hasComment = comment.trim().length > 0;
+  const canSubmit = followUp ? hasComment : confirm && hasSignature && (!reviewer || hasComment);
 
   const chooseFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const chosen = event.target.files?.[0] ?? null;
@@ -141,7 +144,7 @@ export function SignDialog({ open, certificate, as, onClose, onSigned }: SignDia
       // then throws them away when the work goes back. Sending the supervisor's
       // own name keeps the request honest without asking for a signature.
       method = "typed";
-      typedName = ownName || "Supervisor";
+      typedName = ownName || (as === "head" ? "Head of Department" : "Supervisor");
     } else if (tab === "drawn") {
       image = drawn ? dataUrlToBlob(drawn) : null;
     } else if (tab === "uploaded") {
@@ -154,7 +157,7 @@ export function SignDialog({ open, certificate, as, onClose, onSigned }: SignDia
       image,
       confirm: true,
       comment: comment.trim() || undefined,
-      satisfactory: as === "supervisor" ? satisfactory : undefined,
+      satisfactory: reviewer ? satisfactory : undefined,
     };
 
     try {
@@ -177,7 +180,13 @@ export function SignDialog({ open, certificate, as, onClose, onSigned }: SignDia
     <Modal
       open={open}
       onClose={onClose}
-      title={as === "officer" ? "Sign as the Action Officer" : "Review and sign"}
+      title={
+        as === "officer"
+          ? "Sign as the Action Officer"
+          : as === "head"
+            ? "Sign as Head of Department"
+            : "Review and sign"
+      }
       variant="center"
       panelClassName="bk-dialog"
       footer={
@@ -192,7 +201,7 @@ export function SignDialog({ open, certificate, as, onClose, onSigned }: SignDia
             disabled={!canSubmit || busy}
             data-testid="sign-submit"
           >
-            {busy ? "Saving..." : followUp ? "Send back for follow-up" : "Sign"}
+            {busy ? "Saving..." : followUp ? "Return for changes" : "Sign"}
           </button>
         </>
       }
@@ -258,11 +267,11 @@ export function SignDialog({ open, certificate, as, onClose, onSigned }: SignDia
         </div>
       )}
 
-      {as === "supervisor" && (
+      {reviewer && (
         <>
           <div className="sign-field">
             <label>
-              <span>Review comment</span>
+              <span>Review comment (required)</span>
               <textarea
                 rows={3}
                 value={comment}
@@ -309,7 +318,10 @@ export function SignDialog({ open, certificate, as, onClose, onSigned }: SignDia
       </label>
 
       {followUp && (
-        <p className="bk-hint">Say what needs following up, then send it back for the officer to redo.</p>
+        <p className="bk-hint">
+          Say what needs following up, then return the certificate to the Action Officer to fix and
+          re-sign.
+        </p>
       )}
 
       {error && (

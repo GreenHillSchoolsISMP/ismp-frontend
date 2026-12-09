@@ -359,6 +359,10 @@ export interface ProfileDto {
   notify_email_digest: boolean;
   theme: ThemeChoice | string;
   reduce_motion: boolean;
+  /** A signing officer is away, so a backup signs in their place. */
+  is_away: boolean;
+  /** The day they are back, "YYYY-MM-DD", when they named one. */
+  away_until: string | null;
   last_login_at: string | null;
   password_changed_at: string | null;
 }
@@ -386,6 +390,8 @@ export interface SettingsUpdate {
   login_alerts?: boolean;
   theme?: ThemeChoice;
   reduce_motion?: boolean;
+  is_away?: boolean;
+  away_until?: string | null;
 }
 
 /** Body accepted by `POST /api/v1/profile/password/`. */

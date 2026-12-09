@@ -171,7 +171,7 @@ describe('AppSwitcher', () => {
       .getAllByRole('heading')
       .map((heading) => heading.textContent);
 
-    expect(headings).toEqual(['GreenHill systems', 'Google apps', 'Tools']);
+    expect(headings).toEqual(['GreenHill Systems', 'School Google Apps', 'Tools']);
   });
 
   it('offers exactly Email and Calendar, in that order', () => {
@@ -179,6 +179,18 @@ describe('AppSwitcher', () => {
     const panel = openPanel();
 
     expect(drawnGoogleApps(panel)).toEqual(['Email', 'Calendar']);
+    // Each is drawn in its own app's colour rather than one shared tint.
+    expect(panel.querySelector('.app-switcher__glyph--mail')).not.toBeNull();
+    expect(panel.querySelector('.app-switcher__glyph--calendar')).not.toBeNull();
+  });
+
+  it('marks only the system this page already is', () => {
+    renderSwitcher({ systems: ['ISMP', 'PMS', 'EID'] });
+    const panel = openPanel();
+
+    const markers = within(panel).getAllByText(/^you.re here$/i);
+    expect(markers).toHaveLength(1);
+    expect(markers[0].closest('.app-switcher__tile')).toHaveTextContent('ISMP');
   });
 
   it('opens each Google app in a new tab through the account chooser', () => {
@@ -273,11 +285,11 @@ describe('AppSwitcher', () => {
     const panel = openPanel();
 
     expect(
-      within(panel).queryByRole('heading', { name: /^Google apps$/ })
+      within(panel).queryByRole('heading', { name: /^School Google Apps$/ })
     ).not.toBeInTheDocument();
     expect(drawnGoogleApps(panel)).toEqual([]);
     // The rest of the switcher is untouched.
-    expect(within(panel).getByText(/GreenHill systems/i)).toBeInTheDocument();
+    expect(within(panel).getByText(/GreenHill Systems/i)).toBeInTheDocument();
     expect(
       within(panel).getByRole('link', { name: /Report an issue/i })
     ).toBeInTheDocument();
@@ -289,7 +301,7 @@ describe('AppSwitcher', () => {
 
     // Without an address the chooser cannot be aimed at this account.
     expect(
-      within(panel).queryByRole('heading', { name: /^Google apps$/ })
+      within(panel).queryByRole('heading', { name: /^School Google Apps$/ })
     ).not.toBeInTheDocument();
     expect(drawnGoogleApps(panel)).toEqual([]);
   });
@@ -374,6 +386,19 @@ describe('AppSwitcher', () => {
     openPanel();
 
     fireEvent.mouseDown(document.body);
+
+    expect(
+      screen.queryByRole('dialog', { name: 'GreenHill apps' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('closes when an item in it is chosen', () => {
+    renderSwitcher({ systems: ['ISMP', 'PMS', 'EID'] });
+    const panel = openPanel();
+
+    const pms = within(panel).getByRole('link', { name: /PMS/ });
+    // The link still navigates; the panel simply stops being in the way.
+    fireEvent.click(pms);
 
     expect(
       screen.queryByRole('dialog', { name: 'GreenHill apps' })

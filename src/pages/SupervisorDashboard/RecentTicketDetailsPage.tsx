@@ -63,7 +63,7 @@ export const RecentTicketDetailsPage = ({
 
   if (!ticket && loading) {
     return (
-      <DashboardLayout title="Ticket details" subtitle="Progress, updates and feedback.">
+      <DashboardLayout title="Ticket details">
         <p className="gh-empty" role="status">
           Loading the ticket…
         </p>
@@ -73,7 +73,7 @@ export const RecentTicketDetailsPage = ({
 
   if (!ticket) {
     return (
-      <DashboardLayout title="Ticket not found" subtitle="We could not find this ticket.">
+      <DashboardLayout title="Ticket not found">
         <div className="gh-card">
           <p className="gh-empty">This ticket could not be found.</p>
           <button type="button" className="gh-btn-outline" onClick={onBack}>
@@ -94,7 +94,7 @@ export const RecentTicketDetailsPage = ({
   };
 
   return (
-    <DashboardLayout title="Ticket details" subtitle="A ticket you handled recently.">
+    <DashboardLayout title="Ticket details">
       <div className="sd-page" />
       <div className="gh-section-head">
         <h2>Ticket details</h2>

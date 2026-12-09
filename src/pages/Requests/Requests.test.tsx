@@ -1,8 +1,10 @@
 import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
 import { FIXTURES, installApiMock } from '../../test/apiMock';
+import { hasUnsavedInput, trackUnsavedInput } from '../../utils/unsavedInput';
 import Requests from './Requests';
 import RequestDetail from './RequestDetail';
 
@@ -532,5 +534,39 @@ describe('The request summary cards', () => {
       'stat-resolved',
       'stat-completed',
     ]);
+  });
+});
+
+describe('a message being written on a request', () => {
+  let stopTracking: () => void = () => undefined;
+
+  beforeEach(() => {
+    installApiMock();
+    stopTracking = trackUnsavedInput();
+  });
+
+  afterEach(() => {
+    stopTracking();
+    stopTracking = () => undefined;
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  test('counts as unsaved input, and stops counting once it has been sent', async () => {
+    const user = userEvent.setup();
+    renderDetailFrom();
+
+    const composer = await screen.findByLabelText('Add an update or message');
+    expect(hasUnsavedInput()).toBe(false);
+
+    await user.type(composer, 'Any news on this?');
+
+    expect(hasUnsavedInput()).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Send message' }));
+
+    // The message went out, and the box is empty again: nothing left to lose.
+    expect(hasUnsavedInput()).toBe(false);
   });
 });

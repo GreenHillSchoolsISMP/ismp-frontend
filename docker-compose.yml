@@ -12,6 +12,7 @@ services:
         VITE_ISMP_CLIENT_ID: ${VITE_ISMP_CLIENT_ID:-}
         VITE_ISMP_POST_LOGOUT_URL: ${VITE_ISMP_POST_LOGOUT_URL:-}
         VITE_SSO_ENABLED: ${VITE_SSO_ENABLED:-false}
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
     container_name: ismp-frontend
     expose:
       - "80"

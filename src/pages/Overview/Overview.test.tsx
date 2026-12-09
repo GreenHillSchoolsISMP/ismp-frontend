@@ -150,11 +150,10 @@ afterEach(() => {
 });
 
 describe('Overview — the numbers', () => {
-  it('greets the person and says whose position it shows', async () => {
+  it('greets the person by name', async () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Good (morning|afternoon|evening), Belinda$/);
-    expect(await screen.findByText("Today's position for ICT · Kibuli.")).toBeInTheDocument();
   });
 
   it('shows the four cards with what sits behind each number', async () => {

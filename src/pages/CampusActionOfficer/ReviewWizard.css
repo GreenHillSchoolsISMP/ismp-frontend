@@ -312,10 +312,8 @@
   gap: 5px;
 }
 
+/* The columns and gaps come from the shared stat grid this sits in. */
 .rv-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
   margin-bottom: 10px;
 }
 
@@ -369,8 +367,7 @@
 }
 
 @media (max-width: 520px) {
-  .rv-two,
-  .rv-stats {
+  .rv-two {
     grid-template-columns: 1fr;
   }
 }

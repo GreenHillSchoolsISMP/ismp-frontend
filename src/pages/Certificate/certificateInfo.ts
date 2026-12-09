@@ -9,7 +9,7 @@ import type {
   StaffCertificate,
 } from "../../api/certificates";
 
-/** The two boxes every certificate carries, in the order they are signed. */
+/** The three boxes every certificate carries, in the order they are signed. */
 export const SIGNATURE_SLOTS: {
   role: CertificateSignatureRole;
   /** What the box says at the top. */
@@ -18,7 +18,8 @@ export const SIGNATURE_SLOTS: {
   expectation: string;
 }[] = [
   { role: "officer", title: "Completed by", expectation: "Action Officer" },
-  { role: "supervisor", title: "Verified by", expectation: "Supervisor/Head" },
+  { role: "supervisor", title: "Verified by", expectation: "Department Supervisor" },
+  { role: "head", title: "Approved by", expectation: "Head of Department" },
 ];
 
 /** Everything a certificate sheet needs to draw itself, from either payload. */
@@ -112,7 +113,7 @@ export interface StatusBadge {
 
 /**
  * The chip beside the certificate number: the state of the ticket and how many
- * of the two signatures are already on it.
+ * of the three signatures are already on it.
  */
 export function statusBadge(
   sheet: Pick<CertificateSheet, "status" | "signatures">
@@ -120,13 +121,15 @@ export function statusBadge(
   const of = signedCount(sheet);
   switch (sheet.status) {
     case "approved":
-      return { tone: "green", text: `Approved · ${of} of 2 signed` };
+      return { tone: "green", text: `Issued · ${of} of 3 signed` };
+    case "awaiting_head":
+      return { tone: "amber", text: `Awaiting head of department · ${of} of 3 signed` };
     case "awaiting_supervisor":
-      return { tone: "amber", text: `Awaiting supervisor · ${of} of 2 signed` };
+      return { tone: "amber", text: `Awaiting supervisor · ${of} of 3 signed` };
     case "returned_for_changes":
       return { tone: "rose", text: "Returned for changes" };
     default:
-      return { tone: "blue", text: `Awaiting officer · ${of} of 2 signed` };
+      return { tone: "blue", text: `Awaiting officer · ${of} of 3 signed` };
   }
 }
 
@@ -134,7 +137,9 @@ export function statusBadge(
 export function statusWords(status: CertificateStatus): string {
   switch (status) {
     case "approved":
-      return "Approved";
+      return "Issued";
+    case "awaiting_head":
+      return "Awaiting head of department";
     case "awaiting_supervisor":
       return "Awaiting supervisor";
     case "returned_for_changes":

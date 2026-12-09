@@ -1,0 +1,184 @@
+/* ==========================================================================
+   The page header
+   --------------------------------------------------------------------------
+   One header for every page, and the only place the controls live.
+
+     laptop  one row, 64px:  heading left · bell · apps · ⋮ · account right
+     phone   two rows:       hamburger left, bell · ⋮ · account right,
+                             then the heading, lined up with the hamburger
+
+   No brand line, no second line of text: the heading is the only thing the
+   header says. It sticks to the top of the window, so a long page never
+   scrolls its controls away.
+   ========================================================================== */
+
+.page-header {
+  position: sticky;
+  top: 0;
+  /* Above the page and its own sticky bits, below the bottom bar (40) and the
+     drawer (60). */
+  z-index: 35;
+  box-sizing: border-box;
+  margin: 0;
+  border-radius: var(--card-radius);
+  background: linear-gradient(120deg, #12264f 0%, #1d3566 70%, #24418f 145%);
+  box-shadow: 0 6px 18px rgba(14, 31, 77, 0.18);
+  color: #ffffff;
+}
+
+.page-header__bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'title controls';
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 0 var(--gutter);
+}
+
+/* Phone and tablet: the drawer button takes the far left of the row. It hides
+   itself once the rail is permanent, at 1024px. */
+@media (max-width: 1023.98px) {
+  .page-header__bar {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'nav title controls';
+  }
+
+  .page-header .nav-menu-btn {
+    grid-area: nav;
+  }
+}
+
+.page-header__title {
+  grid-area: title;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-header__controls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Every control is the same 40px circle, in the same order, on every page. */
+.page-header .page-header__icon-btn,
+.page-header .app-header__icon-btn,
+.page-header .gh-bell,
+.page-header .nav-menu-btn,
+.page-header .app-header__account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  text-decoration: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.page-header .page-header__icon-btn:hover,
+.page-header .app-header__icon-btn:hover,
+.page-header .gh-bell:hover,
+.page-header .nav-menu-btn:hover,
+.page-header .app-header__account:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* A white ring on navy, never the blue one: blue on navy cannot be seen. */
+.page-header .page-header__icon-btn:focus-visible,
+.page-header .app-header__icon-btn:focus-visible,
+.page-header .gh-bell:focus-visible,
+.page-header .nav-menu-btn:focus-visible,
+.page-header .app-header__account:focus-visible,
+.page-header .app-header__account:focus-within {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.page-header .app-header__account {
+  overflow: hidden;
+}
+
+/* The avatar is the whole control: a name beside it would turn the row of
+   icons into a row of text. The name is in the account menu. */
+.page-header .app-header__account-meta {
+  display: none;
+}
+
+.page-header .app-header__avatar {
+  width: 38px;
+  height: 38px;
+  background: #f5c518;
+  color: #0e1f4d;
+  box-shadow: none;
+}
+
+/* A page's own buttons sit under the header, never inside it. */
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.page-header__actions .page-header__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.page-header__actions .page-header__btn:hover {
+  background: var(--surface-alt, #f1f5f9);
+}
+
+/* ---- Phones: two rows, the heading under the controls -------------------- */
+
+@media (max-width: 767.98px) {
+  .page-header__bar {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'nav controls'
+      'title title';
+    row-gap: 4px;
+    min-height: 0;
+    padding-top: 8px;
+    padding-bottom: 10px;
+  }
+
+  .page-header__title {
+    font-size: 19px;
+  }
+}

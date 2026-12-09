@@ -212,6 +212,8 @@ export const FIXTURES = {
     notify_email_digest: false,
     theme: "light",
     reduce_motion: false,
+    is_away: false,
+    away_until: null,
     last_login_at: new Date().toISOString(),
     password_changed_at: new Date().toISOString(),
   } as ProfileDto,
@@ -644,9 +646,16 @@ export function installApiMock(options: ApiMockOptions = {}) {
     throw new Error(`Unmocked API POST: ${url}`);
   }) as never);
 
-  vi.spyOn(apiClient, "patch").mockImplementation((async (url: string) => {
-    if (url === "/profile/") return { data: FIXTURES.profile };
-    if (url === "/profile/settings/") return { data: FIXTURES.profile };
+  vi.spyOn(apiClient, "patch").mockImplementation((async (
+    url: string,
+    body?: Record<string, unknown>
+  ) => {
+    // The real endpoints answer with the whole, already updated row, so the
+    // patch is folded into the fixture. Without it an optimistic change would
+    // be rolled back by the response.
+    const updated = body ? { ...profile, ...body } : profile;
+    if (url === "/profile/") return { data: updated };
+    if (url === "/profile/settings/") return { data: updated };
     throw new Error(`Unmocked API PATCH: ${url}`);
   }) as never);
 

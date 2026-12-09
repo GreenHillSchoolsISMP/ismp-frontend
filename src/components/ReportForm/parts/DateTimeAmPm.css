@@ -19,7 +19,6 @@
 
 .dt-ampm .input-wrapper:focus-within {
   border-color: var(--blue-500, #2c5be0);
-  box-shadow: 0 0 0 4px rgba(44, 91, 224, 0.15);
 }
 
 .dt-ampm .input-icon {

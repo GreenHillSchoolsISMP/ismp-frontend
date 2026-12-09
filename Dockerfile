@@ -23,6 +23,9 @@ ARG VITE_ISMP_POST_LOGOUT_URL=
 ENV VITE_ISMP_POST_LOGOUT_URL=$VITE_ISMP_POST_LOGOUT_URL
 ARG VITE_SSO_ENABLED=false
 ENV VITE_SSO_ENABLED=$VITE_SSO_ENABLED
+# The source copied here has no .git, so the commit is handed in instead.
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=$GIT_COMMIT
 RUN npm run build
 
 FROM nginx:alpine

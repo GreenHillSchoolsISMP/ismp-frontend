@@ -164,7 +164,7 @@ export const TicketWorkPage = ({
 
   if (!ticket) {
     return (
-      <DashboardLayout title="Ticket not found" subtitle="This ticket is not in your queue.">
+      <DashboardLayout title="Ticket not found">
         <div className="co-page" />
         <div className="gh-card">
           <p className="gh-empty">This ticket is not in your campus department queue.</p>
@@ -195,7 +195,7 @@ export const TicketWorkPage = ({
   const canEscalate = Boolean(ticket.priority) && ticket.status !== 'Resolved' && !ticket.closed;
 
   return (
-    <DashboardLayout title="Ticket details" subtitle="What to do with this ticket.">
+    <DashboardLayout title="Ticket details">
       <div className="co-page" />
       <div className="gh-section-head">
         <div className="co-title-row">

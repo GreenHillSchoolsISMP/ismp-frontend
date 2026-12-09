@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
+  CalendarClock,
   ChevronRight,
   Info,
-  LogOut,
+  Monitor,
   Pencil,
   Moon,
   RotateCcw,
@@ -13,18 +14,20 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { EmailText } from '../../components/EmailText';
 import { Modal } from '../../components/Modal';
-import { useTheme } from '../../context/ThemeContext';
+import { AwayControl } from '../../components/AwayControl';
+import { DEFAULT_THEME, useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import { useSettings } from '../../context/SettingsContext';
 import { useTickets } from '../../context/AppDataContext';
 import { useAppInfo } from '../../hooks/useCatalogue';
-import { useSignOut } from '../../hooks/useSignOut';
+import { AWAY_ROLES } from '../../utils/roleAccess';
+import { BUILD_LABEL } from '../../utils/buildInfo';
 import { formatRelative } from '../../utils/format';
-import { isSsoEnabled } from '../../api/sso';
+import { authAccountUrl } from '../../data/systems';
 import './Settings.css';
 
 /** `jane` becomes `@jane`; a username that is already an email address stays as it is. */
@@ -61,7 +64,7 @@ const Toggle: React.FC<ToggleProps> = ({ label, checked, onChange }) => (
   </button>
 );
 
-type Panel = 'appearance' | 'notifications' | 'bin' | 'about' | 'catalogue';
+type Panel = 'appearance' | 'notifications' | 'away' | 'bin' | 'about' | 'catalogue';
 
 /**
  * One card of the settings grid: a tinted icon on the left, the name and one
@@ -109,9 +112,9 @@ export const Settings: React.FC = () => {
     dto,
     isLoading: isUserLoading,
     refresh: refreshUser,
+    syncIdentity,
   } = useUser();
-  const { settings, updateSettings, resetSettings } = useSettings();
-  const { signOut, error: logoutError } = useSignOut();
+  const { settings, updateSettings, resetSettings, isAway, awayUntil } = useSettings();
   // The bin is restore-only: the API has no permanent-delete endpoint.
   const { tickets, deletedTickets, restoreTicket, syncError } = useTickets();
   // Version, build, support address and the legal links live on the API.
@@ -123,8 +126,16 @@ export const Settings: React.FC = () => {
   const closePanel = () => setPanel(null);
   // Catalogue maintenance is an administrator-only surface; the backend still
   // enforces its own permissions on the write endpoints.
-  const isAdministrator = /admin/i.test(dto?.role || profile.role || '');
-  const [logoutStage, setLogoutStage] = useState<'confirm' | null>(null);
+  const role = (dto?.role || profile.role || '').trim();
+  const isAdministrator = /admin/i.test(role);
+  // Only a signing officer can be away from a certificate.
+  const canBeAway = AWAY_ROLES.includes(role);
+  // Auth owns the name and photo, so opening this screen is one of the two
+  // moments (the other is returning to the tab) the copy is refreshed.
+  useEffect(() => {
+    void syncIdentity();
+  }, [syncIdentity]);
+  const accountUrl = authAccountUrl();
 
   const binSize = useMemo(
     () => formatBytes(JSON.stringify(deletedTickets).length),
@@ -161,7 +172,6 @@ export const Settings: React.FC = () => {
   const notificationsOn = [
     settings.notifyTicketUpdates,
     settings.notifyReminders,
-    settings.notifyAnnouncements,
   ].filter(Boolean).length;
 
   const displayName = profile.fullName || profile.username || 'your account';
@@ -174,12 +184,14 @@ export const Settings: React.FC = () => {
       .join('')
       .toUpperCase() || '?';
 
-  const handleLogout = async () => {
-    await signOut();
-  };
+  /** Light, Dark, or System — the word the appearance tile shows. */
+  const themeLabel =
+    theme === 'dark' ? 'Dark' : theme === 'system' ? 'System' : 'Light';
 
   const handleRestoreDefaults = () => {
     resetSettings();
+    // The theme is a device preference too, so restoring puts it back as well.
+    setTheme(DEFAULT_THEME);
     setNotice('Default settings restored.');
   };
 
@@ -199,7 +211,7 @@ export const Settings: React.FC = () => {
           icon={<Sun size={20} />}
           label="Appearance"
           about="Theme and motion on this device."
-          hint={theme === 'dark' ? 'Dark' : 'Light'}
+          hint={themeLabel}
           onClick={() => setPanel('appearance')}
         />,
         <SettingsTile
@@ -207,9 +219,27 @@ export const Settings: React.FC = () => {
           icon={<Bell size={20} />}
           label="Notifications"
           about="Choose what ISMP tells you about."
-          hint={`${notificationsOn} of 3 on`}
+          hint={`${notificationsOn} of 2 on`}
           onClick={() => setPanel('notifications')}
         />,
+        ...(canBeAway
+          ? [
+              <SettingsTile
+                key="away"
+                icon={<CalendarClock size={20} />}
+                label="Away"
+                about="Hand your certificate signature to a backup."
+                hint={
+                  !isAway
+                    ? 'Not away'
+                    : awayUntil
+                      ? `Back on ${new Date(awayUntil).toLocaleDateString()}`
+                      : 'Away'
+                }
+                onClick={() => setPanel('away')}
+              />,
+            ]
+          : []),
       ],
     },
     {
@@ -256,23 +286,13 @@ export const Settings: React.FC = () => {
           about="Put every setting back the way it was."
           onClick={handleRestoreDefaults}
         />,
-        <SettingsTile
-          key="logout"
-          icon={<LogOut size={20} />}
-          label="Log out"
-          about="End your session on this browser."
-          tone="danger"
-          onClick={() => {
-            setLogoutStage('confirm');
-          }}
-        />,
       ],
     },
   ];
 
   return (
     <div className="page-shell settings-page">
-      <PageBanner title="Settings" subtitle="Account, notifications and preferences." />
+      <PageHeader title="Settings" />
 
       {notice && (
         <div className="settings-notice" role="status">
@@ -333,14 +353,15 @@ export const Settings: React.FC = () => {
           )}
         </div>
 
-        <button
-          type="button"
-          className="settings-banner__edit"
-          onClick={() => navigate('/profile')}
-        >
-          <Pencil size={15} aria-hidden="true" />
-          Edit profile
-        </button>
+        {accountUrl && (
+          <a
+            className="settings-banner__edit"
+            href={accountUrl}
+          >
+            <Pencil size={15} aria-hidden="true" />
+            Edit profile
+          </a>
+        )}
       </section>
 
       <div className="settings-groups">
@@ -384,7 +405,22 @@ export const Settings: React.FC = () => {
               <Moon size={15} aria-hidden="true" />
               Dark
             </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={theme === 'system'}
+              className={`settings-segment${theme === 'system' ? ' is-active' : ''}`}
+              onClick={() => setTheme('system')}
+            >
+              <Monitor size={15} aria-hidden="true" />
+              System
+            </button>
           </div>
+
+          <p className="settings-row__desc settings-theme-note">
+            New devices open in Light. System follows this device&rsquo;s dark
+            mode; the choice is kept on this device only.
+          </p>
 
           <div className="settings-row">
             <span className="settings-row__text">
@@ -434,20 +470,6 @@ export const Settings: React.FC = () => {
 
           <div className="settings-row">
             <span className="settings-row__text">
-              <span className="settings-row__label">School announcements</span>
-              <span className="settings-row__desc">
-                Campus-wide notices and service-hour changes.
-              </span>
-            </span>
-            <Toggle
-              label="School announcements"
-              checked={settings.notifyAnnouncements}
-              onChange={(next) => updateSettings({ notifyAnnouncements: next })}
-            />
-          </div>
-
-          <div className="settings-row">
-            <span className="settings-row__text">
               <span className="settings-row__label">Notification feed</span>
               <span className="settings-row__desc">
                 See everything ISMP has sent you.
@@ -462,6 +484,18 @@ export const Settings: React.FC = () => {
               Open notifications
             </button>
           </div>
+        </div>
+      </Modal>
+
+      <Modal open={panel === 'away'} onClose={closePanel} title="Away" variant="center">
+        <div className="settings-panel">
+          <AwayControl role={role} />
+          <p className="settings-row__desc settings-theme-note">
+            While you are away the certificate step that waits for you goes to a
+            backup: another administrator, or a deputy when you are the only
+            one. The day you are back is optional and only tells people when to
+            stop covering for you.
+          </p>
         </div>
       </Modal>
 
@@ -559,6 +593,10 @@ export const Settings: React.FC = () => {
               <dt>Campus</dt>
               <dd>{dto?.campus_name || profile.campus}</dd>
             </div>
+            <div>
+              <dt>Interface</dt>
+              <dd>{BUILD_LABEL}</dd>
+            </div>
           </dl>
         </div>
       </Modal>
@@ -606,42 +644,11 @@ export const Settings: React.FC = () => {
       )}
 
       {/* ------------------------------------------------------------ */}
-      {/* Log out confirmation                                          */}
+      {/* What is deployed, at the foot of the page.                    */}
       {/* ------------------------------------------------------------ */}
-      <Modal
-        open={logoutStage === 'confirm'}
-        onClose={() => setLogoutStage(null)}
-        title="Log out of ISMP?"
-        footer={
-          <>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setLogoutStage(null)}
-            >
-              Stay signed in
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={handleLogout}
-            >
-              <LogOut size={15} aria-hidden="true" />
-              Yes, log out
-            </button>
-          </>
-        }
-      >
-        {logoutError && <p role="alert">{logoutError}</p>}
-        <p className="settings-dialog-text">
-          {isSsoEnabled()
-            ? 'You will be signed out of ISMP on this browser. Your profile details go back to the defaults and your notification feed is cleared.'
-            : 'You will be signed out on this device. Your profile details go back to the defaults and your notification feed is cleared.'}
-        </p>
-        <p className="settings-dialog-text">
-          Tickets you already submitted stay on the school’s records.
-        </p>
-      </Modal>
+      <p className="settings-version" title="App version, commit and build date">
+        ISMP {BUILD_LABEL}
+      </p>
 
       <BottomNav />
     </div>

@@ -836,7 +836,6 @@ display: flex;
 
 .ticket-detail-page .detail-composer:focus-within {
 border-color: #a4bde8;
-  box-shadow: var(--ring);
 }
 
 .ticket-detail-page .detail-composer input {

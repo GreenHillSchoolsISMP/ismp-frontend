@@ -147,7 +147,6 @@ export const AuditLog: React.FC = () => {
   return (
     <DashboardLayout
       title="Audit Log"
-      subtitle="Every ticket change, newest first."
     >
       <div className="audit-back">
         <button
@@ -175,7 +174,7 @@ export const AuditLog: React.FC = () => {
             <label className="gh-sr-only" htmlFor="audit-search">
               Search the audit log
             </label>
-            <div className="audit-search">
+            <div className="audit-search field-box">
               <Search size={14} aria-hidden="true" />
               <input
                 id="audit-search"

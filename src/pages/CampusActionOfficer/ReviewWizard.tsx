@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, Clock, Mail, Phone } from 'lucide-react';
 import { Modal } from '../../components/Modal';
+import { StatGrid } from '../../components/StatGrid/StatGrid';
 import type { RequestReviewDto, ScheduleSlotDto } from '../../api/officer';
 import { formatAnswer, type OfficerQueueRow } from './officerQueue';
 import { shortRange } from '../Bookings/calendarMath';
@@ -438,7 +439,7 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
                   <span className="rv-muted">{[provider.role, provider.department].filter(Boolean).join(' · ')}</span>
                 </div>
               </div>
-              <div className="rv-stats">
+              <StatGrid className="rv-stats">
                 <div>
                   <strong>{schedule.open}</strong>
                   <span>open tickets</span>
@@ -451,7 +452,7 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
                   <strong>{schedule.slots.length}</strong>
                   <span>booked, next 14 days</span>
                 </div>
-              </div>
+              </StatGrid>
               {(asked.starts_at || asked.needed_by) && (
                 <p className="rv-lead">
                   <Clock size={13} aria-hidden="true" />{' '}

@@ -25,7 +25,7 @@
 }
 
 /* The menu's own contents. The panel frame — placement, backdrop, opaque
-   background, the sheet on a phone — is `HeaderPanel.css`. */
+   background, the card under the button — is `HeaderPanel.css`. */
 
 .account-menu__identity {
   display: flex;
@@ -137,7 +137,13 @@
   color: var(--danger);
 }
 
-/* On a phone the frame is a sheet; the rows stay comfortably tappable. */
+/* The away switch sits between the identity block and the actions. */
+.account-menu__away:not(:empty) {
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* On a phone the frame is still a card; the rows stay comfortably tappable. */
 @media (max-width: 599px) {
   .account-menu__action {
     min-height: 48px;

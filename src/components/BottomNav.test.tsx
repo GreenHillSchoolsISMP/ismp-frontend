@@ -32,34 +32,34 @@ function show(forRole: string) {
 }
 
 describe('the phone bar', () => {
-  it('keeps the four basics for people who only raise tickets', () => {
+  it('keeps the three basics for people who only raise tickets', () => {
     show('Staff');
-    expect(labels()).toEqual(['Home', 'My tickets', 'Notifications', 'Profile']);
+    expect(labels()).toEqual(['Home', 'My tickets', 'Notifications']);
   });
 
   it('puts the queue in an officer\'s reach', () => {
     show('Campus Action Officer');
-    expect(labels()).toEqual(['Home', 'Queue', 'My tickets', 'Notifications', 'Profile']);
+    expect(labels()).toEqual(['Home', 'Queue', 'My tickets', 'Notifications']);
   });
 
   it('gives a supervisor the dashboard and the queue', () => {
     show('Department Supervisor');
-    expect(labels()).toEqual(['Home', 'Dashboard', 'Queue', 'Notifications', 'Profile']);
+    expect(labels()).toEqual(['Home', 'Dashboard', 'Queue', 'Notifications']);
   });
 
   it('gives a department head the dashboard and escalations', () => {
     show('Department Head');
-    expect(labels()).toEqual(['Home', 'Dashboard', 'Escalated', 'Notifications', 'Profile']);
+    expect(labels()).toEqual(['Home', 'Dashboard', 'Escalated', 'Notifications']);
   });
 
   it('gives an administrator the admin dashboard and the tickets', () => {
     show('Administrator');
-    expect(labels()).toEqual(['Home', 'Dashboard', 'Tickets', 'Notifications', 'Profile']);
+    expect(labels()).toEqual(['Home', 'Dashboard', 'Tickets', 'Notifications']);
   });
 
   it('falls back to the basics for a role it does not know', () => {
     show('Wizard');
-    expect(labels()).toEqual(['Home', 'My tickets', 'Notifications', 'Profile']);
+    expect(labels()).toEqual(['Home', 'My tickets', 'Notifications']);
   });
 
   it('never offers more than five places, and each one is a real route', () => {

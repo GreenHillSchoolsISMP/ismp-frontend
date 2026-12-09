@@ -1,0 +1,48 @@
+/* Sits above the bottom navigation on a phone and near the bottom of the
+   window on a laptop, where that navigation is not shown. */
+.update-bar {
+  position: fixed;
+  bottom: calc(96px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+  color: var(--on-brand);
+  box-shadow: var(--shadow-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.update-bar__text {
+  flex: 1 1 auto;
+}
+
+.update-bar__action {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--on-brand);
+  color: var(--brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.update-bar__action:focus-visible {
+  outline: 2px solid var(--on-brand);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .update-bar {
+    bottom: calc(24px + var(--safe-bottom));
+  }
+}

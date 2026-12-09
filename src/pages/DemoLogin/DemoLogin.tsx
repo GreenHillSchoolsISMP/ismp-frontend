@@ -101,7 +101,7 @@ export default function DemoLogin() {
         </h1>
         <p className="demo-login__sub">Sign in to continue</p>
 
-        <div className="demo-login__field">
+        <div className="demo-login__field field-box">
           <Mail size={18} aria-hidden="true" />
           <input
             type="email"
@@ -116,7 +116,7 @@ export default function DemoLogin() {
           />
         </div>
 
-        <div className="demo-login__field">
+        <div className="demo-login__field field-box">
           <Lock size={18} aria-hidden="true" />
           <input
             type={showPassword ? 'text' : 'password'}

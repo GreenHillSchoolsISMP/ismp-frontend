@@ -8,7 +8,7 @@ import { formatRelative } from '../utils/format';
 import { HeaderPanel } from './HeaderPanel';
 import './NotificationsPanel.css';
 
-/** Width of the panel on a pointer-sized screen; phones get the sheet. */
+/** The panel's own width; the shared cap and the screen still apply. */
 const PANEL_WIDTH = 360;
 
 const KIND_ICON: Record<NotificationKind, React.ReactNode> = {
@@ -77,7 +77,6 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ onOpen }) 
         onClose={close}
         panelRef={panelRef}
         panelId={panelId}
-        title="Notifications"
         label="Notifications"
         placement={placement}
         className="notifications-panel"

@@ -55,7 +55,6 @@ const IncidentCategories = lazy(
 const Requests = lazy(() => import('./pages/Requests/Requests'));
 const RequestDetail = lazy(() => import('./pages/Requests/RequestDetail'));
 const Notifications = lazy(() => import('./pages/Notifications/Notifications'));
-const Profile = lazy(() => import('./pages/Profile/Profile'));
 const Settings = lazy(() => import('./pages/Settings/Settings'));
 const TicketDetail = lazy(() => import('./pages/incidentreportticket'));
 const FaqsIndex = lazy(() =>
@@ -476,7 +475,6 @@ function StaffApp() {
             />
             <Route path="/tickets/:ticketId" element={<TicketDetail />} />
             <Route path="/notifications" element={<Notifications />} />
-            <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
 
             {/* Help */}

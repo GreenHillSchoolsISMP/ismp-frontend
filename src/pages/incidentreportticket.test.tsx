@@ -318,11 +318,12 @@ describe('TicketDetailPage', () => {
     expect(button).toBeDisabled();
   });
 
-  test('uses the shared GreenHill banner', () => {
+  test('uses the shared GreenHill page header', () => {
     renderTicket();
 
-    const banner = screen.getByTestId('page-banner');
-    expect(banner).toHaveTextContent('GreenHill Schools');
+    const header = screen.getByTestId('page-header');
+    expect(header).toHaveTextContent('Your ticket');
+    expect(header).not.toHaveTextContent('GreenHill Schools');
     expect(
       screen.queryByRole('link', { name: 'GreenHill ISMP home' })
     ).not.toBeInTheDocument();

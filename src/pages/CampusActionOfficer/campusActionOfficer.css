@@ -1327,6 +1327,17 @@
   font-size: 14px;
 }
 
+/* The one consequence worth saying out loud before a request is closed. */
+.co-act-dialog__note {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-alt, #f4f6fa);
+  color: var(--text-2, #334155);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .co-act-dialog__field {
   display: grid;
   gap: 6px;

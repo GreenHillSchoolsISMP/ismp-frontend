@@ -17,7 +17,6 @@ export interface AppSettings {
   /** Notifications */
   notifyTicketUpdates: boolean;
   notifyReminders: boolean;
-  notifyAnnouncements: boolean;
   /** Appearance */
   reduceMotion: boolean;
 }
@@ -25,7 +24,6 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   notifyTicketUpdates: true,
   notifyReminders: true,
-  notifyAnnouncements: true,
   reduceMotion: false,
 };
 
@@ -33,7 +31,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
 const SETTINGS_TO_API: Record<keyof AppSettings, keyof SettingsUpdate> = {
   notifyTicketUpdates: 'notify_ticket_updates',
   notifyReminders: 'notify_reminders',
-  notifyAnnouncements: 'notify_announcements',
   reduceMotion: 'reduce_motion',
 };
 
@@ -49,6 +46,14 @@ interface SettingsContextValue {
   updateSettings: (patch: Partial<AppSettings>) => void;
   /** Awaits the backend write — use when the caller needs confirmation. */
   saveSettings: (patch: Partial<AppSettings>) => Promise<boolean>;
+  /**
+   * Away state is not a device preference: it belongs to the person and the
+   * server reads it when a signature is called for, so it is kept apart from
+   * the cached settings and written on its own.
+   */
+  isAway: boolean;
+  awayUntil: string | null;
+  saveAway: (isAway: boolean, awayUntil?: string | null) => Promise<boolean>;
   resetSettings: () => void;
   refresh: () => Promise<void>;
 }
@@ -80,7 +85,6 @@ export function dtoToSettings(dto: ProfileDto): AppSettings {
   return {
     notifyTicketUpdates: dto.notify_ticket_updates,
     notifyReminders: dto.notify_reminders,
-    notifyAnnouncements: dto.notify_announcements,
     reduceMotion: dto.reduce_motion,
   };
 }
@@ -119,6 +123,18 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       /* ignore storage failures */
     }
   }, [settings]);
+
+  /**
+   * "Reduce motion" is a promise the whole app has to keep, not one screen, so
+   * it marks <html> and index.css turns every animation and transition off.
+   * The operating system's own preference is honoured separately, in CSS.
+   */
+  useEffect(() => {
+    document.documentElement.classList.toggle(
+      'reduce-motion',
+      settings.reduceMotion
+    );
+  }, [settings.reduceMotion]);
 
   /**
    * Notification and appearance preferences live on the
@@ -186,6 +202,34 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
     void saveSettings(DEFAULT_SETTINGS);
   }, [saveSettings]);
 
+  /**
+   * Nobody keeps a return date without being away, so turning the switch off
+   * clears it: the backend enforces the same rule.
+   */
+  const saveAway = useCallback(
+    async (away: boolean, until: string | null = null) => {
+      setIsSaving(true);
+      try {
+        const nextDto = await updateProfileSettings({
+          is_away: away,
+          away_until: away ? until || null : null,
+        });
+        setDto(nextDto);
+        setSyncError(null);
+        return true;
+      } catch (error) {
+        setSyncError(messageFor(error, 'Could not save your availability.'));
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    []
+  );
+
+  const isAway = Boolean(dto?.is_away);
+  const awayUntil = dto?.away_until ?? null;
+
   const value = useMemo(
     () => ({
       settings,
@@ -195,6 +239,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       syncError,
       updateSettings,
       saveSettings,
+      isAway,
+      awayUntil,
+      saveAway,
       resetSettings,
       refresh,
     }),
@@ -206,6 +253,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       syncError,
       updateSettings,
       saveSettings,
+      isAway,
+      awayUntil,
+      saveAway,
       resetSettings,
       refresh,
     ]
@@ -224,4 +274,13 @@ export function useSettings(): SettingsContextValue {
     throw new Error('useSettings must be used inside a <SettingsProvider>');
   }
   return context;
+}
+
+/**
+ * For shared chrome that is also drawn outside the provider (the header's
+ * account menu in a bare test render): no provider means no preferences, and
+ * the caller leaves those controls out rather than failing.
+ */
+export function useOptionalSettings(): SettingsContextValue | null {
+  return useContext(SettingsContext) ?? null;
 }

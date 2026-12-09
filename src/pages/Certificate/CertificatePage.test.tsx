@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { apiClient } from '../../api/client';
+import { certificatePdfUrl } from '../../api/certificates';
 import { certificateSignature, staffCertificate } from '../../test/certificateFixture';
 import { CertificatePage } from './CertificatePage';
 
@@ -18,11 +19,21 @@ const SIGNED = [
   certificateSignature(),
   certificateSignature({
     role: 'supervisor',
-    label: 'Verified by: Supervisor/Head',
+    label: 'Verified by: Department Supervisor',
     signer_name: 'Peter Wanyama',
     signed_as: 'Department Supervisor',
     typed_text: 'P. Wanyama',
+    comment: 'Left clean and dry.',
     signed_at: '2026-03-12T10:05:00Z',
+  }),
+  certificateSignature({
+    role: 'head',
+    label: 'Approved by: Head of Department',
+    signer_name: 'Grace Nabirye',
+    signed_as: 'Department Head',
+    typed_text: 'G. Nabirye',
+    comment: 'Approved for the department.',
+    signed_at: '2026-03-13T08:30:00Z',
   }),
 ];
 
@@ -67,6 +78,8 @@ describe('CertificatePage', () => {
           edit_work_done: true,
           sign_as_officer: true,
           sign_as_supervisor: false,
+          sign_as_head: false,
+          return_for_changes: false,
           change_public_enabled: false,
         },
       })
@@ -78,7 +91,7 @@ describe('CertificatePage', () => {
     expect(screen.getByRole('region', { name: 'Edit the work done' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /public link/ })).toBeNull();
     expect(screen.getByTestId('certificate-status')).toHaveTextContent(
-      'Awaiting officer · 0 of 2 signed'
+      'Awaiting officer · 0 of 3 signed'
     );
   });
 
@@ -90,6 +103,8 @@ describe('CertificatePage', () => {
           edit_work_done: false,
           sign_as_officer: false,
           sign_as_supervisor: true,
+          sign_as_head: false,
+          return_for_changes: false,
           change_public_enabled: false,
         },
       })
@@ -109,6 +124,8 @@ describe('CertificatePage', () => {
           edit_work_done: true,
           sign_as_officer: true,
           sign_as_supervisor: false,
+          sign_as_head: false,
+          return_for_changes: false,
           change_public_enabled: false,
         },
       })
@@ -135,12 +152,12 @@ describe('CertificatePage', () => {
     });
   });
 
-  it('shows an approved certificate with its badge, QR and both signatures only', async () => {
+  it('shows an issued certificate with its badge, QR and all three signatures', async () => {
     serve(
       staffCertificate({
         status: 'approved',
         is_approved: true,
-        approved_at: '2026-03-12T10:05:00Z',
+        approved_at: '2026-03-13T08:30:00Z',
         signatures: SIGNED,
         supervisor_review: { result: 'satisfactory', comment: 'Left clean and dry.' },
       })
@@ -148,13 +165,15 @@ describe('CertificatePage', () => {
     renderPage();
 
     expect(await screen.findByTestId('certificate-sheet')).toBeInTheDocument();
-    expect(screen.getByTestId('certificate-status')).toHaveTextContent('Approved · 2 of 2 signed');
+    expect(screen.getByTestId('certificate-status')).toHaveTextContent('Issued · 3 of 3 signed');
     expect(screen.queryByRole('button', { name: /Sign as Action Officer/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Review and sign/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Sign as Head of Department/ })).toBeNull();
 
-    // Exactly two boxes, and the requester is in neither of them.
+    // Exactly three boxes, and the requester is in none of them.
     expect(screen.getByTestId('signature-box-officer')).toBeInTheDocument();
     expect(screen.getByTestId('signature-box-supervisor')).toBeInTheDocument();
+    expect(screen.getByTestId('signature-box-head')).toBeInTheDocument();
     expect(screen.queryByTestId('signature-box-requester')).toBeNull();
     // The person who asked for the work is named, but never signs it.
     expect(
@@ -279,6 +298,8 @@ describe('CertificatePage', () => {
           edit_work_done: false,
           sign_as_officer: false,
           sign_as_supervisor: false,
+          sign_as_head: false,
+          return_for_changes: false,
           change_public_enabled: true,
         },
       })
@@ -292,13 +313,20 @@ describe('CertificatePage', () => {
     expect(patch.mock.calls[0][1]).toEqual({ public_enabled: true });
   });
 
-  it('prints the certificate from the Download PDF button', async () => {
-    const print = vi.fn();
-    vi.spyOn(window, 'print').mockImplementation(print);
-    serve(staffCertificate());
+  it('links the issued certificate to the PDF the API makes', async () => {
+    serve(staffCertificate({ status: 'approved', is_approved: true }));
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /Download PDF/ }));
-    expect(print).toHaveBeenCalled();
+    const download = await screen.findByTestId('certificate-download');
+    expect(download).toHaveTextContent('Download PDF');
+    expect(download).toHaveAttribute('href', certificatePdfUrl('CC-2026-0001'));
+  });
+
+  it('offers no PDF until the certificate is issued', async () => {
+    serve(staffCertificate({ status: 'awaiting_head' }));
+    renderPage();
+
+    await screen.findByTestId('certificate-status');
+    expect(screen.queryByTestId('certificate-download')).toBeNull();
   });
 });
