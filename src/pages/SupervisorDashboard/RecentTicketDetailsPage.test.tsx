@@ -1,8 +1,27 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { StaffCertificate } from '../../api/certificates';
+import { staffCertificate } from '../../test/certificateFixture';
 import type { OfficerTicket } from '../../utils/ticketProgress';
 import { RecentTicketDetailsPage } from './RecentTicketDetailsPage';
+
+/**
+ * The certificate panel asks the server for the ticket's certificate; these
+ * cases are about where the panel stands, so the answer is handed over instead.
+ */
+const held = vi.hoisted(() => ({ certificate: undefined as StaffCertificate | undefined }));
+
+vi.mock('../../hooks/useTicketCertificate', () => ({
+  useTicketCertificate: () => ({
+    certificateNo: held.certificate?.certificate_no ?? '',
+    certificate: held.certificate,
+  }),
+}));
+
+beforeEach(() => {
+  held.certificate = undefined;
+});
 
 afterEach(cleanup);
 
@@ -70,5 +89,72 @@ describe('RecentTicketDetailsPage resolution', () => {
 
     expect(screen.getByText('Closed')).toBeInTheDocument();
     expect(screen.queryByText(/Awaiting Confirmation/)).not.toBeInTheDocument();
+  });
+});
+
+describe('RecentTicketDetailsPage completion certificate', () => {
+  const awaitingSupervisor = () =>
+    staffCertificate({
+      status: 'awaiting_supervisor',
+      status_display: 'Awaiting supervisor',
+      awaiting_step: 'supervisor',
+      can: {
+        edit_work_done: false,
+        sign_as_officer: false,
+        sign_as_supervisor: true,
+        sign_as_head: false,
+        return_for_changes: true,
+        change_public_enabled: false,
+      },
+    });
+
+  it('puts the certificate above the actions, at the top of the right column', () => {
+    held.certificate = awaitingSupervisor();
+    renderPage(ticket());
+
+    const card = screen.getByTestId('ticket-certificate-card');
+    const actions = screen.getByRole('region', { name: 'Ticket actions' });
+
+    expect(card.compareDocumentPosition(actions)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(screen.getByTestId('ticket-certificate-status')).toHaveTextContent(
+      'Waiting for your signature'
+    );
+  });
+
+  it('offers the supervisor one button straight into the sign step', () => {
+    held.certificate = awaitingSupervisor();
+    renderPage(ticket());
+
+    expect(screen.getByTestId('ticket-certificate-sign')).toHaveAttribute(
+      'href',
+      '/certificates/CC-2026-0001?sign=1'
+    );
+  });
+
+  it('names the next signer without offering a pen that is not theirs', () => {
+    held.certificate = staffCertificate({ status: 'awaiting_head', awaiting_step: 'head' });
+    renderPage(ticket());
+
+    expect(screen.getByTestId('ticket-certificate-status')).toHaveTextContent(
+      'Waiting for the Head of Department'
+    );
+    expect(screen.queryByTestId('ticket-certificate-sign')).toBeNull();
+  });
+
+  it('offers the download once the certificate is issued', () => {
+    held.certificate = staffCertificate({ status: 'approved', awaiting_step: '', is_approved: true });
+    renderPage(ticket());
+
+    expect(screen.getByTestId('ticket-certificate-status')).toHaveTextContent('Issued');
+    expect(screen.getByTestId('ticket-certificate-download')).toBeInTheDocument();
+    expect(screen.queryByTestId('ticket-certificate-sign')).toBeNull();
+  });
+
+  it('draws no panel at all while the ticket has no certificate', () => {
+    renderPage(ticket());
+
+    expect(screen.queryByTestId('ticket-certificate-card')).toBeNull();
   });
 });

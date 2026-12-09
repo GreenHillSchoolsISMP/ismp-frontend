@@ -99,6 +99,26 @@ describe('CertificatesPage', () => {
     });
   });
 
+  it('draws the staff frame, with the rail beside the content', async () => {
+    renderPage();
+    await screen.findByTestId('cert-row-CC-2026-0001');
+
+    // The same shell as every staff page: the page's own column is the one the
+    // rail is drawn beside, so no navigation is ever painted over the rows or
+    // the Print button.
+    const main = document.querySelector('.gh-dashboard > main.gh-main');
+    expect(main).not.toBeNull();
+
+    const header = (main as HTMLElement).querySelector('[data-testid="page-header"]');
+    expect(header).not.toBeNull();
+    expect(within(header as HTMLElement).getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Certificates'
+    );
+    expect(
+      within(main as HTMLElement).getByTestId('cert-row-CC-2026-0001')
+    ).toBeInTheDocument();
+  });
+
   it('says so when nothing matches the filters', async () => {
     get.mockImplementation((async (url: string) => {
       if (url === '/campuses/') return { data: [] };

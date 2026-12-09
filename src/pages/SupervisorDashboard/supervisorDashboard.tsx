@@ -8,6 +8,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CircleCheck, Clock, Tickets, Timer } from 'lucide-react';
 import './supervisorDashboard.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
+import { AwaitingCertificatesSection } from '../../components/AwaitingCertificatesCard';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { ActionBanner } from '../../components/ActionBanner';
@@ -449,6 +450,7 @@ export const SupervisorDashboard: React.FC = () => {
       
     >
           <div className="sd-page" />
+          <AwaitingCertificatesSection />
           <div className="gh-section-head">
             <h2>Executive Overview</h2>
             <div style={{ display: 'flex', gap: 8 }}>

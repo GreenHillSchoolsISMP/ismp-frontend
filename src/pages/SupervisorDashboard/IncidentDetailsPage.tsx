@@ -1,5 +1,6 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { DashboardLayout } from '../../components/DashboardLayout';
+import { CertificateSignCard } from '../../components/CertificateSignCard';
 import { ToastStack } from '../../components/ToastStack';
 import { TicketMovementList, TransferNotice } from '../../components/TicketMovementList';
 import { TransferTicketDialog } from '../../components/TransferTicketDialog';
@@ -272,6 +273,8 @@ export const IncidentDetailsPage = ({
         </div>
 
         <aside className="co-ticket-side">
+        <CertificateSignCard ticketNumber={incident.id} />
+
         <section className="gh-detail-actions" aria-label="Incident actions">
           <h4>Actions</h4>
           <div className="gh-detail-action-group">

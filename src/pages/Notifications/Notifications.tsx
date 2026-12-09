@@ -1,7 +1,8 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
+  Award,
   Bell,
   BellOff,
   CheckCheck,
@@ -42,6 +43,11 @@ export const Notifications: React.FC = () => {
     });
   };
 
+  /** A certificate update leads with its own button, so nothing is hunted for. */
+  const openCertificate = (id: string, read: boolean) => {
+    if (!read) markAsRead(id);
+  };
+
   return (
     <div className="page-shell notifications-page">
       <PageHeader
@@ -80,7 +86,7 @@ export const Notifications: React.FC = () => {
             <li
               key={item.id}
               className={`notification-card${item.read ? '' : ' is-unread'}${
-                item.ticketId ? ' is-openable' : ''
+                item.ticketId && !item.certificateNo ? ' is-openable' : ''
               }`}
             >
               <span className={`notification-card__icon notification-card__icon--${item.kind}`}>
@@ -90,7 +96,7 @@ export const Notifications: React.FC = () => {
               <div className="notification-card__body">
                 <div className="notification-card__top">
                   <h2 className="notification-card__title">
-                    {item.ticketId ? (
+                    {item.ticketId && !item.certificateNo ? (
                       // Stretched over the whole card, so a click anywhere on it
                       // opens the ticket, and keyboard users get one real button.
                       <button
@@ -110,12 +116,34 @@ export const Notifications: React.FC = () => {
                 </div>
                 <p className="notification-card__message">{item.message}</p>
                 <div className="notification-card__actions">
-                  {item.ticketId && (
-                    <span className="notification-card__ticket">
-                      <TicketIcon size={13} aria-hidden="true" />
-                      View ticket {item.ticketId}
-                    </span>
+                  {item.certificateNo && (
+                    <Link
+                      className="notification-card__cta"
+                      to={`/certificates/${encodeURIComponent(item.certificateNo)}`}
+                      onClick={() => openCertificate(item.id, item.read)}
+                    >
+                      <Award size={14} aria-hidden="true" />
+                      Open certificate
+                    </Link>
                   )}
+                  {item.ticketId &&
+                    (item.certificateNo ? (
+                      // With the certificate as the main button, the ticket
+                      // stays a plain second link.
+                      <Link
+                        className="notification-card__ticket"
+                        to={`/requests/${encodeURIComponent(item.ticketId)}`}
+                        state={{ from: '/notifications' }}
+                      >
+                        <TicketIcon size={13} aria-hidden="true" />
+                        View ticket {item.ticketId}
+                      </Link>
+                    ) : (
+                      <span className="notification-card__ticket">
+                        <TicketIcon size={13} aria-hidden="true" />
+                        View ticket {item.ticketId}
+                      </span>
+                    ))}
                   {!item.read && (
                     <button
                       type="button"

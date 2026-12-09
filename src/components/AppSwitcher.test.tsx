@@ -129,11 +129,12 @@ describe('AppSwitcher', () => {
     expect(drawnSystems(panel)).toEqual(['ISMP', 'PMS', 'EID']);
   });
 
-  it('draws only the systems the session lists', () => {
+  it('keeps ISMP and adds only the systems the session lists', () => {
     renderSwitcher({ systems: ['PMS'] });
     const panel = openPanel();
 
-    expect(drawnSystems(panel)).toEqual(['PMS']);
+    // This page is ISMP whatever the session says; PMS joins it, EID does not.
+    expect(drawnSystems(panel)).toEqual(['ISMP', 'PMS']);
   });
 
   it('names the current system and does not let it be clicked', () => {
@@ -345,18 +346,36 @@ describe('AppSwitcher', () => {
     ).toHaveAttribute('href', ACCOUNT);
   });
 
-  it('offers only the workspace and tools when the session lists no systems', () => {
+  it('always names this system, then the remaining tools, when the session lists no systems', () => {
     renderSwitcher({ systems: [] });
     const panel = openPanel();
 
-    // No systems, no account page in this deployment and no address for the
-    // Google apps: the workspace and the public report page are what is left.
-    expect(within(panel).queryAllByRole('heading')).toHaveLength(1);
+    // No account page in this deployment and no address for the Google apps:
+    // the systems grid still stands, with ISMP alone in it.
+    expect(drawnSystems(panel)).toEqual(['ISMP']);
+    expect(
+      within(panel)
+        .getAllByRole('heading')
+        .map((heading) => heading.textContent)
+    ).toEqual(['GreenHill Systems', 'Tools']);
     expect(
       within(panel)
         .getAllByRole('link')
         .map((link) => link.textContent?.trim())
     ).toEqual(['Report an issue', 'GreenHill Workspace']);
+  });
+
+  it('marks ISMP as here even when Auth lists nothing at all', () => {
+    renderSwitcher({ systems: [] });
+    const panel = openPanel();
+
+    const current = within(panel)
+      .getByText(/^you.re here$/i)
+      .closest('.app-switcher__tile') as HTMLElement;
+    expect(current).toHaveTextContent('ISMP');
+    expect(current).toHaveAttribute('aria-current', 'page');
+    // And nothing else is invented beside it.
+    expect(panel.querySelector('ul[aria-labelledby$="-systems"] a')).toBeNull();
   });
 
   it('is not drawn at all without a session', () => {

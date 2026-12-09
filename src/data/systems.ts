@@ -93,9 +93,13 @@ export const SYSTEM_TILES: SystemTile[] = [
 /**
  * The tiles this account may open, in switch order.
  *
+ * ISMP is always drawn: this page *is* ISMP, so a tile saying "You're here" is
+ * never wrong and the grid is never empty. Every other system is drawn only
+ * when Auth's `authorized_systems` names it, since a tile the account may not
+ * open is a dead end.
+ *
  * Auth lists system names, and a system has been renamed before, so a tile
- * claims any name in its row of `SYSTEM_NAMES`. An empty list means auth
- * reported no systems, and the panel then offers only the workspace link.
+ * claims any name in its row of `SYSTEM_NAMES`.
  */
 export function availableSystems(
   names: readonly string[] | null | undefined
@@ -107,9 +111,8 @@ export function availableSystems(
       .map(normaliseSystemName)
       .filter((name) => name !== '')
   );
-  if (offered.size === 0) return [];
-  return SYSTEM_TILES.filter((tile) =>
-    MATCH_NAMES[tile.id].some((name) => offered.has(name))
+  return SYSTEM_TILES.filter(
+    (tile) => tile.current || MATCH_NAMES[tile.id].some((name) => offered.has(name))
   );
 }
 

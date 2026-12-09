@@ -83,6 +83,12 @@ export interface AppNotification {
   read: boolean;
   /** Set for ticket updates so the notification can open the ticket details. */
   ticketId?: string;
+  /**
+   * Set for completion-certificate updates so the notification can open the
+   * certificate itself. The backend only writes the number into the wording,
+   * so it is read back out of the text.
+   */
+  certificateNo?: string;
 }
 
 export interface NewTicketInput {
@@ -203,6 +209,14 @@ export function binTicketToDeletedTicket(dto: BinTicketDto): DeletedTicket {
   };
 }
 
+/** `CC-2026-0001` — the certificate number the backend writes into the wording. */
+const CERTIFICATE_NUMBER = /CC-\d{4}-\d{4,}/;
+
+/** The certificate a notification is about, if it is about one. */
+export function certificateNumberIn(text: string): string | undefined {
+  return text.match(CERTIFICATE_NUMBER)?.[0];
+}
+
 /** `GET /notifications/` → the shape the notifications screen renders. */
 export function dtoToNotification(dto: NotificationDto): AppNotification {
   const kind: NotificationKind =
@@ -218,6 +232,7 @@ export function dtoToNotification(dto: NotificationDto): AppNotification {
     read: dto.read,
     // Without the ticket number a notification cannot open its ticket.
     ticketId: dto.ticket_number?.trim() || undefined,
+    certificateNo: certificateNumberIn(`${dto.title} ${dto.message}`),
   };
 }
 
