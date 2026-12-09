@@ -10,12 +10,15 @@ import { SlaConfigurationPage } from '../pages/Admindashboard/SlaConfigurationPa
 import { Settings } from '../pages/Settings/Settings';
 import { SideNavProvider } from './SideNav';
 
-/** The one row of controls every staff header wears, in this order. */
+/**
+ * The one row of controls every staff header wears on a laptop, in this order:
+ * the ⋮ menu is the last thing in the row, after the account.
+ */
 const CONTROL_LABELS = [
   'Open notifications',
   'Open app switcher',
-  'Settings and more',
   'Open account menu',
+  'Settings and more',
 ];
 
 /**
@@ -93,6 +96,9 @@ describe('staff page header', () => {
 
     expect(screen.getAllByTestId('page-header')).toHaveLength(1);
     expect(controlLabels()).toEqual(CONTROL_LABELS);
+
+    // At 768px and up the rail is always on screen, so nothing opens it.
+    expect(screen.queryByTestId('nav-menu-btn')).toBeNull();
   });
 
   it.each(PAGES)('%s keeps its title short and adds no second line', (_name, page, path) => {
