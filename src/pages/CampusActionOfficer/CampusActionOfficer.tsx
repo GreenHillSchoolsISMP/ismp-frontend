@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import './campusActionOfficer.css';
 import { DashboardLayout } from '../../components/DashboardLayout';
+import { CertificateReadyBanner } from '../../components/CertificateReadyBanner';
+import { AwaitingCertificatesSection } from '../../components/AwaitingCertificatesCard';
 import { ApiNotice } from '../../components/ApiNotice';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
@@ -174,6 +176,8 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
   const { profile, dto } = useUser();
   const [view, setView] = useState<QueueView>('all');
   const [busyTicketId, setBusyTicketId] = useState<string>();
+  /** The ticket resolved a moment ago, waiting for the officer's signature. */
+  const [certificateReadyFor, setCertificateReadyFor] = useState<string | null>(null);
   const [filters, setFilters] = useState<QueueFilters>({
     search: '',
     status: 'all',
@@ -262,6 +266,9 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
       });
       queue.applyRow(withStatusResult(ticket, answer));
       pushToast(`${ticket.id} marked ${statusLabel(status)}`, 'success');
+      // Resolving a ticket is what makes its completion certificate, so bring
+      // the signing button to the officer instead of leaving it to be found.
+      if (status === 'Resolved') setCertificateReadyFor(ticket.id);
       return null;
     } catch (error) {
       return failureMessage(error, ['resolution_summary', 'hold_reason']);
@@ -298,6 +305,11 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
         forward_procurement: 'sent to procurement and closed',
       }[action];
       pushToast(`${ticket.id} ${done}`, 'success');
+      // Completing a request resolves it, and providing it hands the work over:
+      // both are the moments the server makes the completion certificate.
+      if (action === 'complete' || action === 'provide') {
+        setCertificateReadyFor(ticket.id);
+      }
       return null;
     } catch (error) {
       return failureMessage(error, ['reason', 'summary']);
@@ -428,6 +440,8 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
         stepping={busyTicketId === ticketId}
         canStep={ticket ? canStepRequest(ticket) : false}
         onAddNote={addNote}
+        certificateReady={Boolean(ticket) && certificateReadyFor === ticket?.id}
+        onDismissCertificate={() => setCertificateReadyFor(null)}
       />
     );
   }
@@ -533,6 +547,13 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
   return (
     <DashboardLayout title="Action queue">
       <div className="co-page" />
+      <AwaitingCertificatesSection />
+      {certificateReadyFor && (
+        <CertificateReadyBanner
+          ticketNumber={certificateReadyFor}
+          onDismiss={() => setCertificateReadyFor(null)}
+        />
+      )}
       <div className="gh-section-head">
         <h2>
           {profile.role === 'Administrator'

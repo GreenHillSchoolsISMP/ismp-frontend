@@ -9,7 +9,7 @@ import {
   type CertificateStatus,
   type CertificateSummary,
 } from "../../api/certificates";
-import { PageHeader } from "../../components/PageHeader";
+import { DashboardLayout } from "../../components/DashboardLayout";
 import { PageBackButton } from "../../components/PageBackButton";
 import { StatCard } from "../../components/StatCard/StatCard";
 import { StatGrid } from "../../components/StatGrid/StatGrid";
@@ -119,11 +119,13 @@ export const CertificatesPage: React.FC = () => {
   );
 
   return (
-    <main className="admin-main-content admin-sla-page op-page cert-list-page">
-      <PageHeader
-        title="Certificates"
-      />
-      <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
+    <DashboardLayout
+      title="Certificates"
+      hint="Open a certificate to check the work done, then sign it."
+      actions={
+        <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
+      }
+    >
 
       <section aria-label="Summary">
         <StatGrid className="op-summary">
@@ -224,7 +226,7 @@ export const CertificatesPage: React.FC = () => {
       ) : (
         <ul className="cert-list">{rows.map(card)}</ul>
       )}
-    </main>
+    </DashboardLayout>
   );
 };
 

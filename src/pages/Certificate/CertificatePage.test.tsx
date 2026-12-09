@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { apiClient } from '../../api/client';
+import type { StaffCertificate } from '../../api/certificates';
 import { certificatePdfUrl } from '../../api/certificates';
 import { certificateSignature, staffCertificate } from '../../test/certificateFixture';
 import { CertificatePage } from './CertificatePage';
@@ -37,16 +38,28 @@ const SIGNED = [
   }),
 ];
 
+/** The capabilities the Action Officer holds on a certificate waiting for them. */
+const OFFICER_PEN = {
+  awaiting_step: 'officer',
+  can: {
+    edit_work_done: true,
+    sign_as_officer: true,
+    sign_as_supervisor: false,
+    sign_as_head: false,
+    return_for_changes: false,
+    change_public_enabled: false,
+  },
+} satisfies Partial<StaffCertificate>;
+
 let get: MockInstance;
 let patch: MockInstance;
-
-function renderPage() {
+function renderPage(path = '/certificates/CC-2026-0001') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/certificates/CC-2026-0001']}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/certificates/:certificateNo" element={<CertificatePage />} />
           <Route path="/certificates" element={<p>Certificates list</p>} />
@@ -328,5 +341,36 @@ describe('CertificatePage', () => {
 
     await screen.findByTestId('certificate-status');
     expect(screen.queryByTestId('certificate-download')).toBeNull();
+  });
+
+  it('says under the title what the reader is to do next', async () => {
+    serve(staffCertificate({ ...OFFICER_PEN }));
+    renderPage();
+
+    await screen.findByTestId('certificate-status');
+    const header = screen.getByTestId('page-header');
+    expect(within(header).getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Certificate CC-2026-0001'
+    );
+    expect(header).toHaveTextContent('Check the work done, then sign.');
+    // The signing button stays the one thing at the top of the page.
+    expect(screen.getByRole('button', { name: /Sign as Action Officer/ })).toBeEnabled();
+  });
+
+  it('names the person the certificate is waiting for when it is not your pen', async () => {
+    serve(staffCertificate({ status: 'awaiting_supervisor', awaiting_step: 'supervisor' }));
+    renderPage();
+
+    await screen.findByTestId('certificate-status');
+    expect(screen.getByTestId('page-header')).toHaveTextContent(
+      'Waiting for the Department Supervisor.'
+    );
+  });
+
+  it('opens the signing dialog at once when a Sign button sends the reader here', async () => {
+    serve(staffCertificate({ ...OFFICER_PEN }));
+    renderPage('/certificates/CC-2026-0001?sign=1');
+
+    expect(await screen.findByTestId('sign-submit')).toBeInTheDocument();
   });
 });

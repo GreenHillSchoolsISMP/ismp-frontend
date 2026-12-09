@@ -13,6 +13,8 @@ const PHONE_QUERY = '(max-width: 767.98px)';
 interface PageHeaderProps {
   /** Three words at most, so it stays on one line. */
   title: string;
+  /** One short line under the title: what this page wants the reader to do. */
+  hint?: string;
   /** Page buttons, shown in a row just below the header. */
   actions?: ReactNode;
 }
@@ -35,7 +37,7 @@ interface PageHeaderProps {
  * page never loses them. The ⋮ menu holds Settings at every size, and the app
  * grid on a phone, where the row has no room for the grid's own button.
  */
-export function PageHeader({ title, actions }: PageHeaderProps) {
+export function PageHeader({ title, hint, actions }: PageHeaderProps) {
   const isPhone = useMediaQuery(PHONE_QUERY);
   // The app grid has no button of its own on a phone: the ⋮ menu opens it, and
   // its panel hangs from that button.
@@ -48,7 +50,10 @@ export function PageHeader({ title, actions }: PageHeaderProps) {
         <div className="page-header__bar">
           {isPhone && <NavMenuButton />}
 
-          <h1 className="page-header__title">{title}</h1>
+          <div className="page-header__heading">
+            <h1 className="page-header__title">{title}</h1>
+            {hint && <p className="page-header__hint">{hint}</p>}
+          </div>
 
           <div
             className="page-header__controls"

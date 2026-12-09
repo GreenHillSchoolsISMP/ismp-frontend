@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { BottomNav } from '../../components/BottomNav';
+import { AwaitingCertificatesSection } from '../../components/AwaitingCertificatesCard';
 import { Modal } from '../../components/Modal';
 import {
   useDepartments,
@@ -89,6 +90,8 @@ const Home: React.FC = () => {
   return (
     <div className="home-wrapper">
       <PageHeader title="Help desk" />
+
+      <AwaitingCertificatesSection />
 
       <h2 className="greeting">What do you need help with today?</h2>
 

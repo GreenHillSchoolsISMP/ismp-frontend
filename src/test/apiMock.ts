@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import { apiClient } from "../api/client";
+import type { CertificateSummary, StaffCertificate } from "../api/certificates";
 import {
   FALLBACK_ATTACHMENT_RULES,
   type AttachmentRules,
@@ -472,6 +473,13 @@ export interface ApiMockOptions {
   serviceSubcategories?: Record<number, ServiceSubcategoryDto[]>;
   /** Replaces the `GET /campuses/` payload. */
   campuses?: CampusDto[];
+  /** `GET /certificates/` rows: the list the certificate pages and badges read. */
+  certificates?: CertificateSummary[];
+  /**
+   * One certificate, when a test needs capabilities the summary cannot carry.
+   * Otherwise the list row is fleshed out with the step that is waiting.
+   */
+  certificate?: StaffCertificate;
   /** Fails these exact GET urls with the given HTTP status. */
   failWith?: Record<string, number>;
 }
@@ -480,6 +488,60 @@ function historyRows(payload: unknown): { ticket_number?: string }[] {
   const results = (payload as { results?: { ticket_number?: string }[] } | null)
     ?.results;
   return Array.isArray(results) ? results : [];
+}
+
+/** The step a certificate is waiting for, read from its status. */
+function awaitingStepFor(status: CertificateSummary["status"]) {
+  if (status === "awaiting_supervisor") return "supervisor" as const;
+  if (status === "awaiting_head") return "head" as const;
+  if (status === "approved" || status === "returned_for_changes") return "" as const;
+  return "officer" as const;
+}
+
+/** A list row fleshed out into the single-certificate payload. */
+function certificateFromSummary(
+  rows: CertificateSummary[],
+  certificateNo: string
+): StaffCertificate | undefined {
+  const row = rows.find((entry) => entry.certificate_no === certificateNo);
+  if (!row) return undefined;
+  const step = awaitingStepFor(row.status);
+  return {
+    ...row,
+    service_request_id: null,
+    altered_notice: "",
+    reopened_at: null,
+    service_details: {
+      department: row.department,
+      campus: row.campus,
+      location: "",
+      nature_of_work: row.nature_of_work,
+      requested_by: "",
+      requested_on: null,
+      work_started_at: null,
+      work_completed_at: row.work_completed_at,
+    },
+    work_done: [],
+    evidence_photo_count: 0,
+    supervisor_review: { result: "", comment: "" },
+    signatures: [],
+    awaiting_step: step,
+    officer: { id: null, name: row.officer_name },
+    updated_at: null,
+    content_hash: "",
+    public_enabled: false,
+    public_url: "",
+    photos_url: "",
+    // Whoever reads the mock holds the pen for the step that is waiting.
+    can: {
+      edit_work_done: false,
+      sign_as_officer: step === "officer",
+      sign_as_supervisor: step === "supervisor",
+      sign_as_head: step === "head",
+      return_for_changes: false,
+      change_public_enabled: false,
+    },
+  };
 }
 
 /**
@@ -582,6 +644,29 @@ export function installApiMock(options: ApiMockOptions = {}) {
     }
 
     if (url === "/services/") return { data: services };
+
+    // Completion certificates: the list the pages and badges read, then one
+    // certificate by number for the ticket panels and the certificate page.
+    if (url === "/certificates/") {
+      const rows = options.certificates ?? [];
+      return {
+        data: {
+          count: rows.length,
+          awaiting_my_signature: rows.filter((row) => !row.is_approved).length,
+          results: rows,
+        },
+      };
+    }
+    const certificateMatch = url.match(/^\/certificates\/([^/]+)\/$/);
+    if (certificateMatch) {
+      const certificateNo = decodeURIComponent(certificateMatch[1]);
+      const detail =
+        options.certificate?.certificate_no === certificateNo
+          ? options.certificate
+          : certificateFromSummary(options.certificates ?? [], certificateNo);
+      if (!detail) throw notFound("Certificate not found.");
+      return { data: detail };
+    }
 
     if (url.startsWith("/help/")) {
       const key = decodeURIComponent(url.split("/")[2]);

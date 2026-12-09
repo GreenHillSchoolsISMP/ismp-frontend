@@ -9,6 +9,8 @@ import { ArrowLeft } from 'lucide-react';
 import { fetchTicketDetails, type TicketDetailsDto } from '../../api/ticketDetails';
 import { toApiError } from '../../api/client';
 import { EscalateControl } from '../../components/EscalateControl';
+import { CertificateReadyBanner } from '../../components/CertificateReadyBanner';
+import { CertificateSignCard } from '../../components/CertificateSignCard';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { ToastStack } from '../../components/ToastStack';
 import type { Toast } from '../../types';
@@ -54,6 +56,10 @@ interface TicketWorkPageProps {
   stepping?: boolean;
   /** May this person take the next step of the request? */
   canStep?: boolean;
+  /** The request was resolved or completed just now, so offer the certificate. */
+  certificateReady?: boolean;
+  /** Hides the "certificate is ready" banner. */
+  onDismissCertificate?: () => void;
 }
 
 type SideTab = 'notes' | 'history';
@@ -133,6 +139,8 @@ export const TicketWorkPage = ({
   onStep,
   stepping = false,
   canStep = false,
+  certificateReady = false,
+  onDismissCertificate,
 }: TicketWorkPageProps) => {
   const [details, setDetails] = useState<TicketDetailsDto | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
@@ -197,6 +205,12 @@ export const TicketWorkPage = ({
   return (
     <DashboardLayout title="Ticket details">
       <div className="co-page" />
+      {certificateReady && (
+        <CertificateReadyBanner
+          ticketNumber={ticket.id}
+          onDismiss={onDismissCertificate}
+        />
+      )}
       <div className="gh-section-head">
         <div className="co-title-row">
           <h2>Ticket details</h2>
@@ -348,6 +362,8 @@ export const TicketWorkPage = ({
         </div>
 
         <aside className="co-ticket-side" aria-label="Status, notes and history">
+          <CertificateSignCard ticketNumber={ticket.id} />
+
           <section className="gh-card co-ticket-card co-ticket-status" aria-label="Status" data-testid="ticket-status-card">
             <h3 className="co-ticket-card-title">Current Status</h3>
             <p className="co-ticket-status-message">{currentStatusMessage({

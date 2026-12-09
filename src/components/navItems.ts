@@ -158,12 +158,14 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
       .map((path) => roleWorkspaceItems.find((item) => item.to === path))
       .filter((item): item is NavItemConfig => Boolean(item));
 
-  // Where you land and glance: home, the dashboards and notifications.
+  // Where you land and glance: home, the dashboards, the certificates still
+  // waiting for a signature and notifications.
   const workspace: NavItemConfig[] = [
     { to: HOME_PATH, label: 'Home', icon: HomeIcon, end: true },
     ...pick('/admin', '/dashboard', '/facilities-overview').filter(
       (item) => item.to !== '/dashboard' || role !== 'Administrator'
     ),
+    ...pick('/certificates'),
     { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
   ];
   // Handling incidents and requests. Administrators reach /dashboard as "Manage tickets".
@@ -218,10 +220,12 @@ export function sideNavGroupsForRole(role: string): SideNavGroupConfig[] {
 }
 
 /**
- * The bar along the bottom of a phone: the pages each role uses most, four at
- * most. Everyone keeps Home and Notifications, and the rest is the role's own
- * workspace, so an officer reaches the queue and an administrator reaches the
- * dashboard without opening the menu. Everything else stays in the menu.
+ * The bar along the bottom of a phone: the pages each role uses most. Everyone
+ * keeps Home and Notifications, and the rest is the role's own workspace, so an
+ * officer reaches the queue and an administrator reaches the dashboard without
+ * opening the menu. A role that signs completion certificates also gets
+ * Certificates here, because the signature must never need a typed address.
+ * Everything else stays in the menu.
  */
 export function bottomNavForRole(role: string): NavItemConfig[] {
   const home = NAV_ITEMS[0];
@@ -237,16 +241,35 @@ export function bottomNavForRole(role: string): NavItemConfig[] {
 
   switch (role) {
     case 'Campus Action Officer':
-      return [home, entry('/officer', 'Queue'), myTickets, notifications];
+      return [
+        home,
+        entry('/officer', 'Queue'),
+        myTickets,
+        entry('/certificates'),
+        notifications,
+      ];
     case 'Department Supervisor':
-      return [home, entry('/dashboard'), entry('/officer', 'Queue'), notifications];
+      return [
+        home,
+        entry('/dashboard'),
+        entry('/officer', 'Queue'),
+        entry('/certificates'),
+        notifications,
+      ];
     case 'Department Head':
-      return [home, entry('/dashboard'), entry('/escalations', 'Escalated'), notifications];
+      return [
+        home,
+        entry('/dashboard'),
+        entry('/escalations', 'Escalated'),
+        entry('/certificates'),
+        notifications,
+      ];
     case 'Administrator':
       return [
         home,
         entry('/admin'),
         { ...entry('/dashboard'), label: 'Tickets' },
+        entry('/certificates'),
         notifications,
       ];
     default:

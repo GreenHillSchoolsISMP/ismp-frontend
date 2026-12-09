@@ -1,4 +1,5 @@
 import type {
+  CertificateCapabilities,
   CertificateSignature,
   CertificateSignatureRole,
   CertificateServiceDetails,
@@ -147,6 +148,85 @@ export function statusWords(status: CertificateStatus): string {
     default:
       return "Awaiting officer";
   }
+}
+
+/** The role name a step belongs to, dressed for a sentence. */
+export function signerWords(step: CertificateSignatureRole | "" | undefined): string {
+  switch (step) {
+    case "officer":
+      return "Campus Action Officer";
+    case "supervisor":
+      return "Department Supervisor";
+    case "head":
+      return "Head of Department";
+    default:
+      return "";
+  }
+}
+
+/** Does the reader hold the pen for this certificate right now? */
+export function canSignStep(
+  capabilities: CertificateCapabilities | undefined,
+  step: CertificateSignatureRole | "" | undefined
+): boolean {
+  if (!capabilities || !step) return false;
+  if (step === "officer") return capabilities.sign_as_officer;
+  if (step === "supervisor") return capabilities.sign_as_supervisor;
+  return capabilities.sign_as_head;
+}
+
+/** The step the reader may sign right now, for a link that opens the dialog. */
+export function signableStep(
+  capabilities: CertificateCapabilities | undefined
+): CertificateSignatureRole | "" {
+  if (!capabilities) return "";
+  if (capabilities.sign_as_officer) return "officer";
+  if (capabilities.sign_as_supervisor) return "supervisor";
+  if (capabilities.sign_as_head) return "head";
+  return "";
+}
+
+export interface SigningState {
+  status: CertificateStatus;
+  /** The step the certificate is waiting for; blank when it is waiting for nobody. */
+  awaitingStep?: CertificateSignatureRole | "";
+  /** True when the reader signs that step. */
+  canSign?: boolean;
+}
+
+/**
+ * The one line that answers "where is this certificate?": "Waiting for your
+ * signature", "Waiting for the Department Supervisor", "Issued".
+ */
+export function signingWords({
+  status,
+  awaitingStep = "",
+  canSign = false,
+}: SigningState): string {
+  if (status === "approved") return "Issued";
+  if (status === "returned_for_changes") return "Returned for changes";
+  if (canSign) return "Waiting for your signature";
+  const who = signerWords(awaitingStep);
+  return who ? `Waiting for the ${who}` : "Not started yet";
+}
+
+/** The one line under the title telling the reader what to do next. */
+export function nextStepWords({
+  status,
+  awaitingStep = "",
+  canSign = false,
+}: SigningState): string {
+  if (status === "approved") {
+    return "Issued and signed by all three signers — download or print it for your records.";
+  }
+  if (status === "returned_for_changes") {
+    return canSign
+      ? "The supervisor returned it for changes: fix the work done, then sign."
+      : "The supervisor returned it for changes.";
+  }
+  if (canSign) return "Check the work done, then sign.";
+  const who = signerWords(awaitingStep);
+  return who ? `Waiting for the ${who}.` : "This certificate is not waiting for a signature.";
 }
 
 /** "12 Mar 2026, 14:05" — used for every date on the sheet. */
