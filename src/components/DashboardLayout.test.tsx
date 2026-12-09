@@ -24,6 +24,22 @@ const renderLayout = (onSearch?: (value: string) => void) =>
 
 const sharedDrawer = () => document.getElementById('side-nav') as HTMLElement;
 
+/** A phone: only the width the header calls a phone matches. */
+const stubPhone = () =>
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query.includes('max-width: 767.98px'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(() => false),
+    }))
+  );
+
 describe('DashboardLayout', () => {
   beforeEach(() => {
     installApiMock();
@@ -78,9 +94,11 @@ describe('DashboardLayout', () => {
   });
 
   it('opens and closes the shared drawer from the header menu button', async () => {
+    // The drawer button is a phone control, so this test is a phone.
+    stubPhone();
     renderLayout();
     // The full controls row only appears once the session is known.
-    await screen.findByRole('button', { name: 'Open app switcher' });
+    await screen.findByRole('button', { name: 'Open account menu' });
 
     const button = screen.getByTestId('nav-menu-btn');
     const controls = screen.getByTestId('page-header-controls');

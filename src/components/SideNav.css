@@ -377,8 +377,9 @@
   cursor: pointer;
 }
 
-/* The permanent rail replaces the button on desktop. */
-@media (min-width: 1024px) {
+/* The permanent rail replaces the button; the page header only draws it on a
+   phone, below 768px. */
+@media (min-width: 768px) {
   .nav-menu-btn {
     display: none;
   }

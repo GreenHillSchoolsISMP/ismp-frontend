@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeftRight, ArrowUpRight, Boxes, ClipboardList, Plus, Wrench } from 'lucide-react';
@@ -91,6 +91,13 @@ export default function Overview() {
   const [department, setDepartment] = useState('');
   const [campus, setCampus] = useState('');
   const [days, setDays] = useState<7 | 30>(7);
+
+  // A page opened from a scrolled one keeps that scroll position, and the header
+  // is sticky: the first thing to load would be the cards under it. The overview
+  // starts at the top instead, with the stat cards below the header.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, []);
 
   const filters = useMemo(() => ({ department, campus, days }), [department, campus, days]);
   const query = useQuery({

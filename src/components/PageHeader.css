@@ -3,13 +3,14 @@
    --------------------------------------------------------------------------
    One header for every page, and the only place the controls live.
 
-     laptop  one row, 64px:  heading left · bell · apps · ⋮ · account right
-     phone   two rows:       hamburger left, bell · ⋮ · account right,
-                             then the heading, lined up with the hamburger
+     laptop  one row, 64px:  heading left · bell · apps · account · ⋮ right
+     phone   one row:        hamburger left · heading · bell · account · ⋮
 
-   No brand line, no second line of text: the heading is the only thing the
-   header says. It sticks to the top of the window, so a long page never
-   scrolls its controls away.
+   The hamburger is a phone control only: from 768px up the rail is on screen
+   and the row starts with the heading. No brand line, no second line of text,
+   and never a second row: the heading is the only thing the header says. It
+   sticks to the top of the window, so a long page never scrolls its controls
+   away.
    ========================================================================== */
 
 .page-header {
@@ -28,26 +29,13 @@
 
 .page-header__bar {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: 'title controls';
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   box-sizing: border-box;
   min-height: 64px;
   padding: 0 var(--gutter);
-}
-
-/* Phone and tablet: the drawer button takes the far left of the row. It hides
-   itself once the rail is permanent, at 1024px. */
-@media (max-width: 1023.98px) {
-  .page-header__bar {
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas: 'nav title controls';
-  }
-
-  .page-header .nav-menu-btn {
-    grid-area: nav;
-  }
 }
 
 .page-header__title {
@@ -69,6 +57,8 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  /* One row, always: the controls never wrap onto a second line. */
+  flex-wrap: nowrap;
   gap: 8px;
   min-width: 0;
 }
@@ -104,6 +94,15 @@
   background: rgba(255, 255, 255, 0.24);
 }
 
+/* The drawer button is a phone control. The shared rule above gives it the same
+   40px circle as the rest of the row, so it has to be told to go: from 768px up
+   the permanent rail is the navigation and the header starts with the heading. */
+@media (min-width: 768px) {
+  .page-header .nav-menu-btn {
+    display: none;
+  }
+}
+
 /* A white ring on navy, never the blue one: blue on navy cannot be seen. */
 .page-header .page-header__icon-btn:focus-visible,
 .page-header .app-header__icon-btn:focus-visible,
@@ -117,6 +116,23 @@
 
 .page-header .app-header__account {
   overflow: hidden;
+}
+
+/* The ⋮ is a plain icon and the last thing in the row: no circle, no ring and
+   no fill of its own, so it reads as "more" rather than as a fifth button. It
+   keeps the 40px tap area, a light wash on hover, and the white keyboard ring. */
+.page-header .page-header__icon-btn.header-more__btn,
+.page-header .page-header__icon-btn.header-more__btn:hover,
+.page-header .page-header__icon-btn.header-more__btn:focus-visible {
+  border-color: transparent;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.page-header .page-header__icon-btn.header-more__btn:hover,
+.page-header .page-header__icon-btn.header-more__btn:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* The avatar is the whole control: a name beside it would turn the row of
@@ -164,21 +180,27 @@
   background: var(--surface-alt, #f1f5f9);
 }
 
-/* ---- Phones: two rows, the heading under the controls -------------------- */
+/* ---- Phones: the hamburger joins the same single row --------------------- */
 
 @media (max-width: 767.98px) {
   .page-header__bar {
-    grid-template-columns: auto 1fr;
-    grid-template-areas:
-      'nav controls'
-      'title title';
-    row-gap: 4px;
-    min-height: 0;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'nav title controls';
+    gap: 8px;
+    min-height: 60px;
     padding-top: 8px;
-    padding-bottom: 10px;
+    padding-bottom: 8px;
+  }
+
+  .page-header .nav-menu-btn {
+    grid-area: nav;
   }
 
   .page-header__title {
-    font-size: 19px;
+    font-size: 17px;
+  }
+
+  .page-header__controls {
+    gap: 6px;
   }
 }

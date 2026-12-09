@@ -21,11 +21,26 @@ const drawer = () => screen.getByRole('complementary', { name: 'Application sect
 
 describe('NavMenuButton', () => {
   beforeEach(() => {
+    // The header only draws the drawer button on a phone, below 768px.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('max-width: 767.98px'),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(() => false),
+      }))
+    );
     installApiMock();
   });
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     window.localStorage.clear();
     document.body.style.overflow = '';

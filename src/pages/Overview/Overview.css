@@ -9,6 +9,9 @@
   min-width: 170px;
 }
 
+/* The chart and the three cards share one row: the chart on the left with the
+   requests under it, the cards on the right stacked 16px apart. Nothing here is
+   positioned and nothing has a fixed height, so no card can sit on another. */
 .ov-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
@@ -18,8 +21,19 @@
 
 .ov-column {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
+}
+
+/* A card may never be wider than its column: the requests table scrolls inside
+   its own card rather than pushing the column over its neighbour. */
+.ov-column > * {
+  min-width: 0;
+}
+
+.ov-page .op-scroll {
+  max-width: 100%;
 }
 
 .ov-head {
@@ -320,7 +334,9 @@
   background: #6d28d9;
 }
 
-@media (max-width: 1100px) {
+/* Under 1024px the two columns become one: the right-hand cards go under the
+   chart and its requests, full width. */
+@media (max-width: 1023.98px) {
   .ov-columns {
     grid-template-columns: minmax(0, 1fr);
   }
