@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import './Admindashboard.css';
 import { PageHeader } from '../../components/PageHeader';
+import { AwaitingCertificatesSection } from '../../components/AwaitingCertificatesCard';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useActiveEscalations } from './activeEscalations';
@@ -256,6 +257,7 @@ export const Admindashboard: React.FC = () => {
         />
 
         {/* EXECUTIVE OVERVIEW SECTION */}
+        <AwaitingCertificatesSection />
         <section className="admin-section-card">
           <div className="admin-section-header">
             <h3>Executive Overview</h3>

@@ -10,12 +10,20 @@ vi.mock('../context/AppDataContext', () => ({
   useNotifications: () => ({ unreadCount: 0 }),
 }));
 
+let waitingToSign = 0;
+vi.mock('../hooks/useAwaitingCertificates', () => ({
+  useAwaitingCertificates: () => ({ items: [], count: waitingToSign }),
+}));
+
 let role = 'Staff';
 vi.mock('../context/UserContext', () => ({
   useOptionalUser: () => ({ profile: { role } }),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  waitingToSign = 0;
+  cleanup();
+});
 
 const labels = () =>
   screen
@@ -39,22 +47,62 @@ describe('the phone bar', () => {
 
   it('puts the queue in an officer\'s reach', () => {
     show('Campus Action Officer');
-    expect(labels()).toEqual(['Home', 'Queue', 'My tickets', 'Notifications']);
+    expect(labels()).toEqual(['Home', 'Queue', 'My tickets', 'Certificates', 'Notifications']);
   });
 
   it('gives a supervisor the dashboard and the queue', () => {
     show('Department Supervisor');
-    expect(labels()).toEqual(['Home', 'Dashboard', 'Queue', 'Notifications']);
+    expect(labels()).toEqual(['Home', 'Dashboard', 'Queue', 'Certificates', 'Notifications']);
   });
 
   it('gives a department head the dashboard and escalations', () => {
     show('Department Head');
-    expect(labels()).toEqual(['Home', 'Dashboard', 'Escalated', 'Notifications']);
+    expect(labels()).toEqual([
+      'Home',
+      'Dashboard',
+      'Escalated',
+      'Certificates',
+      'Notifications',
+    ]);
   });
 
   it('gives an administrator the admin dashboard and the tickets', () => {
     show('Administrator');
-    expect(labels()).toEqual(['Home', 'Dashboard', 'Tickets', 'Notifications']);
+    expect(labels()).toEqual(['Home', 'Dashboard', 'Tickets', 'Certificates', 'Notifications']);
+  });
+
+  it('points every certificate link at the certificates page', () => {
+    for (const each of [
+      'Campus Action Officer',
+      'Department Supervisor',
+      'Department Head',
+      'Administrator',
+    ]) {
+      const certificates = bottomNavForRole(each).filter(
+        (item) => item.label === 'Certificates'
+      );
+      expect(certificates).toHaveLength(1);
+      expect(certificates[0].to).toBe('/certificates');
+    }
+  });
+
+  it('badges Certificates in red with how many signatures are waiting', () => {
+    waitingToSign = 12;
+    show('Campus Action Officer');
+
+    const badge = screen.getByTestId('bottom-nav-certificates-badge');
+    expect(badge).toHaveTextContent('9+');
+    // The count is announced, not only drawn.
+    expect(screen.getByRole('link', { name: 'Certificates' })).toHaveTextContent(
+      '12 waiting for your signature'
+    );
+  });
+
+  it('draws no certificate badge when nothing is waiting', () => {
+    waitingToSign = 0;
+    show('Campus Action Officer');
+
+    expect(screen.queryByTestId('bottom-nav-certificates-badge')).toBeNull();
   });
 
   it('falls back to the basics for a role it does not know', () => {

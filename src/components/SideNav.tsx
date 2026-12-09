@@ -12,6 +12,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useOptionalNotifications } from '../context/AppDataContext';
 import { useOptionalUser } from '../context/UserContext';
+import { useAwaitingCertificates } from '../hooks/useAwaitingCertificates';
 import { sideNavGroupsForRole } from './navItems';
 import { StaffLogo } from './StaffLogo';
 import './SideNav.css';
@@ -37,6 +38,7 @@ const SideNav: React.FC = () => {
   const { isOpen, close } = useSideNav();
   // The rail is chrome, so it can render in stories and tests without a session.
   const unreadCount = useOptionalNotifications()?.unreadCount ?? 0;
+  const waitingToSign = useAwaitingCertificates().count;
   const role = useOptionalUser()?.profile?.role ?? 'Staff';
   const closeRef = useRef<HTMLButtonElement>(null);
   const groups = useMemo(() => sideNavGroupsForRole(role), [role]);
@@ -200,8 +202,25 @@ const SideNav: React.FC = () => {
                           {unreadCount > 9 ? '9+' : unreadCount}
                         </span>
                       )}
+                      {label === 'Certificates' && waitingToSign > 0 && (
+                        <span
+                          className="side-nav__badge side-nav__badge--certificates"
+                          data-testid="side-nav-certificates-badge"
+                          aria-hidden="true"
+                        >
+                          {waitingToSign > 9 ? '9+' : waitingToSign}
+                        </span>
+                      )}
                     </span>
-                    <span className="side-nav__label">{label}</span>
+                    <span className="side-nav__label">
+                      {label}
+                      {label === 'Certificates' && waitingToSign > 0 && (
+                        <span className="sr-only">
+                          {' '}
+                          ({waitingToSign} waiting for your signature)
+                        </span>
+                      )}
+                    </span>
                   </NavLink>
                 );
               })}

@@ -1,6 +1,7 @@
 import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type {
   OfficerAssignmentDto,
   OfficerQueueDto,
@@ -9,6 +10,8 @@ import type {
   WorkNoteDto,
 } from '../../api/officer';
 import { apiClient } from '../../api/client';
+import type { CertificateSummary, StaffCertificate } from '../../api/certificates';
+import { certificateSummary, staffCertificate } from '../../test/certificateFixture';
 import type { TicketDetailsDto } from '../../api/ticketDetails';
 import { UserContext, type UserContextValue } from '../../context/UserContext';
 import { permissionsFor } from '../../utils/permissions';
@@ -190,6 +193,38 @@ const httpError = (status: number, data: unknown) =>
     response: { status, data },
   });
 
+/**
+ * Every plain GET the page makes. The certificate routes are answered here too:
+ * the banner asks which certificate belongs to the ticket, then asks for that
+ * certificate so its button can name the step it opens.
+ */
+const answerRequests = ({
+  summary,
+  detail,
+}: {
+  summary: CertificateSummary | null;
+  detail?: StaffCertificate;
+}) => {
+  vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => {
+    if (detail && url.includes(`/certificates/${detail.certificate_no}/`)) {
+      return { data: detail };
+    }
+    if (url.includes('/certificates/')) {
+      const results = summary ? [summary] : [];
+      return {
+        data: { count: results.length, awaiting_my_signature: results.length, results },
+      };
+    }
+    return {
+      data: url.endsWith('/details/')
+        ? ticketDetails()
+        : url.endsWith('/attachments/')
+          ? { attachments: [] }
+          : {},
+    };
+  }) as never);
+};
+
 interface RenderOptions {
   campus?: string;
   department?: string;
@@ -216,20 +251,27 @@ const renderAt = (path = '/officer', options: RenderOptions = {}) => {
     can: (permission: string) => permissions.includes(permission as never),
   } as unknown as UserContextValue;
 
+  // The certificate cards ask through React Query, so every page needs a client.
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <UserContext.Provider value={value}>
-        <Routes>
-          <Route path="/officer" element={<CampusActionOfficer />} />
-          <Route path="/officer/incidents" element={<CampusActionOfficer kind="incident" />} />
-          <Route
-            path="/officer/service-requests"
-            element={<CampusActionOfficer kind="service" />}
-          />
-          <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
-        </Routes>
-      </UserContext.Provider>
-    </MemoryRouter>
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[path]}>
+        <UserContext.Provider value={value}>
+          <Routes>
+            <Route path="/officer" element={<CampusActionOfficer />} />
+            <Route path="/officer/incidents" element={<CampusActionOfficer kind="incident" />} />
+            <Route
+              path="/officer/service-requests"
+              element={<CampusActionOfficer kind="service" />}
+            />
+            <Route path="/officer/tickets/:ticketId" element={<CampusActionOfficer />} />
+          </Routes>
+        </UserContext.Provider>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 };
 
@@ -247,13 +289,7 @@ const queueWith = (...extra: OfficerQueueItemDto[]): OfficerQueueDto => ({
 
 beforeEach(() => {
   vi.stubEnv('VITE_SSO_ENABLED', 'true');
-  vi.spyOn(apiClient, 'get').mockImplementation((async (url: string) => ({
-    data: url.endsWith('/details/')
-      ? ticketDetails()
-      : url.endsWith('/attachments/')
-        ? { attachments: [] }
-        : {},
-  })) as never);
+  answerRequests({ summary: null });
   fetchOfficerQueue.mockReset().mockResolvedValue(QUEUE);
   claimTicket.mockReset().mockResolvedValue(assignment());
   acceptTicket.mockReset().mockResolvedValue(assignment({ ticket_number: 'INC-20261104-0021' }));
@@ -2284,5 +2320,75 @@ describe('The action queue summary cards', () => {
       'officer-stat-resolved',
       'officer-stat-completed',
     ]);
+  });
+});
+
+describe('The completion certificate after resolving', () => {
+  /** A certificate the officer still has to sign, as the API answers it. */
+  const awaitingOfficer = () => ({
+    summary: certificateSummary({
+      certificate_no: 'CC-2026-0007',
+      request_number: 'INC-20261104-0018',
+    }),
+    detail: staffCertificate({
+      certificate_no: 'CC-2026-0007',
+      request_number: 'INC-20261104-0018',
+      status: 'awaiting_officer',
+      status_display: 'Awaiting officer',
+      awaiting_step: 'officer',
+      can: {
+        edit_work_done: true,
+        sign_as_officer: true,
+        sign_as_supervisor: false,
+        sign_as_head: false,
+        return_for_changes: false,
+        change_public_enabled: false,
+      },
+    }),
+  });
+
+  /** Resolves INC-20261104-0018 the way the officer does on the ticket page. */
+  const resolve = async () => {
+    renderAt('/officer/tickets/INC-20261104-0018');
+    await screen.findByTestId('officer-ticket-page');
+    fireEvent.click(screen.getByTestId('status-INC-20261104-0018-resolved'));
+    fireEvent.change(screen.getByTestId('status-message-INC-20261104-0018'), {
+      target: { value: 'Replaced the faulty HDMI cable.' },
+    });
+    fireEvent.click(screen.getByTestId('status-submit-INC-20261104-0018'));
+    return screen.findByTestId('certificate-ready-banner');
+  };
+
+  it('brings the signing button to the officer without leaving the ticket', async () => {
+    answerRequests(awaitingOfficer());
+
+    const banner = await resolve();
+
+    const sign = within(banner).getByTestId('certificate-ready-sign');
+    expect(sign).toHaveTextContent('Sign the completion certificate');
+    // The certificate opens with the signing dialog already up.
+    await waitFor(
+      () => expect(sign).toHaveAttribute('href', '/certificates/CC-2026-0007?sign=1'),
+      SETTLE
+    );
+  });
+
+  it('still offers a way in before the certificate number has arrived', async () => {
+    const banner = await resolve();
+
+    const sign = within(banner).getByTestId('certificate-ready-sign');
+    expect(sign).toHaveTextContent('Sign the completion certificate');
+    expect(sign).toHaveAttribute('href', '/certificates');
+  });
+
+  it('goes away when the officer dismisses it', async () => {
+    const banner = await resolve();
+
+    fireEvent.click(within(banner).getByRole('button', { name: 'Dismiss' }));
+
+    await waitFor(
+      () => expect(screen.queryByTestId('certificate-ready-banner')).not.toBeInTheDocument(),
+      SETTLE
+    );
   });
 });

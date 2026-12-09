@@ -34,6 +34,16 @@ function ticketNotification(overrides: Partial<AppNotification> = {}): AppNotifi
   };
 }
 
+function certificateNotification(overrides: Partial<AppNotification> = {}): AppNotification {
+  return ticketNotification({
+    id: 'n-3',
+    title: 'Certificate CC-2026-0001 ready to review and sign',
+    message: 'The work on SR-0012 is done.',
+    certificateNo: 'CC-2026-0001',
+    ...overrides,
+  });
+}
+
 /** Shows where the notification took the person, and what it passed along. */
 function TicketStub() {
   const location = useLocation();
@@ -44,12 +54,18 @@ function TicketStub() {
   );
 }
 
+function CertificateStub() {
+  const location = useLocation();
+  return <p>Certificate page {location.pathname}</p>;
+}
+
 function renderPage() {
   return render(
     <MemoryRouter initialEntries={['/notifications']}>
       <Routes>
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/requests/:ticketId" element={<TicketStub />} />
+        <Route path="/certificates/:certificateNo" element={<CertificateStub />} />
       </Routes>
     </MemoryRouter>
   );
@@ -124,5 +140,31 @@ describe('Notifications', () => {
 
     expect(screen.getByText('Term dates')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Term dates' })).toBeNull();
+  });
+
+  it('leads a certificate update with a main button that goes straight to the certificate', async () => {
+    items = [certificateNotification()];
+    const user = userEvent.setup();
+    renderPage();
+
+    const cta = screen.getByRole('link', { name: /^Open certificate/ });
+    expect(cta).toHaveAttribute('href', '/certificates/CC-2026-0001');
+
+    await user.click(cta);
+
+    expect(screen.getByText('Certificate page /certificates/CC-2026-0001')).toBeInTheDocument();
+    expect(markAsRead).toHaveBeenCalledWith('n-3');
+  });
+
+  it('keeps View ticket as a second link on a certificate update', () => {
+    items = [certificateNotification({ read: true })];
+    renderPage();
+
+    const ticket = screen.getByRole('link', { name: /View ticket INC-20261102-0004/ });
+    expect(ticket).toHaveAttribute('href', '/requests/INC-20261102-0004');
+    // The certificate is the main action, so the title is not a second way in.
+    expect(
+      screen.queryByRole('button', { name: 'Certificate CC-2026-0001 ready to review and sign' })
+    ).toBeNull();
   });
 });

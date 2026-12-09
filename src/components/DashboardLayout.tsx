@@ -6,6 +6,10 @@ import './dashboardPolish.css';
 interface DashboardLayoutProps {
   /** Three words at most. */
   title?: string;
+  /** One short line under the title: what this page wants the reader to do. */
+  hint?: string;
+  /** Page buttons, shown in a row just below the header. */
+  actions?: React.ReactNode;
   /** Shows the page-wide search box just below the header. */
   onSearch?: (value: string) => void;
   children: React.ReactNode;
@@ -22,12 +26,14 @@ interface DashboardLayoutProps {
  */
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   title = 'Dashboard',
+  hint,
+  actions,
   onSearch,
   children,
 }) => (
   <div className="gh-dashboard">
     <main className="gh-main">
-      <PageHeader title={title} />
+      <PageHeader title={title} hint={hint} actions={actions} />
       {onSearch && (
         <div className="gh-page-search">
           <input

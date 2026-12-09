@@ -1,9 +1,10 @@
 // import React from 'react';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { AppProviders } from '../../context/AppProviders';
-import { installApiMock } from '../../test/apiMock';
+import { FIXTURES, installApiMock } from '../../test/apiMock';
+import { certificateSummary } from '../../test/certificateFixture';
 import { apiClient } from '../../api/client';
 import { queryClient } from '../../api/queryClient';
 import Home from './Home';
@@ -160,5 +161,74 @@ describe('Home Component', () => {
     expect(screen.getByText('Home')).toBeInTheDocument();
     expect(screen.getByText('My tickets')).toBeInTheDocument();
     expect(screen.getByText('Notifications')).toBeInTheDocument();
+  });
+
+  describe('the certificates waiting for a signature', () => {
+    const officer = {
+      ...FIXTURES.profile,
+      role: 'Campus Action Officer',
+    } as typeof FIXTURES.profile;
+
+    /** A fresh mock, since `beforeEach` already installed the default one. */
+    function install(overrides: Parameters<typeof installApiMock>[0]) {
+      vi.restoreAllMocks();
+      installApiMock(overrides);
+    }
+
+    it('brings each certificate waiting for this officer to the top of the page', async () => {
+      install({
+        profile: officer,
+        certificates: [
+          certificateSummary(),
+          certificateSummary({
+            certificate_no: 'CC-2026-0002',
+            request_number: 'SR-0014',
+            nature_of_work: 'Rewired the library sockets',
+          }),
+        ],
+      });
+      renderHome();
+
+      const card = await screen.findByTestId('certificates-awaiting-card');
+      expect(
+        within(card).getByRole('heading', {
+          name: /Certificates waiting for your signature \(2\)/i,
+        })
+      ).toBeInTheDocument();
+
+      const signs = within(card).getAllByRole('link', { name: /^Sign certificate/ });
+      expect(signs.map((link) => link.getAttribute('href'))).toEqual([
+        '/certificates/CC-2026-0001?sign=1',
+        '/certificates/CC-2026-0002?sign=1',
+      ]);
+      expect(within(card).getByText('Rewired the library sockets')).toBeInTheDocument();
+
+      // Above the greeting: the work comes to the reader, never the other way.
+      expect(screen.getByTestId('page-header').nextElementSibling).toBe(card);
+    });
+
+    it('draws no card when nothing is waiting', async () => {
+      install({ profile: officer, certificates: [] });
+      renderHome();
+
+      await waitFor(() =>
+        expect(apiClient.get).toHaveBeenCalledWith(
+          '/certificates/',
+          expect.objectContaining({ params: { awaiting: '1' } })
+        )
+      );
+      expect(screen.queryByTestId('certificates-awaiting-card')).toBeNull();
+    });
+
+    it('draws no card for a role that never signs', async () => {
+      install({
+        // The default fixture is "Staff", a reporter with no pen to lend.
+        certificates: [certificateSummary()],
+      });
+      renderHome();
+
+      await waitFor(() => expect(screen.getByText(/What do you need help with/i)).toBeInTheDocument());
+      expect(screen.queryByTestId('certificates-awaiting-card')).toBeNull();
+    });
   });
 });

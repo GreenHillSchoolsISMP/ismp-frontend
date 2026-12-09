@@ -15,6 +15,12 @@ import { PageHeader } from './PageHeader';
 import { SideNavProvider } from './SideNav';
 import { readFileSync } from 'node:fs';
 
+let waitingToSign = 0;
+/** The rail asks the same hook the dashboard card does; the count is all it needs. */
+vi.mock('../hooks/useAwaitingCertificates', () => ({
+  useAwaitingCertificates: () => ({ items: [], count: waitingToSign }),
+}));
+
 /**
  * jsdom has no layout engine, so the drawer's scroll contract is checked
  * against the stylesheet itself.
@@ -73,6 +79,7 @@ describe('Side navigation', () => {
   });
 
   afterEach(() => {
+    waitingToSign = 0;
     cleanup();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -278,6 +285,30 @@ describe('Side navigation', () => {
     expect(screen.getByText('home page')).toBeInTheDocument();
   });
 
+  describe('the Certificates badge', () => {
+    test('counts the certificates waiting for this person in red', () => {
+      waitingToSign = 3;
+      renderNav('/staff/home', 'Department Supervisor');
+
+      const badge = screen.getByTestId('side-nav-certificates-badge');
+      expect(badge).toHaveTextContent('3');
+      expect(
+        within(drawer()).getByRole('link', { name: /Certificates/ })
+      ).toHaveTextContent('3 waiting for your signature');
+    });
+
+    test('caps the count at 9+ and hides itself at zero', () => {
+      waitingToSign = 14;
+      const view = renderNav('/staff/home', 'Campus Action Officer');
+      expect(screen.getByTestId('side-nav-certificates-badge')).toHaveTextContent('9+');
+      view.unmount();
+
+      waitingToSign = 0;
+      renderNav('/staff/home', 'Campus Action Officer');
+      expect(screen.queryByTestId('side-nav-certificates-badge')).toBeNull();
+    });
+  });
+
   test('renders the single travelling highlight behind the items', () => {
     renderNav('/requests');
 
@@ -293,15 +324,16 @@ describe('Side navigation', () => {
       Teacher: [],
       Student: [],
       Parent: [],
-      'Campus Action Officer': ['Campus queue', 'Overview', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
-      'Department Supervisor': ['Campus queue', 'Dashboard', 'Escalated to me', 'Overview', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
-      'Department Head': ['Overview', 'Dashboard', 'Escalated to me', 'Team workload', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
+      'Campus Action Officer': ['Campus queue', 'Overview', 'Certificates', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
+      'Department Supervisor': ['Campus queue', 'Dashboard', 'Escalated to me', 'Overview', 'Certificates', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
+      'Department Head': ['Overview', 'Dashboard', 'Escalated to me', 'Team workload', 'Certificates', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
       Administrator: [
         'Campus queue',
         'Manage tickets',
         'Escalated to me',
         'Team workload',
         'Overview',
+        'Certificates',
         'Reports & analytics',
         'Resource register',
         'Bookings & calendar', 'Issuance & returns', 'Work orders',
@@ -321,6 +353,7 @@ describe('Side navigation', () => {
       'Escalated to me',
       'Team workload',
       'Overview',
+      'Certificates',
       'Reports & analytics',
       'Resource register',
       'Bookings & calendar', 'Issuance & returns', 'Work orders',
@@ -338,6 +371,7 @@ describe('Side navigation', () => {
       'Escalated to me': '/escalations',
       'Team workload': '/team-workload',
       Overview: '/facilities-overview',
+      Certificates: '/certificates',
       'Reports & analytics': '/facilities-reports',
       'Resource register': '/resources',
       'Bookings & calendar': '/bookings',
@@ -382,8 +416,8 @@ describe('Side navigation', () => {
         .getAllByRole('link')
         .map((link) => link.textContent?.trim());
 
-      expect(links.slice(0, 4)).toEqual(['Home', 'Dashboard', 'Overview', 'Notifications']);
-      expect(links.slice(4, 6)).toEqual(['My tickets', 'Campus queue']);
+      expect(links.slice(0, 5)).toEqual(['Home', 'Dashboard', 'Overview', 'Certificates', 'Notifications']);
+      expect(links.slice(5, 7)).toEqual(['My tickets', 'Campus queue']);
       expect(links.indexOf('Resource register')).toBeGreaterThan(links.indexOf('Team workload'));
       expect(links.indexOf('Work orders')).toBeLessThan(links.indexOf('Reports & analytics'));
     });

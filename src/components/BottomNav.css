@@ -39,6 +39,9 @@
   display: block;
   max-width: 100%;
   white-space: nowrap;
+  /* Five items at a narrow width must clip their label, never spill off screen. */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav-item__label-short {
