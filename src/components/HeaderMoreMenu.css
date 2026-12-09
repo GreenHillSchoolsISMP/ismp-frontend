@@ -1,0 +1,40 @@
+/* The header's ⋮ menu: a short list of rows, never a wall of links. The panel
+   frame itself — placement, backdrop, background — is `HeaderPanel.css`. */
+
+.header-more__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.header-more__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  /* A row, not a chip: comfortably tappable on a phone. */
+  min-height: 44px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.header-more__item:hover {
+  background: var(--surface-alt);
+}
+
+.header-more__item:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

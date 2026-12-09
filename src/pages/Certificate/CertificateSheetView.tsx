@@ -224,6 +224,20 @@ export function CertificateSheetView({ sheet }: { sheet: CertificateSheet }) {
                       {signature.signer_name}
                     </p>
                     <p className="cert-sign__when">Signed {formatStamp(signature.signed_at)}</p>
+                    {signature.on_behalf_of ? (
+                      <p
+                        className="cert-sign__onbehalf"
+                        data-testid={`signature-on-behalf-${slot.role}`}
+                      >
+                        on behalf of the {signature.on_behalf_of}
+                      </p>
+                    ) : null}
+                    {signature.comment ? (
+                      <p className="cert-sign__comment" data-testid={`signature-comment-${slot.role}`}>
+                        <span className="cert-sign__comment-label">Comment: </span>
+                        {signature.comment}
+                      </p>
+                    ) : null}
                   </>
                 ) : (
                   <>

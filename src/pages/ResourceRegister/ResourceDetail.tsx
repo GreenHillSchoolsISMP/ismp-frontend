@@ -3,7 +3,7 @@ import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Check, Pencil, SlidersHorizontal } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { PageBackButton } from '../../components/PageBackButton';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
@@ -56,7 +56,7 @@ export const ResourceDetail: React.FC = () => {
   if (query.isLoading) {
     return (
       <main className="admin-main-content admin-sla-page rr-page">
-        <PageBanner title="Resource" subtitle="Loading…" />
+        <PageHeader title="Resource" />
         <p className="rr-muted" role="status">
           Loading this resource…
         </p>
@@ -67,7 +67,7 @@ export const ResourceDetail: React.FC = () => {
   if (query.isError || !resource) {
     return (
       <main className="admin-main-content admin-sla-page rr-page">
-        <PageBanner title="Resource" subtitle="This resource is not available." />
+        <PageHeader title="Resource" />
         <PageBackButton onClick={back} />
         <p className="rr-error" role="alert">
           This resource isn&apos;t in your register, or it couldn&apos;t be loaded.
@@ -81,9 +81,8 @@ export const ResourceDetail: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page rr-page">
-      <PageBanner
+      <PageHeader
         title={detail.name}
-        subtitle={`${detail.code} · ${detail.type_label}`}
       />
       <PageBackButton onClick={back} label="Back to the register" />
 

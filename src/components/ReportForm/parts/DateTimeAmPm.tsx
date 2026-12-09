@@ -110,7 +110,7 @@ export function DateTimeAmPm({
   return (
     <div className="dt-ampm" role="group" aria-label={groupLabel}>
       <div
-        className="input-wrapper dt-ampm__date"
+        className="input-wrapper field-box dt-ampm__date"
         onClick={handleDateWrapperClick}
       >
         <span className="input-icon">

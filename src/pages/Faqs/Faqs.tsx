@@ -9,7 +9,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { BottomNav } from '../../components/BottomNav';
 import type { Faq } from '../../data/departments';
 import { LOAD_ERROR_MESSAGE, useDepartments } from '../../hooks/useCatalogue';
@@ -100,9 +100,9 @@ export const FaqsIndex: React.FC = () => {
 
   return (
     <div className="page-shell faqs-page">
-      <PageBanner title="FAQs" subtitle="Answers straight from each department." />
+      <PageHeader title="FAQs" />
 
-      <div className="faqs-search">
+      <div className="faqs-search field-box">
         <Search size={18} aria-hidden="true" />
         <input
           type="search"
@@ -282,7 +282,7 @@ export const FaqDetail: React.FC = () => {
   if (isLoading) {
     return (
       <div className="page-shell faqs-page">
-        <PageBanner title="FAQs" subtitle="Loading this department…" />
+        <PageHeader title="FAQs" />
         <div className="empty-state" role="status">
           <HelpCircle size={26} aria-hidden="true" />
           <h3>Loading department…</h3>
@@ -296,9 +296,8 @@ export const FaqDetail: React.FC = () => {
   if (!department) {
     return (
       <div className="page-shell faqs-page">
-        <PageBanner
+        <PageHeader
           title="FAQs"
-          subtitle={isError ? 'FAQs are unavailable.' : 'Department not found.'}
         />
         <div className="empty-state" role={isError ? 'alert' : undefined}>
           <HelpCircle size={26} aria-hidden="true" />
@@ -328,7 +327,7 @@ export const FaqDetail: React.FC = () => {
 
   return (
     <div className="page-shell faqs-page">
-      <PageBanner title="FAQs" subtitle="Answers from this department." />
+      <PageHeader title="FAQs" />
 
       <section className="faq-hero">
         <img src={department.image} alt="" className="faq-hero__image" />

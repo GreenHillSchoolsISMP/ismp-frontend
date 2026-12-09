@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Admindashboard.css';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import {
   addSlaHoliday,
   fetchSlaConfig,
@@ -197,11 +197,10 @@ export const SlaConfigurationPage: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page">
-      <PageBanner
+      <PageHeader
         title="SLA Configuration"
-        subtitle="Targets, working hours and holidays."
         actions={
-          <button className="page-banner__btn" onClick={() => navigate('/admin')}>
+          <button className="page-header__btn" onClick={() => navigate('/admin')}>
             Back to dashboard
           </button>
         }

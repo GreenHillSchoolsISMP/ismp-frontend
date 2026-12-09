@@ -3,7 +3,7 @@ import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Boxes, CalendarClock, Clock3, Download, Plus } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { PageBackButton } from '../../components/PageBackButton';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
@@ -137,9 +137,8 @@ export const IssuanceReturns: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page op-page">
-      <PageBanner
+      <PageHeader
         title="Issuance & returns"
-        subtitle="What is out, and when it is due."
       />
       <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
 

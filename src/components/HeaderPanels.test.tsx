@@ -61,22 +61,34 @@ function setScroll(y: number) {
   });
 }
 
-/** Puts the browser in the phone layout, where the panels become sheets. */
-function usePhoneLayout() {
-  const original = window.matchMedia;
-  window.matchMedia = ((query: string) => ({
-    matches: true,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })) as unknown as typeof window.matchMedia;
-  return () => {
-    window.matchMedia = original;
-  };
+/** A screen of a given size, so placement can be checked against it. */
+function setViewport(width: number, height: number) {
+  Object.defineProperty(window, 'innerWidth', {
+    value: width,
+    configurable: true,
+    writable: true,
+  });
+  Object.defineProperty(window, 'innerHeight', {
+    value: height,
+    configurable: true,
+    writable: true,
+  });
+}
+
+/** The button's box; jsdom gives every element an empty one. */
+function setButtonBox(name: string, box: { right: number; bottom: number }) {
+  const button = screen.getByRole('button', { name });
+  vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+    top: box.bottom - 44,
+    bottom: box.bottom,
+    left: box.right - 44,
+    right: box.right,
+    width: 44,
+    height: 44,
+    x: box.right - 44,
+    y: box.bottom - 44,
+    toJSON: () => ({}),
+  } as DOMRect);
 }
 
 describe('header panels', () => {
@@ -94,6 +106,7 @@ describe('header panels', () => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     setScroll(0);
+    setViewport(1024, 768);
     document.body.removeAttribute('style');
   });
 
@@ -218,24 +231,47 @@ describe('header panels', () => {
     expect(screen.getByRole('button', { name: 'Open account menu' })).toHaveFocus();
   });
 
-  it('turns into a sheet with a header row and a close button on a phone', () => {
-    const restore = usePhoneLayout();
-    try {
-      renderHeader();
-      const panel = openApps();
+  it('stays a card under the button on a phone, never a full-screen page', () => {
+    setViewport(360, 640);
+    renderHeader();
+    // The last icon in the row: 44px wide, ending 16px from the right edge.
+    setButtonBox('Open app switcher', { right: 344, bottom: 56 });
 
-      expect(panel).toHaveClass('header-panel--sheet');
-      expect(
-        within(panel).getByText('GreenHill apps', { selector: '.header-panel__title' })
-      ).toBeInTheDocument();
+    const panel = openApps();
 
-      fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    // The sheet is gone: no full-screen class, no header row, no close button.
+    expect(panel).not.toHaveClass('header-panel--sheet');
+    expect(panel.querySelector('.header-panel__head')).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Close' })).toBeNull();
 
-      expect(
-        screen.queryByRole('dialog', { name: 'GreenHill apps' })
-      ).not.toBeInTheDocument();
-    } finally {
-      restore();
-    }
+    const style = panel.style;
+    const width = parseFloat(style.width);
+    const left = parseFloat(style.left);
+    const maxHeight = parseFloat(style.maxHeight);
+    const top = parseFloat(style.top);
+
+    // At most 360px wide, and at least 8px clear of both edges of the screen.
+    expect(width).toBeLessThanOrEqual(360);
+    expect(width).toBeLessThanOrEqual(360 - 16);
+    expect(left).toBeGreaterThanOrEqual(8);
+    expect(left + width).toBeLessThanOrEqual(360 - 8);
+
+    // At most 70% of the screen tall, and ending above the bottom edge.
+    expect(maxHeight).toBeLessThanOrEqual(640 * 0.7);
+    expect(top + maxHeight).toBeLessThanOrEqual(640);
+  });
+
+  it('hangs from its button, its right edge lined up with the button', () => {
+    setViewport(1280, 900);
+    renderHeader();
+    setButtonBox('Open account menu', { right: 1240, bottom: 56 });
+
+    const panel = openAccount();
+    const style = panel.style;
+
+    expect(parseFloat(style.left) + parseFloat(style.width)).toBeCloseTo(1240);
+    // Just under the button, not over the page's top edge.
+    expect(parseFloat(style.top)).toBeGreaterThan(56);
+    expect(parseFloat(style.maxHeight)).toBeLessThanOrEqual(900 * 0.7);
   });
 });

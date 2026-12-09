@@ -38,3 +38,51 @@
   display: flex;
   justify-content: flex-end;
 }
+.req-cert__steps {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.req-cert__step {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid #dbe2ec;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.req-cert__step--waiting {
+  border-color: #f0c987;
+  background: #fdf7ec;
+}
+
+.req-cert__step--signed {
+  border-color: #bfe0c8;
+  background: #f2faf4;
+}
+
+.req-cert__step-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #16233d;
+}
+
+.req-cert__step-who {
+  font-size: 0.8rem;
+  color: #4a5a72;
+}
+
+.req-cert__step-note {
+  font-size: 0.8rem;
+  color: #16233d;
+  font-style: italic;
+}
+
+.req-cert__actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}

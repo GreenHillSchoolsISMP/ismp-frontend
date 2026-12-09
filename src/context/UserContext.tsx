@@ -60,18 +60,24 @@ const DEFAULT_PROFILE: UserProfile = {
   avatar: '',
 };
 
-/** What central auth is the authority on: who the person is and their role. */
+/** What central auth is the authority on: who the person is, their role, photo. */
 function identityFromAuth(user: {
   name: string;
   email: string;
   role: string;
+  picture?: string;
 }): Partial<UserProfile> {
-  return {
+  const identity: Partial<UserProfile> = {
     fullName: user.name,
     email: user.email,
     username: user.email.split('@')[0],
     role: user.role,
   };
+  // A person with no photo has no `picture`, and then the initials drawn from
+  // the name are the avatar: nothing is copied over, and the row read from the
+  // backend decides what is shown.
+  if (user.picture) identity.avatar = user.picture;
+  return identity;
 }
 
 export interface UserContextValue {
@@ -114,6 +120,11 @@ export interface UserContextValue {
   refresh: () => Promise<void>;
   /** Re-asks central auth who is signed in, then re-reads the profile. */
   refreshAuth: () => Promise<void>;
+  /**
+   * Re-reads the name and photo auth holds, at most once every five minutes, so
+   * a change made in auth reaches the header without a new sign-in.
+   */
+  syncIdentity: () => Promise<void>;
   /** Starts the sign-in check again from scratch, with a fresh attempt budget. */
   retrySignIn: () => Promise<void>;
   revokeSession: (id: number) => Promise<boolean>;
@@ -208,6 +219,13 @@ const MAX_SESSION_CHECKS = 2;
 /** A short pause before the second check, so a blip is not called an outage. */
 const RETRY_DELAY_MS = 600;
 
+/**
+ * How long the name and photo are trusted before auth is asked again. They are
+ * copied from auth, so a change made there has to reach the header without a new
+ * sign-in; the window is what stops every return to the tab costing a request.
+ */
+const IDENTITY_REFRESH_MS = 5 * 60 * 1000;
+
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -245,6 +263,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const retryTimer = useRef<number | undefined>(undefined);
   /** The current auth check, so the delayed second attempt can call it. */
   const refreshAuthRef = useRef<() => Promise<void>>(async () => {});
+  /** The current identity sync, so the tab-return listener can call it. */
+  const syncIdentityRef = useRef<() => Promise<void>>(async () => {});
+  /** When the name and photo were last taken from auth. */
+  const identityCheckedAt = useRef(Date.now());
 
   /** True while the given request is still allowed to update state. */
   const isLive = useCallback(
@@ -347,6 +369,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
           authIdentity.current = identityFromAuth(session.user);
           setProfile((prev) => ({ ...prev, ...authIdentity.current }));
           setSystems(session.user.systems);
+          // The session answer carries the name and photo, so the window starts
+          // again from here.
+          identityCheckedAt.current = Date.now();
           setIsLoggedIn(true);
           setAccessDenied(false);
           setIsAuthChecking(false);
@@ -436,6 +461,42 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [refreshAuth]);
 
   /**
+   * Asks auth who is signed in and re-reads the profile, at most once every five
+   * minutes.
+   *
+   * Auth owns the name and the photo, and ISMP only copies them, so this is what
+   * makes a change made in auth appear here without signing out. It is called
+   * when the tab is returned to and when the settings screen opens; the window
+   * is the "at most every five minutes" the copy is allowed to lag by.
+   */
+  const syncIdentity = useCallback(async () => {
+    if (!isMounted.current) return;
+    // Without the server-side session there is no profile to re-read from auth.
+    if (!isSsoEnabled()) return;
+    if (Date.now() - identityCheckedAt.current < IDENTITY_REFRESH_MS) return;
+    identityCheckedAt.current = Date.now();
+
+    const controller = startRequest();
+    const { signal } = controller;
+    try {
+      const session = await fetchSession(signal);
+      if (session.state !== 'signed-in' || !isLive(signal)) return;
+      authIdentity.current = identityFromAuth(session.user);
+      setProfile((prev) => ({ ...prev, ...authIdentity.current }));
+      setSystems(session.user.systems);
+      // The backend has just refreshed its own copy from auth, so the row it
+      // answers with now carries the new name and photo.
+      void refresh();
+    } finally {
+      finishRequest(controller);
+    }
+  }, [finishRequest, isLive, refresh, startRequest]);
+
+  useEffect(() => {
+    syncIdentityRef.current = syncIdentity;
+  }, [syncIdentity]);
+
+  /**
    * A page restored from the browser's back-forward cache is not mounted again,
    * so the session it drew is not checked again either. Someone who signed out
    * in between would be looking at their own ticket list from the cache, so the
@@ -449,6 +510,26 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     };
     window.addEventListener('pageshow', onPageShow);
     return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
+  /**
+   * Coming back to the tab is the moment a name or photo edited in auth should
+   * catch up, so the identity is re-read then -- no more often than the window
+   * `syncIdentity` keeps.
+   */
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      void syncIdentityRef.current();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    // A window that already had focus (a second monitor, say) never fires
+    // visibilitychange, so the return is heard here as well.
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
   }, []);
 
   /** What every "Try again" does: a clean attempt, with a new budget. */
@@ -589,6 +670,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       saveProfile,
       refresh,
       refreshAuth,
+      syncIdentity,
       retrySignIn,
       revokeSession,
       changePassword,
@@ -618,6 +700,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       saveProfile,
       refresh,
       refreshAuth,
+      syncIdentity,
       retrySignIn,
       revokeSession,
       changePassword,

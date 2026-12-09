@@ -1261,6 +1261,9 @@ describe('Service request steps', () => {
 
     fireEvent.click(await screen.findByTestId('act-decline-REQ-20261205-0001'));
     const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByText('No completion certificate will be issued.')
+    ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
     expect(await within(dialog).findByText(/say why it is declined/i)).toBeInTheDocument();
     expect(applyRequestLifecycle).not.toHaveBeenCalled();
@@ -1698,6 +1701,11 @@ describe('Review, Confirm, Approve: a task', () => {
     expect(officer).toHaveTextContent('Grace Achieng');
     expect(officer).toHaveTextContent('4open tickets');
     expect(officer).toHaveTextContent('2waiting for review');
+    // The numbers sit in the shared stat grid, so a phone shows two across
+    // instead of stacking them one per row.
+    const stats = officer.querySelector('.stat-grid');
+    expect(stats).not.toBeNull();
+    expect(stats?.children).toHaveLength(3);
     expect(officer).toHaveTextContent('Set up the lab');
     expect(within(dialog).getByTestId('review-clash')).toHaveTextContent('One booking already overlap');
   });
@@ -2199,6 +2207,9 @@ describe('Forward to Procurement', () => {
     fireEvent.click(await screen.findByTestId(`act-forward-${REQ}`));
     const dialog = await screen.findByRole('dialog', { name: /forward to procurement/i });
     expect(within(dialog).getByText(/emailed the link to the procurement system/i)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('No completion certificate will be issued.')
+    ).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText(/note for the record/i), { target: { value: 'Needs a quotation first.' } });
     fireEvent.click(within(dialog).getByTestId('act-dialog-confirm'));
 
@@ -2243,17 +2254,15 @@ describe('Forward to Procurement', () => {
     );
   });
 
-  it('keeps the queue search below the page banner, not inside it', async () => {
+  it('keeps the queue search below the page header, not inside it', async () => {
     renderAt();
     await screen.findByTestId('officer-row-INC-20261104-0014');
 
-    const banner = screen.getByTestId('page-banner');
+    const header = screen.getByTestId('page-header');
 
-    expect(banner).not.toContainElement(screen.getByTestId('queue-filter-search'));
-    expect(within(banner).getByRole('heading', { level: 1 })).toHaveTextContent('Action queue');
-    expect(banner.querySelector('.page-banner__subtitle')).toHaveTextContent(
-      'Your tickets, and where they stand.'
-    );
+    expect(header).not.toContainElement(screen.getByTestId('queue-filter-search'));
+    expect(within(header).getByRole('heading', { level: 1 })).toHaveTextContent('Action queue');
+    expect(header).not.toHaveTextContent('Your tickets, and where they stand.');
   });
 });
 describe('The action queue summary cards', () => {

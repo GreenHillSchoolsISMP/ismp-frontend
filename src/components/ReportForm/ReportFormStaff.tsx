@@ -928,7 +928,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       </label>
       {/* A service the requester typed has no stored titles: type the title. */}
       {otherServiceChosen ? (
-        <div className="input-wrapper">
+        <div className="input-wrapper field-box">
           <span className="input-icon">
             <FileText size={18} />
           </span>
@@ -977,7 +977,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       </SelectField>
       )}
       {!otherServiceChosen && otherTitleChosen && (
-        <div className="input-wrapper">
+        <div className="input-wrapper field-box">
           <span className="input-icon">
             <FileText size={18} />
           </span>
@@ -1224,7 +1224,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     )}
                   </SelectField>
                   {otherServiceChosen && (
-                    <div className="input-wrapper">
+                    <div className="input-wrapper field-box">
                       <span className="input-icon">
                         <FileText size={18} />
                       </span>
@@ -1408,7 +1408,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 <label htmlFor="location" className="form-label">
                   Location <span className="required-asterisk">*</span>
                 </label>
-                <div className="input-wrapper">
+                <div className="input-wrapper field-box">
                   <span className="input-icon">
                     <MapPin size={18} />
                   </span>
@@ -1486,7 +1486,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 <label htmlFor="description" className="form-label">
                   Description <span className="required-asterisk">*</span>
                 </label>
-                <div className="input-wrapper input-wrapper-textarea">
+                <div className="input-wrapper field-box input-wrapper-textarea">
                   <span className="input-icon input-icon-top">
                     <FileText size={18} />
                   </span>

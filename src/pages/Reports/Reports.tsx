@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronDown, ClipboardList, Download, FileText, Gauge, Timer, CheckCircle2 } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
 import { useCampuses, useDepartments } from '../../hooks/useCatalogue';
@@ -70,9 +70,8 @@ export default function Reports() {
 
   return (
     <main className="admin-main-content admin-sla-page op-page rp-page">
-      <PageBanner
+      <PageHeader
         title="Reports & analytics"
-        subtitle="Demand, utilisation and performance trends."
       />
 
       <h2 className="rp-print-title">

@@ -75,6 +75,7 @@ export function staffCertificate(
     evidence_photo_count: 0,
     supervisor_review: { result: "", comment: "" },
     signatures: [],
+    awaiting_step: "officer",
     officer: { id: 7, name: "Amina Okello" },
     updated_at: "2026-03-10T15:45:00Z",
     content_hash: "abc123",
@@ -85,13 +86,15 @@ export function staffCertificate(
       edit_work_done: false,
       sign_as_officer: false,
       sign_as_supervisor: false,
+      sign_as_head: false,
+      return_for_changes: false,
       change_public_enabled: false,
     },
     ...overrides,
   };
 }
 
-/** A certificate both people have signed, as the public link shows it. */
+/** A certificate every step has signed, as the public link shows it. */
 export function publicCertificate(
   overrides: Partial<PublicCertificate> = {}
 ): PublicCertificate {
@@ -115,14 +118,24 @@ export function publicCertificate(
       certificateSignature(),
       certificateSignature({
         role: "supervisor",
-        label: "Verified by: Supervisor/Head",
+        label: "Verified by: Department Supervisor",
         signer_name: "Peter Wanyama",
         signed_as: "Department Supervisor",
         typed_text: "Peter Wanyama",
+        comment: "Left clean and dry.",
         signed_at: "2026-03-12T10:05:00Z",
       }),
+      certificateSignature({
+        role: "head",
+        label: "Approved by: Head of Department",
+        signer_name: "Grace Nabirye",
+        signed_as: "Department Head",
+        typed_text: "Grace Nabirye",
+        comment: "Approved for the department.",
+        signed_at: "2026-03-13T08:30:00Z",
+      }),
     ],
-    approved_at: "2026-03-12T10:05:00Z",
+    approved_at: "2026-03-13T08:30:00Z",
     photo_count: 0,
     photos_url: "https://ismp.example.edu/verify/tok-1234/photos",
     is_altered: false,

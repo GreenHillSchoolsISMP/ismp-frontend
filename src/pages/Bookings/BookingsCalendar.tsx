@@ -3,7 +3,7 @@ import { useTransientMessage } from '../../hooks/useTransientMessage';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { PageBackButton } from '../../components/PageBackButton';
 import { useOptionalUser } from '../../context/UserContext';
 import { dashboardPathForRole } from '../../api/sso';
@@ -112,9 +112,8 @@ export const BookingsCalendar: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page bk-page">
-      <PageBanner
+      <PageHeader
         title="Bookings & calendar"
-        subtitle="Venues and equipment, without clashes."
       />
       <PageBackButton onClick={() => navigate(backPath)} />
 

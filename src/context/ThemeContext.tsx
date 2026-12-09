@@ -7,42 +7,94 @@ import React, {
   useState,
 } from 'react';
 
-export type Theme = 'light' | 'dark';
+/** What the person picked. "System" means "follow the device". */
+export type Theme = 'light' | 'dark' | 'system';
+
+/** What is on screen once "System" has been matched to the device. */
+export type ResolvedTheme = 'light' | 'dark';
 
 const STORAGE_KEY = 'ismp.theme';
 
+/**
+ * A device nobody has chosen on opens in Light, whatever the device itself is
+ * set to. Dark is only ever reached by choosing it, or by choosing System on a
+ * device that is in dark mode.
+ */
+export const DEFAULT_THEME: Theme = 'light';
+
+const THEMES: readonly Theme[] = ['light', 'dark', 'system'];
+
 interface ThemeContextValue {
+  /** The choice this device keeps. */
   theme: Theme;
+  /** Light or Dark, after System has been matched to the device. */
+  resolvedTheme: ResolvedTheme;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
+function devicePrefersDark(): boolean {
+  return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? false;
+}
+
 function getInitialTheme(): Theme {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return DEFAULT_THEME;
 
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (stored === 'light' || stored === 'dark') return stored;
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    // Anything else in storage — including an old "match my device" value that
+    // was written without being chosen — reads as Light.
+    if (THEMES.includes(stored as Theme)) return stored as Theme;
+  } catch {
+    /* storage blocked (private mode) — the default still applies */
+  }
+  return DEFAULT_THEME;
+}
 
-  const query = window.matchMedia?.('(prefers-color-scheme: dark)');
-  return query?.matches ? 'dark' : 'light';
+function resolveTheme(theme: Theme): ResolvedTheme {
+  if (theme !== 'system') return theme;
+  return devicePrefersDark() ? 'dark' : 'light';
 }
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [theme, setThemeState] = useState<Theme>(getInitialTheme);
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
+    resolveTheme(theme)
+  );
+
+  /** System keeps following the device for as long as it stays chosen. */
+  useEffect(() => {
+    setResolvedTheme(resolveTheme(theme));
+
+    if (theme !== 'system') return;
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!query?.addEventListener) return;
+
+    const followDevice = () =>
+      setResolvedTheme(devicePrefersDark() ? 'dark' : 'light');
+    query.addEventListener('change', followDevice);
+    return () => query.removeEventListener?.('change', followDevice);
+  }, [theme]);
 
   useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute('data-theme', theme);
+    root.setAttribute('data-theme', resolvedTheme);
 
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#0f172a' : '#f4f7fb');
+      meta.setAttribute(
+        'content',
+        resolvedTheme === 'dark' ? '#0f172a' : '#f4f7fb'
+      );
     }
+  }, [resolvedTheme]);
 
+  /** The choice is what is kept, so System survives a reload as System. */
+  useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, theme);
     } catch {
@@ -53,13 +105,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   const setTheme = useCallback((next: Theme) => setThemeState(next), []);
 
   const toggleTheme = useCallback(
-    () => setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark')),
-    []
+    () => setThemeState(resolvedTheme === 'dark' ? 'light' : 'dark'),
+    [resolvedTheme]
   );
 
   const value = useMemo(
-    () => ({ theme, setTheme, toggleTheme }),
-    [theme, setTheme, toggleTheme]
+    () => ({ theme, resolvedTheme, setTheme, toggleTheme }),
+    [theme, resolvedTheme, setTheme, toggleTheme]
   );
 
   return (

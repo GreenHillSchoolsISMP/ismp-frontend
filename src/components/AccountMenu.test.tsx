@@ -11,6 +11,16 @@ vi.mock('../hooks/useSignOut', () => ({
 }));
 
 const ACCOUNT = 'https://auth.example.test/profile';
+const PHOTO = 'https://auth.example.test/media/avatars/4.png?v=2';
+
+/** An account whose photo auth has for it. */
+const PROFILE_WITH_PHOTO = {
+  fullName: 'Ama Mensah',
+  email: 'ama.mensah@greenhillacademy.ac.ug',
+  role: 'Teacher',
+  campus: 'Main Campus',
+  avatar: PHOTO,
+} as UserContextValue['profile'];
 
 function renderMenu(overrides: Partial<UserContextValue> = {}) {
   const value = {
@@ -92,10 +102,37 @@ describe('AccountMenu', () => {
     const panel = openMenu();
 
     fireEvent.click(
-      within(panel).getByRole('button', { name: /Sign out of all GreenHill systems/i })
+      within(panel).getByRole('button', { name: /Sign out/i })
     );
 
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the photo auth sent, in the header and the menu', () => {
+    renderMenu({ profile: PROFILE_WITH_PHOTO });
+
+    expect(
+      document.querySelector('.app-header__avatar img')
+    ).toHaveAttribute('src', PHOTO);
+
+    const panel = openMenu();
+    expect(panel.querySelector(`img[src="${PHOTO}"]`)).toBeInTheDocument();
+  });
+
+  it('falls back to the initials when the photo fails to load', () => {
+    renderMenu({ profile: PROFILE_WITH_PHOTO });
+
+    const photo = document.querySelector('.app-header__avatar img');
+    expect(photo).toBeInTheDocument();
+    fireEvent.error(photo as Element);
+
+    expect(document.querySelector('.app-header__avatar img')).toBeNull();
+    expect(document.querySelector('.app-header__initials')).toHaveTextContent('AM');
+
+    // The panel draws the same photo, so it falls back with it.
+    const panel = openMenu();
+    expect(panel.querySelector('img')).toBeNull();
+    expect(panel.querySelector('.account-menu__avatar')).toHaveTextContent('AM');
   });
 
   it('closes on Escape and on a click outside it', () => {

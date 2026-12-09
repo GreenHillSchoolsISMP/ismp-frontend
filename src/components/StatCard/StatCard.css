@@ -171,29 +171,22 @@
   }
 }
 
-@media (max-width: 420px) {
-  .stat-tile__value {
-    font-size: 26px;
-  }
-}
-
 /* ---- Phones: two compact tiles per row, from 320px upwards -------------- */
 
-@media (max-width: 599px) {
+@media (max-width: 639px) {
   .stat-tile {
     gap: 8px;
     padding: 12px;
     border-radius: 14px;
   }
 
+  /* The label and the hint wrap onto as many lines as they need. A clamp would
+     hide the end of a long one such as "CUSTOMER SATISFACTION". */
   .stat-tile__label {
-    display: -webkit-box;
-    overflow: hidden;
     font-size: 11px;
     line-height: 1.25;
     letter-spacing: 0.3px;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
   }
 
   .stat-tile__value {
@@ -202,13 +195,10 @@
   }
 
   .stat-tile__subtitle {
-    display: -webkit-box;
-    overflow: hidden;
     margin-top: 4px;
     font-size: 12px;
     line-height: 1.3;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
   }
 
   .stat-tile__icon {

@@ -1,5 +1,5 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import { UserProvider, useUser } from './UserContext';
 
@@ -52,6 +52,8 @@ function SessionProbe() {
       <span data-testid="denied">{String(accessDenied)}</span>
       <span data-testid="auth-error">{authError ?? ''}</span>
       <span data-testid="email">{profile.email}</span>
+      <span data-testid="name">{profile.fullName}</span>
+      <span data-testid="avatar">{profile.avatar}</span>
     </div>
   );
 }
@@ -118,6 +120,126 @@ describe('UserContext — auth check', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(get).not.toHaveBeenCalled();
+  });
+});
+
+describe('UserContext — identity when the tab comes back', () => {
+  const PHOTO_1 = 'https://auth.example.test/media/avatars/1.png?v=1';
+  const PHOTO_2 = 'https://auth.example.test/media/avatars/2.png?v=2';
+  /** The clock the five-minute window is measured against. */
+  let clock = 0;
+
+  /** A session answer as the backend sends it, for one person and photo. */
+  function signedInSession(name: string, picture?: string) {
+    return {
+      signed_in: true,
+      user: {
+        id: 1,
+        email: 'ada@greenhill.edu',
+        name,
+        role: 'Administrator',
+        is_staff: true,
+        picture,
+      },
+    };
+  }
+
+  /** A fetch whose session answer the test can change between calls. */
+  function switchableSessionFetch(initial: unknown) {
+    const state = { payload: initial };
+    const mock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (/\/auth\/session\/?$/.test(url)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => state.payload,
+        } as Response);
+      }
+      return Promise.resolve({
+        ok: false,
+        status: 503,
+        json: async () => ({}),
+      } as Response);
+    });
+    return { mock, state };
+  }
+
+  function sessionCalls(mock: ReturnType<typeof vi.fn>): unknown[][] {
+    return mock.mock.calls.filter(([input]) =>
+      /\/auth\/session\/?$/.test(String(input))
+    );
+  }
+
+  beforeEach(() => {
+    clock = 1_700_000_000_000;
+    // Only the window is driven by the clock; React's timers stay real.
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('refreshes the name and photo when the tab comes back', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    const { mock, state } = switchableSessionFetch(
+      signedInSession('Ada Lovelace', PHOTO_1)
+    );
+    vi.stubGlobal('fetch', mock);
+    vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('offline'));
+
+    render(
+      <UserProvider>
+        <SessionProbe />
+      </UserProvider>
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('avatar')).toHaveTextContent(PHOTO_1)
+    );
+
+    // Auth has a new name and a new photo by the time the tab is returned to.
+    state.payload = signedInSession('Ada Byron', PHOTO_2);
+    clock += 5 * 60 * 1000 + 1;
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('name')).toHaveTextContent('Ada Byron')
+    );
+    expect(screen.getByTestId('avatar')).toHaveTextContent(PHOTO_2);
+    expect(sessionCalls(mock)).toHaveLength(2);
+  });
+
+  it('does not refresh within five minutes', async () => {
+    vi.stubEnv('VITE_SSO_ENABLED', 'true');
+    const { mock } = switchableSessionFetch(
+      signedInSession('Ada Lovelace', PHOTO_1)
+    );
+    vi.stubGlobal('fetch', mock);
+    vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('offline'));
+
+    render(
+      <UserProvider>
+        <SessionProbe />
+      </UserProvider>
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('avatar')).toHaveTextContent(PHOTO_1)
+    );
+    expect(sessionCalls(mock)).toHaveLength(1);
+
+    // Four minutes later both a tab return and a window focus arrive.
+    clock += 4 * 60 * 1000;
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(sessionCalls(mock)).toHaveLength(1);
   });
 });
 

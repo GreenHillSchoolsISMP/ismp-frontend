@@ -9,7 +9,7 @@ import {
   Ticket as TicketIcon,
   Trash2,
 } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { BottomNav } from '../../components/BottomNav';
 import { useNotifications } from '../../context/AppDataContext';
 import type { NotificationKind } from '../../context/AppDataContext';
@@ -44,13 +44,8 @@ export const Notifications: React.FC = () => {
 
   return (
     <div className="page-shell notifications-page">
-      <PageBanner
+      <PageHeader
         title="Notifications"
-        subtitle={
-          unreadCount === 0
-            ? 'You are all caught up.'
-            : `${unreadCount} unread update${unreadCount === 1 ? '' : 's'}.`
-        }
       />
 
       {notifications.length > 0 && (

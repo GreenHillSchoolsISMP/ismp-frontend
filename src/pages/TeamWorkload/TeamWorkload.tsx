@@ -16,7 +16,7 @@ import {
   UserX,
   X,
 } from 'lucide-react';
-import { PageBanner } from '../../components/PageBanner';
+import { PageHeader } from '../../components/PageHeader';
 import { PageBackButton } from '../../components/PageBackButton';
 import { StatCard } from '../../components/StatCard/StatCard';
 import { StatGrid } from '../../components/StatGrid/StatGrid';
@@ -207,15 +207,8 @@ export const TeamWorkload: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page tw-page">
-      <PageBanner
+      <PageHeader
         title={isAllOfficersPage ? "All officers' workload" : 'Team workload'}
-        subtitle={
-          isAllOfficersPage
-            ? 'Every officer in your scope and their desks.'
-            : headDepartment
-              ? `The officers of ${headDepartment}, on every campus.`
-              : 'Every campus action officer, and their desks.'
-        }
       />
 
       <PageBackButton
@@ -292,7 +285,7 @@ export const TeamWorkload: React.FC = () => {
       )}
 
       <section className="tw-toolbar" aria-label="Filters">
-        <label className="tw-search">
+        <label className="tw-search field-box">
           <Search size={16} aria-hidden="true" />
           <input
             type="search"

@@ -399,8 +399,8 @@ describe('Team workload — who it is for', () => {
     renderPage('Administrator');
     await screen.findByText('Olivia Officer');
 
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Team workload');
     expect(screen.getByLabelText('Department')).toBeInTheDocument();
-    expect(screen.getByText('Every campus action officer, and their desks.')).toBeInTheDocument();
   });
 
   it('shows a department head only their department, with no department filter', async () => {
@@ -410,7 +410,6 @@ describe('Team workload — who it is for', () => {
     renderPage('Department Head');
 
     expect(await screen.findByText('Olivia Officer')).toBeInTheDocument();
-    expect(screen.getByText(/the officers of ICT, on every campus/i)).toBeInTheDocument();
     expect(screen.queryByLabelText('Department')).not.toBeInTheDocument();
   });
 

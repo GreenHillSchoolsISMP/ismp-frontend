@@ -1,15 +1,26 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { LogOut, UserRound } from 'lucide-react';
 import { useOptionalUser } from '../context/UserContext';
 import { useSignOut } from '../hooks/useSignOut';
 import { useHeaderPanel } from '../hooks/useHeaderPanel';
 import { HeaderPanel } from './HeaderPanel';
+import { AwayControl } from './AwayControl';
 import { authAccountUrl } from '../data/systems';
 import './AppHeader.css';
 import './AccountMenu.css';
 
-/** Width of the panel on a pointer-sized screen; phones get the full width. */
+/** The panel's own width; the shared cap and the screen still apply. */
 const PANEL_WIDTH = 300;
+
+/**
+ * Whether the photo behind a link could not be drawn. A new link is a new
+ * attempt, so the initials only stay while the photo that replaced them fails.
+ */
+function useBrokenPhoto(picture: string): [boolean, () => void] {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [picture]);
+  return [broken, () => setBroken(true)];
+}
 
 /**
  * The header's profile pill and the menu it opens: who is signed in, the way to
@@ -17,7 +28,8 @@ const PANEL_WIDTH = 300;
  *
  * Facts the session does not carry are left out rather than shown blank, and
  * the menu closes on Escape and on a click outside it, as the app switcher
- * does. On a phone it is a full-width sheet.
+ * does. Like every header panel it is a card under its button, a phone's
+ * included.
  */
 export const AccountMenu: React.FC = () => {
   // The banner is shared chrome: outside a session provider there is no account.
@@ -37,6 +49,9 @@ export const AccountMenu: React.FC = () => {
   const role = (dto?.role || profile?.role || '').trim();
   const campus = (profile?.campus || '').trim() || (role === 'Administrator' ? 'All campuses' : '');
   const avatar = (profile?.avatar || '').trim();
+  // A photo that fails to load leaves the initials behind, never a broken image.
+  const [photoBroken, markPhotoBroken] = useBrokenPhoto(avatar);
+  const showPhoto = Boolean(avatar) && !photoBroken;
   const accountHref = authAccountUrl();
 
   // A visitor who is not signed in has no menu to open, only a plain mark.
@@ -62,8 +77,8 @@ export const AccountMenu: React.FC = () => {
         onClick={toggle}
       >
         <span className="app-header__avatar" aria-hidden="true">
-          {avatar ? (
-            <img src={avatar} alt="" />
+          {showPhoto ? (
+            <img src={avatar} alt="" onError={markPhotoBroken} />
           ) : (
             <span className="app-header__initials">{initials}</span>
           )}
@@ -85,15 +100,14 @@ export const AccountMenu: React.FC = () => {
         onClose={close}
         panelRef={panelRef}
         panelId={panelId}
-        title="Your account"
         label="Your account"
         placement={placement}
         className="account-menu__panel"
       >
         <div className="account-menu__identity">
           <span className="account-menu__avatar" aria-hidden="true">
-            {avatar ? (
-              <img src={avatar} alt="" />
+            {showPhoto ? (
+              <img src={avatar} alt="" onError={markPhotoBroken} />
             ) : (
               <span>{initials}</span>
             )}
@@ -106,10 +120,15 @@ export const AccountMenu: React.FC = () => {
           </span>
         </div>
 
+        {/* A signing officer can step away from here; nobody else sees it. */}
+        <div className="account-menu__away">
+          <AwayControl role={role} compact />
+        </div>
+
         <ul className="account-menu__actions">
           {accountHref && (
             <li>
-              <a className="account-menu__action" href={accountHref}>
+              <a className="account-menu__action" href={accountHref} onClick={close}>
                 <UserRound size={18} aria-hidden="true" />
                 Manage your GreenHill Account
               </a>
@@ -123,7 +142,7 @@ export const AccountMenu: React.FC = () => {
               disabled={signingOut}
             >
               <LogOut size={18} aria-hidden="true" />
-              {signingOut ? 'Signing out…' : 'Sign out of all GreenHill systems'}
+              {signingOut ? 'Signing out…' : 'Sign out'}
             </button>
           </li>
         </ul>

@@ -13,10 +13,11 @@ import { apiClient } from "./client";
 export type CertificateStatus =
   | "awaiting_officer"
   | "awaiting_supervisor"
+  | "awaiting_head"
   | "returned_for_changes"
   | "approved";
 
-export type CertificateSignatureRole = "officer" | "supervisor";
+export type CertificateSignatureRole = "officer" | "supervisor" | "head";
 
 export type CertificateSignatureMethod = "drawn" | "typed" | "uploaded";
 
@@ -56,6 +57,13 @@ export interface CertificateSignature {
    * the box falls back to its own caption.
    */
   signed_as?: string | null;
+  /**
+   * Set when a backup signed a step, e.g. "on behalf of the Department
+   * Supervisor". Blank for a normal signature.
+   */
+  on_behalf_of?: string | null;
+  /** The signer's remark. Required for the supervisor and head steps. */
+  comment?: string;
 }
 
 export interface CertificateSupervisorReview {
@@ -67,6 +75,8 @@ export interface CertificateCapabilities {
   edit_work_done: boolean;
   sign_as_officer: boolean;
   sign_as_supervisor: boolean;
+  sign_as_head: boolean;
+  return_for_changes: boolean;
   change_public_enabled: boolean;
 }
 
@@ -105,6 +115,8 @@ export interface StaffCertificate extends CertificateSummary {
   evidence_photo_count: number;
   supervisor_review: CertificateSupervisorReview;
   signatures: CertificateSignature[];
+  /** The step waiting for a signature: "officer", "supervisor", "head" or "". */
+  awaiting_step: CertificateSignatureRole | "";
   officer: { id: number | null; name: string };
   updated_at: string | null;
   content_hash: string;
@@ -285,4 +297,15 @@ export function tokenFromPublicUrl(publicUrl: string | null | undefined): string
   const at = publicUrl.indexOf(marker);
   const tail = at === -1 ? publicUrl : publicUrl.slice(at + marker.length);
   return tail.split(/[?#]/)[0].replace(/\/+$/, "");
+}
+
+/**
+ * The address of a finished certificate as a PDF. The browser fetches it
+ * straight from the API, so the same link works on a phone and on a laptop and
+ * nothing has to be printed.
+ */
+export function certificatePdfUrl(certificateNo: string): string {
+  const path = `${at(certificateNo)}pdf/`;
+  const base = apiClient.defaults.baseURL ?? "";
+  return /^https?:\/\//i.test(base) ? `${base.replace(/\/+$/, "")}${path}` : path;
 }

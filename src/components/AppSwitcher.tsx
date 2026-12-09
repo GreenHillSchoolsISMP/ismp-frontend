@@ -3,7 +3,7 @@ import {
   Calendar,
   ExternalLink,
   Flag,
-  Grid3x3,
+  Grip,
   Mail,
   UserRound,
   type LucideIcon,
@@ -23,14 +23,31 @@ import { useHeaderPanel } from '../hooks/useHeaderPanel';
 import { HeaderPanel } from './HeaderPanel';
 import './AppSwitcher.css';
 
-/** Width of the panel on a pointer-sized screen; phones get the full width. */
+/** The panel's own width; the shared cap and the screen still apply. */
 const PANEL_WIDTH = 340;
 
-/** Generic line icons, tinted with ISMP's own colours. None is a Google mark. */
+/**
+ * Generic line icons, one per Google app. They are drawn in the colour Google
+ * uses for that app so the tiles read at a glance, but they are our own marks
+ * and never Google's own.
+ */
 const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
   mail: Mail,
   calendar: Calendar,
 };
+
+interface AppSwitcherProps {
+  /**
+   * Draws only the panel, for a header that opens it from another control
+   * (the ⋮ menu on a phone, where the row has no room for a fifth button).
+   */
+  hideTrigger?: boolean;
+  /** Controlled open state, used with `hideTrigger`. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** The control the panel hangs from, when it is not this component's own. */
+  anchorRef?: React.RefObject<HTMLButtonElement | null>;
+}
 
 /**
  * The app switcher: the GreenHill systems this account may open, the Google
@@ -40,10 +57,15 @@ const GOOGLE_ICONS: Record<GoogleAppIcon, LucideIcon> = {
  * account the person signed in with is the one Google uses; the tools and the
  * workspace stay in this tab. They are offered to any signed-in account with
  * an address, whatever its domain. The panel closes on Escape and on a click
- * outside it, keeps Tab inside while it is open, and turns into a full-width
- * sheet on a phone.
+ * outside it, keeps Tab inside while it is open, and opens as a card under its
+ * button on every screen size, phones included.
  */
-export const AppSwitcher: React.FC = () => {
+export const AppSwitcher: React.FC<AppSwitcherProps> = ({
+  hideTrigger = false,
+  open: controlledOpen,
+  onOpenChange,
+  anchorRef,
+}) => {
   // The banner is shared chrome: outside a session provider it simply offers nothing.
   const user = useOptionalUser();
   const { isLoggedIn, systems, profile, dto } = user ?? {
@@ -53,7 +75,11 @@ export const AppSwitcher: React.FC = () => {
     dto: undefined,
   };
   const { open, toggle, close, placement, buttonRef, panelRef, panelId, buttonProps } =
-    useHeaderPanel(PANEL_WIDTH);
+    useHeaderPanel(PANEL_WIDTH, {
+      open: controlledOpen,
+      onOpenChange,
+      anchorRef,
+    });
 
   const tiles = availableSystems(systems);
   const email = (dto?.email || profile?.email || '').trim();
@@ -75,23 +101,24 @@ export const AppSwitcher: React.FC = () => {
 
   return (
     <div className="app-switcher">
-      <button
-        ref={buttonRef}
-        type="button"
-        className="app-header__icon-btn app-switcher__btn"
-        aria-label={open ? 'Close app switcher' : 'Open app switcher'}
-        {...buttonProps}
-        onClick={toggle}
-      >
-        <Grid3x3 size={20} aria-hidden="true" />
-      </button>
+      {!hideTrigger && (
+        <button
+          ref={buttonRef}
+          type="button"
+          className="app-header__icon-btn app-switcher__btn"
+          aria-label={open ? 'Close app switcher' : 'Open app switcher'}
+          {...buttonProps}
+          onClick={toggle}
+        >
+          <Grip size={20} aria-hidden="true" />
+        </button>
+      )}
 
       <HeaderPanel
         open={open}
         onClose={close}
         panelRef={panelRef}
         panelId={panelId}
-        title="GreenHill apps"
         label="GreenHill apps"
         placement={placement}
         className="app-switcher__panel"
@@ -99,7 +126,7 @@ export const AppSwitcher: React.FC = () => {
         {tiles.length > 0 && (
           <section className="app-switcher__section">
             <h2 className="app-switcher__heading" id={`${panelId}-systems`}>
-              GreenHill systems
+              GreenHill Systems
             </h2>
             <ul
               className="app-switcher__grid"
@@ -125,6 +152,7 @@ export const AppSwitcher: React.FC = () => {
                       href={tile.url}
                       title={tile.name}
                       aria-label={`${tile.name} (${tile.id})`}
+                      onClick={close}
                     >
                       <img className="app-switcher__logo" src={tile.logo} alt="" />
                       <span className="app-switcher__name">{tile.id}</span>
@@ -139,7 +167,7 @@ export const AppSwitcher: React.FC = () => {
         {googleApps.length > 0 && (
           <section className="app-switcher__section app-switcher__section--divided">
             <h2 className="app-switcher__heading" id={`${panelId}-google`}>
-              Google apps
+              School Google Apps
             </h2>
             <ul
               className="app-switcher__grid"
@@ -155,6 +183,7 @@ export const AppSwitcher: React.FC = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       title={app.name}
+                      onClick={close}
                     >
                       <span
                         className={`app-switcher__glyph app-switcher__glyph--${app.icon}`}
@@ -178,7 +207,7 @@ export const AppSwitcher: React.FC = () => {
           <ul className="app-switcher__tools" aria-labelledby={`${panelId}-tools`}>
             {accountHref && (
               <li>
-                <a className="app-switcher__tool" href={accountHref}>
+                <a className="app-switcher__tool" href={accountHref} onClick={close}>
                   <span
                     className="app-switcher__glyph app-switcher__glyph--tool"
                     aria-hidden="true"
@@ -190,7 +219,7 @@ export const AppSwitcher: React.FC = () => {
               </li>
             )}
             <li>
-              <a className="app-switcher__tool" href={REPORT_ISSUE_PATH}>
+              <a className="app-switcher__tool" href={REPORT_ISSUE_PATH} onClick={close}>
                 <span
                   className="app-switcher__glyph app-switcher__glyph--tool"
                   aria-hidden="true"
@@ -204,7 +233,7 @@ export const AppSwitcher: React.FC = () => {
         </section>
 
         {workspaceHref && (
-          <a className="app-switcher__workspace" href={workspaceHref}>
+          <a className="app-switcher__workspace" href={workspaceHref} onClick={close}>
             <ExternalLink size={15} aria-hidden="true" />
             GreenHill Workspace
           </a>

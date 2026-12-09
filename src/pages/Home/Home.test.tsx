@@ -37,11 +37,11 @@ describe('Home Component', () => {
     expect(greetingElement).toBeInTheDocument();
   });
 
-  it('renders the school brand name', () => {
+  it('heads the page without the school brand line', () => {
     renderHome();
-    expect(screen.getByTestId('page-banner')).toHaveTextContent(
-      'GreenHill Schools'
-    );
+    const header = screen.getByTestId('page-header');
+    expect(header).toHaveTextContent('Help desk');
+    expect(header).not.toHaveTextContent('GreenHill Schools');
   });
 
   it('renders the Track Ticket section', () => {
@@ -49,6 +49,16 @@ describe('Home Component', () => {
     expect(screen.getByText('Track Ticket')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Enter ticket number...')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Track/i })).toBeInTheDocument();
+  });
+
+  it('draws the tracker as one field box around the input and the button', () => {
+    renderHome();
+    const input = screen.getByPlaceholderText('Enter ticket number...');
+    const box = input.closest('.field-box');
+    expect(box).not.toBeNull();
+    expect(box).toHaveClass('track-input-group');
+    // The wrapper owns the ring, so both the icon and the button sit inside it.
+    expect(box).toContainElement(screen.getByRole('button', { name: /Track/i }));
   });
 
   it('updates the track ticket input value on change', () => {
@@ -150,6 +160,5 @@ describe('Home Component', () => {
     expect(screen.getByText('Home')).toBeInTheDocument();
     expect(screen.getByText('My tickets')).toBeInTheDocument();
     expect(screen.getByText('Notifications')).toBeInTheDocument();
-    expect(screen.getByText('Profile')).toBeInTheDocument();
   });
 });

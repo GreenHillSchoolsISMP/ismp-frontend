@@ -223,7 +223,7 @@ export const ReassignControl = ({
             </div>
           ) : (
             <>
-              <div className="etm-search">
+              <div className="etm-search field-box">
                 <Search size={15} aria-hidden="true" />
                 <input
                   ref={search}

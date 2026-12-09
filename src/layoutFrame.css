@@ -121,7 +121,6 @@ html body .profile-form {
 
 html body .gh-dashboard .gh-topbar,
 html body .app-header--band,
-html body .page-banner,
 html body .requests-page .panel,
 html body .settings-tile,
 html body .empty-state {
@@ -205,8 +204,8 @@ html body .catalogue-btn {
     font-size: 15px;
   }
 
-  /* iOS zooms any field under 16px, so the banner search stays at 16. */
-  html body .page-banner__search input {
+  /* iOS zooms any field under 16px, so the page search stays at 16. */
+  html body .gh-page-search input {
     font-size: 16px;
   }
 }

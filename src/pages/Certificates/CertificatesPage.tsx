@@ -9,7 +9,7 @@ import {
   type CertificateStatus,
   type CertificateSummary,
 } from "../../api/certificates";
-import { PageBanner } from "../../components/PageBanner";
+import { PageHeader } from "../../components/PageHeader";
 import { PageBackButton } from "../../components/PageBackButton";
 import { StatCard } from "../../components/StatCard/StatCard";
 import { StatGrid } from "../../components/StatGrid/StatGrid";
@@ -24,8 +24,9 @@ import "../Issuance/Issuance.css";
 const STATUS_CHOICES: { value: CertificateStatus; label: string }[] = [
   { value: "awaiting_officer", label: "Awaiting officer" },
   { value: "awaiting_supervisor", label: "Awaiting supervisor" },
+  { value: "awaiting_head", label: "Awaiting head of department" },
   { value: "returned_for_changes", label: "Returned for changes" },
-  { value: "approved", label: "Approved" },
+  { value: "approved", label: "Issued" },
 ];
 
 /**
@@ -64,7 +65,7 @@ export const CertificatesPage: React.FC = () => {
 
   const toneFor = (value: CertificateStatus) => {
     if (value === "approved") return "green";
-    if (value === "awaiting_supervisor") return "amber";
+    if (value === "awaiting_supervisor" || value === "awaiting_head") return "amber";
     if (value === "returned_for_changes") return "rose";
     return "blue";
   };
@@ -119,9 +120,8 @@ export const CertificatesPage: React.FC = () => {
 
   return (
     <main className="admin-main-content admin-sla-page op-page cert-list-page">
-      <PageBanner
+      <PageHeader
         title="Certificates"
-        subtitle="Sign off completed service work."
       />
       <PageBackButton onClick={() => navigate(dashboardPathForRole(role))} />
 
