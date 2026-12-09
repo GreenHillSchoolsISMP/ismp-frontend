@@ -708,3 +708,10 @@ button.photo-thumb:focus-visible {
   background: #fff8de;
   color: #6b5400;
 }
+
+.fs-nav-next.is-blocked,
+.fs-nav-next:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}

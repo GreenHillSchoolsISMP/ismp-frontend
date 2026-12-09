@@ -369,7 +369,9 @@ export function ReviewWizard({ ticket, review, busy, onClose, onApprove }: Revie
                           <span className="rv-resource__chips">
                             {item.id === options.suggested_id && <Chip tone="info">Best match</Chip>}
                             {item.is_bookable ? (
-                              <Chip tone={enough ? 'ok' : 'bad'}>{enough ? 'Free at that time' : 'Booked'}</Chip>
+                            <Chip tone={enough ? 'ok' : item.total - item.under_repair <= 0 ? 'warn' : 'bad'}>
+                                {enough ? 'Free at that time' : item.total - item.under_repair <= 0 ? 'Under repair' : 'Booked'}
+                              </Chip>
                             ) : (
                               <Chip tone={enough ? 'ok' : item.free > 0 ? 'warn' : 'bad'}>
                                 {enough ? 'Enough' : item.free > 0 ? `Short by ${(asked.quantity ?? 0) - item.free}` : 'None free'}
