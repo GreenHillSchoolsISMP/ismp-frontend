@@ -54,11 +54,27 @@ const drawer = () =>
 
 describe('Side navigation', () => {
   beforeEach(() => {
+    // The drawer button in the page header is a phone control, so the header
+    // has to be a phone for these tests to reach it.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('max-width: 767.98px'),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(() => false),
+      }))
+    );
     installApiMock();
   });
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     window.localStorage.clear();
     document.body.style.overflow = '';
@@ -450,11 +466,25 @@ describe('phone drawer', () => {
     screen.getByRole('button', { name: 'Open navigation' });
 
   beforeEach(() => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('max-width: 767.98px'),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(() => false),
+      }))
+    );
     installApiMock();
   });
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     window.localStorage.clear();
     document.body.style.overflow = '';
@@ -505,7 +535,7 @@ describe('phone drawer', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
-  test('the header leads with the menu button and ends with the profile control', () => {
+  test('the header leads with the menu button and ends with the ⋮ menu', () => {
     renderNav();
 
     const bar = document.querySelector('.page-header__bar') as HTMLElement;
@@ -516,9 +546,13 @@ describe('phone drawer', () => {
       '.page-header__controls'
     ) as HTMLElement;
     expect(controls).not.toBeNull();
+    // The account is second to last and the ⋮ menu is the last thing in the row.
     const account = controls.querySelector('.app-header__account');
     expect(account).not.toBeNull();
-    expect(account?.nextElementSibling).toBeNull();
+    expect(account?.nextElementSibling).toBe(
+      controls.querySelector('.header-more__btn')
+    );
+    expect(controls.lastElementChild).toHaveClass('header-more__btn');
   });
 
   test('scrolls its own content on a narrow viewport instead of clipping', () => {
