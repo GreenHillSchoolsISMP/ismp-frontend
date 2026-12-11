@@ -141,7 +141,8 @@ async function finishAndSubmit(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: /^next$/i }));
   await waitFor(() => expect(screen.getByRole("option", { name: /Greenhill Kibuli/i })).toBeInTheDocument());
   await user.selectOptions(screen.getByRole("combobox", { name: /^campus/i }), "1");
-  await user.selectOptions(screen.getByRole("combobox", { name: /^school/i }), "PK");
+  await waitFor(() => expect(screen.getByRole("option", { name: "Greenhill Academy Primary - Kibuli" })).toBeInTheDocument());
+  await user.selectOptions(screen.getByRole("combobox", { name: /^school/i }), "2");
   await user.click(screen.getByRole("button", { name: /^next$/i }));
   await user.type(screen.getByRole("textbox", { name: /^description/i }), "Needed for the coming event");
   await user.click(screen.getByRole("button", { name: /submit request/i }));
@@ -175,7 +176,7 @@ describe("Request form — switching category with the chip", () => {
     expect(body.get("department")).toBe("2");
     expect(body.get("category")).toBe("72");
     expect(body.get("service_subcategory")).toBe("601");
-    expect(body.get("school")).toBe("PK");
+    expect(body.get("school")).toBe("2");
   });
 
   it("drops what was chosen under the first category, then files under the new one", async () => {

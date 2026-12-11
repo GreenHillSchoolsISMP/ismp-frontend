@@ -29,6 +29,7 @@ import {
   useDepartmentSubcategories,
   useIncidentTitleOptions,
   useServices,
+  useSchools,
   useServiceSubcategories,
   useServiceTitleOptions,
 } from "../../hooks/useCatalogue";
@@ -47,7 +48,6 @@ import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
 import { DateTimeAmPm } from "./parts/DateTimeAmPm";
 import { invalidProps } from "./parts/fieldState";
-import { getSchoolsForCampus } from "./schools";
 import {
   OTHER_INCIDENT_TITLE,
   OTHER_INCIDENT_TITLE_LABEL,
@@ -381,7 +381,31 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const titlePlaceholder = copy.titlePlaceholder;
 
   const campusOptions = campusesQuery.options;
-  const schoolOptions = getSchoolsForCampus(formData.campus, campusOptions);
+  const schoolsQuery = useSchools(formData.campus || undefined);
+  const schoolOptions = schoolsQuery.options;
+
+  useEffect(() => {
+    if (
+      !formData.campus ||
+      schoolsQuery.isFetching ||
+      schoolsQuery.isError ||
+      schoolsQuery.schools.length !== 1
+    ) {
+      return;
+    }
+    const schoolId = String(schoolsQuery.schools[0].id);
+    setFormData((previous) =>
+      previous.campus === formData.campus && !previous.school
+        ? { ...previous, school: schoolId }
+        : previous
+    );
+  }, [
+    formData.campus,
+    formData.school,
+    schoolsQuery.isError,
+    schoolsQuery.isFetching,
+    schoolsQuery.schools,
+  ]);
 
   // Land the caret in the first field of the step on screen so keyboard users
   // can start immediately; a validation error from another step wins.
@@ -802,6 +826,19 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setStepNotice("");
     }  catch (error) {
       const apiError = toApiError(error);
+      const schoolMessage = apiError.fields?.school?.[0];
+      if (schoolMessage) {
+        setErrors((previous) => ({ ...previous, school: schoolMessage }));
+        setSubmitError("Please check the selected school and try again.");
+        const target = stepOfValidation(2);
+        if (target !== step) {
+          focusAfterRender.current = "school";
+          goToStep(target);
+        } else {
+          focusStaffField("school");
+        }
+        return;
+      }
       const attachmentMessages = apiError.fields?.attachments;
       const serviceDetailPayload: unknown =
         apiError.fields?.service_details;
@@ -1431,7 +1468,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
 
               <div className="form-group">
                 <label htmlFor="school" className="form-label">
-                  School <span className="required-asterisk">*</span>
+                  School
                 </label>
                 <SelectField
                   id="school"
@@ -1439,11 +1476,19 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                   icon={<Building2 size={16} />}
                   value={formData.school}
                   onChange={handleChange}
-                  disabled={!schoolOptions.length}
+                  disabled={
+                    !formData.campus ||
+                    schoolsQuery.isFetching ||
+                    schoolsQuery.isError
+                  }
                   {...invalidProps({ errors, field: "school", idPrefix: "staff-e" })}
                 >
                   <option value="">
-                    {formData.campus ? "Select a school" : "Select a campus first"}
+                    {!formData.campus
+                      ? "Select a campus first"
+                      : schoolsQuery.isLoading || schoolsQuery.isFetching
+                        ? "Loading schools…"
+                        : "Select a school"}
                   </option>
                   {schoolOptions.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -1451,7 +1496,23 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                     </option>
                   ))}
                 </SelectField>
-                {formData.campus && !schoolOptions.length && (
+                {schoolsQuery.isError && (
+                  <div className="form-load-error" role="alert">
+                    <p>{LOAD_ERROR_MESSAGE}</p>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => schoolsQuery.refetch()}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {formData.campus &&
+                  !schoolsQuery.isLoading &&
+                  !schoolsQuery.isFetching &&
+                  !schoolsQuery.isError &&
+                  !schoolOptions.length && (
                   <p className="error-message" role="status">
                     No schools are available for this campus.
                   </p>

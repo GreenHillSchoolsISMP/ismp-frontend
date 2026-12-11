@@ -182,9 +182,16 @@ async function finishRequest(user: ReturnType<typeof userEvent.setup>) {
     screen.getByRole("combobox", { name: /^campus/i }),
     "1"
   );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("option", {
+        name: "Greenhill Academy Primary - Kibuli",
+      })
+    ).toBeInTheDocument()
+  );
   await user.selectOptions(
     screen.getByRole("combobox", { name: /^school/i }),
-    "PK"
+    "2"
   );
   await user.click(nextButton());
 }
@@ -371,7 +378,7 @@ describe("Service request catalogue — Other service", () => {
     expect(sent.subcategory).toBe("502");
     expect(sent.department).toBe("1");
     expect(sent.title).toBe("Projector for the hall");
-    expect(sent.school).toBe("PK");
+    expect(sent.school).toBe("2");
   });
 });
 

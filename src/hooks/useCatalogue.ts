@@ -15,6 +15,7 @@ import {
   fetchPopularFaqs,
   fetchServiceCategories,
   fetchServiceSubcategories,
+  fetchSchools,
   fetchServiceTitleOptions,
   resolveApiUrl,
   fetchServices,
@@ -32,6 +33,7 @@ import type {
   ServiceDto,
   ServiceSubcategoryDto,
   ServiceTitleOptionDto,
+  SchoolDto,
   SubcategoryDto,
 } from "../api/types";
 import { resolveDepartmentVisual } from "../data/departments";
@@ -58,6 +60,8 @@ import {
 export const queryKeys = {
   departments: ["departments"] as const,
   campuses: ["campuses"] as const,
+  schools: (campusId?: string | number) =>
+    ["schools", campusId == null ? "none" : String(campusId)] as const,
   categories: (departmentId?: string | number) =>
     ["categories", departmentId ?? "all"] as const,
   subcategories: (categoryId: string | number) =>
@@ -282,6 +286,48 @@ export function useCampuses(catalogueOptions: CatalogueOptions = {}) {
     campuses,
     options,
     isLoading: query.isLoading,
+    isError: query.isError,
+    refetch: () => {
+      void query.refetch();
+    },
+  };
+}
+
+export function useSchools(campusId: string | undefined) {
+  const query = useQuery({
+    queryKey: queryKeys.schools(campusId),
+    queryFn: ({ signal }) => {
+      if (!campusId) {
+        throw new Error("A campus must be selected before loading schools.");
+      }
+      return fetchSchools(campusId, signal);
+    },
+    enabled: Boolean(campusId),
+    staleTime: 0,
+    retry: false,
+  });
+
+  const schools = useMemo(
+    () =>
+      (query.data ?? []).filter(
+        (school) => school.campus === Number(campusId)
+      ),
+    [campusId, query.data]
+  );
+  const options = useMemo<Option[]>(
+    () =>
+      schools.map((school: SchoolDto) => ({
+        value: String(school.id),
+        label: school.name,
+      })),
+    [schools]
+  );
+
+  return {
+    schools,
+    options,
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
     isError: query.isError,
     refetch: () => {
       void query.refetch();

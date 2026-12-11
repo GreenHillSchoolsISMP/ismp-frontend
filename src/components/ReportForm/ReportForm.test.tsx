@@ -161,7 +161,13 @@ async function chooseCampus(
   await user.selectOptions(campusSelect(), campusId);
   await waitFor(() => expect(campusSelect()).toHaveValue(campusId));
   const schoolSelect = screen.getByRole("combobox", { name: /^school/i });
-  await user.selectOptions(schoolSelect, campusId === "1" ? "PK" : "GIS");
+  const schoolId = campusId === "1" ? "2" : "4";
+  await waitFor(() =>
+    expect(
+      within(schoolSelect).getByRole("option", { name: /Greenhill Academy Primary - Kibuli|Greenhill International - Kansanga/i })
+    ).toBeInTheDocument()
+  );
+  await user.selectOptions(schoolSelect, schoolId);
 }
 
 /** The Next button under the fields: the only way on. */
@@ -480,6 +486,7 @@ describe("Incident Report Form", () => {
       expect(
         screen.getByRole("option", { name: /Greenhill Kibuli/i })
       ).toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: /^school/i })).toBeDisabled();
     });
 
     it("changes the school choices and clears the old selection when campus changes", async () => {
@@ -488,17 +495,36 @@ describe("Incident Report Form", () => {
       await toStepTwo(user);
       await chooseCampus(user);
 
-      expect(screen.getByRole("combobox", { name: /^school/i })).toHaveValue("PK");
+      expect(screen.getByRole("combobox", { name: /^school/i })).toHaveValue("2");
       await user.selectOptions(campusSelect(), "2");
 
       const schoolSelect = screen.getByRole("combobox", { name: /^school/i });
-      expect(schoolSelect).toHaveValue("");
+      await waitFor(() => expect(schoolSelect).toHaveValue("4"));
       expect(
-        within(schoolSelect).getByRole("option", { name: /GIS — Greenhill International/i })
+        within(schoolSelect).getByRole("option", { name: /Greenhill International - Kansanga/i })
       ).toBeInTheDocument();
       expect(
         within(schoolSelect).queryByRole("option", { name: /Primary Kibuli/i })
       ).not.toBeInTheDocument();
+    });
+
+    it("allows continuing without selecting an optional school", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await toStepTwo(user);
+
+      await user.selectOptions(campusSelect(), "1");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", {
+            name: "Greenhill Academy Primary - Kibuli",
+          })
+        ).toBeInTheDocument()
+      );
+      await user.type(locationInput(), "Room 12");
+      await user.click(nextPartButton());
+
+      expect(await screen.findByRole("textbox", { name: /^description/i })).toBeInTheDocument();
     });
   });
 

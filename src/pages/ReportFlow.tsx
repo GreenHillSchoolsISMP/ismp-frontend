@@ -115,7 +115,7 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
           ? { service_subcategory: subcategoryId }
           : {}),
         campus: Number(data.campus),
-        school: data.school,
+        school: data.school ? Number(data.school) : undefined,
         title: data.title,
         required_by: data.required_by
           ? new Date(data.required_by).toISOString()
@@ -157,7 +157,7 @@ export const ReportFlow: React.FC<ReportFlowProps> = ({ mode }) => {
       category: data.category ? Number(data.category) : undefined,
       subcategory: Number(data.subcategory),
       campus: Number(data.campus),
-      school: data.school,
+      school: data.school ? Number(data.school) : undefined,
       title: data.title,
       location: data.location,
       description: data.description,
