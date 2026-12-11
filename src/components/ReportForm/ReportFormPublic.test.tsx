@@ -259,8 +259,8 @@ beforeEach(() => {
   vi.mocked(useCampuses).mockReturnValue({
     campuses: [],
     options: [
-      { value: '1', label: 'GreenHill Main — Kasoa' },
-      { value: '2', label: 'GreenHill City — Accra' },
+      { value: '1', label: 'Greenhill Kibuli' },
+      { value: '2', label: 'Greenhill International' },
     ],
     isLoading: false,
     isError: false,
@@ -312,6 +312,9 @@ function answerStepOne(subcategory = '1', title = SECURITY_TITLE) {
 function answerStepTwo(campus = '1', location = 'Block B') {
   fireEvent.change(screen.getByLabelText('Campus'), {
     target: { value: campus },
+  });
+  fireEvent.change(screen.getByLabelText('School'), {
+    target: { value: campus === '1' ? 'PK' : 'GIS' },
   });
   fireEvent.change(screen.getByLabelText('Location'), {
     target: { value: location },
@@ -405,7 +408,7 @@ describe('ReportForm', () => {
     answerStepOne();
     fireEvent.click(next());
     expect(
-      screen.getByRole('option', { name: 'GreenHill City — Accra' })
+      screen.getByRole('option', { name: 'Greenhill International' })
     ).toBeInTheDocument();
   });
 
@@ -945,7 +948,7 @@ describe('ReportForm steps', () => {
     expect(within(review).getAllByText('Security')).toHaveLength(1);
     expect(within(review).queryByText('Department')).toBeNull();
     expect(within(review).getByText(SECURITY_SUBCATEGORY)).toBeInTheDocument();
-    expect(within(review).getByText('GreenHill Main — Kasoa')).toBeInTheDocument();
+    expect(within(review).getByText('Greenhill Kibuli')).toBeInTheDocument();
     expect(
       within(review).getByText('The socket in Block B sparked twice.')
     ).toBeInTheDocument();
@@ -1190,6 +1193,7 @@ describe('ReportForm sending', () => {
       category: 12,
       subcategory: 1,
       campus: 1,
+      school: 'PK',
       title: SECURITY_TITLE,
       location: 'Block B',
       description: 'The socket in Block B sparked twice.',
@@ -1702,7 +1706,7 @@ describe('ReportForm dropdowns', () => {
     return selects;
   }
 
-  it('draws subcategory, incident title and campus with the shared select', () => {
+  it('draws subcategory, incident title, campus and school with shared selects', () => {
     renderForm();
 
     const [subcategory, title] = expectSharedSelects(2);
@@ -1714,8 +1718,9 @@ describe('ReportForm dropdowns', () => {
     );
 
     reachStepTwo();
-    const [campus] = expectSharedSelects(1);
+    const [campus, school] = expectSharedSelects(2);
     expect(campus).toBe(screen.getByRole('combobox', { name: 'Campus' }));
+    expect(school).toBe(screen.getByRole('combobox', { name: 'School' }));
   });
 
   it('keeps the category chip out of the native dropdowns', () => {

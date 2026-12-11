@@ -72,6 +72,7 @@ async function reachBusQuestions(user: ReturnType<typeof userEvent.setup>) {
   await user.click(nextButton());
   await waitFor(() => expect(screen.getByRole("option", { name: /Greenhill Kibuli/i })).toBeInTheDocument());
   await user.selectOptions(screen.getByRole("combobox", { name: /^campus/i }), "1");
+  await user.selectOptions(screen.getByRole("combobox", { name: /^school/i }), "PK");
   await user.click(nextButton());
 }
 

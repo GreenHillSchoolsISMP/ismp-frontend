@@ -24,6 +24,7 @@ export type RequiredField =
   | "title"
   | "subcategory"
   | "campus"
+  | "school"
   | "location"
   | "description";
 
@@ -53,6 +54,7 @@ export interface ReportValues {
   category?: string;
   subcategory: string;
   campus: string;
+  school?: string;
   location: string;
   description: string;
   required_by?: string;
@@ -87,6 +89,8 @@ export function isRequiredFieldComplete(
       return mode === "service" || data.location.trim().length > 0;
     case "campus":
       return data.campus.length > 0;
+    case "school":
+      return (data.school ?? "").length > 0;
     // Incident mode requires a subcategory alongside its selected title
     // category; service mode uses the selected service instead.
     case "subcategory":
@@ -148,6 +152,7 @@ export function collectErrors(
     if (mode === "incident" && !data.subcategory)
       found.subcategory = messages.subcategory;
     if (!data.campus) found.campus = "Please select a campus";
+    else if (!data.school) found.school = "Please select a school";
     return found;
   }
 
@@ -177,8 +182,8 @@ export function firstErrorOn(
   // service request keeps title first.
   const partOne: (keyof IncidentFormErrors)[] =
     mode === "incident"
-      ? ["subcategory", "campus", "title"]
-      : ["subcategory", "category", "service_other", "title", "campus"];
+      ? ["subcategory", "campus", "school", "title"]
+      : ["subcategory", "category", "service_other", "title", "campus", "school"];
   const order: (keyof IncidentFormErrors)[] =
     which === 1 ? partOne : ["required_by", "location", "description"];
   return order.find((field) => found[field]);
@@ -199,10 +204,14 @@ export const STEP_FIELDS: Record<
   FormMode,
   readonly (readonly (keyof IncidentFormErrors)[])[]
 > = {
-  incident: [["subcategory", "title"], ["campus", "location"], ["description"]],
+  incident: [
+    ["subcategory", "title"],
+    ["campus", "school", "location"],
+    ["description"],
+  ],
   service: [
     ["subcategory", "category", "service_other", "title"],
-    ["campus", "required_by"],
+    ["campus", "school", "required_by"],
     ["description"],
   ],
 };

@@ -51,6 +51,7 @@ import { StepNav } from './parts/StepNav';
 import { CategoryMenu } from './parts/CategoryMenu';
 import { SelectField } from './parts/SelectField';
 import { FieldError, invalidProps } from './parts/fieldState';
+import { getSchoolsForCampus } from './schools';
 import { UNGROUPED_SUBCATEGORIES } from './subcategoryGroups';
 import {
   OTHER_INCIDENT_TITLE,
@@ -158,6 +159,7 @@ export function ReportFormPublic({
     allowFallback: false,
   });
   const campuses = useCampuses({ allowFallback: false });
+  const schoolOptions = getSchoolsForCampus(draft.campus, campuses.options);
   const { state: locationState, request: requestLocation } = useGeolocation();
   // The reading is turned into the name of the place, so the report says where
   // it is rather than giving two numbers.
@@ -207,6 +209,10 @@ export function ReportFormPublic({
       label: 'Campus',
       value: label(campuses.options, draft.campus) || 'Not chosen',
     },
+    {
+      label: 'School',
+      value: label(schoolOptions, draft.school) || 'Not chosen',
+    },
   ];
 
   const reviewPartTwo: ReviewRow[] = [
@@ -244,8 +250,14 @@ export function ReportFormPublic({
   }, [department.id]);
 
   const chooseCampus = useCallback((value: string) => {
-    setDraft((current) => ({ ...current, campus: value }));
+    setDraft((current) => ({ ...current, campus: value, school: '' }));
     clearError('campus');
+    clearError('school');
+  }, []);
+
+  const chooseSchool = useCallback((value: string) => {
+    setDraft((current) => ({ ...current, school: value }));
+    clearError('school');
   }, []);
 
   const chooseIncidentSubcategory = useCallback(
@@ -517,6 +529,7 @@ export function ReportFormPublic({
         category: chosen?.category,
         subcategory: Number(draft.subcategory),
         campus: Number(draft.campus),
+        school: draft.school,
         title: draft.title.trim(),
         location: draft.location.trim(),
         description: draft.description.trim(),
@@ -803,6 +816,35 @@ export function ReportFormPublic({
                       </p>
                     )}
                   <FieldError errors={errors} field="campus" />
+                </div>
+
+                <div className="pr-field pr-full">
+                  <label htmlFor="pr-f-school" data-required="true">
+                    School
+                  </label>
+                  <SelectField
+                    id="pr-f-school"
+                    icon={<Building2 size={16} />}
+                    value={draft.school}
+                    onChange={(event) => chooseSchool(event.target.value)}
+                    disabled={!schoolOptions.length}
+                    {...invalidProps({ errors, field: 'school' })}
+                  >
+                    <option value="">
+                      {draft.campus ? 'Select a school' : 'Select a campus first'}
+                    </option>
+                    {schoolOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </SelectField>
+                  {draft.campus && !schoolOptions.length && (
+                    <p className="error-message" role="status">
+                      No schools are available for this campus.
+                    </p>
+                  )}
+                  <FieldError errors={errors} field="school" />
                 </div>
 
                 <PlaceFields

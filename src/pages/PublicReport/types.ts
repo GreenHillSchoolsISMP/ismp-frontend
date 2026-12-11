@@ -6,6 +6,8 @@ export interface ReportDraft {
   subcategory: string;
   /** Campus id from `GET /api/v1/campuses/`. */
   campus: string;
+  /** Specific school within the selected campus. */
+  school: string;
   /** Free text place, optionally prefixed with a GPS reading. */
   location: string;
   /** What happened, in the reporter's own words. */
@@ -21,6 +23,7 @@ export type ReportField =
   | 'title'
   | 'subcategory'
   | 'campus'
+  | 'school'
   | 'location'
   | 'description';
 
@@ -29,6 +32,7 @@ export const EMPTY_REPORT_DRAFT: ReportDraft = {
   title: '',
   subcategory: '',
   campus: '',
+  school: '',
   location: '',
   description: '',
 };
