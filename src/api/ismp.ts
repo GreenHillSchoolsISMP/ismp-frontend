@@ -439,6 +439,7 @@ function incidentFormData(payload: IncidentSubmission): FormData {
   }
   form.append("subcategory", String(payload.subcategory));
   form.append("campus", String(payload.campus));
+  if (payload.school) form.append("school", payload.school);
   form.append("title", payload.title);
   form.append("location", payload.location);
   form.append("description", payload.description);
@@ -532,6 +533,7 @@ export async function submitServiceRequest(
     form.append("category", String(payload.category));
   }
   form.append("campus", String(payload.campus));
+  if (payload.school) form.append("school", payload.school);
   form.append("title", payload.title);
   // Service requests no longer carry a location; only send one if given.
   if (payload.service_location) {

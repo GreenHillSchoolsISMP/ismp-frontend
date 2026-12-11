@@ -47,6 +47,7 @@ import { CategoryMenu } from "./parts/CategoryMenu";
 import { SelectField } from "./parts/SelectField";
 import { DateTimeAmPm } from "./parts/DateTimeAmPm";
 import { invalidProps } from "./parts/fieldState";
+import { getSchoolsForCampus } from "./schools";
 import {
   OTHER_INCIDENT_TITLE,
   OTHER_INCIDENT_TITLE_LABEL,
@@ -108,6 +109,7 @@ const INITIAL_DATA: IncidentFormData = {
   subcategory: "",
   service_other: "",
   campus: "",
+  school: "",
   location: "",
   required_by: "",
   description: "",
@@ -379,6 +381,7 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const titlePlaceholder = copy.titlePlaceholder;
 
   const campusOptions = campusesQuery.options;
+  const schoolOptions = getSchoolsForCampus(formData.campus, campusOptions);
 
   // Land the caret in the first field of the step on screen so keyboard users
   // can start immediately; a validation error from another step wins.
@@ -480,6 +483,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
           category: chosen?.category ? String(chosen.category) : "",
         };
       }
+      if (name === "campus") {
+        return { ...prev, campus: value, school: "" };
+      }
       return { ...prev, [name]: value };
     });
 
@@ -491,6 +497,15 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         const next = { ...prev };
         delete next.title;
         delete next.service_other;
+        return next;
+      });
+    }
+
+    if (name === "campus") {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.campus;
+        delete next.school;
         return next;
       });
     }
@@ -862,6 +877,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
           ?.label ?? "Not chosen",
     },
     {
+      label: "School",
+      value:
+        schoolOptions.find((option) => option.value === formData.school)
+          ?.label ?? "Not chosen",
+    },
+    {
       label: "Required by",
       value: formData.required_by
         ? new Date(formData.required_by).toLocaleString()
@@ -892,6 +913,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       label: "Campus",
       value:
         campusOptions.find((option) => option.value === formData.campus)
+          ?.label ?? "Not chosen",
+    },
+    {
+      label: "School",
+      value:
+        schoolOptions.find((option) => option.value === formData.school)
           ?.label ?? "Not chosen",
     },
     { label: "Location", value: formData.location.trim() },
@@ -1398,6 +1425,40 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 {errors.campus && (
                   <p className="error-message" id="staff-e-campus">
                     {errors.campus}
+                  </p>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="school" className="form-label">
+                  School <span className="required-asterisk">*</span>
+                </label>
+                <SelectField
+                  id="school"
+                  name="school"
+                  icon={<Building2 size={16} />}
+                  value={formData.school}
+                  onChange={handleChange}
+                  disabled={!schoolOptions.length}
+                  {...invalidProps({ errors, field: "school", idPrefix: "staff-e" })}
+                >
+                  <option value="">
+                    {formData.campus ? "Select a school" : "Select a campus first"}
+                  </option>
+                  {schoolOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </SelectField>
+                {formData.campus && !schoolOptions.length && (
+                  <p className="error-message" role="status">
+                    No schools are available for this campus.
+                  </p>
+                )}
+                {errors.school && (
+                  <p className="error-message" id="staff-e-school">
+                    {errors.school}
                   </p>
                 )}
               </div>

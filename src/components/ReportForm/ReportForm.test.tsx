@@ -160,6 +160,8 @@ async function chooseCampus(
   );
   await user.selectOptions(campusSelect(), campusId);
   await waitFor(() => expect(campusSelect()).toHaveValue(campusId));
+  const schoolSelect = screen.getByRole("combobox", { name: /^school/i });
+  await user.selectOptions(schoolSelect, campusId === "1" ? "PK" : "GIS");
 }
 
 /** The Next button under the fields: the only way on. */
@@ -478,6 +480,25 @@ describe("Incident Report Form", () => {
       expect(
         screen.getByRole("option", { name: /Greenhill Kibuli/i })
       ).toBeInTheDocument();
+    });
+
+    it("changes the school choices and clears the old selection when campus changes", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await toStepTwo(user);
+      await chooseCampus(user);
+
+      expect(screen.getByRole("combobox", { name: /^school/i })).toHaveValue("PK");
+      await user.selectOptions(campusSelect(), "2");
+
+      const schoolSelect = screen.getByRole("combobox", { name: /^school/i });
+      expect(schoolSelect).toHaveValue("");
+      expect(
+        within(schoolSelect).getByRole("option", { name: /GIS — Greenhill International/i })
+      ).toBeInTheDocument();
+      expect(
+        within(schoolSelect).queryByRole("option", { name: /Primary Kibuli/i })
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -1743,7 +1764,7 @@ describe("Report form dropdowns", () => {
     expect(subcategorySelect()).toHaveAccessibleName(/^subcategory/i);
 
     await toStepTwo(user);
-    const [campus] = expectSharedSelects(1);
+    const [campus] =     expectSharedSelects(2);
     expect(campus).toBe(campusSelect());
   });
 
@@ -1762,7 +1783,7 @@ describe("Report form dropdowns", () => {
     await setTitle(user, "New staff ID badge");
     await user.click(nextPartButton());
     // Campus, then the hour, minute and AM/PM of the required-by time.
-    const [campus] = expectSharedSelects(4);
+    const [campus] =     expectSharedSelects(5);
     expect(campus).toBe(campusSelect());
   });
 });

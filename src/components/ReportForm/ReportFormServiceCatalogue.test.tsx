@@ -182,6 +182,10 @@ async function finishRequest(user: ReturnType<typeof userEvent.setup>) {
     screen.getByRole("combobox", { name: /^campus/i }),
     "1"
   );
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: /^school/i }),
+    "PK"
+  );
   await user.click(nextButton());
 }
 
@@ -367,6 +371,7 @@ describe("Service request catalogue — Other service", () => {
     expect(sent.subcategory).toBe("502");
     expect(sent.department).toBe("1");
     expect(sent.title).toBe("Projector for the hall");
+    expect(sent.school).toBe("PK");
   });
 });
 

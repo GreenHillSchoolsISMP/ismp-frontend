@@ -281,6 +281,7 @@ export interface IncidentSubmission {
   category?: number;
   subcategory: number;
   campus: number;
+  school?: string;
   title: string;
   location: string;
   description: string;
@@ -311,6 +312,7 @@ export interface ServiceRequestSubmission {
   department?: number;
   category?: number;
   campus: number;
+  school?: string;
   title: string;
   /** Service requests no longer ask for a location. */
   service_location?: string;

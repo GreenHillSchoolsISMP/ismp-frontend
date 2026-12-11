@@ -45,6 +45,7 @@ describe("submitServiceRequest", () => {
         service: 20,
         category: 10,
         campus: 1,
+        school: "PB",
         title: "New staff ID badge",
         service_location: "Administration block",
         required_by: "2026-10-26T09:30:00.000Z",
@@ -63,6 +64,7 @@ describe("submitServiceRequest", () => {
     expect(formData.get("service")).toBe("20");
     expect(formData.get("category")).toBe("10");
     expect(formData.get("campus")).toBe("1");
+    expect(formData.get("school")).toBe("PB");
     expect(formData.get("title")).toBe("New staff ID badge");
     expect(formData.get("service_location")).toBe("Administration block");
     expect(formData.get("required_by")).toBe("2026-10-26T09:30:00.000Z");
@@ -192,6 +194,7 @@ describe("submitPublicIncident", () => {
     category: 3,
     subcategory: 12,
     campus: 3,
+    school: "GIS",
     title: "Laptop missing",
     location: "Block B, Room 201",
     description: "A laptop went missing from the desk.",
@@ -222,6 +225,7 @@ describe("submitPublicIncident", () => {
 
     const formData = body as FormData;
     expect(formData.get("reporter_name")).toBe("Mary Nakimuli");
+    expect(formData.get("school")).toBe("GIS");
     expect(formData.get("reporter_phone")).toBe("+256772123456");
     expect(formData.get("reporter_email")).toBe("mary@example.com");
     expect(formData.get("reporter_role")).toBe("Parent/guardian");

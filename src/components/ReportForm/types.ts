@@ -18,6 +18,8 @@ export interface IncidentFormData {
   department?: string;
   /** Backend campus id. */
   campus: string;
+  /** Specific school within the selected campus. */
+  school: string;
   location: string;
   /** Optional local date-time requested for service fulfilment. */
   required_by: string;
@@ -35,6 +37,7 @@ export interface IncidentFormErrors {
   subcategory?: string;
   service_other?: string;
   campus?: string;
+  school?: string;
   location?: string;
   required_by?: string;
   description?: string;

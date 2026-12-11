@@ -16,6 +16,7 @@ export interface PublicReportFields {
   category?: number;
   subcategory: number;
   campus: number;
+  school: string;
   /** The incident title, exactly as typed. */
   title: string;
   /** The place, as typed, GPS reading included. */
@@ -82,6 +83,7 @@ export async function submitPublicReport(
     department: fields.department,
     subcategory: fields.subcategory,
     campus: fields.campus,
+    school: fields.school,
     title: fields.title,
     location: fields.location,
     description: publicDescription(fields),
