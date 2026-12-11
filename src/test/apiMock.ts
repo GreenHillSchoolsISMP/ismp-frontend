@@ -22,6 +22,7 @@ import type {
   ServiceCategoryDto,
   ServiceDto,
   ServiceSubcategoryDto,
+  SchoolDto,
   SubcategoryDto,
   TicketDto,
   TrackTicketDto,
@@ -45,6 +46,15 @@ export const FIXTURES = {
     { id: 1, name: "Greenhill Kibuli", location: "Kibuli" },
     { id: 2, name: "Greenhill International", location: "Kansanga" },
   ] as CampusDto[],
+
+  schools: {
+    1: [
+      { id: 1, name: "Greenhill Academy Nursery - Kibuli", campus: 1 },
+      { id: 2, name: "Greenhill Academy Primary - Kibuli", campus: 1 },
+      { id: 3, name: "Greenhill Academy Secondary - Kibuli", campus: 1 },
+    ],
+    2: [{ id: 4, name: "Greenhill International - Kansanga", campus: 2 }],
+  } as Record<number, SchoolDto[]>,
 
   attachmentRules: FALLBACK_ATTACHMENT_RULES,
 
@@ -473,6 +483,8 @@ export interface ApiMockOptions {
   serviceSubcategories?: Record<number, ServiceSubcategoryDto[]>;
   /** Replaces the `GET /campuses/` payload. */
   campuses?: CampusDto[];
+  /** Replaces the `GET /campuses/<id>/schools/` payloads, keyed by campus id. */
+  schools?: Record<number, SchoolDto[]>;
   /** `GET /certificates/` rows: the list the certificate pages and badges read. */
   certificates?: CertificateSummary[];
   /**
@@ -554,6 +566,7 @@ export function installApiMock(options: ApiMockOptions = {}) {
     options.incidentTitleOptions ?? FIXTURES.incidentTitleOptions;
   const services = options.services ?? FIXTURES.services;
   const campuses = options.campuses ?? FIXTURES.campuses;
+  const schools = options.schools ?? FIXTURES.schools;
   const departmentFaqs = options.departmentFaqs ?? FIXTURES.faqs;
   const popularFaqs = options.popularFaqs ?? FIXTURES.popularFaqs;
   const helpContent = options.helpContent ?? FIXTURES.help;
@@ -573,6 +586,14 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url === "/departments/popular/")
       return { data: FIXTURES.popularDepartments };
     if (url === "/campuses/") return { data: campuses };
+    const schoolsMatch = url.match(/^\/campuses\/(\d+)\/schools\/$/);
+    if (schoolsMatch) {
+      const campusId = Number(schoolsMatch[1]);
+      if (!schools[campusId]) {
+        throw httpFailure(404, `GET ${url} failed with 404`);
+      }
+      return { data: schools[campusId] };
+    }
     if (url === "/attachments/rules/") return { data: attachmentRules };
     if (url === "/faqs/") return { data: departmentFaqs };
     if (url === "/faqs/popular/") return { data: popularFaqs };

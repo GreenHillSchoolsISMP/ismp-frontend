@@ -5,6 +5,7 @@ import {
   deleteGeneralFaq,
   fetchAdminFaq,
   fetchIncidentTitleOptions,
+  fetchSchools,
   fetchPopularFaqs,
   incidentTitleText,
   resolveTicket,
@@ -14,6 +15,25 @@ import {
   updateGeneralFaq,
 } from "./ismp";
 import type { TicketDto } from "./types";
+
+describe("fetchSchools", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("requests schools for the selected campus and forwards cancellation", async () => {
+    const schools = [
+      { id: 2, name: "Greenhill Academy Primary - Kibuli", campus: 1 },
+    ];
+    const get = vi
+      .spyOn(apiClient, "get")
+      .mockResolvedValue({ data: schools } as never);
+    const controller = new AbortController();
+
+    await expect(fetchSchools(1, controller.signal)).resolves.toEqual(schools);
+    expect(get).toHaveBeenCalledWith("/campuses/1/schools/", {
+      signal: controller.signal,
+    });
+  });
+});
 
 describe("submitServiceRequest", () => {
   afterEach(() => {
@@ -45,7 +65,7 @@ describe("submitServiceRequest", () => {
         service: 20,
         category: 10,
         campus: 1,
-        school: "PB",
+        school: 2,
         title: "New staff ID badge",
         service_location: "Administration block",
         required_by: "2026-10-26T09:30:00.000Z",
@@ -64,7 +84,7 @@ describe("submitServiceRequest", () => {
     expect(formData.get("service")).toBe("20");
     expect(formData.get("category")).toBe("10");
     expect(formData.get("campus")).toBe("1");
-    expect(formData.get("school")).toBe("PB");
+    expect(formData.get("school")).toBe("2");
     expect(formData.get("title")).toBe("New staff ID badge");
     expect(formData.get("service_location")).toBe("Administration block");
     expect(formData.get("required_by")).toBe("2026-10-26T09:30:00.000Z");
@@ -88,6 +108,7 @@ describe("submitServiceRequest", () => {
     const body = vi.mocked(apiClient.post).mock.calls[0][1] as FormData;
     expect(body.has("required_by")).toBe(false);
     expect(body.has("service_details")).toBe(false);
+    expect(body.has("school")).toBe(false);
   });
 
   it("serializes service details as the backend JSONField object", async () => {
@@ -194,7 +215,7 @@ describe("submitPublicIncident", () => {
     category: 3,
     subcategory: 12,
     campus: 3,
-    school: "GIS",
+    school: 3,
     title: "Laptop missing",
     location: "Block B, Room 201",
     description: "A laptop went missing from the desk.",
@@ -225,7 +246,7 @@ describe("submitPublicIncident", () => {
 
     const formData = body as FormData;
     expect(formData.get("reporter_name")).toBe("Mary Nakimuli");
-    expect(formData.get("school")).toBe("GIS");
+    expect(formData.get("school")).toBe("3");
     expect(formData.get("reporter_phone")).toBe("+256772123456");
     expect(formData.get("reporter_email")).toBe("mary@example.com");
     expect(formData.get("reporter_role")).toBe("Parent/guardian");

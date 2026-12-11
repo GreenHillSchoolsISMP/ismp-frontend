@@ -26,7 +26,7 @@ const EMPTY_DRAFT = {
   title: 'Socket sparking',
   subcategory: '1',
   campus: '1',
-  school: 'PK',
+  school: '2',
   location: '',
   description: '',
 };

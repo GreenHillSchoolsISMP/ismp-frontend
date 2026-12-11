@@ -17,14 +17,13 @@ export const SHORT_TITLE = `At least ${MIN_TITLE_LENGTH} characters`;
 export const SHORT_DESCRIPTION = `At least ${MIN_DESCRIPTION_LENGTH} characters`;
 
 /**
- * The details every form has to be given, whether it files an incident or a
- * request: part 1 asks for the first three and part 2 for the last two.
+ * The required details for either form mode. The school selection is
+ * deliberately optional while the backend rolls it out.
  */
 export type RequiredField =
   | "title"
   | "subcategory"
   | "campus"
-  | "school"
   | "location"
   | "description";
 
@@ -89,8 +88,6 @@ export function isRequiredFieldComplete(
       return mode === "service" || data.location.trim().length > 0;
     case "campus":
       return data.campus.length > 0;
-    case "school":
-      return (data.school ?? "").length > 0;
     // Incident mode requires a subcategory alongside its selected title
     // category; service mode uses the selected service instead.
     case "subcategory":
@@ -152,7 +149,6 @@ export function collectErrors(
     if (mode === "incident" && !data.subcategory)
       found.subcategory = messages.subcategory;
     if (!data.campus) found.campus = "Please select a campus";
-    else if (!data.school) found.school = "Please select a school";
     return found;
   }
 
@@ -182,8 +178,8 @@ export function firstErrorOn(
   // service request keeps title first.
   const partOne: (keyof IncidentFormErrors)[] =
     mode === "incident"
-      ? ["subcategory", "campus", "school", "title"]
-      : ["subcategory", "category", "service_other", "title", "campus", "school"];
+      ? ["subcategory", "campus", "title"]
+      : ["subcategory", "category", "service_other", "title", "campus"];
   const order: (keyof IncidentFormErrors)[] =
     which === 1 ? partOne : ["required_by", "location", "description"];
   return order.find((field) => found[field]);

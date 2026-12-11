@@ -15,6 +15,7 @@ import {
   useCampuses,
   useDepartmentSubcategories,
   useIncidentTitleOptions,
+  useSchools,
 } from '../../hooks/useCatalogue';
 import {
   EMPTY_REPORT_DRAFT,
@@ -51,7 +52,6 @@ import { StepNav } from './parts/StepNav';
 import { CategoryMenu } from './parts/CategoryMenu';
 import { SelectField } from './parts/SelectField';
 import { FieldError, invalidProps } from './parts/fieldState';
-import { getSchoolsForCampus } from './schools';
 import { UNGROUPED_SUBCATEGORIES } from './subcategoryGroups';
 import {
   OTHER_INCIDENT_TITLE,
@@ -159,7 +159,30 @@ export function ReportFormPublic({
     allowFallback: false,
   });
   const campuses = useCampuses({ allowFallback: false });
-  const schoolOptions = getSchoolsForCampus(draft.campus, campuses.options);
+  const schoolsQuery = useSchools(draft.campus || undefined);
+  const schoolOptions = schoolsQuery.options;
+  useEffect(() => {
+    if (
+      !draft.campus ||
+      schoolsQuery.isFetching ||
+      schoolsQuery.isError ||
+      schoolsQuery.schools.length !== 1
+    ) {
+      return;
+    }
+    const schoolId = String(schoolsQuery.schools[0].id);
+    setDraft((current) =>
+      current.campus === draft.campus && !current.school
+        ? { ...current, school: schoolId }
+        : current
+    );
+  }, [
+    draft.campus,
+    draft.school,
+    schoolsQuery.isError,
+    schoolsQuery.isFetching,
+    schoolsQuery.schools,
+  ]);
   const { state: locationState, request: requestLocation } = useGeolocation();
   // The reading is turned into the name of the place, so the report says where
   // it is rather than giving two numbers.
@@ -529,7 +552,7 @@ export function ReportFormPublic({
         category: chosen?.category,
         subcategory: Number(draft.subcategory),
         campus: Number(draft.campus),
-        school: draft.school,
+        school: draft.school ? Number(draft.school) : undefined,
         title: draft.title.trim(),
         location: draft.location.trim(),
         description: draft.description.trim(),
@@ -550,6 +573,21 @@ export function ReportFormPublic({
       setChoiceOpen(false);
       setReceipt(sent);
     } catch (error) {
+      const fields = (error as { fields?: Record<string, unknown> } | null)
+        ?.fields;
+      const schoolErrors = fields?.school;
+      const schoolMessage =
+        Array.isArray(schoolErrors) && typeof schoolErrors[0] === 'string'
+          ? schoolErrors[0]
+          : undefined;
+      if (schoolMessage) {
+        setReviewOpen(false);
+        setErrors((current) => ({ ...current, school: schoolMessage }));
+        setSendError(null);
+        focusAfterRender.current = 'school';
+        goToStep(2);
+        return;
+      }
       // Nothing typed is lost: a refusal for the consent box comes back with
       // that pop-up and the reason under the box, and any other refusal stays
       // in the review, whose Submit button can be pressed again.
@@ -819,7 +857,7 @@ export function ReportFormPublic({
                 </div>
 
                 <div className="pr-field pr-full">
-                  <label htmlFor="pr-f-school" data-required="true">
+                  <label htmlFor="pr-f-school">
                     School
                   </label>
                   <SelectField
@@ -827,11 +865,19 @@ export function ReportFormPublic({
                     icon={<Building2 size={16} />}
                     value={draft.school}
                     onChange={(event) => chooseSchool(event.target.value)}
-                    disabled={!schoolOptions.length}
+                    disabled={
+                      !draft.campus ||
+                      schoolsQuery.isFetching ||
+                      schoolsQuery.isError
+                    }
                     {...invalidProps({ errors, field: 'school' })}
                   >
                     <option value="">
-                      {draft.campus ? 'Select a school' : 'Select a campus first'}
+                      {!draft.campus
+                        ? 'Select a campus first'
+                        : schoolsQuery.isLoading || schoolsQuery.isFetching
+                          ? 'Loading schools…'
+                          : 'Select a school'}
                     </option>
                     {schoolOptions.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -839,7 +885,23 @@ export function ReportFormPublic({
                       </option>
                     ))}
                   </SelectField>
-                  {draft.campus && !schoolOptions.length && (
+                  {schoolsQuery.isError && (
+                    <div className="form-load-error" role="alert">
+                      <p>{LOAD_ERROR_MESSAGE}</p>
+                      <button
+                        type="button"
+                        className="pr-back"
+                        onClick={() => schoolsQuery.refetch()}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {draft.campus &&
+                    !schoolsQuery.isLoading &&
+                    !schoolsQuery.isFetching &&
+                    !schoolsQuery.isError &&
+                    !schoolOptions.length && (
                     <p className="error-message" role="status">
                       No schools are available for this campus.
                     </p>

@@ -19,7 +19,7 @@ const NAMED: PublicReportFields = {
   category: 3,
   subcategory: 12,
   campus: 3,
-  school: "GIS",
+  school: 3,
   title: "Laptop missing",
   location: "GPS 0.31360, 32.58110 · Block B, Room 201",
   description: "A laptop went missing from the desk.",
@@ -95,7 +95,7 @@ describe("submitPublicReport", () => {
       category: 3,
       subcategory: 12,
       campus: 3,
-      school: "GIS",
+      school: 3,
       title: "Laptop missing",
       location: "GPS 0.31360, 32.58110 · Block B, Room 201",
       description: "A laptop went missing from the desk.",
@@ -122,6 +122,14 @@ describe("submitPublicReport", () => {
     expect(submission).not.toHaveProperty("reporter_email");
     expect(submission).not.toHaveProperty("reporter_role");
     expect(submission).not.toHaveProperty("consent_given");
+  });
+
+  it("omits the optional school when one was not selected", async () => {
+    incidentCreated();
+
+    await submitPublicReport({ ...NAMED, school: undefined });
+
+    expect(sent()).not.toHaveProperty("school");
   });
 
   it("records a refused consent box as not given, never as missing", async () => {

@@ -19,6 +19,7 @@ import {
   useDepartmentSubcategories,
   useDepartments,
   useIncidentTitleOptions,
+  useSchools,
 } from '../../hooks/useCatalogue';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
@@ -34,6 +35,7 @@ vi.mock('../../hooks/useCatalogue', () => ({
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
   useDepartments: vi.fn(),
+  useSchools: vi.fn(),
 }));
 
 vi.mock('../../api/reverseGeocode', () => ({
@@ -266,6 +268,29 @@ beforeEach(() => {
     isError: false,
     refetch: vi.fn(),
   });
+  vi.mocked(useSchools).mockImplementation((campusId) => {
+    const schools =
+      campusId === '1'
+        ? [
+            { id: 1, name: 'Greenhill Academy Nursery - Kibuli', campus: 1 },
+            { id: 2, name: 'Greenhill Academy Primary - Kibuli', campus: 1 },
+            { id: 3, name: 'Greenhill Academy Secondary - Kibuli', campus: 1 },
+          ]
+        : campusId === '2'
+          ? [{ id: 4, name: 'Greenhill International - Kansanga', campus: 2 }]
+          : [];
+    return {
+      schools,
+      options: schools.map((school) => ({
+        value: String(school.id),
+        label: school.name,
+      })),
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+      refetch: vi.fn(),
+    };
+  });
   vi.mocked(useGeolocation).mockReturnValue({
     state: { status: 'idle' },
     request: REQUEST_LOCATION,
@@ -314,7 +339,7 @@ function answerStepTwo(campus = '1', location = 'Block B') {
     target: { value: campus },
   });
   fireEvent.change(screen.getByLabelText('School'), {
-    target: { value: campus === '1' ? 'PK' : 'GIS' },
+    target: { value: campus === '1' ? '2' : '4' },
   });
   fireEvent.change(screen.getByLabelText('Location'), {
     target: { value: location },
@@ -587,6 +612,23 @@ describe('ReportForm steps', () => {
     expect(screen.getByLabelText('Location')).toBeInTheDocument();
     expect(screen.queryByLabelText('Subcategory')).toBeNull();
     expect(back()).toBeEnabled();
+  });
+
+  it('lets an incident continue without selecting an optional school', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    answerStepOne();
+    await user.click(next());
+
+    fireEvent.change(screen.getByLabelText('Campus'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
+    });
+    await user.click(next());
+
+    expect(screen.getByLabelText('Description')).toBeInTheDocument();
   });
 
   it('blocks Next on step 2 until the campus and location are answered', () => {
@@ -1193,7 +1235,7 @@ describe('ReportForm sending', () => {
       category: 12,
       subcategory: 1,
       campus: 1,
-      school: 'PK',
+      school: 2,
       title: SECURITY_TITLE,
       location: 'Block B',
       description: 'The socket in Block B sparked twice.',
