@@ -1,5 +1,5 @@
 import React from 'react';
-import logo from '../assets/ISMPlog.jpeg';
+import logo from '../assets/systems/ismp-logo.png';
 import './StaffLogo.css';
 
 interface StaffLogoProps {

@@ -9,7 +9,7 @@ describe('StaffLogo', () => {
     render(<StaffLogo alt="GreenHill Schools ISMP" className="header-logo" />);
 
     const image = screen.getByAltText('GreenHill Schools ISMP');
-    expect(image.getAttribute('src')).toContain('ISMPlog');
+    expect(image.getAttribute('src')).toContain('ismp-logo');
 
     const badge = image.parentElement;
     expect(badge).toHaveClass('staff-logo');
