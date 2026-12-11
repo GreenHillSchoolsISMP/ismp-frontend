@@ -87,6 +87,10 @@ async function stepTwoAndThree(user: ReturnType<typeof userEvent.setup>) {
     screen.getByRole("combobox", { name: /^campus/i }),
     "1"
   );
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: /^school/i }),
+    "PK"
+  );
   await user.click(screen.getByRole("button", { name: /^next$/i }));
   await user.type(
     screen.getByRole("textbox", { name: /^description/i }),
@@ -158,6 +162,7 @@ describe("ReportFlow — service catalogue payload", () => {
     expect(body.get("department")).toBe("2");
     expect(body.get("category")).toBe("71");
     expect(body.get("service_other")).toBeNull();
+    expect(body.get("school")).toBe("PK");
     expect(body.get("service_location")).toBeNull();
   });
 

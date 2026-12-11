@@ -114,6 +114,10 @@ describe("ReportFlow service submission", () => {
       screen.getByRole("combobox", { name: /^campus/i }),
       "1"
     );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: /^school/i }),
+      "PK"
+    );
 
     // Two days ahead, at 3:30 PM, picked as a date and an AM/PM time.
     const localRequiredBy = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
@@ -165,6 +169,7 @@ describe("ReportFlow service submission", () => {
     expect(body?.get("service")).toBe("20");
     expect(body?.get("category")).toBe("10");
     expect(body?.get("campus")).toBe("1");
+    expect(body?.get("school")).toBe("PK");
     // Service requests no longer ask for a location, so none is sent.
     expect(body?.get("service_location")).toBeNull();
     // The request is filed under the department the form is open for.
