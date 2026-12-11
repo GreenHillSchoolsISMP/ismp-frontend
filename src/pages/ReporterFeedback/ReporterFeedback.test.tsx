@@ -479,7 +479,7 @@ describe('ReporterFeedback', () => {
     const heading = await screen.findByRole('heading', {
       name: /this ticket is already closed/i,
     });
-    expect(heading).toHaveFocus();
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByText('INC-101')).toBeInTheDocument();
     expect(screen.getByText('Projector not working')).toBeInTheDocument();
     expect(
