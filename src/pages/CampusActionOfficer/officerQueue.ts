@@ -33,6 +33,8 @@ export interface OfficerQueueRow {
   description?: string;
   department: string;
   campus: string;
+  /** The school the report was made for; empty when none. */
+  school?: string;
   /** Service requests carry no priority, so this can be null. */
   priority: Priority | null;
   status: RecentTicketStatus;
@@ -86,6 +88,7 @@ export const toOfficerQueueRow = (item: OfficerQueueItemDto): OfficerQueueRow =>
     title: item.title,
     department: item.department,
     campus: item.campus,
+    school: item.school ?? '',
     priority: item.priority ? PRIORITY_BY_CODE[item.priority] ?? null : null,
     status: officerStatus(item.status, item.state),
     reportedBy: item.reported_by,

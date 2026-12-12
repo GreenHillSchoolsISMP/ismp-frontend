@@ -275,6 +275,9 @@ export const TicketWorkPage = ({
               </div>
               <div><dt>Department</dt><dd>{ticket.department}</dd></div>
               <div><dt>Campus</dt><dd>{ticket.campus}</dd></div>
+              {ticket.school ? (
+                <div><dt>School</dt><dd data-testid="ticket-school">{ticket.school}</dd></div>
+              ) : null}
               <div className="co-ticket-resolver">
                 <dt>Assigned or suggested resolver</dt>
                 <dd data-testid={`ticket-resolver-${ticket.id}`}>
