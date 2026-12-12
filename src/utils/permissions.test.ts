@@ -29,7 +29,11 @@ describe('permissionsFor', () => {
       'ticket:transfer',
       'ticket:work-notes',
     ];
-    expect(permissionsFor('Department Head')).toEqual(shared);
+    expect(permissionsFor('Department Head')).toEqual([
+      ...shared,
+      'ticket:self-assign',
+      'ticket:update-status',
+    ]);
     expect(permissionsFor('Department Supervisor')).toEqual([
       ...shared,
       'ticket:escalate',
@@ -56,9 +60,9 @@ describe('permissionsFor', () => {
     expect(permissionsFor('Administrator')).not.toContain('ticket:change-priority');
   });
 
-  it('keeps picking up and working tickets away from the department head', () => {
-    expect(permissionsFor('Department Head')).not.toContain('ticket:self-assign');
-    expect(permissionsFor('Department Head')).not.toContain('ticket:update-status');
+  it('lets the department head pick up and work tickets', () => {
+    expect(permissionsFor('Department Head')).toContain('ticket:self-assign');
+    expect(permissionsFor('Department Head')).toContain('ticket:update-status');
   });
 
   it('adds explicit grants on top of the role permissions', () => {
