@@ -1,0 +1,130 @@
+/* The "Change roles" panel: one row per assignment, grouped by role. The panel
+   frame itself — placement, backdrop, background — is `HeaderPanel.css`. */
+
+.role-switcher__heading {
+  margin: 2px 4px 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.role-switcher__now {
+  margin: 8px 4px 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.role-switcher__hint,
+.role-switcher__empty {
+  margin: 6px 4px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+.role-switcher__group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.role-switcher__role {
+  margin: 0 4px 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.role-switcher__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row, not a chip: comfortably tappable on a phone. */
+.role-switcher__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.role-switcher__row:hover {
+  background: var(--surface-alt);
+}
+
+.role-switcher__row:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.role-switcher__row:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* The place the account is working as: marked, and never a dead end. */
+.role-switcher__row--current {
+  background: var(--surface-alt);
+  cursor: default;
+}
+
+.role-switcher__scope {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.role-switcher__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--brand);
+}
+
+.role-switcher__mark--default {
+  color: var(--text-3);
+  font-weight: 600;
+}
+
+.role-switcher__status,
+.role-switcher__error {
+  margin: 10px 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.role-switcher__status {
+  color: var(--text-2);
+}
+
+.role-switcher__error {
+  color: var(--danger);
+}
+
+/* On a narrow panel the marker reads as the icon alone. */
+@media (max-width: 359px) {
+  .role-switcher__mark-text {
+    display: none;
+  }
+}

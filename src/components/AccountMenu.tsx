@@ -46,8 +46,15 @@ export const AccountMenu: React.FC = () => {
 
   const name = (dto?.full_name || profile?.fullName || '').trim();
   const email = (dto?.email || profile?.email || '').trim();
-  const role = (dto?.role || profile?.role || '').trim();
+  // The role in effect: what the account is working as, which is the session's
+  // own role unless a context has moved it.
+  const role = (profile?.role || dto?.role || '').trim();
   const campus = (profile?.campus || '').trim() || (role === 'Administrator' ? 'All campuses' : '');
+  // The role and place the account is working as, when it has a choice of them.
+  // The scope reads better than a bare campus name — it names the department
+  // and the campus, or says that the role is held across all of them.
+  const scope = (user?.workContext?.active?.scope_label || '').trim();
+  const place = scope || campus;
   const avatar = (profile?.avatar || '').trim();
   // A photo that fails to load leaves the initials behind, never a broken image.
   const [photoBroken, markPhotoBroken] = useBrokenPhoto(avatar);
@@ -116,7 +123,7 @@ export const AccountMenu: React.FC = () => {
             {name && <span className="account-menu__name">{name}</span>}
             {email && <span className="account-menu__email">{email}</span>}
             {role && <span className="account-menu__role">{role}</span>}
-            {campus && <span className="account-menu__campus">{campus}</span>}
+            {place && <span className="account-menu__campus">{place}</span>}
           </span>
         </div>
 

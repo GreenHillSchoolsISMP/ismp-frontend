@@ -537,6 +537,82 @@ export interface DetailDto {
 }
 
 /**
+ * One place a role may be worked in, as `GET /api/v1/me/context/` names it.
+ *
+ * The names are already resolved by the server — `label` is the whole line a
+ * person reads ("Department Head · ICT · Kibuli Campus") and `scope_label` is
+ * the place alone — so the header never has to join three tables to draw one
+ * line of text.
+ */
+export interface ContextPlacementDto {
+  placement_id: number;
+  role_code: string;
+  /** "ORGANISATION" | "DEPARTMENT" | "SCHOOL" | "CAMPUS" */
+  scope_kind: string;
+  campus_id: number | null;
+  school_id: number | null;
+  department_id: number | null;
+  role_label: string;
+  department: string | null;
+  campus: string | null;
+  school: string | null;
+  scope_label: string;
+  label: string;
+  is_default: boolean;
+}
+
+/** Every placement a role is held for, so a picker can group them. */
+export interface ContextOptionDto {
+  role_code: string;
+  role_label: string;
+  placements: ContextPlacementDto[];
+  /** Several placements, so "all of them at once" is a real choice. */
+  supports_all: boolean;
+  default_placement_id: number | null;
+}
+
+/** The role and place the account is working as, with what it may do there. */
+export interface ActiveContextDto {
+  role_code: string;
+  role_label: string;
+  /** "ONE" for a single placement, "ALL" for the role across several. */
+  selection: "ONE" | "ALL";
+  scope_kind: string;
+  placement_ids: number[];
+  capabilities: string[];
+  placements: ContextPlacementDto[];
+  /** Present for a single placement: the row to mark as active. */
+  placement_id?: number;
+  scope_label: string;
+  label: string;
+}
+
+/** `GET /api/v1/me/context/`: the picture the switcher is drawn from. */
+export interface ContextBootstrapDto {
+  /** False when the deployment does not run the context engine. */
+  operational: boolean;
+  options: ContextOptionDto[];
+  context: ActiveContextDto | null;
+  /** Signed in with nothing assigned: an administrator must place them. */
+  setup_required: boolean;
+  /** There is a choice to make and none has been made. */
+  pick_required: boolean;
+  /** The context this tab was working as is no longer live. */
+  superseded: boolean;
+  /** More than one assignment, so switching is worth offering. */
+  switchable: boolean;
+}
+
+/**
+ * The answer to a switch: the active context, plus the one-time handle and the
+ * header it has to travel in. The handle is never sent again by the server.
+ */
+export interface ContextSwitchDto extends ActiveContextDto {
+  header: string;
+  handle: string;
+}
+
+/**
  * `GET /api/v1/tickets/` returns the same row shape as the bin, so my tickets
  * reuse `BinTicketDto` (whose `deletedAt` is `null` for live tickets).
  */

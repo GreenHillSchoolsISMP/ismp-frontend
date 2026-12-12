@@ -1,0 +1,46 @@
+/* The "you are now working as …" confirmation: one quiet card under the header. */
+
+.context-notice {
+  position: fixed;
+  top: calc(var(--app-header-height, 64px) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  max-width: min(92vw, 420px);
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--gh-border, #d7dbe0);
+  border-radius: 10px;
+  background: var(--gh-surface, #ffffff);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 14%);
+  color: var(--gh-text, #1f2937);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  animation: context-notice-in 160ms ease-out;
+}
+
+@media (max-width: 600px) {
+  .context-notice {
+    top: calc(var(--app-header-height, 56px) + 12px);
+  }
+}
+
+@keyframes context-notice-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .context-notice {
+    animation: none;
+  }
+}

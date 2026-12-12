@@ -1,8 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { AccountMenu } from './AccountMenu';
 import { AppSwitcher } from './AppSwitcher';
+import { ContextNotice } from './ContextNotice';
 import { HeaderMoreMenu } from './HeaderMoreMenu';
 import { NavMenuButton } from './NavMenuButton';
+import { RoleSwitcher } from './RoleSwitcher';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import './PageHeader.css';
 
@@ -37,8 +39,13 @@ interface PageHeaderProps {
  *
  * The controls live here and nowhere else, so they cannot drift apart from page
  * to page, and the header sticks to the top of the window, so scrolling a long
- * page never loses them. The ⋮ menu holds Settings at every size, and the app
- * grid on a phone, where the row has no room for the grid's own button.
+ * page never loses them. The ⋮ menu holds Settings at every size, the app grid
+ * on a phone, where the row has no room for the grid's own button, and Change
+ * roles for an account that works as more than one role or place.
+ *
+ * A change of role is confirmed by a line under the header, which every page
+ * picks up because it is held above them rather than by the page that made the
+ * change: the change itself moves the person to another page.
  */
 export function PageHeader({ title, hint, actions }: PageHeaderProps) {
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -46,6 +53,8 @@ export function PageHeader({ title, hint, actions }: PageHeaderProps) {
   // its panel hangs from that button.
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const [appsOpen, setAppsOpen] = useState(false);
+  // The role panel hangs from the same button, for the same reason.
+  const [rolesOpen, setRolesOpen] = useState(false);
 
   return (
     <>
@@ -76,10 +85,20 @@ export function PageHeader({ title, hint, actions }: PageHeaderProps) {
             <HeaderMoreMenu
               buttonRef={moreButtonRef}
               onOpenApps={isPhone ? () => setAppsOpen(true) : undefined}
+              onChangeRoles={() => setRolesOpen(true)}
+            />
+            {/* The role panel has no button of its own: the ⋮ menu opens it,
+                and it hangs from that button. */}
+            <RoleSwitcher
+              open={rolesOpen}
+              onOpenChange={setRolesOpen}
+              anchorRef={moreButtonRef}
             />
           </div>
         </div>
       </header>
+
+      <ContextNotice />
 
       {actions && <div className="page-header__actions">{actions}</div>}
     </>
