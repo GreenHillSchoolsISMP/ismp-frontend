@@ -156,12 +156,12 @@
 
 .admin-escalation-ticket:hover strong,
 .admin-escalation-ticket:focus-visible strong {
-  color: #1d4ed8;
+  color: #264a7d;
   text-decoration: underline;
 }
 
 .admin-escalation-ticket:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #264a7d;
   outline-offset: 3px;
 }
 
@@ -285,7 +285,7 @@
 .admin-btn-primary {
   background: #eff6ff;
   border: 1px solid #bfdbfe;
-  color: #2563eb;
+  color: #264a7d;
 }
 
 .admin-btn-primary:hover {
@@ -516,7 +516,7 @@
   place-items: center;
   border-radius: 12px;
   background: #eff6ff;
-  color: #2647c8;
+  color: #264a7d;
 }
 
 .admin-faq-form-heading h2 {
@@ -564,7 +564,7 @@
 .admin-faq-form input:focus,
 .admin-faq-form textarea:focus,
 .admin-faq-form select:focus {
-  outline: 2px solid #2647c8;
+  outline: 2px solid #264a7d;
   outline-offset: 2px;
 }
 
@@ -629,7 +629,7 @@
 .admin-faq-category {
   display: inline-block;
   margin-bottom: 6px;
-  color: #2647c8;
+  color: #264a7d;
   font-size: 12px;
   font-weight: 700;
 }
@@ -691,7 +691,7 @@
 
 .admin-faq-modal-category {
   margin: 0 0 12px;
-  color: #2647c8;
+  color: #264a7d;
   font-size: 13px;
   font-weight: 700;
 }
@@ -896,7 +896,7 @@
 
 .status-investigating {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: #264a7d;
 }
 
 .status-inprogress {
@@ -918,7 +918,7 @@
 .admin-table-footer a {
   font-size: 13px;
   font-weight: 600;
-  color: #2563eb;
+  color: #264a7d;
   text-decoration: none;
 }
 
@@ -1001,8 +1001,8 @@
 .admin-dashboard-wrapper,
 .admin-sla-page {
   background:
-    radial-gradient(900px 380px at 100% -80px, rgba(44, 91, 224, 0.1), transparent 70%),
-    radial-gradient(700px 320px at 0% 0%, rgba(30, 155, 215, 0.08), transparent 65%),
+    radial-gradient(900px 380px at 100% -80px, rgba(38, 74, 125, 0.1), transparent 70%),
+    radial-gradient(700px 320px at 0% 0%, rgba(42, 157, 104, 0.08), transparent 65%),
     #f5f7fc;
 }
 
@@ -1014,8 +1014,10 @@
   margin-bottom: 28px;
   padding: 24px 28px;
   border-radius: 22px;
-  background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
-  box-shadow: 0 18px 40px rgba(14, 31, 77, 0.22);
+  background:
+    var(--banner-pattern) right center / auto 100% no-repeat,
+    var(--banner-bg);
+  box-shadow: var(--banner-shadow);
   color: #ffffff;
 }
 
@@ -1032,7 +1034,7 @@
   right: -50px;
   width: 280px;
   height: 280px;
-  background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
+  background: radial-gradient(circle, var(--banner-glow-1), transparent 65%);
 }
 
 .admin-topbar::after {
@@ -1040,7 +1042,7 @@
   left: 28%;
   width: 300px;
   height: 300px;
-  background: radial-gradient(circle, rgba(30, 155, 215, 0.28), transparent 65%);
+  background: radial-gradient(circle, var(--banner-glow-2), transparent 65%);
 }
 
 .admin-topbar > * {
@@ -1102,7 +1104,7 @@
 }
 
 .admin-user-avatar {
-  background: linear-gradient(135deg, #2647c8, #1e9bd7);
+  background: linear-gradient(135deg, #264a7d, #2a9d68);
 }
 
 /* ---- Cards ---- */
@@ -1148,11 +1150,11 @@
   width: 4px;
   height: 18px;
   border-radius: 4px;
-  background: #2647c8;
+  background: #264a7d;
 }
 
 .admin-controls-card {
-  border-left: 4px solid #2647c8;
+  border-left: 4px solid #264a7d;
   background: #ffffff;
 }
 
@@ -1164,7 +1166,7 @@
 }
 
 .admin-search-box:focus-within {
-  border-color: #2647c8;
+  border-color: #264a7d;
 }
 
 .admin-btn-secondary,
@@ -1182,7 +1184,7 @@
 }
 
 .admin-btn-secondary:hover:not(:disabled) {
-  border-color: #2647c8;
+  border-color: #264a7d;
   background: #f4f7ff;
   color: #1e3468;
   transform: translateY(-1px);
@@ -1195,7 +1197,7 @@
 }
 
 .admin-btn-dark:hover {
-  background: linear-gradient(135deg, #1e3468, #2647c8);
+  background: linear-gradient(135deg, #1e3468, #264a7d);
   box-shadow: 0 10px 22px rgba(14, 31, 77, 0.34);
   transform: translateY(-1px);
 }
@@ -1204,7 +1206,7 @@
 .admin-btn-dark:focus-visible,
 .admin-btn-primary:focus-visible,
 .admin-pill-btn:focus-visible {
-  outline: 2px solid #2647c8;
+  outline: 2px solid #264a7d;
   outline-offset: 2px;
 }
 
@@ -1470,7 +1472,7 @@
 }
 
 .admin-row-open {
-  color: #2c5be0;
+  color: #264a7d;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1510,7 +1512,7 @@
   padding: 8px 18px;
   border-radius: 999px;
   background: #eef2ff;
-  color: #2647c8;
+  color: #264a7d;
   font-weight: 600;
   text-decoration: none;
   transition: background 0.15s ease, transform 0.15s ease;
@@ -1536,6 +1538,6 @@
 }
 
 .admin-data-table tr[data-row-open]:focus-visible {
-  outline: 2px solid #2f6fe4;
+  outline: 2px solid #264a7d;
   outline-offset: -2px;
 }

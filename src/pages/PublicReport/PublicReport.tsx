@@ -5,7 +5,7 @@ import { persistCatalogue } from '../../api/catalogueCache';
 import { DEPARTMENTS_SNAPSHOT } from '../../data/departmentsSnapshot';
 import { prefetchPublicCatalogue, queryKeys } from '../../hooks/useCatalogue';
 import { startStaffSignIn } from '../../utils/staffEntry';
-import { CREST_IMAGE } from './publicAssets';
+import { GHL_LOGO } from './publicAssets';
 import type { PublicScreen } from './constants';
 import { useTrackSession } from './hooks/useTrackSession';
 import { usePublicSettings } from './settings';
@@ -82,11 +82,11 @@ export default function PublicReport() {
         <DecorativeCurves />
 
         <div className="pr-topbar">
-          <img src={CREST_IMAGE} alt="" />
+          <img src={GHL_LOGO} alt="" />
           <b>
             GREENHILL
             <br />
-            SCHOOLS
+            HOLDINGS
           </b>
         </div>
 

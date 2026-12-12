@@ -481,8 +481,10 @@
   padding: 26px 34px;
   overflow: hidden;
   border-radius: 22px;
-  background: linear-gradient(118deg, #0e1f4d 0%, #1e3468 55%, #2647c8 135%);
-  box-shadow: 0 18px 40px rgba(14, 31, 77, 0.22);
+  background:
+    var(--banner-pattern) right center / auto 100% no-repeat,
+    var(--banner-bg);
+  box-shadow: var(--banner-shadow);
   color: #ffffff;
 }
 
@@ -520,9 +522,9 @@
   overflow: hidden;
   border: 3px solid rgba(255, 255, 255, 0.85);
   border-radius: 50%;
-  background: linear-gradient(135deg, #f5c518, #e0ae00);
+  background: linear-gradient(135deg, #2a9d68, #1f8a5b);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
-  color: #0e1f4d;
+  color: #ffffff;
   font-size: 30px;
   font-weight: 800;
 }
@@ -574,8 +576,8 @@
 
 .settings-banner__chips li:first-child {
   border-color: transparent;
-  background: #f5c518;
-  color: #0e1f4d;
+  background: #2a9d68;
+  color: #ffffff;
   font-weight: 800;
 }
 

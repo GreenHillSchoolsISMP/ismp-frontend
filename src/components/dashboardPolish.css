@@ -4,8 +4,8 @@
    starts with a plain white header. Layout and behaviour are untouched. */
 .gh-dashboard {
   background:
-    radial-gradient(900px 380px at 100% -80px, rgba(44, 91, 224, 0.1), transparent 70%),
-    radial-gradient(700px 320px at 0% 0%, rgba(30, 155, 215, 0.08), transparent 65%),
+    radial-gradient(900px 380px at 100% -80px, rgba(38, 74, 125, 0.1), transparent 70%),
+    radial-gradient(700px 320px at 0% 0%, rgba(42, 157, 104, 0.08), transparent 65%),
     #f5f7fc;
 }
 
@@ -17,8 +17,10 @@
   margin: 16px 20px 0;
   border: none;
   border-radius: 22px;
-  background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
-  box-shadow: 0 18px 40px rgba(14, 31, 77, 0.22);
+  background:
+    var(--banner-pattern) right center / auto 100% no-repeat,
+    var(--banner-bg);
+  box-shadow: var(--banner-shadow);
   color: #ffffff;
 }
 
@@ -35,7 +37,7 @@
   right: -50px;
   width: 280px;
   height: 280px;
-  background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
+  background: radial-gradient(circle, var(--banner-glow-1), transparent 65%);
 }
 
 .gh-dashboard .gh-topbar::after {
@@ -43,7 +45,7 @@
   left: 30%;
   width: 300px;
   height: 300px;
-  background: radial-gradient(circle, rgba(30, 155, 215, 0.28), transparent 65%);
+  background: radial-gradient(circle, var(--banner-glow-2), transparent 65%);
 }
 
 .gh-dashboard .gh-topbar > * {
@@ -133,7 +135,7 @@
   width: 4px;
   height: 18px;
   border-radius: 4px;
-  background: linear-gradient(180deg, #2647c8, #1e9bd7);
+  background: linear-gradient(180deg, #264a7d, #2a9d68);
 }
 
 /* ---- Cards ---- */
@@ -169,7 +171,7 @@
 }
 
 .gh-dashboard .gh-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #1e3468, #2647c8);
+  background: linear-gradient(135deg, #1e3468, #264a7d);
   box-shadow: 0 10px 22px rgba(14, 31, 77, 0.32);
   transform: translateY(-1px);
 }
@@ -182,7 +184,7 @@
 }
 
 .gh-dashboard .gh-btn-outline:hover:not(:disabled) {
-  border-color: #2647c8;
+  border-color: #264a7d;
   background: #f4f7ff;
   color: #1e3468;
   transform: translateY(-1px);
@@ -190,7 +192,7 @@
 
 .gh-dashboard .gh-btn-primary:focus-visible,
 .gh-dashboard .gh-btn-outline:focus-visible {
-  outline: 2px solid #2647c8;
+  outline: 2px solid #264a7d;
   outline-offset: 2px;
 }
 
@@ -208,7 +210,7 @@
 .gh-dashboard .gh-toolbar-name:focus,
 .gh-dashboard .gh-select:focus {
   outline: none;
-  border-color: #2647c8;
+  border-color: #264a7d;
   box-shadow: 0 0 0 3px rgba(38, 71, 200, 0.14);
 }
 
@@ -413,7 +415,7 @@
 }
 
 .gh-dashboard .gh-detail-actions .gh-btn-outline.selected {
-  border-color: #2647c8;
+  border-color: #264a7d;
   background: #e6edfd;
   color: #1e3fa8;
 }
@@ -425,7 +427,7 @@
 
 .gh-dashboard .gh-action-comment:focus {
   outline: none;
-  border-color: #2647c8;
+  border-color: #264a7d;
   box-shadow: 0 0 0 3px rgba(38, 71, 200, 0.14);
 }
 
@@ -436,7 +438,7 @@
 .gh-dashboard .gh-action-history li {
   padding: 12px 14px;
   border: 1px solid #e8edf7;
-  border-left: 3px solid #2647c8;
+  border-left: 3px solid #264a7d;
   border-radius: 12px;
   background: #fbfcfe;
 }
@@ -482,7 +484,7 @@ tr[data-row-open]:hover {
 }
 
 tr[data-row-open]:focus-visible {
-  outline: 2px solid #2f6fe4;
+  outline: 2px solid #264a7d;
   outline-offset: -2px;
   background: rgba(47, 111, 228, 0.08);
 }

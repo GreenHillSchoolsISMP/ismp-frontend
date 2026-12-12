@@ -27,7 +27,7 @@
 }
 
 .td-card--good {
-  border-left: 4px solid #1fa855;
+  border-left: 4px solid #2a9d68;
 }
 
 .td-description {
@@ -48,7 +48,7 @@
 }
 
 .td-contact a {
-  color: #2f6fe4;
+  color: #264a7d;
   text-decoration: none;
   word-break: break-all;
 }
@@ -111,7 +111,7 @@
   height: 24px;
   border-radius: 50%;
   background: #e8eefa;
-  color: #2f6fe4;
+  color: #264a7d;
 }
 
 .td-change {

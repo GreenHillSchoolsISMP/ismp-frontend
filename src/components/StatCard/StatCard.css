@@ -11,8 +11,8 @@
    ========================================================================== */
 
 .stat-tile {
-  --tone: #2f6fe4;
-  --tone-soft: #e8eefa;
+  --tone: #264a7d;
+  --tone-soft: #e6edf6;
   position: relative;
   overflow: hidden;
   display: flex;
@@ -45,8 +45,8 @@
 }
 
 .stat-tile--blue {
-  --tone: #2f6fe4;
-  --tone-soft: #e8eefa;
+  --tone: #264a7d;
+  --tone-soft: #e6edf6;
 }
 
 .stat-tile--rose {
@@ -60,13 +60,13 @@
 }
 
 .stat-tile--green {
-  --tone: #1fa855;
-  --tone-soft: #e6f6ec;
+  --tone: #2a9d68;
+  --tone-soft: #e4f4ec;
 }
 
 .stat-tile--purple {
-  --tone: #7c3aed;
-  --tone-soft: #efe7fd;
+  --tone: #0f8a8f;
+  --tone-soft: #dff1f1;
 }
 
 .stat-tile--slate {

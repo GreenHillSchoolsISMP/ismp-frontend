@@ -43,7 +43,7 @@ describe('StartScreen', () => {
     const { container } = renderStartScreen();
 
     expect(container.querySelector('.pr-eyebrow')).toHaveTextContent(
-      'GreenHill Schools · Public reporting'
+      'GreenHill Holdings · Public reporting'
     );
     expect(container.querySelector('.pr-lead')).toHaveTextContent(
       'For parents, guardians, visitors and our community.'

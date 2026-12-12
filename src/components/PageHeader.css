@@ -22,8 +22,10 @@
   box-sizing: border-box;
   margin: 0;
   border-radius: var(--card-radius);
-  background: linear-gradient(120deg, #12264f 0%, #1d3566 70%, #24418f 145%);
-  box-shadow: 0 6px 18px rgba(14, 31, 77, 0.18);
+  background:
+    var(--banner-pattern) right center / auto 100% no-repeat,
+    var(--banner-bg);
+  box-shadow: 0 6px 18px rgba(14, 40, 80, 0.2);
   color: #ffffff;
 }
 
@@ -164,8 +166,8 @@
 .page-header .app-header__avatar {
   width: 38px;
   height: 38px;
-  background: #f5c518;
-  color: #0e1f4d;
+  background: #2a9d68;
+  color: #ffffff;
   box-shadow: none;
 }
 

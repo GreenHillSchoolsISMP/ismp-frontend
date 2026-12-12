@@ -46,14 +46,15 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 12% 18%, rgba(245, 197, 24, 0.18), transparent 34%),
-    radial-gradient(circle at 88% 12%, rgba(44, 91, 224, 0.55), transparent 42%),
-    radial-gradient(circle at 78% 92%, rgba(30, 155, 215, 0.4), transparent 40%),
+    radial-gradient(circle at 12% 18%, rgba(95, 209, 160, 0.18), transparent 34%),
+    radial-gradient(circle at 88% 12%, rgba(38, 74, 125, 0.55), transparent 42%),
+    radial-gradient(circle at 78% 92%, rgba(42, 157, 104, 0.4), transparent 40%),
     linear-gradient(
       135deg,
-      rgba(11, 22, 56, 0.94) 0%,
-      rgba(20, 41, 94, 0.86) 45%,
-      rgba(38, 71, 200, 0.78) 100%
+      rgba(11, 22, 56, 0.95) 0%,
+      rgba(20, 45, 98, 0.88) 42%,
+      rgba(22, 84, 98, 0.84) 74%,
+      rgba(24, 116, 92, 0.86) 100%
     );
 }
 
@@ -148,10 +149,14 @@
   padding: clamp(18px, 2.4vw, 28px) clamp(20px, 3.2vw, 44px) 0;
 }
 
+/* The logo is transparent, so it sits straight on the panel. A hairline of
+   light keeps the blue square readable against the navy, and a soft shadow
+   lifts the whole mark off the background. */
 .pr-topbar img {
-  width: 46px;
-  height: auto;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
+  width: auto;
+  height: 46px;
+  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.85))
+    drop-shadow(0 6px 14px rgba(0, 0, 0, 0.38));
 }
 
 .pr-topbar b {
@@ -195,7 +200,7 @@
   align-items: center;
   gap: 12px;
   margin-bottom: 18px;
-  color: var(--gold);
+  color: var(--mint);
   font-weight: 700;
   font-size: 12.5px;
   letter-spacing: 0.16em;
@@ -207,7 +212,7 @@
   width: 34px;
   height: 3px;
   border-radius: 2px;
-  background: var(--gold);
+  background: var(--mint);
 }
 
 .pr-start h1 {
@@ -219,7 +224,7 @@
 
 .pr-start h1 em {
   position: relative;
-  color: var(--gold);
+  color: var(--mint);
   font-style: normal;
   white-space: nowrap;
 }
@@ -233,7 +238,7 @@
   bottom: 0.02em;
   height: 0.12em;
   border-radius: 4px;
-  background: rgba(245, 197, 24, 0.35);
+  background: rgba(95, 209, 160, 0.35);
 }
 
 .pr-lead {
@@ -292,10 +297,10 @@
 .pr-btn-gold {
   min-height: 54px;
   padding: 12px 14px 12px 28px;
-  background: var(--gold);
+  background: linear-gradient(135deg, #34b27a 0%, var(--gold) 100%);
   color: var(--gold-ink);
   font-size: 16px;
-  box-shadow: 0 10px 26px rgba(245, 197, 24, 0.32);
+  box-shadow: 0 10px 26px rgba(95, 209, 160, 0.32);
 }
 
 .pr-arrow {
@@ -305,7 +310,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--navy-900);
-  color: var(--gold);
+  color: var(--mint);
 }
 
 .pr-btn-ghost {
@@ -326,19 +331,19 @@
 .pr-btn-staff {
   min-height: 44px;
   padding: 9px 18px;
-  background: rgba(245, 197, 24, 0.12);
-  border: 1.5px solid rgba(245, 197, 24, 0.65);
-  color: var(--gold);
+  background: rgba(95, 209, 160, 0.12);
+  border: 1.5px solid rgba(95, 209, 160, 0.65);
+  color: var(--mint);
   font-size: 14px;
 }
 
 .pr-btn-staff:hover {
-  background: rgba(245, 197, 24, 0.22);
+  background: rgba(95, 209, 160, 0.22);
 }
 
 .pr-btn-staff:focus-visible,
 .pr-staff-link:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--mint);
   outline-offset: 3px;
 }
 
@@ -351,7 +356,7 @@
   position: relative;
   z-index: 3;
   margin: 12px clamp(20px, 3.2vw, 44px) 0;
-  color: var(--gold);
+  color: var(--mint);
   font-size: 14px;
   font-weight: 600;
 }
@@ -366,7 +371,7 @@
   border: 0;
   border-radius: var(--radius-pill);
   background: none;
-  color: var(--gold);
+  color: var(--mint);
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -414,8 +419,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgba(245, 197, 24, 0.18);
-  color: var(--gold);
+  background: rgba(95, 209, 160, 0.18);
+  color: var(--mint);
 }
 
 .pr-chip-dot .pr-ico {
@@ -432,7 +437,7 @@
   font-weight: 600;
   cursor: pointer;
   padding-right: 10px;
-  border-color: rgba(245, 197, 24, 0.55);
+  border-color: rgba(95, 209, 160, 0.55);
   background: rgba(255, 255, 255, 0.12);
   box-shadow: 0 2px 8px rgba(6, 12, 32, 0.22);
   transition:
@@ -446,13 +451,13 @@
   width: 18px;
   height: 18px;
   margin-left: 2px;
-  color: var(--gold);
+  color: var(--mint);
   transition: transform 0.15s ease;
 }
 
 .pr-chip-btn:hover {
   background: rgba(255, 255, 255, 0.2);
-  border-color: var(--gold);
+  border-color: var(--mint);
   box-shadow: 0 6px 16px rgba(6, 12, 32, 0.32);
   transform: translateY(-2px);
 }
@@ -462,7 +467,7 @@
 }
 
 .pr-chip-btn:hover .pr-chip-dot {
-  background: var(--gold);
+  background: var(--mint);
   color: var(--gold-ink);
 }
 
@@ -472,7 +477,7 @@
 }
 
 .pr-chip-btn:focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--mint);
   outline-offset: 3px;
 }
 
@@ -615,7 +620,7 @@
 
 .pr-sp-ring {
   inset: -16px;
-  border: 2px solid rgba(245, 197, 24, 0.75);
+  border: 2px solid rgba(95, 209, 160, 0.75);
 }
 
 .pr-sp-ring2 {
@@ -629,8 +634,8 @@
   bottom: 12%;
   width: 14px;
   height: 14px;
-  background: var(--gold);
-  box-shadow: 0 0 0 5px rgba(245, 197, 24, 0.18);
+  background: var(--mint);
+  box-shadow: 0 0 0 5px rgba(95, 209, 160, 0.18);
 }
 
 .pr-sp-dot-alt {
@@ -862,7 +867,7 @@
   height: 46px;
   border-radius: 14px;
   background: linear-gradient(135deg, var(--navy-800), var(--blue-600));
-  color: var(--gold);
+  color: var(--mint);
 }
 
 .pr-ci .pr-ico {
@@ -953,7 +958,7 @@
 
 .pr-input:focus {
   border-color: var(--blue-500);
-  box-shadow: 0 0 0 4px rgba(44, 91, 224, 0.15);
+  box-shadow: 0 0 0 4px rgba(38, 74, 125, 0.15);
 }
 
 .pr-input[aria-invalid='true'] {
@@ -2254,7 +2259,7 @@
   gap: 14px;
   padding: 18px 28px;
   overflow: hidden;
-  background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
+  background: var(--banner-bg, linear-gradient(135deg, #0e2850 0%, #14406a 45%, #1f8a5c 120%));
   color: #ffffff;
 }
 
@@ -2265,15 +2270,17 @@
   width: 220px;
   height: 220px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
+  background: radial-gradient(circle, rgba(95, 209, 160, 0.3), transparent 65%);
   pointer-events: none;
 }
 
 .pr-contact-logo {
   position: relative;
-  width: 44px;
-  height: 44px;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+  width: auto;
+  height: 42px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.85))
+    drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
 }
 
 .pr-contact-brand {
@@ -2341,7 +2348,7 @@
 }
 
 .pr-modal-contact .pr-btn-navy {
-  background: linear-gradient(135deg, #1e3468, #2647c8);
+  background: linear-gradient(135deg, #1e3468, #264a7d);
   box-shadow: 0 10px 24px rgba(38, 71, 200, 0.28);
   color: #ffffff;
 }

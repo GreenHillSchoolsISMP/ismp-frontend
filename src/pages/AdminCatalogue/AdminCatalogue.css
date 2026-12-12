@@ -328,12 +328,12 @@
 }
 
 .catalogue-dept:focus-visible {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 2px;
 }
 
 .catalogue-dept.is-selected {
-  border-color: #1d4ed8;
+  border-color: #264a7d;
 }
 
 .catalogue-dept__image {
@@ -469,7 +469,7 @@
   border-radius: 999px;
   background: #eff6ff;
   border: 1px solid #bfdbfe;
-  color: #1d4ed8;
+  color: #264a7d;
   font-size: 11.5px;
   font-weight: 600;
 }
@@ -852,7 +852,7 @@
 }
 
 .catalogue-sheet .catalogue-form__options .catalogue-form__checkbox:has(input:focus-visible) {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 2px;
 }
 
@@ -906,7 +906,7 @@
 }
 
 .catalogue-sheet__btn:focus-visible {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 2px;
 }
 

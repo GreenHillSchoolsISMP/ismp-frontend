@@ -70,7 +70,7 @@ export function StartScreen({
   return (
     <section className="pr-screen on pr-start" aria-labelledby="pr-start-heading">
       <div className="pr-start-copy">
-        <div className="pr-eyebrow">GreenHill Schools · Public reporting</div>
+        <div className="pr-eyebrow">GreenHill Holdings · Public reporting</div>
         <h1 id="pr-start-heading">
           Report an incident.
           <br />

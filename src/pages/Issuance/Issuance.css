@@ -113,7 +113,7 @@
 
 .op-pill--in_use,
 .op-pill--OPEN,
-.op-pill--NORMAL { background: #e6efff; color: #1d4ed8; }
+.op-pill--NORMAL { background: #e6efff; color: #264a7d; }
 .op-pill--due_today,
 .op-pill--HIGH,
 .op-pill--reserved { background: #fff4de; color: #9a5b00; }
@@ -287,7 +287,7 @@
 }
 
 .op-linkish:focus-visible {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 2px;
 }
 
