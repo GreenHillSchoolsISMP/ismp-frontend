@@ -222,7 +222,7 @@ describe('CertificatePage', () => {
     renderPage();
 
     expect(await screen.findByTestId('signature-role-officer')).toHaveTextContent(
-      'Campus Action Officer'
+      'Action Officer'
     );
     expect(screen.getByTestId('signature-role-supervisor')).toHaveTextContent('Administrator');
     // The real name is under the mark, not the role and not the box's caption.

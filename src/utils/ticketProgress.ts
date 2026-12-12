@@ -2,7 +2,7 @@ import type { RecentTicket, RecentTicketStatus } from '../types';
 import { createLocalStore, isRecord } from './localStore';
 
 /**
- * Where a ticket stands once a Campus Action Officer has picked it up. Kept
+ * Where a ticket stands once an Action Officer has picked it up. Kept
  * apart from the seed tickets so requesters and supervisors read the same
  * status the officer set.
  */

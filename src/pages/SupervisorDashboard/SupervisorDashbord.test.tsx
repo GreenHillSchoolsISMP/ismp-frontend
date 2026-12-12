@@ -455,9 +455,8 @@ describe('Supervisor Dashboard - Tier 2 Functionality', () => {
   it.each([
     'Staff',
     'Teacher',
-    'Student',
-    'Parent',
-    'Campus Action Officer',
+    'Public Reporter',
+    'Action Officer',
     'Department Supervisor',
     'Department Head',
     'Administrator',

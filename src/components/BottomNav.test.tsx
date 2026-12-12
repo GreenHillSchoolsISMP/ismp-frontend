@@ -46,7 +46,7 @@ describe('the phone bar', () => {
   });
 
   it('puts the queue in an officer\'s reach', () => {
-    show('Campus Action Officer');
+    show('Action Officer');
     expect(labels()).toEqual(['Home', 'Queue', 'My tickets', 'Certificates', 'Notifications']);
   });
 
@@ -73,7 +73,7 @@ describe('the phone bar', () => {
 
   it('points every certificate link at the certificates page', () => {
     for (const each of [
-      'Campus Action Officer',
+      'Action Officer',
       'Department Supervisor',
       'Department Head',
       'Administrator',
@@ -88,7 +88,7 @@ describe('the phone bar', () => {
 
   it('badges Certificates in red with how many signatures are waiting', () => {
     waitingToSign = 12;
-    show('Campus Action Officer');
+    show('Action Officer');
 
     const badge = screen.getByTestId('bottom-nav-certificates-badge');
     expect(badge).toHaveTextContent('9+');
@@ -100,7 +100,7 @@ describe('the phone bar', () => {
 
   it('draws no certificate badge when nothing is waiting', () => {
     waitingToSign = 0;
-    show('Campus Action Officer');
+    show('Action Officer');
 
     expect(screen.queryByTestId('bottom-nav-certificates-badge')).toBeNull();
   });
@@ -113,7 +113,7 @@ describe('the phone bar', () => {
   it('never offers more than five places, and each one is a real route', () => {
     for (const each of [
       'Staff',
-      'Campus Action Officer',
+      'Action Officer',
       'Department Supervisor',
       'Department Head',
       'Administrator',
@@ -125,7 +125,7 @@ describe('the phone bar', () => {
   });
 
   it('uses equal-width single-line items and shortens My tickets below 360px', () => {
-    show('Campus Action Officer');
+    show('Action Officer');
     const tickets = screen.getByRole('link', { name: 'My tickets' });
     expect(tickets.querySelector('.nav-item__label-full')).toHaveTextContent(
       'My tickets'

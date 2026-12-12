@@ -52,8 +52,8 @@ function install() {
       return {
         data: {
           results: [
-            { id: 11, name: 'James Mugisha', role: 'Campus Action Officer' },
-            { id: 12, name: 'Peter Kato', role: 'Campus Action Officer' },
+            { id: 11, name: 'James Mugisha', role: 'Action Officer' },
+            { id: 12, name: 'Peter Kato', role: 'Action Officer' },
           ],
         },
       };
@@ -71,7 +71,7 @@ function install() {
 let failHistory = false;
 let history: unknown[] = [];
 
-function renderPage(role = 'Campus Action Officer') {
+function renderPage(role = 'Action Officer') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <UserContext.Provider
@@ -110,7 +110,7 @@ beforeEach(() => {
   ];
   current = {
     summary: { open: 2, in_progress: 1, completed: 1, urgent: 1, overdue: 1 },
-    scope: { role: 'Campus Action Officer', can_create: true },
+    scope: { role: 'Action Officer', can_create: true },
     results: [
       order(1, 'Replace corridor lighting', { priority: 'URGENT', priority_label: 'Urgent', overdue: true, due_date: '2026-11-20' }),
       order(2, 'Repair washroom drainage'),

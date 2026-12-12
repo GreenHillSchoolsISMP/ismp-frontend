@@ -414,9 +414,8 @@ describe('App routes', () => {
   it.each([
     'Staff',
     'Teacher',
-    'Student',
-    'Parent',
-    'Campus Action Officer',
+    'Public Reporter',
+    'Action Officer',
     'Department Supervisor',
     'Department Head',
     'Administrator',
@@ -441,8 +440,8 @@ describe('App routes', () => {
     expect(screen.queryByTestId('app-blank')).not.toBeInTheDocument();
   });
 
-  it('opens the campus queue for a Campus Action Officer at the root path', async () => {
-    signInAs('Campus Action Officer');
+  it('opens the campus queue for an Action Officer at the root path', async () => {
+    signInAs('Action Officer');
     renderAt('/');
 
     expect(
@@ -469,7 +468,7 @@ describe('App routes', () => {
   });
 
   it('sends a signed-in officer on from the bare /staff landing', async () => {
-    signInAs('Campus Action Officer');
+    signInAs('Action Officer');
     renderAt('/staff');
 
     expect(
@@ -480,8 +479,8 @@ describe('App routes', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('opens the campus queue for a Campus Action Officer', async () => {
-    signInAs('Campus Action Officer');
+  it('opens the campus queue for an Action Officer', async () => {
+    signInAs('Action Officer');
     renderAt('/officer');
 
     expect(
@@ -523,8 +522,8 @@ describe('App routes', () => {
     ['Staff', '/admin/audit-log', 'the audit log'],
     ['Teacher', '/admin', 'the admin settings'],
     ['Department Supervisor', '/admin/audit-log', 'the audit log'],
-    ['Campus Action Officer', '/dashboard', 'the dashboard'],
-    ['Campus Action Officer', '/admin', 'the admin settings'],
+    ['Action Officer', '/dashboard', 'the dashboard'],
+    ['Action Officer', '/admin', 'the admin settings'],
     ['Department Supervisor', '/admin', 'the admin settings'],
     ['Department Head', '/officer', 'the campus queue'],
     ['Department Head', '/admin', 'the admin settings'],

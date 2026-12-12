@@ -25,7 +25,7 @@ const STEPS: { role: CertificateSignatureRole; title: string; by: string }[] = [
 
 /** Who may put a pen on a step, so the button reaches the right person. */
 const SIGNERS: Record<CertificateSignatureRole, string[]> = {
-  officer: ["Campus Action Officer", "Administrator"],
+  officer: ["Action Officer", "Administrator"],
   supervisor: ["Department Supervisor", "Administrator"],
   head: ["Department Head", "Administrator"],
 };

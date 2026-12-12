@@ -7,7 +7,7 @@ export const NO_VALUE = '—';
 export interface SessionIdentity {
   name: string;
   initials: string;
-  /** The ISMP role label, e.g. `Campus Action Officer`. */
+  /** The ISMP role label, e.g. `Action Officer`. */
   role: string;
   campus: string;
   department: string;

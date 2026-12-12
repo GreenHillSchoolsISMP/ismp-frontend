@@ -154,7 +154,7 @@ export function statusWords(status: CertificateStatus): string {
 export function signerWords(step: CertificateSignatureRole | "" | undefined): string {
   switch (step) {
     case "officer":
-      return "Campus Action Officer";
+      return "Action Officer";
     case "supervisor":
       return "Department Supervisor";
     case "head":

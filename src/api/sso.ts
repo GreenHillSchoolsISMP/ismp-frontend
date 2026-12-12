@@ -35,7 +35,7 @@ const STAFF_KEY = "ismp.staff_visible_attempt";
 /** The signed-in role's home page, with Staff as the safe fallback. */
 export function dashboardPathForRole(role: string): string {
   switch (role) {
-    case "Campus Action Officer":
+    case "Action Officer":
       return "/officer";
     case "Department Supervisor":
     case "Department Head":
@@ -44,8 +44,7 @@ export function dashboardPathForRole(role: string): string {
       return "/admin";
     case "Staff":
     case "Teacher":
-    case "Student":
-    case "Parent":
+    case "Public Reporter":
     default:
       return "/staff";
   }

@@ -32,7 +32,7 @@ const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name;
  * "Reassign": a dropdown of the people the ticket can be handed to, a short
  * confirm with an optional note, and a teal chip once it is done. The list
  * comes from `GET technician/tickets/<n>/eligible-technicians/`, which answers
- * with Campus Action Officers only — the backend cannot hand a ticket to a
+ * with Action Officers only — the backend cannot hand a ticket to a
  * department head, so that group says so instead of inventing names.
  */
 export const ReassignControl = ({
@@ -239,13 +239,13 @@ export const ReassignControl = ({
                 <section className="etm-pop-group">
                   <h3>Department Heads</h3>
                   <p className="etm-pop-note">
-                    Not available: a ticket can only be reassigned to a Campus
+                    Not available: a ticket can only be reassigned to an
                     Action Officer.
                   </p>
                 </section>
 
                 <section className="etm-pop-group">
-                  <h3>Campus Action Officers</h3>
+                  <h3>Action Officers</h3>
                   {loading && people === null ? (
                     <p className="etm-pop-note">Loading people…</p>
                   ) : loadError ? (
@@ -279,7 +279,7 @@ export const ReassignControl = ({
                                 {person.name}
                               </span>
                               <span className="etm-person-meta">
-                                Campus Action Officer ·{' '}
+                                Action Officer ·{' '}
                                 {person.campus || 'Unknown campus'}
                               </span>
                             </span>
