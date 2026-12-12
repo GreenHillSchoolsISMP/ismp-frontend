@@ -61,3 +61,38 @@
     padding-bottom: calc(112px + var(--safe-bottom));
   }
 }
+
+/* ==========================================================================
+   Frame: keep the band and the artwork clear of the side rail
+   --------------------------------------------------------------------------
+   Every other signed-in page sits inside a wrapper that is padded by the
+   gutter and by the rail's footprint. This route has no such wrapper, so its
+   header band started at the window's edge and ran underneath the rail.
+   It now takes the same insets as `.page-shell` (see layoutFrame.css): the
+   gutter above and to the right, the rail's footprint to the left, and one
+   gap between the band and the artwork below it.
+   ========================================================================== */
+
+html body .form-route > .page-header {
+  margin: var(--gutter) var(--gutter) 0 var(--gutter);
+}
+
+html body .form-route .form-page {
+  padding-right: var(--gutter);
+  padding-left: var(--gutter);
+}
+
+html body .form-route .form-art {
+  margin-top: var(--gap);
+  border-radius: var(--card-radius);
+}
+
+@media (min-width: 1024px) {
+  html body .form-route > .page-header {
+    margin-left: var(--side-nav-space);
+  }
+
+  html body .form-route .form-page {
+    padding-left: var(--side-nav-space);
+  }
+}

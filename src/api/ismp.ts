@@ -27,6 +27,7 @@ import type {
   ServiceSubcategoryDto,
   ServiceDto,
   ServiceRequestSubmission,
+  SchoolDto,
   ServiceTitleAdminDto,
   ServiceTitleOptionDto,
   SettingsUpdate,
@@ -113,6 +114,17 @@ export async function fetchServiceSubcategories(
 
 export async function fetchCampuses(): Promise<CampusDto[]> {
   const { data } = await apiClient.get<CampusDto[]>("/campuses/");
+  return data;
+}
+
+export async function fetchSchools(
+  campusId: string | number,
+  signal?: AbortSignal
+): Promise<SchoolDto[]> {
+  const { data } = await apiClient.get<SchoolDto[]>(
+    `/campuses/${encodeURIComponent(String(campusId))}/schools/`,
+    { signal }
+  );
   return data;
 }
 
@@ -439,6 +451,7 @@ function incidentFormData(payload: IncidentSubmission): FormData {
   }
   form.append("subcategory", String(payload.subcategory));
   form.append("campus", String(payload.campus));
+  if (payload.school !== undefined) form.append("school", String(payload.school));
   form.append("title", payload.title);
   form.append("location", payload.location);
   form.append("description", payload.description);
@@ -532,6 +545,7 @@ export async function submitServiceRequest(
     form.append("category", String(payload.category));
   }
   form.append("campus", String(payload.campus));
+  if (payload.school !== undefined) form.append("school", String(payload.school));
   form.append("title", payload.title);
   // Service requests no longer carry a location; only send one if given.
   if (payload.service_location) {

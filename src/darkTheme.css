@@ -37,8 +37,8 @@ html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-dashboard
 
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-dashboard {
   background:
-    radial-gradient(900px 380px at 100% -80px, rgba(44, 91, 224, 0.16), transparent 70%),
-    radial-gradient(700px 320px at 0% 0%, rgba(30, 155, 215, 0.1), transparent 65%),
+    radial-gradient(900px 380px at 100% -80px, rgba(38, 74, 125, 0.16), transparent 70%),
+    radial-gradient(700px 320px at 0% 0%, rgba(42, 157, 104, 0.1), transparent 65%),
     var(--bg-app);
   color: var(--text);
 }
@@ -53,7 +53,6 @@ html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-pa
 /* ---- Cards and tiles ---------------------------------------------------- */
 
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-card,
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-banner,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-metric,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-section-card,
 html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .admin-table-card,
@@ -64,10 +63,6 @@ html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .catalogue-pa
   border-color: var(--border);
   color: var(--text);
   box-shadow: var(--shadow-1);
-}
-
-html[data-theme='dark'][data-theme='dark'][data-theme='dark'] body .gh-banner {
-  background: linear-gradient(90deg, var(--surface-alt), var(--surface));
 }
 
 /* ---- Text --------------------------------------------------------------- */

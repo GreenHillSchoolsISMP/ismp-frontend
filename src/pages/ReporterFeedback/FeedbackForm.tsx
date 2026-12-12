@@ -76,6 +76,12 @@ export function FeedbackDone({
 
   useEffect(() => {
     heading.current?.focus();
+    // The decision dialog closes in the same moment this screen appears, and
+    // its cleanup can hand focus back to the page after the line above has run
+    // (it does on a slow machine). Focusing once more on the next frame, after
+    // the dialog is gone, makes the heading the one thing that keeps focus.
+    const frame = window.requestAnimationFrame(() => heading.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   return (
@@ -144,6 +150,12 @@ export function AlreadyClosed({
 
   useEffect(() => {
     heading.current?.focus();
+    // The decision dialog closes in the same moment this screen appears, and
+    // its cleanup can hand focus back to the page after the line above has run
+    // (it does on a slow machine). Focusing once more on the next frame, after
+    // the dialog is gone, makes the heading the one thing that keeps focus.
+    const frame = window.requestAnimationFrame(() => heading.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   return (

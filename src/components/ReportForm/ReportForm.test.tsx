@@ -160,6 +160,14 @@ async function chooseCampus(
   );
   await user.selectOptions(campusSelect(), campusId);
   await waitFor(() => expect(campusSelect()).toHaveValue(campusId));
+  const schoolSelect = screen.getByRole("combobox", { name: /^school/i });
+  const schoolId = campusId === "1" ? "2" : "4";
+  await waitFor(() =>
+    expect(
+      within(schoolSelect).getByRole("option", { name: /Greenhill Academy Primary - Kibuli|Greenhill International - Kansanga/i })
+    ).toBeInTheDocument()
+  );
+  await user.selectOptions(schoolSelect, schoolId);
 }
 
 /** The Next button under the fields: the only way on. */
@@ -478,6 +486,45 @@ describe("Incident Report Form", () => {
       expect(
         screen.getByRole("option", { name: /Greenhill Kibuli/i })
       ).toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: /^school/i })).toBeDisabled();
+    });
+
+    it("changes the school choices and clears the old selection when campus changes", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await toStepTwo(user);
+      await chooseCampus(user);
+
+      expect(screen.getByRole("combobox", { name: /^school/i })).toHaveValue("2");
+      await user.selectOptions(campusSelect(), "2");
+
+      const schoolSelect = screen.getByRole("combobox", { name: /^school/i });
+      await waitFor(() => expect(schoolSelect).toHaveValue("4"));
+      expect(
+        within(schoolSelect).getByRole("option", { name: /Greenhill International - Kansanga/i })
+      ).toBeInTheDocument();
+      expect(
+        within(schoolSelect).queryByRole("option", { name: /Primary Kibuli/i })
+      ).not.toBeInTheDocument();
+    });
+
+    it("allows continuing without selecting an optional school", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await toStepTwo(user);
+
+      await user.selectOptions(campusSelect(), "1");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("option", {
+            name: "Greenhill Academy Primary - Kibuli",
+          })
+        ).toBeInTheDocument()
+      );
+      await user.type(locationInput(), "Room 12");
+      await user.click(nextPartButton());
+
+      expect(await screen.findByRole("textbox", { name: /^description/i })).toBeInTheDocument();
     });
   });
 
@@ -1743,7 +1790,7 @@ describe("Report form dropdowns", () => {
     expect(subcategorySelect()).toHaveAccessibleName(/^subcategory/i);
 
     await toStepTwo(user);
-    const [campus] = expectSharedSelects(1);
+    const [campus] =     expectSharedSelects(2);
     expect(campus).toBe(campusSelect());
   });
 
@@ -1762,7 +1809,7 @@ describe("Report form dropdowns", () => {
     await setTitle(user, "New staff ID badge");
     await user.click(nextPartButton());
     // Campus, then the hour, minute and AM/PM of the required-by time.
-    const [campus] = expectSharedSelects(4);
+    const [campus] =     expectSharedSelects(5);
     expect(campus).toBe(campusSelect());
   });
 });

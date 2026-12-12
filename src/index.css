@@ -14,22 +14,38 @@
   --text-3: #6b7280;
   --text-faint: #9ca3af;
 
-  --brand: #1a2b4c;
-  --brand-2: #24406f;
+  /* Navy and green: the two colours of the GH logo.
+     Navy carries structure (text, nav, primary buttons); green carries life
+     (active states, highlights, success, focus). Use them about 80/20. */
+  --brand: #1b365d;
+  --brand-2: #264a7d;
   --on-brand: #ffffff;
   --brand-soft: #e5eef7;
+
+  --accent: #2a9d68;
+  --accent-2: #1f7f54;
+  --accent-soft: #e4f4ec;
+  --accent-ink: #14573a;
+
+  /* Banners: deep navy easing into emerald, with a faint network of nodes on
+     the right. Every hero band uses these two, so they stay in step. */
+  --banner-bg: linear-gradient(115deg, #0e2850 0%, #14406a 42%, #176554 78%, #1f8a5c 118%);
+  --banner-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='220' viewBox='0 0 560 220' fill='none'%3E%3Cg stroke='white' stroke-opacity='.16' stroke-width='1'%3E%3Cpath d='M40 150L130 90L230 130L320 60L430 110L520 40'/%3E%3Cpath d='M130 90L150 20L320 60'/%3E%3Cpath d='M230 130L300 200L430 110'/%3E%3Cpath d='M430 110L470 190L520 40'/%3E%3Cpath d='M40 150L90 205L230 130'/%3E%3C/g%3E%3Cg fill='white' fill-opacity='.38'%3E%3Ccircle cx='40' cy='150' r='3'/%3E%3Ccircle cx='130' cy='90' r='3.5'/%3E%3Ccircle cx='230' cy='130' r='3'/%3E%3Ccircle cx='320' cy='60' r='4'/%3E%3Ccircle cx='430' cy='110' r='3'/%3E%3Ccircle cx='520' cy='40' r='3.5'/%3E%3Ccircle cx='150' cy='20' r='2.5'/%3E%3Ccircle cx='300' cy='200' r='2.5'/%3E%3Ccircle cx='470' cy='190' r='2.5'/%3E%3Ccircle cx='90' cy='205' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+  --banner-shadow: 0 18px 40px rgba(14, 40, 80, 0.24);
+  --banner-glow-1: rgba(95, 209, 160, 0.30);
+  --banner-glow-2: rgba(42, 157, 104, 0.30);
 
   --border: rgba(16, 24, 40, 0.08);
   --shadow-1: 0 2px 8px rgba(16, 24, 40, 0.06);
   --shadow-2: 0 6px 20px rgba(16, 24, 40, 0.12);
   --overlay: rgba(12, 20, 38, 0.55);
 
-  --success: #10b981;
-  --success-soft: #ecfdf5;
+  --success: #1f8a5b;
+  --success-soft: #e4f4ec;
   --danger: #dc2626;
   --danger-soft: #fef2f2;
   --warning: #f59e0b;
-  --info: #2563eb;
+  --info: #264a7d;
   --info-soft: #eff6ff;
 
   --radius: 16px;
@@ -40,7 +56,7 @@
   --gap: 20px;
   --card-pad: 24px;
   --card-radius: 20px;
-  --ring: 0 0 0 3px rgba(37, 99, 235, 0.28);
+  --ring: 0 0 0 3px rgba(42, 157, 104, 0.32);
 
   color-scheme: light;
 }
@@ -68,6 +84,11 @@
   --brand-2: #3c5da3;
   --on-brand: #ffffff;
   --brand-soft: #1e2b47;
+
+  --accent: #3fbf86;
+  --accent-2: #5fd1a0;
+  --accent-soft: #123024;
+  --accent-ink: #a7ebcb;
 
   --border: rgba(255, 255, 255, 0.1);
   --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.4);
@@ -314,6 +335,8 @@ svg {
 .btn-primary {
   background: var(--brand);
   color: var(--on-brand);
+  /* The green arc of the logo, as a thin foot under the navy button. */
+  box-shadow: inset 0 -3px 0 var(--accent);
 }
 
 .btn-primary:hover {

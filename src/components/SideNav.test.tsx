@@ -155,7 +155,7 @@ describe('Side navigation', () => {
     const image = badge?.querySelector('img');
     expect(image).not.toBeNull();
     expect(image).toHaveClass('staff-logo__image');
-    expect(image?.getAttribute('src')).toContain('ISMPlog');
+    expect(image?.getAttribute('src')).toContain('ismp-logo');
   });
 
   test('the header button opens the drawer and Escape closes it', () => {

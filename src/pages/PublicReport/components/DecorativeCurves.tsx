@@ -30,10 +30,10 @@ export const DecorativeCurves: React.FC = () => (
       stroke="rgba(183,140,240,.35)"
       strokeWidth="2"
     />
-    <circle cx="700" cy="330" r="7" fill="#F5C518" />
+    <circle cx="700" cy="330" r="7" fill="#2a9d68" />
     <circle cx="604" cy="150" r="5" fill="#8EC5FF" />
-    <circle cx="470" cy="600" r="6" fill="#F5C518" />
+    <circle cx="470" cy="600" r="6" fill="#2a9d68" />
     <circle cx="660" cy="560" r="4" fill="#8EC5FF" />
-    <circle cx="905" cy="260" r="4" fill="#F5C518" />
+    <circle cx="905" cy="260" r="4" fill="#2a9d68" />
   </svg>
 );

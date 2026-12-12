@@ -96,6 +96,13 @@ export interface CampusDto {
   location: string;
 }
 
+/** A row of `GET /api/v1/campuses/<id>/schools/`. */
+export interface SchoolDto {
+  id: number;
+  name: string;
+  campus: number;
+}
+
 export interface ServiceDto {
   id: number;
   name: string;
@@ -211,6 +218,8 @@ export interface IncidentDto {
   subcategory_name: string;
   campus: number;
   campus_name: string;
+  school?: number | null;
+  school_name?: string | null;
   reporter_name: string;
   reporter_email: string;
   reporter_phone: string;
@@ -233,6 +242,8 @@ export interface TicketDto {
   status: string;
   service: number | null;
   category: string;
+  school?: number | null;
+  school_name?: string | null;
   description: string;
   reportedBy: string;
   createdAt: string;
@@ -249,6 +260,8 @@ export interface TrackTicketDto {
   department_name: string | null;
   category_name: string;
   campus_name: string;
+  school?: number | null;
+  school_name?: string | null;
   last_updated: string;
 }
 
@@ -281,6 +294,8 @@ export interface IncidentSubmission {
   category?: number;
   subcategory: number;
   campus: number;
+  /** School id from the selected campus, when the requester chooses one. */
+  school?: number;
   title: string;
   location: string;
   description: string;
@@ -311,6 +326,8 @@ export interface ServiceRequestSubmission {
   department?: number;
   category?: number;
   campus: number;
+  /** School id from the selected campus, when the requester chooses one. */
+  school?: number;
   title: string;
   /** Service requests no longer ask for a location. */
   service_location?: string;
@@ -472,6 +489,8 @@ export interface BinTicketDto {
   description: string;
   campus: string | number;
   campus_name?: string;
+  school?: string | number | null;
+  school_name?: string | null;
   required_by?: string | null;
   status: string;
   createdAt: string;

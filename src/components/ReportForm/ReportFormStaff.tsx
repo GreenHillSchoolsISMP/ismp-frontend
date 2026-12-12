@@ -29,6 +29,7 @@ import {
   useDepartmentSubcategories,
   useIncidentTitleOptions,
   useServices,
+  useSchools,
   useServiceSubcategories,
   useServiceTitleOptions,
 } from "../../hooks/useCatalogue";
@@ -108,6 +109,7 @@ const INITIAL_DATA: IncidentFormData = {
   subcategory: "",
   service_other: "",
   campus: "",
+  school: "",
   location: "",
   required_by: "",
   description: "",
@@ -379,6 +381,31 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
   const titlePlaceholder = copy.titlePlaceholder;
 
   const campusOptions = campusesQuery.options;
+  const schoolsQuery = useSchools(formData.campus || undefined);
+  const schoolOptions = schoolsQuery.options;
+
+  useEffect(() => {
+    if (
+      !formData.campus ||
+      schoolsQuery.isFetching ||
+      schoolsQuery.isError ||
+      schoolsQuery.schools.length !== 1
+    ) {
+      return;
+    }
+    const schoolId = String(schoolsQuery.schools[0].id);
+    setFormData((previous) =>
+      previous.campus === formData.campus && !previous.school
+        ? { ...previous, school: schoolId }
+        : previous
+    );
+  }, [
+    formData.campus,
+    formData.school,
+    schoolsQuery.isError,
+    schoolsQuery.isFetching,
+    schoolsQuery.schools,
+  ]);
 
   // Land the caret in the first field of the step on screen so keyboard users
   // can start immediately; a validation error from another step wins.
@@ -480,6 +507,9 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
           category: chosen?.category ? String(chosen.category) : "",
         };
       }
+      if (name === "campus") {
+        return { ...prev, campus: value, school: "" };
+      }
       return { ...prev, [name]: value };
     });
 
@@ -491,6 +521,15 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
         const next = { ...prev };
         delete next.title;
         delete next.service_other;
+        return next;
+      });
+    }
+
+    if (name === "campus") {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.campus;
+        delete next.school;
         return next;
       });
     }
@@ -787,6 +826,19 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       setStepNotice("");
     }  catch (error) {
       const apiError = toApiError(error);
+      const schoolMessage = apiError.fields?.school?.[0];
+      if (schoolMessage) {
+        setErrors((previous) => ({ ...previous, school: schoolMessage }));
+        setSubmitError("Please check the selected school and try again.");
+        const target = stepOfValidation(2);
+        if (target !== step) {
+          focusAfterRender.current = "school";
+          goToStep(target);
+        } else {
+          focusStaffField("school");
+        }
+        return;
+      }
       const attachmentMessages = apiError.fields?.attachments;
       const serviceDetailPayload: unknown =
         apiError.fields?.service_details;
@@ -862,6 +914,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
           ?.label ?? "Not chosen",
     },
     {
+      label: "School",
+      value:
+        schoolOptions.find((option) => option.value === formData.school)
+          ?.label ?? "Not chosen",
+    },
+    {
       label: "Required by",
       value: formData.required_by
         ? new Date(formData.required_by).toLocaleString()
@@ -892,6 +950,12 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
       label: "Campus",
       value:
         campusOptions.find((option) => option.value === formData.campus)
+          ?.label ?? "Not chosen",
+    },
+    {
+      label: "School",
+      value:
+        schoolOptions.find((option) => option.value === formData.school)
           ?.label ?? "Not chosen",
     },
     { label: "Location", value: formData.location.trim() },
@@ -1053,11 +1117,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
             stroke="rgba(255,255,255,.14)"
             strokeWidth="2"
           />
-          <circle cx="1044" cy="46" r="6" fill="#F5C518" />
-          <circle cx="782" cy="158" r="7" fill="#F5C518" />
+          <circle cx="1044" cy="46" r="6" fill="#2a9d68" />
+          <circle cx="782" cy="158" r="7" fill="#2a9d68" />
           <circle cx="900" cy="84" r="5" fill="#8EC5FF" />
           <circle cx="470" cy="178" r="4" fill="#8EC5FF" />
-          <circle cx="300" cy="150" r="4" fill="#F5C518" />
+          <circle cx="300" cy="150" r="4" fill="#2a9d68" />
         </svg>
       </div>
 
@@ -1398,6 +1462,64 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
                 {errors.campus && (
                   <p className="error-message" id="staff-e-campus">
                     {errors.campus}
+                  </p>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="school" className="form-label">
+                  School
+                </label>
+                <SelectField
+                  id="school"
+                  name="school"
+                  icon={<Building2 size={16} />}
+                  value={formData.school}
+                  onChange={handleChange}
+                  disabled={
+                    !formData.campus ||
+                    schoolsQuery.isFetching ||
+                    schoolsQuery.isError
+                  }
+                  {...invalidProps({ errors, field: "school", idPrefix: "staff-e" })}
+                >
+                  <option value="">
+                    {!formData.campus
+                      ? "Select a campus first"
+                      : schoolsQuery.isLoading || schoolsQuery.isFetching
+                        ? "Loading schools…"
+                        : "Select a school"}
+                  </option>
+                  {schoolOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </SelectField>
+                {schoolsQuery.isError && (
+                  <div className="form-load-error" role="alert">
+                    <p>{LOAD_ERROR_MESSAGE}</p>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => schoolsQuery.refetch()}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {formData.campus &&
+                  !schoolsQuery.isLoading &&
+                  !schoolsQuery.isFetching &&
+                  !schoolsQuery.isError &&
+                  !schoolOptions.length && (
+                  <p className="error-message" role="status">
+                    No schools are available for this campus.
+                  </p>
+                )}
+                {errors.school && (
+                  <p className="error-message" id="staff-e-school">
+                    {errors.school}
                   </p>
                 )}
               </div>

@@ -7,6 +7,8 @@ import {
   dashboardPathForRole,
   fetchSession,
   isSsoEnabled,
+  leaveForWorkspace,
+  signedOutWorkspaceUrl,
   type SsoUser,
 } from '../../api/sso';
 import { AppBlank } from '../../components/AppLoading/AppLoading';
@@ -25,14 +27,23 @@ import SignInRedirect from '../SignInRedirect/SignInRedirect';
  * A browser that signed in here before waits on a plain page for that one
  * answer, so staff do not see the public page flash past on their way to their
  * own home. Everyone else is shown the page immediately.
+ *
+ * The one exception is someone who has just signed out: auth brings the browser
+ * back to this address, and from here they go to the GreenHill workspace, the
+ * page that lists every system, instead of landing on the public page.
  */
 export default function PublicHome() {
   const sso = isSsoEnabled();
   const [staff, setStaff] = useState<SsoUser | null>(null);
   const [checking, setChecking] = useState(sso && hasSignedInBefore());
+  const [workspaceUrl] = useState(() => (sso ? signedOutWorkspaceUrl() : ''));
 
   useEffect(() => {
-    if (!sso) return;
+    if (workspaceUrl) leaveForWorkspace(workspaceUrl);
+  }, [workspaceUrl]);
+
+  useEffect(() => {
+    if (!sso || workspaceUrl) return;
     const controller = new AbortController();
     let live = true;
     fetchSession(controller.signal)
@@ -47,7 +58,10 @@ export default function PublicHome() {
       live = false;
       controller.abort();
     };
-  }, [sso]);
+  }, [sso, workspaceUrl]);
+
+  // On the way to the workspace: show nothing rather than the public page.
+  if (workspaceUrl) return <AppBlank />;
 
   if (staff) {
     // Asked for with `replace`: the public page must not come back on Back.

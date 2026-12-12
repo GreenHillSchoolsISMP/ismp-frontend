@@ -36,7 +36,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #1d4ed8;
+  color: #264a7d;
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
@@ -99,7 +99,7 @@
 .rr-btn:focus-visible,
 .rr-link:focus-visible,
 .rr-card__link:focus-visible {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 2px;
 }
 
@@ -322,7 +322,7 @@
 
 .rr-card__link {
   align-self: flex-end;
-  color: #1d4ed8;
+  color: #264a7d;
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;

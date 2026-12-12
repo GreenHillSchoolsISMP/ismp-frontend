@@ -17,8 +17,8 @@ export const SHORT_TITLE = `At least ${MIN_TITLE_LENGTH} characters`;
 export const SHORT_DESCRIPTION = `At least ${MIN_DESCRIPTION_LENGTH} characters`;
 
 /**
- * The details every form has to be given, whether it files an incident or a
- * request: part 1 asks for the first three and part 2 for the last two.
+ * The required details for either form mode. The school selection is
+ * deliberately optional while the backend rolls it out.
  */
 export type RequiredField =
   | "title"
@@ -53,6 +53,7 @@ export interface ReportValues {
   category?: string;
   subcategory: string;
   campus: string;
+  school?: string;
   location: string;
   description: string;
   required_by?: string;
@@ -199,10 +200,14 @@ export const STEP_FIELDS: Record<
   FormMode,
   readonly (readonly (keyof IncidentFormErrors)[])[]
 > = {
-  incident: [["subcategory", "title"], ["campus", "location"], ["description"]],
+  incident: [
+    ["subcategory", "title"],
+    ["campus", "school", "location"],
+    ["description"],
+  ],
   service: [
     ["subcategory", "category", "service_other", "title"],
-    ["campus", "required_by"],
+    ["campus", "school", "required_by"],
     ["description"],
   ],
 };

@@ -97,7 +97,7 @@ describe('PageHeader', () => {
     expect(screen.getByRole('heading', { name: 'SLA Configuration' })).toBeInTheDocument();
   });
 
-  it('wears the shared controls in this order: bell, apps, account, then the ⋮', async () => {
+  it('wears the shared controls in this order: apps, account, then the ⋮', async () => {
     renderHeader(<PageHeader title="Audit log" />);
 
     const controls = screen.getByTestId('page-header-controls');
@@ -109,8 +109,8 @@ describe('PageHeader', () => {
     const labels = Array.from(controls.querySelectorAll('button, a')).map(
       (element) => element.getAttribute('aria-label') ?? element.textContent?.trim()
     );
+    // No bell: notifications have their own entry in the side rail.
     expect(labels).toEqual([
-      'Open notifications',
       'Open app switcher',
       'Open account menu',
       'Settings and more',
@@ -126,7 +126,7 @@ describe('PageHeader', () => {
     expect(screen.queryByTestId('nav-menu-btn')).toBeNull();
   });
 
-  it('puts the drawer button first on a phone, with bell, account and the ⋮ last', async () => {
+  it('puts the drawer button first on a phone, with account and the ⋮ last', async () => {
     stubPhone();
     renderHeader(<PageHeader title="Audit log" />);
 
@@ -142,6 +142,6 @@ describe('PageHeader', () => {
     const labels = Array.from(controls.querySelectorAll('button, a')).map(
       (element) => element.getAttribute('aria-label') ?? element.textContent?.trim()
     );
-    expect(labels).toEqual(['Open notifications', 'Open account menu', 'Settings and more']);
+    expect(labels).toEqual(['Open account menu', 'Settings and more']);
   });
 });

@@ -10,7 +10,7 @@ import {
   type ContactTextField,
 } from '../../contact';
 import { FieldError, invalidProps } from '../../../../components/ReportForm/parts/fieldState';
-import { StaffLogo } from '../../../../components/StaffLogo';
+import { GHL_LOGO } from '../../publicAssets';
 import { Modal } from './Modal';
 
 interface ContactModalProps {
@@ -68,9 +68,9 @@ export function ContactModal({
       <form noValidate onSubmit={handleSubmit} className="pr-contact-form">
         <div className="pr-contact-band">
           <span className="pr-contact-orb" aria-hidden="true" />
-          <StaffLogo alt="" className="pr-contact-logo" />
+          <img src={GHL_LOGO} alt="" className="pr-contact-logo" />
           <div>
-            <p className="pr-contact-brand">GreenHill Schools</p>
+            <p className="pr-contact-brand">GreenHill Holdings</p>
             <p className="pr-contact-brand-sub">Public report</p>
           </div>
         </div>
@@ -190,7 +190,7 @@ export function ContactModal({
                 {...invalidProps({ errors, field: 'consent' })}
               />
               <span>
-                I agree that GreenHill Schools may use these details to contact me
+                I agree that GreenHill Holdings may use these details to contact me
                 about this report, in line with the Data Protection and Privacy
                 Act, 2019.
               </span>

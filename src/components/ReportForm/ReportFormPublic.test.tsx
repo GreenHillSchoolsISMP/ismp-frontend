@@ -19,6 +19,7 @@ import {
   useDepartmentSubcategories,
   useDepartments,
   useIncidentTitleOptions,
+  useSchools,
 } from '../../hooks/useCatalogue';
 import { useGeolocation } from '../../pages/PublicReport/hooks/useGeolocation';
 import type { GeolocationState } from '../../pages/PublicReport/hooks/useGeolocation';
@@ -34,6 +35,7 @@ vi.mock('../../hooks/useCatalogue', () => ({
   useDepartmentSubcategories: vi.fn(),
   useCampuses: vi.fn(),
   useDepartments: vi.fn(),
+  useSchools: vi.fn(),
 }));
 
 vi.mock('../../api/reverseGeocode', () => ({
@@ -259,12 +261,35 @@ beforeEach(() => {
   vi.mocked(useCampuses).mockReturnValue({
     campuses: [],
     options: [
-      { value: '1', label: 'GreenHill Main — Kasoa' },
-      { value: '2', label: 'GreenHill City — Accra' },
+      { value: '1', label: 'Greenhill Kibuli' },
+      { value: '2', label: 'Greenhill International' },
     ],
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
+  });
+  vi.mocked(useSchools).mockImplementation((campusId) => {
+    const schools =
+      campusId === '1'
+        ? [
+            { id: 1, name: 'Greenhill Academy Nursery - Kibuli', campus: 1 },
+            { id: 2, name: 'Greenhill Academy Primary - Kibuli', campus: 1 },
+            { id: 3, name: 'Greenhill Academy Secondary - Kibuli', campus: 1 },
+          ]
+        : campusId === '2'
+          ? [{ id: 4, name: 'Greenhill International - Kansanga', campus: 2 }]
+          : [];
+    return {
+      schools,
+      options: schools.map((school) => ({
+        value: String(school.id),
+        label: school.name,
+      })),
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+      refetch: vi.fn(),
+    };
   });
   vi.mocked(useGeolocation).mockReturnValue({
     state: { status: 'idle' },
@@ -312,6 +337,9 @@ function answerStepOne(subcategory = '1', title = SECURITY_TITLE) {
 function answerStepTwo(campus = '1', location = 'Block B') {
   fireEvent.change(screen.getByLabelText('Campus'), {
     target: { value: campus },
+  });
+  fireEvent.change(screen.getByLabelText('School'), {
+    target: { value: campus === '1' ? '2' : '4' },
   });
   fireEvent.change(screen.getByLabelText('Location'), {
     target: { value: location },
@@ -405,7 +433,7 @@ describe('ReportForm', () => {
     answerStepOne();
     fireEvent.click(next());
     expect(
-      screen.getByRole('option', { name: 'GreenHill City — Accra' })
+      screen.getByRole('option', { name: 'Greenhill International' })
     ).toBeInTheDocument();
   });
 
@@ -584,6 +612,23 @@ describe('ReportForm steps', () => {
     expect(screen.getByLabelText('Location')).toBeInTheDocument();
     expect(screen.queryByLabelText('Subcategory')).toBeNull();
     expect(back()).toBeEnabled();
+  });
+
+  it('lets an incident continue without selecting an optional school', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    answerStepOne();
+    await user.click(next());
+
+    fireEvent.change(screen.getByLabelText('Campus'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Location'), {
+      target: { value: 'Block B' },
+    });
+    await user.click(next());
+
+    expect(screen.getByLabelText('Description')).toBeInTheDocument();
   });
 
   it('blocks Next on step 2 until the campus and location are answered', () => {
@@ -945,7 +990,7 @@ describe('ReportForm steps', () => {
     expect(within(review).getAllByText('Security')).toHaveLength(1);
     expect(within(review).queryByText('Department')).toBeNull();
     expect(within(review).getByText(SECURITY_SUBCATEGORY)).toBeInTheDocument();
-    expect(within(review).getByText('GreenHill Main — Kasoa')).toBeInTheDocument();
+    expect(within(review).getByText('Greenhill Kibuli')).toBeInTheDocument();
     expect(
       within(review).getByText('The socket in Block B sparked twice.')
     ).toBeInTheDocument();
@@ -1190,6 +1235,7 @@ describe('ReportForm sending', () => {
       category: 12,
       subcategory: 1,
       campus: 1,
+      school: 2,
       title: SECURITY_TITLE,
       location: 'Block B',
       description: 'The socket in Block B sparked twice.',
@@ -1702,7 +1748,7 @@ describe('ReportForm dropdowns', () => {
     return selects;
   }
 
-  it('draws subcategory, incident title and campus with the shared select', () => {
+  it('draws subcategory, incident title, campus and school with shared selects', () => {
     renderForm();
 
     const [subcategory, title] = expectSharedSelects(2);
@@ -1714,8 +1760,9 @@ describe('ReportForm dropdowns', () => {
     );
 
     reachStepTwo();
-    const [campus] = expectSharedSelects(1);
+    const [campus, school] = expectSharedSelects(2);
     expect(campus).toBe(screen.getByRole('combobox', { name: 'Campus' }));
+    expect(school).toBe(screen.getByRole('combobox', { name: 'School' }));
   });
 
   it('keeps the category chip out of the native dropdowns', () => {

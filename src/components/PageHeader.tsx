@@ -3,7 +3,6 @@ import { AccountMenu } from './AccountMenu';
 import { AppSwitcher } from './AppSwitcher';
 import { HeaderMoreMenu } from './HeaderMoreMenu';
 import { NavMenuButton } from './NavMenuButton';
-import { NotificationsBell } from './NotificationsBell';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import './PageHeader.css';
 
@@ -23,11 +22,15 @@ interface PageHeaderProps {
  * The one header every page wears.
  *
  * It is always one row. On a laptop and a desktop the row is the page heading on
- * the left and, on the right, notifications, the app grid, the account and the
- * ⋮ menu last. On a phone the drawer button takes the far left, the app grid's
- * own button is dropped, and the right end is notifications, the account and the
- * ⋮ menu, still last. There is no brand line and no second line of text: the
- * heading is the only thing the header says.
+ * the left and, on the right, the app grid, the account and the ⋮ menu last.
+ * On a phone the drawer button takes the far left, the app grid's own button is
+ * dropped, and the right end is the account and the ⋮ menu, still last. There
+ * is no brand line and no second line of text: the heading is the only thing
+ * the header says.
+ *
+ * Notifications are not repeated here: they have their own entry (with the
+ * unread count) in the side rail, so a bell in the banner would be a second way
+ * to the same place.
  *
  * The drawer button only exists on a phone: the rail is always on screen from
  * 768px up, so nothing there needs to open it.
@@ -61,7 +64,6 @@ export function PageHeader({ title, hint, actions }: PageHeaderProps) {
             role="group"
             aria-label="Page controls"
           >
-            <NotificationsBell />
             {/* The app grid has no button of its own on a phone: the ⋮ menu
                 opens it, and its panel hangs from that button. */}
             <AppSwitcher

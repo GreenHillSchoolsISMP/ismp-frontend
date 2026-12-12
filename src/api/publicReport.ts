@@ -16,6 +16,7 @@ export interface PublicReportFields {
   category?: number;
   subcategory: number;
   campus: number;
+  school?: number;
   /** The incident title, exactly as typed. */
   title: string;
   /** The place, as typed, GPS reading included. */
@@ -89,6 +90,7 @@ export async function submitPublicReport(
     // A person never sees this field; anything in it came from a bot.
     website: "",
   };
+  if (fields.school !== undefined) submission.school = fields.school;
   if (fields.category !== undefined) submission.category = fields.category;
 
   // An anonymous report carries no contact details at all, not even empty ones.

@@ -24,11 +24,13 @@
   position: relative;
   height: 220px;
   overflow: hidden;
+  /* The same navy-to-emerald band, with its faint node pattern, as the
+     dashboard banners. */
   background:
-    radial-gradient(circle at 12% 18%, rgba(245, 197, 24, 0.22), transparent 36%),
-    radial-gradient(circle at 86% 10%, rgba(44, 91, 224, 0.62), transparent 46%),
-    radial-gradient(circle at 70% 96%, rgba(30, 155, 215, 0.4), transparent 44%),
-    linear-gradient(120deg, var(--navy-950) 0%, var(--navy-800) 48%, var(--blue-500) 100%);
+    var(--banner-pattern) right center / auto 90% no-repeat,
+    radial-gradient(circle at 12% 18%, rgba(95, 209, 160, 0.22), transparent 36%),
+    radial-gradient(circle at 70% 96%, rgba(42, 157, 104, 0.35), transparent 44%),
+    var(--banner-bg);
 }
 
 /* The photograph stays a whisper behind the gradient. */
@@ -617,7 +619,7 @@
 }
 
 .file-upload-box:focus-within {
-  box-shadow: 0 0 0 4px rgba(44, 91, 224, 0.15);
+  box-shadow: 0 0 0 4px rgba(38, 74, 125, 0.15);
 }
 
 .file-upload-input {

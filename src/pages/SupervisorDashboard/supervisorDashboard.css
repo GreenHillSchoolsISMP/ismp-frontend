@@ -18,7 +18,7 @@
   --orange-text: #C2410C;
   --blue: #3B82F6;
   --blue-bg: #DBEAFE;
-  --blue-text: #1D4ED8;
+  --blue-text: #264a7d;
   --purple: #8B5CF6;
   --gray-bg: #F3F4F6;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
@@ -1452,16 +1452,28 @@
   line-height: 1.5;
 }
 
+/* The action banner is a navy-to-emerald band like the other dashboard
+   banners, with white text and buttons that stay legible on it. */
 .gh-dashboard:has(.sd-page) .gh-banner {
-  border: 1px solid rgba(30, 52, 104, 0.08);
-  border-left: 4px solid #2647c8;
+  position: relative;
+  overflow: hidden;
+  border: 0;
   border-radius: 20px;
-  background: linear-gradient(90deg, rgba(38, 71, 200, 0.07), rgba(255, 255, 255, 0) 55%), #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(30, 52, 104, 0.06);
+  background:
+    var(--banner-pattern) right center / auto 100% no-repeat,
+    var(--banner-bg);
+  box-shadow: var(--banner-shadow);
+  color: #ffffff;
   animation: gh-rise 0.5s ease both;
 }
 
+.gh-dashboard:has(.sd-page) .gh-banner > * {
+  position: relative;
+  z-index: 1;
+}
+
 .gh-dashboard:has(.sd-page) .gh-banner h2 {
+  color: #ffffff;
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -1469,7 +1481,26 @@
 
 .gh-dashboard:has(.sd-page) .gh-banner p {
   margin-top: 4px;
+  color: rgba(255, 255, 255, 0.82);
   font-size: 13px;
+}
+
+/* Green primary button; the others are glass on the band. The red escalate
+   button keeps its own colour, since red means danger. */
+.gh-dashboard:has(.sd-page) .gh-banner .gh-btn-primary {
+  background: linear-gradient(135deg, #34b27a, #1f8a5b);
+  box-shadow: 0 6px 16px rgba(4, 30, 24, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.gh-dashboard:has(.sd-page) .gh-banner .gh-btn-outline:not(.gh-escalate-button) {
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.gh-dashboard:has(.sd-page) .gh-banner .gh-btn-outline:not(.gh-escalate-button):hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 .gh-dashboard:has(.sd-page) .gh-sla {

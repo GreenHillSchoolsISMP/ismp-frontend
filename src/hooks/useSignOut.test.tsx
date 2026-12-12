@@ -165,6 +165,16 @@ describe('useSignOut — with SSO on', () => {
     ).toBe('logout-csrf');
   });
 
+  it('marks the tab as signed out, so the way back leads to the workspace', async () => {
+    installFetch();
+    spyOnRedirect();
+
+    await logOut();
+
+    await waitFor(() => expect(redirectTo).toHaveBeenCalled());
+    expect(window.sessionStorage.getItem('ismp.signed_out')).toBe('1');
+  });
+
   it('wipes the person\'s records from this browser before leaving', async () => {
     installFetch();
     spyOnRedirect();

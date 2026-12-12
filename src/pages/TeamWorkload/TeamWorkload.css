@@ -17,7 +17,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #1d4ed8;
+  color: #264a7d;
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
@@ -137,7 +137,7 @@
 .tw-sort:focus-visible,
 .tw-officer__name:focus-visible,
 .tw-tab:focus-visible {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 2px;
 }
 
@@ -363,7 +363,7 @@
 }
 
 .tw-bar.is-ok i {
-  background: #16a34a;
+  background: #2a9d68;
 }
 
 .tw-bar.is-warn i {
@@ -417,7 +417,7 @@
 .tw-tag--incident {
   border-color: #bfdbfe;
   background: #eff6ff;
-  color: #1d4ed8;
+  color: #264a7d;
 }
 
 .tw-tag--service {

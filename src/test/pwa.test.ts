@@ -48,7 +48,7 @@ describe('manifest.webmanifest', () => {
     // Matches --bg-app in src/index.css.
     expect(manifest.background_color).toBe('#f8f9fa');
     // Matches --brand (the header band colour) in src/index.css.
-    expect(manifest.theme_color).toBe('#1a2b4c');
+    expect(manifest.theme_color).toBe('#1b365d');
   });
 
   it('declares a 192 and a 512 icon for any purpose and a 512 maskable icon', () => {
