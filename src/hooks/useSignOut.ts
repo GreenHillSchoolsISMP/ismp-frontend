@@ -1,5 +1,11 @@
 import { useCallback, useState } from 'react';
-import { endLegacySession, endSession, forgetSignInState, isSsoEnabled } from '../api/sso';
+import {
+  endLegacySession,
+  endSession,
+  forgetSignInState,
+  isSsoEnabled,
+  rememberSignedOut,
+} from '../api/sso';
 import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from '../api/demoLogin';
 import { queryClient } from '../api/queryClient';
 import { useOptionalUser } from '../context/UserContext';
@@ -68,6 +74,10 @@ export function useSignOut(): SignOutState {
 
     clearAccountData();
     forgetSignInState();
+    // After the global sign-out, auth brings the browser back to ISMP. From
+    // there the person is sent to the GreenHill workspace (the page listing
+    // every system) rather than being signed straight back in.
+    if (!isDemoLoginEnabled() && isSsoEnabled()) rememberSignedOut();
     resetProfile();
     markSignedOut();
     void queryClient.cancelQueries();
