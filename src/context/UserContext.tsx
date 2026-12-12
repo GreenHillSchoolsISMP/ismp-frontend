@@ -15,6 +15,14 @@ import {
 import { fetchSession, isSsoEnabled } from '../api/sso';
 import { isRequestCancelled } from '../api/client';
 import {
+  EMPTY_WORK_CONTEXT,
+  fetchWorkContext,
+  switchWorkContext,
+  type WorkContext,
+} from '../api/context';
+import { CONTEXT_STALE_EVENT, forgetContext } from '../api/contextHandle';
+import { displayRoleForContext } from '../utils/workContext';
+import {
   changePassword as changePasswordRequest,
   fetchProfile,
   fetchProfileSessions,
@@ -22,6 +30,7 @@ import {
   updateProfile as updateProfileRequest,
 } from '../api/ismp';
 import type {
+  ActiveContextDto,
   PasswordChange,
   PasswordChangeResult,
   ProfileDto,
@@ -136,10 +145,28 @@ export interface UserContextValue {
    * the workspace only.
    */
   systems: string[];
+  /**
+   * The role and place this account is working as, and everything it may switch
+   * to. Empty and not switchable while the deployment does not run the context
+   * engine, which is when the account keeps its single role.
+   */
+  workContext: WorkContext;
+  /** True while a switch is in flight, so the switcher can hold its buttons. */
+  isSwitchingContext: boolean;
+  /** Moves the account to one assignment; the reason is returned on failure. */
+  switchContext: (
+    roleCode: string,
+    placementId: number | null
+  ) => Promise<SwitchContextResult>;
   /** What the signed-in user may do, derived from their session role. */
   permissions: Permission[];
   can: (permission: Permission) => boolean;
 }
+
+/** What a switch did: the new context, or why it could not be made. */
+export type SwitchContextResult =
+  | { ok: true; context: ActiveContextDto }
+  | { ok: false; message: string };
 
 export const UserContext = createContext<UserContextValue | undefined>(
   undefined
@@ -238,6 +265,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   /** The systems the session reports, for the header's app switcher. */
   const [systems, setSystems] = useState<string[]>([]);
+  /** The role and place this account works as, when contexts are in use. */
+  const [workContext, setWorkContext] = useState<WorkContext>(
+    EMPTY_WORK_CONTEXT
+  );
+  const [isSwitchingContext, setIsSwitchingContext] = useState(false);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   /** A flag only, so the next visit can draw the app frame at once. */
   const [returningUser, setReturningUser] = useState<boolean>(hasSignedInBefore);
@@ -342,6 +374,24 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [finishRequest, isLive, startRequest]);
 
   /**
+   * Re-reads what the account may work as, and what it is working as now.
+   *
+   * A deployment that does not run the context engine answers `operational:
+   * false`, and the header then keeps the single role it has always shown. A
+   * failure is swallowed on purpose: the switcher is a convenience, and nothing
+   * else on the page depends on it.
+   */
+  const loadWorkContext = useCallback(async () => {
+    if (!isMounted.current || !isSsoEnabled()) return;
+    try {
+      const next = await fetchWorkContext();
+      if (isMounted.current) setWorkContext(next);
+    } catch {
+      // Nothing to offer, so nothing changes.
+    }
+  }, []);
+
+  /**
    * Asks central auth who is signed in (no one signed in → go to sign-in), then
    * re-reads the profile for that account so the two can be compared.
    */
@@ -369,6 +419,14 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
           authIdentity.current = identityFromAuth(session.user);
           setProfile((prev) => ({ ...prev, ...authIdentity.current }));
           setSystems(session.user.systems);
+          // The session already names the role and place, so the header can
+          // show them on the first paint; the options come from the context
+          // read below, which is the only place that knows what else there is.
+          setWorkContext((prev) => ({
+            ...prev,
+            active: session.user.context ?? null,
+          }));
+          void loadWorkContext();
           // The session answer carries the name and photo, so the window starts
           // again from here.
           identityCheckedAt.current = Date.now();
@@ -389,6 +447,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
           // staff entry (/signin) asks auth. A staff page reached without a
           // session is handed to "/" by `StaffAuthGate`.
           setSystems([]);
+          setWorkContext(EMPTY_WORK_CONTEXT);
           setIsLoggedIn(false);
           setIsAuthChecking(false);
           return;
@@ -454,7 +513,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       finishRequest(controller);
     }
-  }, [finishRequest, isLive, refresh, startRequest]);
+  }, [finishRequest, isLive, loadWorkContext, refresh, startRequest]);
 
   useEffect(() => {
     refreshAuthRef.current = refreshAuth;
@@ -484,13 +543,16 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       authIdentity.current = identityFromAuth(session.user);
       setProfile((prev) => ({ ...prev, ...authIdentity.current }));
       setSystems(session.user.systems);
+      // A placement added or withdrawn in the meantime reaches the switcher
+      // here, on the same five-minute clock as the rest of the identity.
+      void loadWorkContext();
       // The backend has just refreshed its own copy from auth, so the row it
       // answers with now carries the new name and photo.
       void refresh();
     } finally {
       finishRequest(controller);
     }
-  }, [finishRequest, isLive, refresh, startRequest]);
+  }, [finishRequest, isLive, loadWorkContext, refresh, startRequest]);
 
   useEffect(() => {
     syncIdentityRef.current = syncIdentity;
@@ -636,11 +698,83 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const signOut = useCallback(() => {
     setIsLoggedIn(false);
     setSystems([]);
+    setWorkContext(EMPTY_WORK_CONTEXT);
+    // The handle belongs to the account that just left: the next person to sign
+    // in on this tab must not present it.
+    forgetContext();
     forgetSignedIn();
     setReturningUser(false);
   }, []);
 
-  const permissions = useMemo(() => permissionsFor(profile.role), [profile.role]);
+  /**
+   * Moves the account to one of its assignments.
+   *
+   * The switch is the server's decision: it checks the role and the place
+   * against what the account holds and answers with the context it settled on.
+   * The session payload is then re-read, because everything scoped to the old
+   * place — the queues, the badges — belongs to somebody else now.
+   */
+  const switchContext = useCallback(
+    async (
+      roleCode: string,
+      placementId: number | null
+    ): Promise<SwitchContextResult> => {
+      setIsSwitchingContext(true);
+      try {
+        const context = await switchWorkContext(roleCode, placementId);
+        if (isMounted.current) {
+          setWorkContext((prev) => ({ ...prev, active: context }));
+        }
+        void refresh();
+        // The chosen role may have more than the one placement, and a default
+        // may have moved, so the list is re-read rather than guessed at.
+        void loadWorkContext();
+        return { ok: true, context };
+      } catch (error) {
+        return {
+          ok: false,
+          message: messageFor(
+            error,
+            'Could not change the role you work as. Please try again.'
+          ),
+        };
+      } finally {
+        if (isMounted.current) setIsSwitchingContext(false);
+      }
+    },
+    [loadWorkContext, refresh]
+  );
+
+  /**
+   * A handle refused as out of date means another tab or device switched; the
+   * live context is re-read so this tab stops describing a role it is no longer
+   * working as.
+   */
+  useEffect(() => {
+    const onStale = () => {
+      void loadWorkContext();
+      void refresh();
+    };
+    window.addEventListener(CONTEXT_STALE_EVENT, onStale);
+    return () => window.removeEventListener(CONTEXT_STALE_EVENT, onStale);
+  }, [loadWorkContext, refresh]);
+
+  // The engine's role code names the job differently from every guard in this
+  // app ("ismp.action_officer" is the Campus Action Officer here), so the
+  // active context wins over the role auth reported: what a person may do is
+  // what they are working as.
+  const activeRole = displayRoleForContext(workContext.active);
+  const effectiveProfile = useMemo(
+    () =>
+      activeRole && activeRole !== profile.role
+        ? { ...profile, role: activeRole }
+        : profile,
+    [activeRole, profile]
+  );
+  const permissions = useMemo(
+    () => permissionsFor(effectiveProfile.role),
+    [effectiveProfile.role]
+  );
   const can = useCallback(
     (permission: Permission) => permissions.includes(permission),
     [permissions]
@@ -650,7 +784,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     () => ({
       permissions,
       can,
-      profile,
+      profile: effectiveProfile,
       dto,
       sessions,
       isLoading,
@@ -674,13 +808,16 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       retrySignIn,
       revokeSession,
       changePassword,
-      initials: dto?.initials || getInitials(profile.fullName),
+      initials: dto?.initials || getInitials(effectiveProfile.fullName),
       systems,
+      workContext,
+      isSwitchingContext,
+      switchContext,
     }),
     [
       permissions,
       can,
-      profile,
+      effectiveProfile,
       dto,
       sessions,
       isLoading,
@@ -705,6 +842,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       revokeSession,
       changePassword,
       systems,
+      workContext,
+      isSwitchingContext,
+      switchContext,
     ]
   );
 

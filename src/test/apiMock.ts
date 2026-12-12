@@ -6,10 +6,14 @@ import {
   type AttachmentRules,
 } from "../utils/attachmentRules";
 import type {
+  ActiveContextDto,
   AppInfoDto,
   BinTicketListDto,
   CampusDto,
   CategoryDto,
+  ContextBootstrapDto,
+  ContextOptionDto,
+  ContextPlacementDto,
   DepartmentDto,
   DepartmentFaqsDto,
   GeneralFaqDto,
@@ -33,6 +37,70 @@ import type {
  * Fixture payloads that mirror the Django API. Tests install the mock below so
  * components can be exercised without a running backend.
  */
+
+/** The active-context answer the backend gives for one placement. */
+function activeFor(
+  roleCode: string,
+  roleLabel: string,
+  placement: ContextPlacementDto
+): ActiveContextDto {
+  return {
+    role_code: roleCode,
+    role_label: roleLabel,
+    selection: "ONE",
+    scope_kind: placement.scope_kind,
+    placement_ids: [placement.placement_id],
+    capabilities: [],
+    placements: [placement],
+    placement_id: placement.placement_id,
+    scope_label: placement.scope_label,
+    label: placement.label,
+  };
+}
+
+/** One campus, ICT, where most of these tests assume the reader works. */
+const OFFICER_KIBULI: ContextPlacementDto = {
+  placement_id: 11,
+  role_code: "ismp.action_officer",
+  scope_kind: "CAMPUS",
+  campus_id: 1,
+  school_id: null,
+  department_id: 1,
+  role_label: "Action Officer",
+  department: "ICT",
+  campus: "Greenhill Kibuli",
+  school: null,
+  scope_label: "ICT · Greenhill Kibuli",
+  label: "Action Officer · ICT · Greenhill Kibuli",
+  is_default: true,
+};
+
+const OFFICER_KANSANGA: ContextPlacementDto = {
+  ...OFFICER_KIBULI,
+  placement_id: 12,
+  campus_id: 2,
+  campus: "Greenhill International",
+  scope_label: "ICT · Greenhill International",
+  label: "Action Officer · ICT · Greenhill International",
+  is_default: false,
+};
+
+const SUPERVISOR_DEPARTMENT: ContextPlacementDto = {
+  placement_id: 21,
+  role_code: "ismp.department_supervisor",
+  scope_kind: "DEPARTMENT",
+  campus_id: null,
+  school_id: null,
+  department_id: 1,
+  role_label: "Department Supervisor",
+  department: "ICT",
+  campus: null,
+  school: null,
+  scope_label: "ICT · All campuses",
+  label: "Department Supervisor · ICT · All campuses",
+  is_default: true,
+};
+
 export const FIXTURES = {
   departments: [
     { id: 1, name: "ICT", description: "Technology" },
@@ -433,6 +501,51 @@ export const FIXTURES = {
     attachment_count: 0,
     resolution: null,
   },
+
+  /**
+   * `GET /me/context/` with the context engine switched off, which is how a
+   * deployment answers until `ISMP_PLACEMENTS_ENABLED` is turned on: one role,
+   * nothing to switch to.
+   */
+  workContext: {
+    operational: false,
+    options: [],
+    context: null,
+    setup_required: false,
+    pick_required: false,
+    superseded: false,
+    switchable: false,
+  } as ContextBootstrapDto,
+
+  /** `GET /me/context/` for an account holding two roles in three places. */
+  multiRoleContext: {
+    operational: true,
+    options: [
+      {
+        role_code: "ismp.action_officer",
+        role_label: "Action Officer",
+        placements: [OFFICER_KIBULI, OFFICER_KANSANGA],
+        supports_all: true,
+        default_placement_id: 11,
+      },
+      {
+        role_code: "ismp.department_supervisor",
+        role_label: "Department Supervisor",
+        placements: [SUPERVISOR_DEPARTMENT],
+        supports_all: false,
+        default_placement_id: 21,
+      },
+    ] as ContextOptionDto[],
+    context: activeFor(
+      "ismp.action_officer",
+      "Action Officer",
+      OFFICER_KIBULI
+    ),
+    setup_required: false,
+    pick_required: false,
+    superseded: false,
+    switchable: true,
+  } as ContextBootstrapDto,
 };
 
 function notFound(message: string) {
@@ -494,6 +607,8 @@ export interface ApiMockOptions {
   certificate?: StaffCertificate;
   /** Fails these exact GET urls with the given HTTP status. */
   failWith?: Record<string, number>;
+  /** Replaces the `GET /me/context/` payload: what the account may work as. */
+  context?: ContextBootstrapDto;
 }
 
 function historyRows(payload: unknown): { ticket_number?: string }[] {
@@ -574,6 +689,7 @@ export function installApiMock(options: ApiMockOptions = {}) {
   const incidentHistory = options.incidentHistory ?? FIXTURES.incidentHistory;
   const serviceHistory = options.serviceHistory ?? FIXTURES.serviceHistory;
   const serviceDetail = options.serviceDetail ?? FIXTURES.serviceDetail;
+  const workContext = options.context ?? FIXTURES.workContext;
 
   vi.spyOn(apiClient, "get").mockImplementation((async (
     url: string,
@@ -599,6 +715,9 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url === "/faqs/popular/") return { data: popularFaqs };
     if (url === "/app-info/") return { data: FIXTURES.appInfo };
     if (url === "/profile/") return { data: profile };
+    // The account's own working context, which the header reads on every page.
+    if (url === "/me/context/") return { data: workContext };
+    if (url === "/auth/context/") return { data: workContext };
     if (url === "/profile/settings/") return { data: profile };
     if (url === "/profile/sessions/") return { data: FIXTURES.profileSessions };
     if (url === "/notifications/") return { data: FIXTURES.notifications };
@@ -763,6 +882,37 @@ export function installApiMock(options: ApiMockOptions = {}) {
     if (url === "/profile/") return { data: updated };
     if (url === "/profile/settings/") return { data: updated };
     throw new Error(`Unmocked API PATCH: ${url}`);
+  }) as never);
+
+  vi.spyOn(apiClient, "put").mockImplementation((async (
+    url: string,
+    body?: { role_code?: string; placement_id?: number | null }
+  ) => {
+    if (url === "/me/context/") {
+      const roleCode = body?.role_code ?? "";
+      const option = workContext.options.find(
+        (entry) => entry.role_code === roleCode
+      );
+      const placement =
+        option?.placements.find(
+          (entry) => entry.placement_id === body?.placement_id
+        ) ??
+        option?.placements.find(
+          (entry) => entry.placement_id === option.default_placement_id
+        );
+      // The server refuses a role or place the account does not hold.
+      if (!option || !placement) {
+        throw httpFailure(403, "You cannot work as that role.");
+      }
+      return {
+        data: {
+          ...activeFor(roleCode, option.role_label, placement),
+          header: "X-ISMP-Context",
+          handle: `handle-${placement.placement_id}`,
+        },
+      };
+    }
+    throw new Error(`Unmocked API PUT: ${url}`);
   }) as never);
 
   vi.spyOn(apiClient, "delete").mockImplementation((async (url: string) => {

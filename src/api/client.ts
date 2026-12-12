@@ -1,5 +1,10 @@
 import axios, { AxiosError } from "axios";
 import { csrfToken, isSsoEnabled, startSignIn } from "./sso";
+import {
+  contextHeaderName,
+  contextWentStale,
+  presentedContext,
+} from "./contextHandle";
 import { DEMO_LOGIN_PATH, isDemoLoginEnabled } from "./demoLogin";
 
 export type HealthResponse = {
@@ -64,6 +69,12 @@ function isPublicPage(): boolean {
  * Echo the CSRF token on unsafe requests. The session cookie alone would
  * let another site act as the signed-in person, so the backend rejects those
  * requests without this header.
+ *
+ * The same place carries the working-context handle, when this tab has one. It
+ * is a header and never a query parameter, because a handle in a URL ends up in
+ * access logs and in `Referer`. It is only sent once a switch has been made: a
+ * tab that has not switched presents nothing and the account's live context
+ * stays authoritative.
  */
 apiClient.interceptors.request.use((config) => {
   const method = (config.method || "get").toUpperCase();
@@ -71,12 +82,26 @@ apiClient.interceptors.request.use((config) => {
     const csrf = csrfToken();
     if (csrf) config.headers["X-CSRFToken"] = csrf;
   }
+  const handle = presentedContext();
+  if (handle) config.headers[contextHeaderName()] = handle;
   return config;
 });
 
 apiClient.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
+    // 409 is how the backend says "your working context is not the one this
+    // request presented" (another tab or device switched, or it expired). The
+    // handle is dropped so the live context is authoritative again, and the
+    // header is told to re-read it.
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 409 &&
+      presentedContext()
+    ) {
+      contextWentStale();
+    }
+
     // No session: ask auth quietly first, so a person still signed in there is
     // renewed without seeing a page they did not ask for. /report and the
     // public certificate pages are public and must never send anyone to sign in.
