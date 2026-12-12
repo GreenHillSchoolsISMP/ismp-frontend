@@ -240,7 +240,7 @@ export function bottomNavForRole(role: string): NavItemConfig[] {
   };
 
   switch (role) {
-    case 'Campus Action Officer':
+    case 'Action Officer':
       return [
         home,
         entry('/officer', 'Queue'),

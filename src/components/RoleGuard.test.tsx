@@ -39,10 +39,9 @@ const ROLE_CASES: {
 }[] = [
   { role: 'Staff', officer: false, dashboard: false, escalation: false, admin: false },
   { role: 'Teacher', officer: false, dashboard: false, escalation: false, admin: false },
-  { role: 'Student', officer: false, dashboard: false, escalation: false, admin: false },
-  { role: 'Parent', officer: false, dashboard: false, escalation: false, admin: false },
+  { role: 'Public Reporter', officer: false, dashboard: false, escalation: false, admin: false },
   {
-    role: 'Campus Action Officer',
+    role: 'Action Officer',
     officer: true,
     dashboard: false,
     escalation: false,

@@ -299,12 +299,12 @@ describe('Side navigation', () => {
 
     test('caps the count at 9+ and hides itself at zero', () => {
       waitingToSign = 14;
-      const view = renderNav('/staff/home', 'Campus Action Officer');
+      const view = renderNav('/staff/home', 'Action Officer');
       expect(screen.getByTestId('side-nav-certificates-badge')).toHaveTextContent('9+');
       view.unmount();
 
       waitingToSign = 0;
-      renderNav('/staff/home', 'Campus Action Officer');
+      renderNav('/staff/home', 'Action Officer');
       expect(screen.queryByTestId('side-nav-certificates-badge')).toBeNull();
     });
   });
@@ -322,9 +322,8 @@ describe('Side navigation', () => {
     const extraPages: Record<string, string[]> = {
       Staff: [],
       Teacher: [],
-      Student: [],
-      Parent: [],
-      'Campus Action Officer': ['Campus queue', 'Overview', 'Certificates', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
+      'Public Reporter': [],
+      'Action Officer': ['Campus queue', 'Overview', 'Certificates', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
       'Department Supervisor': ['Campus queue', 'Dashboard', 'Escalated to me', 'Overview', 'Certificates', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
       'Department Head': ['Overview', 'Dashboard', 'Escalated to me', 'Team workload', 'Certificates', 'Reports & analytics', 'Resource register', 'Bookings & calendar', 'Issuance & returns', 'Work orders'],
       Administrator: [
@@ -423,7 +422,7 @@ describe('Side navigation', () => {
     });
 
     test('does not offer Reports & analytics to an officer', () => {
-      renderNav('/staff/home', 'Campus Action Officer');
+      renderNav('/staff/home', 'Action Officer');
 
       expect(within(drawer()).queryByRole('link', { name: 'Reports & analytics' })).not.toBeInTheDocument();
     });
@@ -482,7 +481,7 @@ describe('Side navigation', () => {
     });
 
     test('shows the Administration group to no one else', () => {
-      for (const role of ['Staff', 'Campus Action Officer', 'Department Supervisor', 'Department Head']) {
+      for (const role of ['Staff', 'Action Officer', 'Department Supervisor', 'Department Head']) {
         const { unmount } = renderNav('/staff/home', role);
         expect(screen.queryByText('Administration')).toBeNull();
         unmount();

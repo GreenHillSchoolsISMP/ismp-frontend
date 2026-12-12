@@ -14,9 +14,8 @@ describe('RoleLanding', () => {
   it.each([
     ['Staff', '/staff', 'staff home'],
     ['Teacher', '/staff', 'staff home'],
-    ['Student', '/staff', 'staff home'],
-    ['Parent', '/staff', 'staff home'],
-    ['Campus Action Officer', '/officer', 'officer dashboard'],
+    ['Public Reporter', '/staff', 'staff home'],
+    ['Action Officer', '/officer', 'officer dashboard'],
     ['Department Supervisor', '/dashboard', 'department dashboard'],
     ['Department Head', '/dashboard', 'department dashboard'],
     ['Administrator', '/admin', 'admin dashboard'],

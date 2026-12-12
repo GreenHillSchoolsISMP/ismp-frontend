@@ -26,7 +26,7 @@ export function certificateSignature(
     typed_text: "Amina Okello",
     has_image: false,
     image_url: null,
-    signed_as: "Campus Action Officer",
+    signed_as: "Action Officer",
     ...overrides,
   };
 }

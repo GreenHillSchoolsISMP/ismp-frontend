@@ -12,7 +12,7 @@
  * - the admin pages belong to the administrator.
  */
 export const OFFICER_PAGE_ROLES: string[] = [
-  'Campus Action Officer',
+  'Action Officer',
   'Department Supervisor',
   'Administrator',
 ];
@@ -51,7 +51,7 @@ export const RESOURCE_PAGE_ROLES: string[] = [
   'Administrator',
   'Department Head',
   'Department Supervisor',
-  'Campus Action Officer',
+  'Action Officer',
 ];
 
 /**
@@ -75,7 +75,7 @@ export const REPORTS_PAGE_ROLES: string[] = ['Department Supervisor', 'Departmen
  * either in someone's place; the server decides what each may actually change.
  */
 export const CERTIFICATE_PAGE_ROLES: string[] = [
-  'Campus Action Officer',
+  'Action Officer',
   'Department Supervisor',
   'Department Head',
   'Administrator',

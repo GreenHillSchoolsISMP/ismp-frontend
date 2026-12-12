@@ -353,7 +353,7 @@ export function useDeviceAuditEntries(): AuditEntry[] {
         id: `progress-${entry.ticketId}-${entry.updatedAt}`,
         ticketReference: entry.ticketId,
         actionType: 'status_changed' as AuditActionType,
-        actor: 'Campus Action Officer',
+        actor: 'Action Officer',
         summary: `Status set to ${entry.status}`,
         changedField: 'Status',
         previousValue: entry.previousStatus,

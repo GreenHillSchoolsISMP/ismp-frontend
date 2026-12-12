@@ -347,8 +347,7 @@ export interface ServiceRequestSubmission {
 export type UserRole =
   | "Staff"
   | "Teacher"
-  | "Student"
-  | "Parent"
+  | "Public Reporter"
   | "Administrator";
 
 export type ThemeChoice = "light" | "dark";

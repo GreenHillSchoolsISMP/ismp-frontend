@@ -88,7 +88,7 @@ function Figure({ counts, view, tone }: { counts: KindCounts; view: KindView; to
 }
 
 /**
- * Team workload: every Campus Action Officer and what is on their desk.
+ * Team workload: every Action Officer and what is on their desk.
  *
  * Read-only. An administrator sees every campus and department; a department
  * head sees their own department on every campus. The server decides that, and

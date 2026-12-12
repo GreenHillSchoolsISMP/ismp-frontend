@@ -58,9 +58,8 @@ describe("ISMP SSO session", () => {
   it.each([
     ["Staff", "/staff"],
     ["Teacher", "/staff"],
-    ["Student", "/staff"],
-    ["Parent", "/staff"],
-    ["Campus Action Officer", "/officer"],
+    ["Public Reporter", "/staff"],
+    ["Action Officer", "/officer"],
     ["Department Supervisor", "/dashboard"],
     ["Department Head", "/dashboard"],
     ["Administrator", "/admin"],
