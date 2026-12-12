@@ -387,7 +387,8 @@ describe('ReporterFeedback', () => {
     const heading = await screen.findByRole('heading', {
       name: /thank you, your ticket is closed/i,
     });
-    expect(heading).toHaveFocus();
+    // Focus lands once the dialog has finished closing, not in the same tick.
+    await waitFor(() => expect(heading).toHaveFocus());
   });
 
   it('reopens the ticket with a reason when the reporter is not satisfied', async () => {
