@@ -19,6 +19,7 @@ import {
   useEscalations,
 } from './useEscalations';
 import { rowOpen } from '../../utils/rowOpen';
+import { ServiceEscalationsPanel } from './ServiceEscalationsPanel';
 
 const FINISHED = new Set(['RESOLVED', 'CLOSED']);
 const ESCALATIONS_PREVIEW_LIMIT = 5;
@@ -57,6 +58,7 @@ export const EscalatedToMe = () => {
   const [pending, setPending] = useState<string | null>(null);
   const [acceptedHere, setAcceptedHere] = useState<Record<string, boolean>>({});
   const [showAllEscalations, setShowAllEscalations] = useState(false);
+  const [view, setView] = useState<'incidents' | 'service'>('incidents');
   const leaveTimers = useRef<number[]>([]);
 
   const role = profile.role;
@@ -176,12 +178,45 @@ export const EscalatedToMe = () => {
     );
   })();
 
+  const canSeeService =
+    role === 'Department Supervisor' || role === 'Administrator';
+
+  const viewSwitch = canSeeService ? (
+    <div className="etm-switch" role="tablist" aria-label="Kind of escalation">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={view === 'incidents'}
+        data-testid="escalations-tab-incidents"
+        onClick={() => setView('incidents')}
+      >
+        Incidents
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={view === 'service'}
+        data-testid="escalations-tab-service"
+        onClick={() => setView('service')}
+      >
+        Service requests
+      </button>
+    </div>
+  ) : null;
+
   const shell = (body: ReactNode) => (
     <DashboardLayout title="Escalated to me">
-      <div className="etm-page">{body}</div>
+      <div className="etm-page">
+        {viewSwitch}
+        {body}
+      </div>
       <ToastStack toasts={toasts} />
     </DashboardLayout>
   );
+
+  if (view === 'service' && canSeeService) {
+    return shell(<ServiceEscalationsPanel onMessage={pushToast} />);
+  }
 
   if (notices) {
     return shell(notices);

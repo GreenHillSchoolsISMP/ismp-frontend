@@ -604,3 +604,27 @@
     box-shadow: none;
   }
 }
+
+.etm-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 10px;
+}
+
+.etm-switch button {
+  border: 0;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.etm-switch button[aria-selected='true'] {
+  background: #0b1f5c;
+  color: #fff;
+}
