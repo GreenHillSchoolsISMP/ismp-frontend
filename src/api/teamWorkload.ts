@@ -1,7 +1,7 @@
 import { apiClient } from "./client";
 
 /**
- * Team workload: every Campus Action Officer and what is on their desk.
+ * Team workload: every Action Officer and what is on their desk.
  * Mirrors `ismp-backend/ismp/team_workload.py`. Incidents and service requests
  * are always counted separately.
  */

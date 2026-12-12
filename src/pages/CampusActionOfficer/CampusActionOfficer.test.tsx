@@ -92,7 +92,7 @@ const ticket = (overrides: Partial<OfficerQueueItemDto> = {}): OfficerQueueItemD
 /** One unassigned ticket, one waiting to be accepted, one already accepted. */
 const QUEUE: OfficerQueueDto = {
   count: 3,
-  scope: { role: 'Campus Action Officer', campus: 'Main Campus', department: 'ICT' },
+  scope: { role: 'Action Officer', campus: 'Main Campus', department: 'ICT' },
   results: [
     ticket(),
     ticket({
@@ -232,7 +232,7 @@ interface RenderOptions {
 }
 
 const renderAt = (path = '/officer', options: RenderOptions = {}) => {
-  const role = options.role ?? 'Campus Action Officer';
+  const role = options.role ?? 'Action Officer';
   const permissions = permissionsFor(role);
   const value = {
     profile: {
@@ -302,7 +302,7 @@ beforeEach(() => {
     kind: 'task',
     asked: { quantity: null, starts_at: null, ends_at: null, needed_by: null },
     options: null,
-    provider: { name: 'Grace Achieng', email: 'grace@example.com', phone: '+256700000000', role: 'Campus Action Officer', department: 'Transport' },
+    provider: { name: 'Grace Achieng', email: 'grace@example.com', phone: '+256700000000', role: 'Action Officer', department: 'Transport' },
     schedule: { open: 3, waiting_review: 1, slots: [], clashes: [] },
     procurement_url: 'https://procurement.example.com',
   });
@@ -325,7 +325,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('Campus Action Officer queue', () => {
+describe('Action Officer queue', () => {
   it('lists the queue the ticket service answers with', async () => {
     renderAt();
 
@@ -579,7 +579,7 @@ describe('Campus Action Officer queue', () => {
   });
 });
 
-describe('Campus Action Officer ticket page', () => {
+describe('Action Officer ticket page', () => {
 it('calls the card Request details for a service request, and Incident details for an incident', async () => {
     fetchOfficerQueue.mockResolvedValue({
       count: 1,
@@ -896,7 +896,7 @@ describe('An administrator opening the campus queue', () => {
   });
 });
 
-describe('Campus Action Officer without queue access', () => {
+describe('Action Officer without queue access', () => {
   it('asks for a campus and department when the profile has none', async () => {
     renderAt('/officer', { campus: '', department: '' });
 
@@ -1658,7 +1658,7 @@ const PROVIDER = {
   name: 'Grace Achieng',
   email: 'grace@example.com',
   phone: '+256700000000',
-  role: 'Campus Action Officer',
+  role: 'Action Officer',
   department: 'Transport',
 };
 

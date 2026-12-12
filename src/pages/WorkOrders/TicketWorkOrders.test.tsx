@@ -15,7 +15,7 @@ const TICKET = { id: 'INC-20261205-0001', title: 'Broken corridor light', locati
 
 let linked: unknown[];
 
-function renderSection(role = 'Campus Action Officer') {
+function renderSection(role = 'Action Officer') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <UserContext.Provider value={{ profile: { role } } as unknown as UserContextValue}>

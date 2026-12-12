@@ -64,7 +64,7 @@ describe('EscalateControl', () => {
   });
 
   it('asks for a reason before it sends anything', () => {
-    renderControl('Campus Action Officer');
+    renderControl('Action Officer');
     openForm();
 
     typeReason('   ');
@@ -77,7 +77,7 @@ describe('EscalateControl', () => {
   });
 
     it('marks the reason box invalid, focuses it, and clears when typing', () => {
-    renderControl('Campus Action Officer');
+    renderControl('Action Officer');
     openForm();
     send();
 
@@ -91,7 +91,7 @@ describe('EscalateControl', () => {
   });
 
   it('escalates an officer to Tier 2 with the trimmed reason', async () => {
-    renderControl('Campus Action Officer');
+    renderControl('Action Officer');
     openForm();
 
     typeReason('  Cannot fix this alone  ');
@@ -137,7 +137,7 @@ describe('EscalateControl', () => {
     escalateTicket.mockRejectedValue(
       httpError(409, { detail: 'This ticket has already been escalated to Tier 2.' })
     );
-    renderControl('Campus Action Officer');
+    renderControl('Action Officer');
     openForm();
 
     typeReason('Again');

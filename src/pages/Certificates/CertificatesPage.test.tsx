@@ -26,7 +26,7 @@ const ROWS = [
 
 let get: MockInstance;
 
-function renderPage(role = 'Campus Action Officer') {
+function renderPage(role = 'Action Officer') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <UserContext.Provider value={{ profile: { role } } as unknown as UserContextValue}>
@@ -139,7 +139,7 @@ describe('CertificatesPage', () => {
       });
     }) as never);
 
-    renderPage('Student');
+    renderPage('Public Reporter');
 
     expect(
       await screen.findByText('You do not keep completion certificates.', { exact: false })

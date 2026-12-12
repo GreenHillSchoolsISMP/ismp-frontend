@@ -119,8 +119,8 @@ function install() {
       return {
         data: {
           results: [
-            { id: 11, name: 'James Mugisha', role: 'Campus Action Officer' },
-            { id: 12, name: 'Peter Kato', role: 'Campus Action Officer' },
+            { id: 11, name: 'James Mugisha', role: 'Action Officer' },
+            { id: 12, name: 'Peter Kato', role: 'Action Officer' },
           ],
         },
       };
@@ -341,7 +341,7 @@ describe('Resource register — adding a resource', () => {
     cleanup();
 
     current = list([CHAIRS], false);
-    renderAt('/resources', 'Campus Action Officer');
+    renderAt('/resources', 'Action Officer');
     await screen.findByText('Classroom chairs');
     expect(screen.queryByRole('button', { name: /add resource/i })).not.toBeInTheDocument();
   });
@@ -488,7 +488,7 @@ describe('Resource register — one resource', () => {
 
   it('offers only what this person may do', async () => {
     detail = { ...detail, can_edit: false, can_retire: false, adjust_kinds: ['repair_started', 'repair_done'] };
-    renderAt('/resources/1', 'Campus Action Officer');
+    renderAt('/resources/1', 'Action Officer');
 
     expect(await screen.findByRole('button', { name: /change the count/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /edit details/i })).not.toBeInTheDocument();
@@ -497,7 +497,7 @@ describe('Resource register — one resource', () => {
 
   it('offers nothing to someone with no right to change it', async () => {
     detail = { ...detail, can_edit: false, can_retire: false, adjust_kinds: [] };
-    renderAt('/resources/1', 'Campus Action Officer');
+    renderAt('/resources/1', 'Action Officer');
     await screen.findByRole('heading', { name: 'Classroom chairs' });
 
     expect(screen.queryByRole('button', { name: /change the count/i })).not.toBeInTheDocument();
@@ -515,7 +515,7 @@ describe('Resource register — one resource', () => {
     const user = userEvent.setup();
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: row(1, 'Classroom chairs') } as never);
     detail = { ...detail, can_edit: false, can_retire: false, adjust_kinds: ['repair_started', 'repair_done'] };
-    renderAt('/resources/1', 'Campus Action Officer');
+    renderAt('/resources/1', 'Action Officer');
     await user.click(await screen.findByRole('button', { name: /change the count/i }));
     const dialog = await screen.findByRole('dialog');
 

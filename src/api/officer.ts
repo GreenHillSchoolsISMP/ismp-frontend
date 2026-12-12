@@ -2,7 +2,7 @@ import { apiClient } from "./client";
 import type { SlaEscalationDto } from "./escalations";
 
 /**
- * The Campus Action Officer endpoints: the department queue, claiming and
+ * The Action Officer endpoints: the department queue, claiming and
  * accepting tickets, status updates and internal work notes.
  *
  * Everything here is scoped by the signed-in user's own profile (campus,

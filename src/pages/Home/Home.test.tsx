@@ -166,7 +166,7 @@ describe('Home Component', () => {
   describe('the certificates waiting for a signature', () => {
     const officer = {
       ...FIXTURES.profile,
-      role: 'Campus Action Officer',
+      role: 'Action Officer',
     } as typeof FIXTURES.profile;
 
     /** A fresh mock, since `beforeEach` already installed the default one. */

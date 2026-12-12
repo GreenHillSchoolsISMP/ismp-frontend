@@ -74,8 +74,8 @@ afterEach(() => {
 
 describe('the certificate panel on a request page', () => {
   it.each([
-    ['Campus Action Officer', 'awaiting_officer', 'Sign as Action Officer'],
-    ['Campus Action Officer', 'returned_for_changes', 'Sign as Action Officer'],
+    ['Action Officer', 'awaiting_officer', 'Sign as Action Officer'],
+    ['Action Officer', 'returned_for_changes', 'Sign as Action Officer'],
     ['Department Supervisor', 'awaiting_supervisor', 'Sign as Supervisor'],
     ['Department Head', 'awaiting_head', 'Sign as Head of Department'],
     ['Administrator', 'awaiting_officer', 'Sign as Action Officer'],
@@ -90,8 +90,8 @@ describe('the certificate panel on a request page', () => {
   });
 
   it.each([
-    ['Campus Action Officer', 'awaiting_supervisor'],
-    ['Campus Action Officer', 'awaiting_head'],
+    ['Action Officer', 'awaiting_supervisor'],
+    ['Action Officer', 'awaiting_head'],
     ['Department Supervisor', 'awaiting_head'],
     ['Department Supervisor', 'awaiting_officer'],
     ['Department Head', 'awaiting_supervisor'],
@@ -116,7 +116,7 @@ describe('the certificate panel on a request page', () => {
 
   it('keeps "Return for changes" away from everyone else', async () => {
     serve('awaiting_officer', { canReturn: false });
-    renderPanel('Campus Action Officer');
+    renderPanel('Action Officer');
 
     await screen.findByTestId('request-certificate-status');
     expect(screen.queryByRole('link', { name: 'Return for changes' })).toBeNull();
@@ -157,7 +157,7 @@ describe('the certificate panel on a request page', () => {
 
   it('gives the officer the PDF once the certificate is issued', async () => {
     serve('approved');
-    renderPanel('Campus Action Officer');
+    renderPanel('Action Officer');
 
     const download = await screen.findByTestId('request-certificate-download');
     expect(download).toHaveTextContent('Download certificate');
@@ -169,14 +169,14 @@ describe('the certificate panel on a request page', () => {
 
   it('offers no download before the certificate is issued', async () => {
     serve('awaiting_head');
-    renderPanel('Campus Action Officer');
+    renderPanel('Action Officer');
 
     await screen.findByTestId('request-certificate-status');
     expect(screen.queryByTestId('request-certificate-download')).toBeNull();
   });
 
   it('says nothing at all for somebody who has no certificates to keep', async () => {
-    renderPanel('Student');
+    renderPanel('Public Reporter');
 
     // The panel is not rendered, so no call is made and nothing appears.
     expect(screen.queryByLabelText('Certificate')).toBeNull();

@@ -53,7 +53,7 @@ function install() {
       return {
         data: {
           summary: {},
-          scope: { role: 'Campus Action Officer', can_create: true },
+          scope: { role: 'Action Officer', can_create: true },
           results: [
             { id: 3, code: 'AST-003', name: 'Projector', campus: 'Kibuli', available: 4, is_bookable: false, is_active: true },
             { id: 9, code: 'AST-009', name: 'Hall', campus: 'Kibuli', available: 1, is_bookable: true, is_active: true },
@@ -65,7 +65,7 @@ function install() {
   }) as never);
 }
 
-function renderPage(role = 'Campus Action Officer') {
+function renderPage(role = 'Action Officer') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <UserContext.Provider value={{ profile: { role } } as unknown as UserContextValue}>
@@ -90,7 +90,7 @@ const issuanceCalls = () =>
 beforeEach(() => {
   current = {
     summary: { out: 2, units_out: 5, due_today: 1, overdue: 1, reserved: 1 },
-    scope: { role: 'Campus Action Officer', can_issue: true, can_override: false },
+    scope: { role: 'Action Officer', can_issue: true, can_override: false },
     results: [
       row(1),
       row(2, { status: 'overdue', quantity: 3, holder: 'Peter Kato', resource: 'Extension cable', code: 'AST-004' }),

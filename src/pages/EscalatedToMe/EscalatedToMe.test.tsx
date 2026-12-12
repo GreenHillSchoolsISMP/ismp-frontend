@@ -405,13 +405,13 @@ describe('Escalated to me: reassign', () => {
     const panel = await openPanel();
 
     expect(fetchEligibleTechnicians).toHaveBeenCalledWith('INC-20261104-0014');
-    expect(within(panel).getByText('Campus Action Officers')).toBeInTheDocument();
+    expect(within(panel).getByText('Action Officers')).toBeInTheDocument();
     expect(await within(panel).findByText('Peter Otieno', {}, SETTLE)).toBeInTheDocument();
     expect(within(panel).getByText('3 open')).toBeInTheDocument();
     expect(within(panel).getByText('Amina Yusuf')).toBeInTheDocument();
     expect(within(panel).getByText('Department Heads')).toBeInTheDocument();
     expect(
-      within(panel).getByText(/a ticket can only be reassigned to a Campus Action Officer/i)
+      within(panel).getByText(/a ticket can only be reassigned to an Action Officer/i)
     ).toBeInTheDocument();
   });
 
