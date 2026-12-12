@@ -108,3 +108,80 @@ export async function acknowledgeSlaEscalation(
   );
   return data;
 }
+
+/** One row of `GET /api/v1/technician/sla-escalations/service-requests/`. */
+export interface ServiceEscalationDto {
+  id: number;
+  ticket_number: string;
+  title: string;
+  status: string;
+  campus: string;
+  department: string;
+  /** Who the request is tagged to; empty when nobody has it. */
+  assignee_name: string;
+  /** When the request last became unpicked. */
+  unpicked_since: string | null;
+  unpicked_episode: number;
+  created_at: string;
+  notifications_sent_at: string | null;
+  acknowledged: boolean;
+  acknowledged_at: string | null;
+  acknowledged_by_id: number | null;
+}
+
+export interface ServiceEscalationPageDto {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: ServiceEscalationDto[];
+}
+
+const SERVICE_ESCALATIONS_PATH = "/technician/sla-escalations/service-requests/";
+
+/** `GET /api/v1/technician/sla-escalations/service-requests/` */
+export async function fetchServiceEscalations(
+  signal?: AbortSignal,
+  page = 1
+): Promise<ServiceEscalationPageDto> {
+  const { data } = await apiClient.get<ServiceEscalationPageDto>(
+    SERVICE_ESCALATIONS_PATH,
+    { params: { page, page_size: PAGE_SIZE }, signal }
+  );
+  return data;
+}
+
+/** Fetch every page of the service request escalations. */
+export async function fetchAllServiceEscalations(
+  signal?: AbortSignal
+): Promise<ServiceEscalationPageDto> {
+  const firstPage = await fetchServiceEscalations(signal);
+  const results = [...firstPage.results];
+  let currentPage = firstPage;
+  let pageNumber = 1;
+
+  while (currentPage.next) {
+    if (currentPage.results.length === 0) break;
+    pageNumber += 1;
+    currentPage = await fetchServiceEscalations(signal, pageNumber);
+    results.push(...currentPage.results);
+  }
+
+  return { ...firstPage, results, next: currentPage.next };
+}
+
+/**
+ * `POST /api/v1/technician/sla-escalations/service-requests/<id>/acknowledge/`
+ *
+ * Records that the supervisor has seen it. A second attempt answers 409.
+ */
+export async function acknowledgeServiceEscalation(
+  id: number,
+  signal?: AbortSignal
+): Promise<ServiceEscalationDto> {
+  const { data } = await apiClient.post<ServiceEscalationDto>(
+    `${SERVICE_ESCALATIONS_PATH}${id}/acknowledge/`,
+    undefined,
+    { signal }
+  );
+  return data;
+}
