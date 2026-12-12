@@ -9,6 +9,7 @@
  */
 
 import { authWorkspaceUrl } from "./workspace";
+import type { ActiveContextDto } from "./types";
 
 const VERIFIER_KEY = "ismp.pkce_verifier";
 const STATE_KEY = "ismp.pkce_state";
@@ -87,6 +88,20 @@ export interface SsoUser {
    * workspace only.
    */
   systems: string[];
+  /**
+   * The role and place the account is working as, when the deployment runs the
+   * context engine. Absent otherwise, and then the single `role` above is the
+   * whole story.
+   */
+  context?: ActiveContextDto;
+}
+
+/** The context payload the session carries, when there is one. */
+function readContext(payload: unknown): ActiveContextDto | undefined {
+  if (!payload || typeof payload !== "object") return undefined;
+  const data = payload as ActiveContextDto;
+  if (typeof data.role_code !== "string" || !data.role_code) return undefined;
+  return data;
 }
 
 export type SsoSession =
@@ -421,6 +436,7 @@ function readUser(payload: unknown): SsoUser | null {
     is_staff: data.is_staff === true,
     picture: readPicture(data.picture),
     systems: readSystems(data.authorized_systems),
+    context: readContext(data.context),
   };
 }
 

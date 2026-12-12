@@ -126,7 +126,7 @@ export const Settings: React.FC = () => {
   const closePanel = () => setPanel(null);
   // Catalogue maintenance is an administrator-only surface; the backend still
   // enforces its own permissions on the write endpoints.
-  const role = (dto?.role || profile.role || '').trim();
+  const role = (profile.role || dto?.role || '').trim();
   const isAdministrator = /admin/i.test(role);
   // Only a signing officer can be away from a certificate.
   const canBeAway = AWAY_ROLES.includes(role);

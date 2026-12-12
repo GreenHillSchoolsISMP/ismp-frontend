@@ -55,7 +55,13 @@ const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     'ticket:self-assign',
     'ticket:update-status',
   ],
-  'Department Head': SUPERVISION,
+  // A head may pick up and work tickets too, like a supervisor. The backend
+  // allows it; only the supervisor escalates.
+  'Department Head': [
+    ...SUPERVISION,
+    'ticket:self-assign',
+    'ticket:update-status',
+  ],
   // An administrator may transfer and assign a ticket nobody holds yet, pick up
   // and work tickets, and move an escalated ticket to any officer. Reassigning
   // a ticket that is not escalated is left to the supervisor.
