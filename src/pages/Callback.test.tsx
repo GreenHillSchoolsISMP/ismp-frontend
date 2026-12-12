@@ -138,9 +138,8 @@ describe('Callback', () => {
   it.each([
     ['Staff', '/staff', 'staff home'],
     ['Teacher', '/staff', 'staff home'],
-    ['Student', '/staff', 'staff home'],
-    ['Parent', '/staff', 'staff home'],
-    ['Campus Action Officer', '/officer', 'officer home'],
+    ['Public Reporter', '/staff', 'staff home'],
+    ['Action Officer', '/officer', 'officer home'],
     ['Department Supervisor', '/dashboard', 'department dashboard'],
     ['Department Head', '/dashboard', 'department dashboard'],
     ['Administrator', '/admin', 'admin dashboard'],

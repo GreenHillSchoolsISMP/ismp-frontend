@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 export type TicketCommunicationAuthor =
   | 'Supervisor'
-  | 'Campus Action Officer'
+  | 'Action Officer'
   | 'Ticket submitter';
 export type TicketCommunicationType = 'action' | 'feedback';
 
@@ -37,7 +37,7 @@ function loadCommunications(): TicketCommunication[] {
         typeof item.ticketId === 'string' &&
         'author' in item &&
         (item.author === 'Supervisor' ||
-          item.author === 'Campus Action Officer' ||
+          item.author === 'Action Officer' ||
           item.author === 'Ticket submitter') &&
         'type' in item &&
         (item.type === 'action' || item.type === 'feedback') &&

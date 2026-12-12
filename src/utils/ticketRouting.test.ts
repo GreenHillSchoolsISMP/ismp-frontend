@@ -26,7 +26,7 @@ const makeTicket = (
   assigneeId,
 });
 
-describe('Campus Action Officer ticket routing', () => {
+describe('Action Officer ticket routing', () => {
   it('recommends resolvers by lowest active workload and balances subsequent recommendations', () => {
     const tickets = [
       makeTicket('INC-001', 't1'),

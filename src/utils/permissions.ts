@@ -10,7 +10,7 @@ export type Permission =
   | 'ticket:escalate';
 
 /**
- * What a Level 2 (Campus Action Officer) may do in the campus department queue.
+ * What a Level 2 (Action Officer) may do in the campus department queue.
  * Mirrors the backend: `ASSIGN_ROLES` and `STATUS_UPDATE_ROLES` hold the
  * officer, supervisor and administrator roles; `NOTE_WRITE_ROLES` holds the
  * officer, supervisors and heads.
@@ -45,9 +45,8 @@ const SUPERVISION: Permission[] = [
 const ROLE_PERMISSIONS: Record<string, Permission[]> = {
   Staff: [],
   Teacher: [],
-  Student: [],
-  Parent: [],
-  'Campus Action Officer': CAMPUS_ACTION_OFFICER,
+  'Public Reporter': [],
+  'Action Officer': CAMPUS_ACTION_OFFICER,
   // Only the supervisor escalates, and only to the head. A supervisor may also
   // pick up and work tickets, like an officer (not the officer's notes twice).
   'Department Supervisor': [

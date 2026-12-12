@@ -56,7 +56,7 @@ describe('landingLoader', () => {
     expect(landingLoader('/staff', 'Staff')).toBe(loadHome);
     expect(landingLoader('/staff', 'Administrator')).not.toBe(loadHome);
     expect(landingLoader('/staff', 'Administrator')).toBe(landingLoader('/admin', 'Staff'));
-    expect(landingLoader('/staff', 'Campus Action Officer')).toBe(landingLoader('/officer', 'Staff'));
+    expect(landingLoader('/staff', 'Action Officer')).toBe(landingLoader('/officer', 'Staff'));
     expect(landingLoader('/staff', 'Department Supervisor')).toBe(landingLoader('/dashboard', 'Staff'));
   });
 
@@ -119,7 +119,7 @@ describe('useWorkspaceReady', () => {
 
   it('does not wait longer than the limit for a slow download', async () => {
     const { result } = renderHook(() =>
-      useWorkspaceReady(true, 'Campus Action Officer', '/staff', 40)
+      useWorkspaceReady(true, 'Action Officer', '/staff', 40)
     );
 
     expect(result.current).toBe(false);

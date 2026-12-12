@@ -41,7 +41,7 @@ describe('identityFor', () => {
   const session = {
     fullName: 'Samuel Okello',
     email: 'samuel.owino@greenhill.edu',
-    role: 'Campus Action Officer',
+    role: 'Action Officer',
     campus: 'Main Campus',
     department: 'ICT',
   };
@@ -50,11 +50,11 @@ describe('identityFor', () => {
     expect(identityFor(session)).toEqual({
       name: 'Samuel Okello',
       initials: 'SO',
-      role: 'Campus Action Officer',
+      role: 'Action Officer',
       campus: 'Main Campus',
       department: 'ICT',
       scope: 'Main Campus · ICT',
-      line: 'Campus Action Officer | Main Campus · ICT',
+      line: 'Action Officer | Main Campus · ICT',
     });
   });
 
@@ -135,7 +135,7 @@ describe('identityFor — roles that are not tied to one place', () => {
   });
 
   it('keeps the dash for roles that should have a place and do not', () => {
-    expect(identityFor({ role: 'Campus Action Officer' }).scope).toBe(`${NO_VALUE} · ${NO_VALUE}`);
+    expect(identityFor({ role: 'Action Officer' }).scope).toBe(`${NO_VALUE} · ${NO_VALUE}`);
     expect(identityFor({ role: 'Department Supervisor' }).scope).toBe(`${NO_VALUE} · ${NO_VALUE}`);
   });
 });

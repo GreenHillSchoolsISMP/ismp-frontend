@@ -94,7 +94,7 @@ function install() {
   }) as never);
 }
 
-function renderPage(role = 'Campus Action Officer') {
+function renderPage(role = 'Action Officer') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <UserContext.Provider value={{ profile: { role } } as unknown as UserContextValue}>
@@ -123,7 +123,7 @@ beforeEach(() => {
   current = {
     from: on(0, 0),
     to: on(7, 0),
-    scope: { role: 'Campus Action Officer', can_book: true, can_override: false },
+    scope: { role: 'Action Officer', can_book: true, can_override: false },
     venues: [venue(7, 'Assembly hall'), venue(8, 'Conference Room 1', { today: [{ id: 5, title: 'Dept. meeting', starts_at: on(0, 10), ends_at: on(0, 12) }], booked_now: false })],
     bookings: [STAFF, PARENTS],
     recent: [PARENTS, STAFF],

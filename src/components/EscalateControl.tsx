@@ -6,7 +6,7 @@ import { useUser } from '../context/UserContext';
 
 import './EscalateControl.css';
 
-const OFFICER = 'Campus Action Officer';
+const OFFICER = 'Action Officer';
 const SUPERVISOR = 'Department Supervisor';
 const ADMINISTRATOR = 'Administrator';
 

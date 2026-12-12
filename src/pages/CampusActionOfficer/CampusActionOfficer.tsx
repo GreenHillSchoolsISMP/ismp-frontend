@@ -162,7 +162,7 @@ function failureMessage(error: unknown, fields: string[] = []): string {
 }
 
 /**
- * Level 2 workspace: the Campus Action Officer's department queue for their
+ * Level 2 workspace: the Action Officer's department queue for their
  * campus, where they assign and accept tickets, move them between In Progress,
  * Pending and Resolved, and keep internal work notes. Every row and every
  * action comes from the ticket API, so nothing here is invented on the client.
@@ -324,12 +324,12 @@ export const CampusActionOfficer = ({ kind = 'incident' }: { kind?: TicketKind }
    * once somebody has accepted it. The server decides; this only hides buttons.
    */
   const canStepRequest = (ticket: OfficerQueueRow) =>
-    ['Campus Action Officer', 'Department Supervisor', 'Department Head', 'Administrator'].includes(
+    ['Action Officer', 'Department Supervisor', 'Department Head', 'Administrator'].includes(
       profile.role
     ) &&
     Boolean(ticket.assigneeId) &&
     Boolean(ticket.acceptedAt) &&
-    (isMine(ticket) || profile.role !== 'Campus Action Officer');
+    (isMine(ticket) || profile.role !== 'Action Officer');
 
   const addNote = async (_ticket: OfficerQueueRow, body: string): Promise<boolean> => {
     const saved = await ticketNotes.add(body);

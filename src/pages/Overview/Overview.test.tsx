@@ -21,7 +21,7 @@ const week = Array.from({ length: 7 }, (_, index) => ({
 
 const FULL: OverviewDto = {
   scope: {
-    role: 'Campus Action Officer',
+    role: 'Action Officer',
     department_id: 1,
     department: 'ICT',
     campus_id: 2,
@@ -116,7 +116,7 @@ function Where() {
   return <p data-testid="where">{location.pathname}</p>;
 }
 
-function renderPage(role = 'Campus Action Officer') {
+function renderPage(role = 'Action Officer') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <UserContext.Provider value={{ profile: { role, fullName: 'Belinda Irakoze' } } as unknown as UserContextValue}>
@@ -314,7 +314,7 @@ describe('Overview — who may pick what', () => {
     cleanup();
 
     current = FULL;
-    renderPage('Campus Action Officer');
+    renderPage('Action Officer');
     await screen.findByTestId('attention-REQ-20261201-0014');
     expect(screen.queryByRole('link', { name: /view reports/i })).not.toBeInTheDocument();
   });

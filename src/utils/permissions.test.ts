@@ -5,8 +5,7 @@ describe('permissionsFor', () => {
   it('grants nothing by default, even to staff', () => {
     expect(permissionsFor('Staff')).toEqual([]);
     expect(permissionsFor('Teacher')).toEqual([]);
-    expect(permissionsFor('Student')).toEqual([]);
-    expect(permissionsFor('Parent')).toEqual([]);
+    expect(permissionsFor('Public Reporter')).toEqual([]);
   });
 
   it('denies an unknown or missing role', () => {
@@ -15,7 +14,7 @@ describe('permissionsFor', () => {
   });
 
   it('gives the campus action officer the queue actions', () => {
-    expect(permissionsFor('Campus Action Officer')).toEqual([
+    expect(permissionsFor('Action Officer')).toEqual([
       'ticket:self-assign',
       'ticket:update-status',
       'ticket:work-notes',

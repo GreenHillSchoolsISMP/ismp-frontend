@@ -28,7 +28,7 @@ const LEAVE_DELAY_MS = 3000;
 
 /** Roles the accept endpoint serves; a Department Head has no way in. */
 const ACCEPT_ROLES = new Set([
-  'Campus Action Officer',
+  'Action Officer',
   'Department Supervisor',
   'Administrator',
 ]);
@@ -47,7 +47,7 @@ const isOverdue = (row: EscalationRow) => {
  * campus and department, a Department Head sees Tier 3 escalations for their
  * department on every campus, and an Administrator sees all of them. A ticket
  * can be accepted (which assigns it to the signed-in person) or handed to
- * another Campus Action Officer. Nothing is sample data: every row comes from
+ * another Action Officer. Nothing is sample data: every row comes from
  * the backend, and an empty answer says so.
  */
 export const EscalatedToMe = () => {

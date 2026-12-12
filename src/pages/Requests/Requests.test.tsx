@@ -132,7 +132,7 @@ describe('A ticket the person did not submit', () => {
 
   test('opens the work page for someone on the team, such as an assigned officer', async () => {
     installApiMock({
-      profile: { ...FIXTURES.profile, role: 'Campus Action Officer' },
+      profile: { ...FIXTURES.profile, role: 'Action Officer' },
     });
     renderMissingTicket();
 
