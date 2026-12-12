@@ -1003,7 +1003,7 @@ padding-left: 13px;
 }
 
 .ticket-detail-page .detail-bar__close:focus-visible {
-  outline: 3px solid var(--gold, #f5c518);
+  outline: 3px solid var(--gold, #2a9d68);
   outline-offset: 2px;
 }
 

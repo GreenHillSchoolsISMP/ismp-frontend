@@ -63,7 +63,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #1d4ed8;
+  color: #264a7d;
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -95,11 +95,11 @@
 }
 
 .ov-dot--received {
-  background: #1d4ed8;
+  background: #264a7d;
 }
 
 .ov-dot--completed {
-  background: #f4c644;
+  background: #2a9d68;
 }
 
 .ov-chart {
@@ -130,15 +130,15 @@
 }
 
 .ov-chart__line--received {
-  stroke: #1d4ed8;
+  stroke: #264a7d;
 }
 
 .ov-chart__line--completed {
-  stroke: #f4c644;
+  stroke: #2a9d68;
 }
 
 .ov-chart__dot {
-  fill: #1d4ed8;
+  fill: #264a7d;
   stroke: #ffffff;
   stroke-width: 1.5;
 }
@@ -169,7 +169,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: #1d4ed8;
+  color: #264a7d;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -283,7 +283,7 @@
   height: 44px;
   border-radius: 10px;
   background: #eef4ff;
-  color: #1d4ed8;
+  color: #264a7d;
   text-align: center;
 }
 
@@ -293,7 +293,7 @@
 }
 
 .ov-date small {
-  color: #1d4ed8;
+  color: #264a7d;
   font-size: 10px;
   font-weight: 700;
 }

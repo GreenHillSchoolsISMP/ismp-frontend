@@ -293,7 +293,7 @@ button.fs-btn-step:focus-visible {
   border-color: var(--blue-500);
   background: var(--blue-500);
   color: #fff;
-  box-shadow: 0 0 0 5px rgba(44, 91, 224, 0.18);
+  box-shadow: 0 0 0 5px rgba(38, 74, 125, 0.18);
   transform: scale(1.06);
 }
 
@@ -369,7 +369,7 @@ button.fs-btn-step:hover .fs-dot {
 }
 
 .fs-nav-send {
-  background: linear-gradient(90deg, var(--blue-500), var(--navy-800, #0b1f5c));
+  background: linear-gradient(90deg, var(--gold), var(--navy-800, #0b1f5c));
 }
 
 /* The page's `.gh-brand button` reset (colour and font set to inherit) is more
@@ -610,13 +610,13 @@ button.photo-thumb:focus-visible {
 }
 
 .photo-viewer-close:hover {
-  background: #f5c518;
-  color: #0b1f5c;
+  background: #2a9d68;
+  color: #ffffff;
   transform: scale(1.06);
 }
 
 .photo-viewer-close:focus-visible {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 3px;
 }
 
@@ -672,7 +672,7 @@ button.photo-thumb:focus-visible {
 }
 
 .dt-ampm__clear:focus-visible {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 2px;
 }
 

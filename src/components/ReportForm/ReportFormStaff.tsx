@@ -1117,11 +1117,11 @@ export const ReportFormStaff: React.FC<ReportFormStaffProps> = ({
             stroke="rgba(255,255,255,.14)"
             strokeWidth="2"
           />
-          <circle cx="1044" cy="46" r="6" fill="#F5C518" />
-          <circle cx="782" cy="158" r="7" fill="#F5C518" />
+          <circle cx="1044" cy="46" r="6" fill="#2a9d68" />
+          <circle cx="782" cy="158" r="7" fill="#2a9d68" />
           <circle cx="900" cy="84" r="5" fill="#8EC5FF" />
           <circle cx="470" cy="178" r="4" fill="#8EC5FF" />
-          <circle cx="300" cy="150" r="4" fill="#F5C518" />
+          <circle cx="300" cy="150" r="4" fill="#2a9d68" />
         </svg>
       </div>
 

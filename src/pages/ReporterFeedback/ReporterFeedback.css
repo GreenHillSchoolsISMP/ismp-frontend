@@ -53,7 +53,9 @@
   gap: 14px;
   padding: 20px 28px;
   overflow: hidden;
-  background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
+  background:
+    var(--banner-pattern) right center / auto 100% no-repeat,
+    var(--banner-bg);
   color: #ffffff;
 }
 
@@ -64,7 +66,7 @@
   width: 220px;
   height: 220px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
+  background: radial-gradient(circle, var(--banner-glow-1), transparent 65%);
   pointer-events: none;
 }
 
@@ -281,7 +283,7 @@
   gap: 10px;
   border: 0;
   border-radius: 14px;
-  background: linear-gradient(135deg, #1e3468, #2647c8);
+  background: linear-gradient(135deg, #1b365d, #1f8a5b);
   box-shadow: 0 10px 24px rgba(38, 71, 200, 0.28);
   color: #ffffff;
   font-size: 15px;

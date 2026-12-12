@@ -420,7 +420,7 @@
 .gh-dashboard:has(.co-page) .co-resolution {
   padding: 16px 18px;
   border: 1px solid #b7e6cd;
-  border-left: 4px solid #1fa855;
+  border-left: 4px solid #2a9d68;
   border-radius: 14px;
   background: #f0fdf6;
 }
@@ -711,7 +711,7 @@
   height: 12px;
   margin: 5px 6px 0;
   border-radius: 50%;
-  background: #2f6fe4;
+  background: #264a7d;
   box-shadow: 0 0 0 4px #e8eefa;
 }
 
@@ -753,7 +753,7 @@
 
 .co-ticket-reporter a {
   max-width: 100%;
-  color: #2f6fe4;
+  color: #264a7d;
   font-weight: 500;
   overflow-wrap: anywhere;
   text-decoration: none;
@@ -1138,7 +1138,7 @@
 }
 
 .co-kind:focus-visible {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 2px;
 }
 
@@ -1286,7 +1286,7 @@
 }
 
 .co-act:focus-visible {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 2px;
 }
 
@@ -1548,7 +1548,7 @@
 .co-steps__stock {
   display: block;
   margin-top: 2px;
-  color: #1d4ed8;
+  color: #264a7d;
   font-size: 11.5px;
   font-weight: 600;
 }
@@ -1702,7 +1702,7 @@
 .co-ticket-page--service .co-steps__stock a.co-steps__link {
   display: inline-block;
   margin-left: 6px;
-  color: #1d4ed8;
+  color: #264a7d;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;

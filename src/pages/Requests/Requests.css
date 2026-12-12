@@ -171,7 +171,7 @@ display: inline-grid;
 
 .requests-page .tab.is-active .tab__count {
 background: #e8f0fe;
-  color: #1d4ed8;
+  color: #264a7d;
 }
 
 .requests-page .toolbar__filters {
@@ -418,7 +418,7 @@ display: inline-grid;
 
 .requests-page .row-open:hover {
 background: #e8f0fe;
-  color: #1d4ed8;
+  color: #264a7d;
 }
 
 .requests-page .panel__foot {
@@ -721,7 +721,7 @@ justify-content: center;
 }
 
 .requests-page .preview--service {
-  --tone: #2f6fe4;
+  --tone: #264a7d;
   --tone-soft: #e8eefa;
 }
 

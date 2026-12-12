@@ -116,7 +116,7 @@
 .gh-dashboard:has(.etm-page) form .co-field .gh-action-comment:focus,
 .gh-dashboard:has(.etm-page) form .co-field select:focus {
   outline: none;
-  border-color: #2647c8;
+  border-color: #264a7d;
   background-color: var(--card, #fff);
   box-shadow: 0 0 0 3px rgba(38, 71, 200, 0.14);
 }

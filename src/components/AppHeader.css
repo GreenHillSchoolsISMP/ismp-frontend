@@ -242,8 +242,10 @@
   overflow: hidden;
   padding: 14px 22px;
   border-radius: 22px;
-  background: linear-gradient(135deg, #0e1f4d 0%, #1e3468 58%, #2647c8 140%);
-  box-shadow: 0 18px 40px rgba(14, 31, 77, 0.22);
+  background:
+    var(--banner-pattern) right center / auto 100% no-repeat,
+    var(--banner-bg);
+  box-shadow: var(--banner-shadow);
   color: #ffffff;
 }
 
@@ -260,7 +262,7 @@
   right: -50px;
   width: 280px;
   height: 280px;
-  background: radial-gradient(circle, rgba(245, 197, 24, 0.3), transparent 65%);
+  background: radial-gradient(circle, var(--banner-glow-1), transparent 65%);
 }
 
 .app-header--band::after {
@@ -268,7 +270,7 @@
   left: 30%;
   width: 300px;
   height: 300px;
-  background: radial-gradient(circle, rgba(30, 155, 215, 0.28), transparent 65%);
+  background: radial-gradient(circle, var(--banner-glow-2), transparent 65%);
 }
 
 .app-header--band > * {
@@ -311,8 +313,8 @@
 }
 
 .app-header--band .app-header__avatar {
-  background: #f5c518;
-  color: #0e1f4d;
+  background: var(--accent);
+  color: #ffffff;
   box-shadow: none;
 }
 

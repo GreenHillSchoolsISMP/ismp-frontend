@@ -191,7 +191,7 @@
 }
 
 .notification-card__open:focus-visible::after {
-  outline: 3px solid var(--gold, #f5c518);
+  outline: 3px solid var(--gold, #2a9d68);
   outline-offset: 2px;
 }
 
@@ -199,7 +199,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--blue-500, #2c5be0);
+  color: var(--blue-500, #264a7d);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -233,7 +233,7 @@
 }
 
 .notification-card__cta:focus-visible {
-  outline: 3px solid var(--gold, #f5c518);
+  outline: 3px solid var(--gold, #2a9d68);
   outline-offset: 2px;
 }
 

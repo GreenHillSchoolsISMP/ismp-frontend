@@ -48,7 +48,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #1d4ed8;
+  color: #264a7d;
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
@@ -107,8 +107,8 @@
 }
 
 .bk-btn--primary {
-  border-color: #1d4ed8;
-  background: #1d4ed8;
+  border-color: #264a7d;
+  background: #264a7d;
   color: #ffffff;
 }
 
@@ -129,7 +129,7 @@
 .bk-icon:focus-visible,
 .bk-block:focus-visible,
 .bk-link:focus-visible {
-  outline: 3px solid #f5c518;
+  outline: 3px solid #2a9d68;
   outline-offset: 2px;
 }
 
@@ -288,7 +288,7 @@
   background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255, 255, 255, 0.7) 4px 8px);
 }
 
-.bk-c0 { --bk-c: #1d4ed8; --bk-bg: #e6efff; }
+.bk-c0 { --bk-c: #264a7d; --bk-bg: #e6efff; }
 .bk-c1 { --bk-c: #b45309; --bk-bg: #fff4de; }
 .bk-c2 { --bk-c: #6d28d9; --bk-bg: #efe7fd; }
 .bk-c3 { --bk-c: #15803d; --bk-bg: #e4f6ea; }
@@ -400,7 +400,7 @@
   border: 1px solid #c7d7fe;
   border-radius: 999px;
   background: #eef4ff;
-  color: #1d4ed8;
+  color: #264a7d;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0;
