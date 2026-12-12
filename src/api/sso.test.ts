@@ -387,6 +387,89 @@ describe("ISMP SSO session", () => {
     }
   });
 
+  describe("after signing out", () => {
+    const WORKSPACE = "https://auth.test/workspaces";
+
+    async function loadSso() {
+      vi.stubEnv("VITE_SSO_ENABLED", "true");
+      vi.stubEnv("VITE_ISMP_CLIENT_ID", "ismp-client");
+      vi.stubEnv("VITE_AUTH_WORKSPACE_URL", WORKSPACE);
+      return import("./sso");
+    }
+
+    function stubLocation(replace: () => void) {
+      const original = window.location;
+      Object.defineProperty(window, "location", {
+        value: { ...original, pathname: "/", search: "", hash: "", replace, assign: vi.fn() },
+        configurable: true,
+        writable: true,
+      });
+      return () =>
+        Object.defineProperty(window, "location", {
+          value: original,
+          configurable: true,
+          writable: true,
+        });
+    }
+
+    it("names the workspace only for a tab that has just signed out", async () => {
+      const sso = await loadSso();
+      expect(sso.signedOutWorkspaceUrl()).toBe("");
+      sso.rememberSignedOut();
+      expect(sso.signedOutWorkspaceUrl()).toBe(WORKSPACE);
+    });
+
+    it("names nothing when the deployment has no workspace address", async () => {
+      vi.stubEnv("VITE_SSO_ENABLED", "true");
+      vi.stubEnv("VITE_AUTH_WORKSPACE_URL", "");
+      vi.stubEnv("VITE_AUTH_LOGIN_URL", "");
+      const sso = await import("./sso");
+      sso.rememberSignedOut();
+      expect(sso.signedOutWorkspaceUrl()).toBe("");
+    });
+
+    it("leaves for the workspace once, using up the mark", async () => {
+      const sso = await loadSso();
+      const replace = vi.fn();
+      const restore = stubLocation(replace);
+      try {
+        sso.rememberSignedOut();
+        sso.leaveForWorkspace(WORKSPACE);
+        expect(replace).toHaveBeenCalledWith(WORKSPACE);
+        expect(sso.signedOutWorkspaceUrl()).toBe("");
+      } finally {
+        restore();
+      }
+    });
+
+    it("sends a quiet sign-in to the workspace instead of signing back in", async () => {
+      const sso = await loadSso();
+      const replace = vi.fn();
+      const restore = stubLocation(replace);
+      try {
+        sso.rememberSignedOut();
+        await sso.startSignIn({ quiet: true });
+        expect(replace).toHaveBeenCalledTimes(1);
+        expect(replace).toHaveBeenCalledWith(WORKSPACE);
+      } finally {
+        restore();
+      }
+    });
+
+    it("lets the staff entry sign in on purpose after signing out", async () => {
+      const sso = await loadSso();
+      const replace = vi.fn();
+      const restore = stubLocation(replace);
+      try {
+        sso.rememberSignedOut();
+        await sso.startSignIn({ quiet: true, staff: true });
+        expect(replace.mock.calls[0][0]).toContain("/o/authorize/");
+      } finally {
+        restore();
+      }
+    });
+  });
+
   it("ignores a remembered page that would leave this site", () => {
     for (const trap of ["https://elsewhere.test/x", "//elsewhere.test/x", "\\\\elsewhere.test"]) {
       sessionStorage.setItem("ismp.pkce_return_to", trap);

@@ -15,7 +15,6 @@ import { SideNavProvider } from './SideNav';
  * the ⋮ menu is the last thing in the row, after the account.
  */
 const CONTROL_LABELS = [
-  'Open notifications',
   'Open app switcher',
   'Open account menu',
   'Settings and more',

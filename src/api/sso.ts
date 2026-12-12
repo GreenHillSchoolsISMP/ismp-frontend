@@ -19,6 +19,12 @@ const RETURN_KEY = "ismp.pkce_return_to";
 /** Set when the browser was forwarded to the workspace, so it happens once. */
 const WORKSPACE_KEY = "ismp.workspace_forward";
 /**
+ * Set when this tab has just signed out. The next ask to sign in goes to the
+ * workspace page, where every system is listed, instead of quietly signing the
+ * person straight back in.
+ */
+const SIGNED_OUT_KEY = "ismp.signed_out";
+/**
  * Set once the staff entry has already fallen back to the visible authorize
  * page, so a deployment that keeps answering `login_required` shows the error
  * screen instead of asking auth again and again.
@@ -207,6 +213,20 @@ export async function startSignIn({
 }: SignInOptions = {}): Promise<void> {
   // Several failed requests can ask at once; one redirect is enough.
   if (signInStarted) return;
+
+  // Someone who has just signed out lands on the workspace, the page that lists
+  // every GreenHill system, and chooses from there. A quiet sign-in here could
+  // silently put them straight back in. The staff entry is a deliberate choice
+  // to sign in, so it is left alone.
+  if (!staff && justSignedOut()) {
+    const workspace = authWorkspaceUrl();
+    if (workspace) {
+      forgetSignedOut();
+      signInStarted = true;
+      window.location.replace(workspace);
+      return;
+    }
+  }
   if (!CLIENT_ID) {
     throw new Error("ISMP sign-in is not configured. Contact your administrator.");
   }
@@ -380,6 +400,7 @@ export async function fetchSession(
     if (!user) return { state: "signed-out" };
     // Signed in, so an earlier forward to the workspace has done its job.
     forgetWorkspaceForward();
+    forgetSignedOut();
     return { state: "signed-in", user };
   } catch (error) {
     const aborted =
@@ -509,6 +530,45 @@ function rememberWorkspaceForward(): void {
     sessionStorage.setItem(WORKSPACE_KEY, "1");
   } catch {
     // Blocked storage cannot remember, and a forward is still the right answer.
+  }
+}
+
+/** Remembers that this tab has just signed out (see SIGNED_OUT_KEY). */
+export function rememberSignedOut(): void {
+  try {
+    sessionStorage.setItem(SIGNED_OUT_KEY, "1");
+  } catch {
+    // Blocked storage cannot remember; the usual sign-in path still works.
+  }
+}
+
+/**
+ * The workspace address to go to when this tab has just signed out, or "" when
+ * it has not (or this deployment has no workspace address).
+ */
+export function signedOutWorkspaceUrl(): string {
+  return justSignedOut() ? authWorkspaceUrl() : "";
+}
+
+/** Goes to the workspace for good, using up the "just signed out" mark. */
+export function leaveForWorkspace(url: string): void {
+  forgetSignedOut();
+  window.location.replace(url);
+}
+
+function justSignedOut(): boolean {
+  try {
+    return sessionStorage.getItem(SIGNED_OUT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function forgetSignedOut(): void {
+  try {
+    sessionStorage.removeItem(SIGNED_OUT_KEY);
+  } catch {
+    // Blocked storage has nothing to forget.
   }
 }
 
