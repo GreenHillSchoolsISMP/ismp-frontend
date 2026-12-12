@@ -29,6 +29,7 @@ export interface RawIncident {
   category_name?: string | null;
   subcategory_name?: string | null;
   campus_name?: string | null;
+  school_name?: string | null;
   location?: string | null;
   status: string;
   priority?: string | null;
@@ -57,6 +58,7 @@ export interface RawServiceRequest {
   category?: number | string | null;
   category_name?: string | null;
   campus_name?: string | null;
+  school_name?: string | null;
   department_name?: string | null;
   service_location?: string | null;
   urgency?: string | null;
@@ -162,7 +164,11 @@ export function normalizeIncident(raw: RawIncident): Ticket {
     title: raw.title,
     category:
       raw.category_name ?? raw.subcategory_name ?? 'Uncategorised incident',
-    location: raw.location ?? raw.campus_name ?? 'Not specified',
+    location: placeWithSchool(
+      raw.location ?? raw.campus_name ?? 'Not specified',
+      raw.campus_name,
+      raw.school_name
+    ),
     status,
     priority: mapPriority(raw.priority ?? raw.sla),
     requestedAt: createdAt,
@@ -251,7 +257,11 @@ export function normalizeServiceRequest(raw: RawServiceRequest): Ticket {
     service: raw.service_name ?? undefined,
     serviceLocation: raw.service_location ?? undefined,
     serviceDetails: raw.service_details ?? undefined,
-    location: raw.service_location ?? raw.campus_name ?? 'Not specified',
+    location: placeWithSchool(
+      raw.service_location ?? raw.campus_name ?? 'Not specified',
+      raw.campus_name,
+      raw.school_name
+    ),
     status,
     priority: mapPriority(raw.urgency),
     requestedAt: createdAt,
@@ -299,3 +309,22 @@ export function normalizeTicket(raw: unknown, kind: TicketKind): Ticket {
 }
 
 export { initialsOf };
+
+/**
+ * The place a request was made, with its school when it has one. The campus
+ * always comes with the school, because two campuses share school names.
+ */
+export function placeWithSchool(
+  place: string,
+  campus?: string | null,
+  school?: string | null
+): string {
+  const schoolName = school?.trim();
+  if (!schoolName) return place;
+  const campusName = campus?.trim();
+  const parts: string[] = [];
+  if (place !== 'Not specified') parts.push(place);
+  if (campusName && campusName !== place) parts.push(campusName);
+  parts.push(schoolName);
+  return parts.join(' · ');
+}

@@ -167,6 +167,9 @@ export interface OfficerQueueItemDto {
   location: string;
   campus_id: number | null;
   campus: string;
+  /** The school the report was made for; empty when none. */
+  school_id?: number | null;
+  school?: string;
   department_id: number | null;
   department: string;
   reported_by: string;
